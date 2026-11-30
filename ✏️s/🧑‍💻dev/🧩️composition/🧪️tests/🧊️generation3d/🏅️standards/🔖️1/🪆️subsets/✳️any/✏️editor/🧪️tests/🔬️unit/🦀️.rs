@@ -1,5 +1,12 @@
 use semio_framework_test_fixtures::repo_text;
 use semio_s_artifact_procedural_3d_preview_eval::PreviewEvaluation;
+use semio_s_artifact_procedural_3d_editor_commands::{edit_mesh_selection, knife_mesh_selection};
+use semio_s_artifact_procedural_3d_editor_selection as selection;
+use semio_s_artifact_procedural_3d_model::{widget_previews, GraphTargetKind};
+use semio_s_artifact_procedural_3d_mode_edit::windows::preview::{preview_payload, preview_payload_from_eval, preview_selection_json};
+use semio_s_artifact_procedural_3d_mutations::GraphEditor;
+use semio_s_artifact_procedural_3d_preview_eval::preview_tolerance;
+use semio_s_artifact_procedural_3d_transforms as transform_commands;
 
 pub(crate) fn keyboard_reachability_fixture_json() -> &'static str { repo_text!("✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/⌨️keyboard-reachability.json") }
 use semio_s_artifact_procedural_3d_mesh_bridge::generation3d_document_from_mesh;
@@ -107,6 +114,11 @@ pub(crate) mod context {
         semio_plugin::app::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx()).await.expect("interaction selection settles its reserved tool job")
     }
     
+    /// 📬️ The effects a host poll of `view` owes, read under the fixture's one original caller scope.
+    pub async fn pending_effects(app: &mut Generation3dAppFixture, view: Option<&ViewModel>) -> Vec<semio_plugin::Effect> {
+        app.0.pending_effects(view, app.1.cx()).await.expect("the pending-effects poll is paid by the fixture's original caller").unwrap_or_default()
+    }
+
     pub fn preview_views(left: &str, right: &str) -> (ViewModel, ViewModel) {
         let roster = vec![
             ViewWindowInstance { id: left.into(), window_kind_id: semio_s_artifact_procedural_3d_mode_edit::windows::preview::GENERATION_3D_PLAY_WINDOW_PREVIEW.into() },

@@ -12,8 +12,9 @@ const OFFSET: f64 = 0.01;
 
 pub(crate) fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
     let mut patterns = HashMap::new();
+    let overlaid = overlaid(input.document);
     for wall in &input.document.walls {
-        if !out.wants(&wall.id) {
+        if !overlaid.contains(wall.id.as_str()) || !out.wants(&wall.id) {
             continue;
         }
         let Some(pose) = layout.pose(&wall.id) else { continue };

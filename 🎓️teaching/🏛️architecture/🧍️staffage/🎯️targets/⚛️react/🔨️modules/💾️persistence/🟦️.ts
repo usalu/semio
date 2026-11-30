@@ -9,8 +9,8 @@
  * @see https://developer.mozilla.org/docs/Web/API/Window/storage_event — cross-tab events
  */
 import { useSyncExternalStore } from "react";
-import { PLANAR_VIEWPOINTS } from "@teaching/staffage";
-import type { Language, Slug, Text, View, PlanarViewpoint } from "@teaching/staffage";
+import { PLANAR_VIEWPOINTS, STYLE_IDS } from "@teaching/staffage";
+import type { Language, Slug, StyleId, Text, View, PlanarViewpoint } from "@teaching/staffage";
 import { isLanguage } from "../🌐️i18n/🟦️.ts";
 import { DEFAULT_CAMERA, isCameraPreset, type CameraPresetName } from "../🧊️spatial/🟦️.ts";
 
@@ -84,8 +84,8 @@ export const TRACK_LIMITS = { speed: { min: 0.05, max: 8 }, durationS: { min: 0.
 /** 📍️ One asset in the shared scene: `xM` metres ahead from the left end of the ground, `zM` metres sideways from the middle (the asset's left is +), `yawDeg` its turn about the vertical axis, `pick` its pose or clip, `offsetS` the clip time its window starts at, and the {@link Track} that plays it. Every playground projects this one position and this one state. */
 export type Placement = Track & { readonly id: string; readonly asset: Slug; readonly xM: number; readonly zM: number; readonly yawDeg: number; readonly pick: Selection | null; readonly offsetS: number; readonly mirrored: boolean };
 
-/** 🧪️ The shared scene of the three playgrounds: scale, representation and ground (`lengthM` ahead, `depthM` sideways), the section viewpoint, the 3D camera, the timeline length (`null` = the longest window), and the placements. */
-export type Playground = { readonly scale: number; readonly view: View; readonly viewpoint: SectionViewpoint; readonly camera: CameraPresetName; readonly background: Background; readonly lengthM: number; readonly depthM: number; readonly timelineS: number | null; readonly placements: readonly Placement[] };
+/** 🧪️ The shared scene of the three playgrounds: scale, representation and ground (`lengthM` ahead, `depthM` sideways), the section viewpoint, the 3D camera, the style of the 3D model, the timeline length (`null` = the longest window), and the placements. */
+export type Playground = { readonly scale: number; readonly view: View; readonly viewpoint: SectionViewpoint; readonly camera: CameraPresetName; readonly style: StyleId; readonly background: Background; readonly lengthM: number; readonly depthM: number; readonly timelineS: number | null; readonly placements: readonly Placement[] };
 
 /** 📚️ A collection the reader saved. */
 export type SavedCollection = { readonly id: string; readonly name: string; readonly assets: readonly Slug[] };
@@ -101,7 +101,7 @@ export type ArchiveEvent =
   | { readonly type: "favorite-removed"; readonly asset: Slug }
   | { readonly type: "collection-saved"; readonly collection: SavedCollection }
   | { readonly type: "collection-removed"; readonly id: string }
-  | { readonly type: "playground-configured"; readonly patch: Partial<Pick<Playground, "scale" | "view" | "viewpoint" | "camera" | "background" | "lengthM" | "depthM" | "timelineS">> }
+  | { readonly type: "playground-configured"; readonly patch: Partial<Pick<Playground, "scale" | "view" | "viewpoint" | "camera" | "style" | "background" | "lengthM" | "depthM" | "timelineS">> }
   | { readonly type: "placement-added"; readonly placement: Placement }
   | { readonly type: "placement-changed"; readonly id: string; readonly patch: Partial<Omit<Placement, "id">> }
   | { readonly type: "placement-duplicated"; readonly id: string; readonly newId: string }
@@ -121,7 +121,7 @@ export const INITIAL_STATE: ArchiveState = {
   preferences: { theme: "system", motion: "system", textSize: "normal", playful: true, previewViewpoint: "elevation" },
   favorites: [],
   collections: [],
-  playground: { scale: 100, view: "dark-line", viewpoint: "elevation", camera: DEFAULT_CAMERA, background: "paper", lengthM: DEFAULT_LENGTH_M, depthM: DEFAULT_DEPTH_M, timelineS: null, placements: [] },
+  playground: { scale: 100, view: "dark-line", viewpoint: "elevation", camera: DEFAULT_CAMERA, style: "realistic", background: "paper", lengthM: DEFAULT_LENGTH_M, depthM: DEFAULT_DEPTH_M, timelineS: null, placements: [] },
 };
 
 function clampZ(playground: Pick<Playground, "depthM">, zM: number): number {
@@ -230,6 +230,7 @@ export function sanitize(value: unknown, views: readonly View[]): ArchiveState {
       view: oneOf(ground.view, views, "dark-line"),
       viewpoint: oneOf(ground.viewpoint, SECTION_VIEWPOINTS, "elevation"),
       camera: isCameraPreset(typeof ground.camera === "string" ? ground.camera : null) ? (ground.camera as CameraPresetName) : DEFAULT_CAMERA,
+      style: oneOf(ground.style, STYLE_IDS, "realistic"),
       background: oneOf(ground.background, BACKGROUNDS, "paper"),
       lengthM,
       depthM,

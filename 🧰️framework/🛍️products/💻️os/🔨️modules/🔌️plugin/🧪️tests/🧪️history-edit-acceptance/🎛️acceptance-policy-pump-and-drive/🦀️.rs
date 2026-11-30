@@ -48,9 +48,16 @@ where
 {
     let args = DslValue::Object(args.into_iter().map(|(key, value)| (key.to_string(), value)).collect());
     let meta = ActionMeta { actor: app.stores.store.local_actor_id().0.as_str().into(), ..acceptance_meta() };
-    let result = semio_plugin_testing_laws::with_authoring_identity!(|identity|
-        artifact_app_laws::dispatch_fixture_action(app, action, Some(args), &meta, &mut identity, cx, acceptance_policy().close).await)
-        .map_err(|fault| AcceptanceError::from(fault).context(format!("{action} faulted")))?;
+    let command = app.tools.registry.get(action).is_none() && app.tools.registry.app_command(action).await.is_some();
+    let result = if command {
+        let address = semio_framework::manifest::CommandAddress { owner: semio_framework::manifest::CommandOwnerAddress::App { plugin_id: String::new(), app_id: ArtifactApp::instance_id(&app.app).await.to_string() }, command_id: action.to_string() };
+        semio_plugin_testing_laws::with_authoring_identity!(|identity|
+            artifact_app_laws::dispatch_fixture_command(app, &address, Some(args), None, &meta, &mut identity, cx, acceptance_policy().close).await)
+    } else {
+        semio_plugin_testing_laws::with_authoring_identity!(|identity|
+            artifact_app_laws::dispatch_fixture_action(app, action, Some(args), &meta, &mut identity, cx, acceptance_policy().close).await)
+    }
+    .map_err(|fault| AcceptanceError::from(fault).context(format!("{action} faulted")))?;
     match result.output.get("rejected").and_then(DslValue::as_str) {
         Some(code) => Err(format!("{action} was refused: {code}").into()),
         None => Ok(()),

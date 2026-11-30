@@ -11,24 +11,26 @@ use semio_framework_value_native_owned::native_decoding::construction::NativeCon
 use std::mem::{ManuallyDrop,size_of};
 /// 🏠️ The caller keeps one resident admission, its refusal and its settle marker across turns; a pending constructor settles before any other work.
 #[derive(Default)]
-pub struct OriginalReplayResident{admission:OriginalConstructionAdmission,failure:Option<OriginalConstructionFailure>,unit:Option<()>,close:RetainedCloneClose,constructing:bool}
-fn drive<O>(cx:&mut StepContext<'_>,output:&mut Option<O>,admission:&mut OriginalConstructionAdmission,failure:&mut Option<OriginalConstructionFailure>,constructing:&mut bool,demand:OriginalConstructionDemand,construct:impl FnOnce(&mut NativeConstructionScope<'_,'_>)->Result<(O,RetainedCloneProgress),ValueError>)->Result<bool,OriginalTurnFailure>{
+pub struct OriginalReplayResident{admission:OriginalConstructionAdmission,failure:Option<OriginalConstructionFailure>,unit:Option<()>,close:RetainedCloneClose,constructing:Option<OriginalConstructionDemand>}
+fn drive<O>(cx:&mut StepContext<'_>,output:&mut Option<O>,admission:&mut OriginalConstructionAdmission,failure:&mut Option<OriginalConstructionFailure>,constructing:&mut Option<OriginalConstructionDemand>,demand:OriginalConstructionDemand,construct:impl FnOnce(&mut NativeConstructionScope<'_,'_>)->Result<(O,RetainedCloneProgress),ValueError>)->Result<bool,OriginalTurnFailure>{
  if failure.is_some(){return Err(invalid("completed replay construction was refused").into())}
- let status=admit_original_construction(cx,output,admission,demand,1,|scope,_|{*constructing=true;semio_framework_value::RetainedWorkOutcome{result:construct(scope),work:1}})?;
+ let status=admit_original_construction(cx,output,admission,demand,1,|scope,_|{*constructing=Some(demand);semio_framework_value::RetainedWorkOutcome{result:construct(scope),work:1}})?;
  match status{
-  OriginalConstructionStatus::Ready=>{if admission.reset_step(cx)?{*constructing=false;Ok(true)}else{Ok(false)}}
+  OriginalConstructionStatus::Ready=>{if admission.reset_step(cx)?{*constructing=None;Ok(true)}else{Ok(false)}}
   OriginalConstructionStatus::Pending=>Ok(false),
-  OriginalConstructionStatus::Failed=>{if !admission.take_failure_into_step(failure,cx)?{return Ok(false)}*constructing=false;Err(invalid("completed replay construction was refused").into())}
+  OriginalConstructionStatus::Failed=>{if !admission.take_failure_into_step(failure,cx)?{return Ok(false)}*constructing=None;Err(invalid("completed replay construction was refused").into())}
  }
 }
 impl OriginalReplayResident{
- pub fn constructing(&self)->bool{self.constructing}
- pub fn terminal_is_empty(&self)->bool{self.admission.terminal_is_empty()&&self.failure.is_none()&&self.unit.is_none()&&self.close.is_empty()&&!self.constructing}
+ pub fn constructing(&self)->bool{self.constructing.is_some()}
+ /// 📏️ The demand an in-flight construction was quoted with: what [`Self::settle`] re-quotes.
+ pub fn in_flight(&self)->Option<OriginalConstructionDemand>{self.constructing}
+ pub fn terminal_is_empty(&self)->bool{self.admission.terminal_is_empty()&&self.failure.is_none()&&self.unit.is_none()&&self.close.is_empty()&&self.constructing.is_none()}
  pub fn built<O>(&mut self,cx:&mut StepContext<'_>,output:&mut Option<O>,demand:OriginalConstructionDemand,construct:impl FnOnce()->Result<(O,RetainedCloneProgress),ValueError>)->Result<bool,OriginalTurnFailure>{drive(cx,output,&mut self.admission,&mut self.failure,&mut self.constructing,demand,|_|construct())}
  pub fn built_with<O>(&mut self,cx:&mut StepContext<'_>,output:&mut Option<O>,demand:OriginalConstructionDemand,construct:impl FnOnce(&mut NativeConstructionScope<'_,'_>)->Result<(O,RetainedCloneProgress),ValueError>)->Result<bool,OriginalTurnFailure>{drive(cx,output,&mut self.admission,&mut self.failure,&mut self.constructing,demand,construct)}
  pub fn action(&mut self,cx:&mut StepContext<'_>,d:RetirementDemand,f:impl FnOnce(semio_framework_value::RetainedCloneGrant)->Result<RetainedCloneProgress,ValueError>)->Result<bool,OriginalTurnFailure>{let grant=cx.retained_grant();let done=drive(cx,&mut self.unit,&mut self.admission,&mut self.failure,&mut self.constructing,construction(d),|_|f(grant).map(|p|((),p)))?;if done{self.unit=None}Ok(done)}
  /// 🔁️ Finishes a construction whose constructor already ran; the candidate was placed by that constructor.
- pub fn settle(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{let done=drive(cx,&mut Some(()),&mut self.admission,&mut self.failure,&mut self.constructing,construction(RetirementDemand::default()),|_|Err(invalid("completed replay construction resumed without its constructor")))?;if done{self.unit=None}Ok(done)}
+ pub fn settle(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{let quote=self.constructing.ok_or_else(||invalid("completed replay settle has no in-flight construction"))?;let done=drive(cx,&mut Some(()),&mut self.admission,&mut self.failure,&mut self.constructing,quote,|_|Err(invalid("completed replay construction resumed without its constructor")))?;if done{self.unit=None}Ok(done)}
  /// 📏️ Quotes the next resident close action.
  pub fn close_demands(&self,body:usize)->RetirementDemand{let _=body;fixed(size_of::<OriginalConstructionAdmission>()+size_of::<Option<OriginalConstructionFailure>>())}
  /// ♻️ Returns the resident refusal and admission frames to empty, one funded action per call.
@@ -38,7 +40,7 @@ impl OriginalReplayResident{
   if self.admission.failure_untaken()&&self.admission.take_failure_into_step(&mut self.failure,cx)?{return Ok(false)}
   if self.failure.is_some(){let d=self.close.next_owner_demands::<OriginalConstructionFailure>(true,&None,body)?;close_original_effect_step(cx,d,|effect|begun(&mut self.close,&mut self.failure,effect))?;return Ok(false)}
   if !self.admission.terminal_is_empty(){self.admission.close_step(cx)?;return Ok(false)}
-  self.unit=None;self.constructing=false;Ok(true)
+  self.unit=None;self.constructing=None;Ok(true)
  }
 }
 fn retired(cx:&mut StepContext<'_>,demand:RetirementDemand,advance:impl FnOnce(semio_framework_value::RetainedCloneGrant)->Result<RetainedCloneStep,ValueError>)->Result<InteractiveJobCloseStep,OriginalTurnFailure>{close_original_retained_step(cx,demand,|grant|semio_framework_value::RetainedWorkOutcome{result:advance(grant),work:1})}
@@ -186,7 +188,6 @@ impl<P,M> OriginalReplayPublication<P,M>where P: semio_os_spr::StoreState,M: sem
   if !store.parts_ref().wire.original_outbox.can_append(cx.retained_grant())? {
    effected(cx, |effect| store.parts().wire.original_outbox.reserve_step(effect))?;
    if !store.parts_ref().wire.original_outbox.can_append(cx.retained_grant())? { return Ok(false) }
-   eprintln!("[DEBUG] History publication reacquired its original outbox slot");
   }
   let stage = self.stage.as_mut().unwrap();
   let demand = stage.publication_demands(store, self.diagnostics.as_deref())?;

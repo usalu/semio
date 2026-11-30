@@ -67,19 +67,33 @@ test("a read the server did not start writes nothing and does not touch the mete
  expect(await announceGraphWaveV1({generation:1,environment:{},write:line=>lines.push(line),meter,observe:()=>{throw new Error("must not be read");}})).toBeUndefined();expect(lines).toEqual([]);
 });
 
-test("the announcement reads the footprint of the pid, hands the wave over and writes one parsable line",async()=>{
- const lines:string[]=[],meter=createGraphWaveMeterV1({now:()=>0}),pids:number[]=[];
+test("the announcement reads the footprint of the pid alone and of its whole tree, hands the wave over and writes one parsable line",async()=>{
+ const lines:string[]=[],meter=createGraphWaveMeterV1({now:()=>0}),tree:number[]=[],alone:number[]=[];
  meter.parent({peakBytes:700*MB,liveBytes:300*MB,collections:1,collectMilliseconds:90});
- const row=await announceGraphWaveV1({generation:9,info:{done:48,total:300},environment:{SEMIO_GRAPH_WAVE_ROWS:"1"},write:line=>lines.push(line),meter,pid:4242,observe:async pid=>{pids.push(pid);return 3999.6;}});
- expect(pids).toEqual([4242]);expect(lines).toHaveLength(1);
- expect(parseGraphWaveRowV1(lines[0]!)).toEqual(row);expect(row).toMatchObject({generation:9,done:48,total:300,parentMegabytes:4000,managedMegabytes:300,peakMegabytes:700,collections:1});
+ const row=await announceGraphWaveV1({generation:9,info:{done:48,total:300},environment:{SEMIO_GRAPH_WAVE_ROWS:"1"},write:line=>lines.push(line),meter,pid:4242,observe:async pid=>{tree.push(pid);return 10476.6;},observeParent:async pid=>{alone.push(pid);return 3199.6;}});
+ expect(tree).toEqual([4242]);expect(alone).toEqual([4242]);expect(lines).toHaveLength(1);
+ expect(parseGraphWaveRowV1(lines[0]!)).toEqual(row);expect(row).toMatchObject({generation:9,done:48,total:300,parentMegabytes:3200,treeMegabytes:10477,managedMegabytes:300,peakMegabytes:700,collections:1});
+ expect(validate(row),JSON.stringify(validate.errors)).toBe(true);
 });
 
 test("a footprint that cannot be read, that throws or that hangs leaves the field null and still writes the row",async()=>{
  for(const observe of[()=>null,()=>{throw new Error("footprint refused");},()=>new Promise<number>(()=>{}),()=>Number.NaN]){
-  const lines:string[]=[],row=await announceGraphWaveV1({generation:2,environment:{SEMIO_GRAPH_WAVE_ROWS:"1"},write:line=>lines.push(line),meter:createGraphWaveMeterV1({now:()=>0}),observe:observe as never,limitMilliseconds:30});
-  expect(row?.parentMegabytes).toBeNull();expect(lines).toHaveLength(1);
+  const lines:string[]=[],row=await announceGraphWaveV1({generation:2,environment:{SEMIO_GRAPH_WAVE_ROWS:"1"},write:line=>lines.push(line),meter:createGraphWaveMeterV1({now:()=>0}),observe:observe as never,observeParent:observe as never,limitMilliseconds:30});
+  expect(row?.parentMegabytes).toBeNull();expect(row?.treeMegabytes).toBeNull();expect(lines).toHaveLength(1);
  }
+ const one=await announceGraphWaveV1({generation:2,environment:{SEMIO_GRAPH_WAVE_ROWS:"1"},write:()=>undefined,meter:createGraphWaveMeterV1({now:()=>0}),observe:()=>null,observeParent:()=>700});
+ expect(one).toMatchObject({parentMegabytes:700,treeMegabytes:null});
+});
+
+test("the tree is a field of its own: optional in a row, a non-negative integer or null, worded in both languages",()=>{
+ const meter=createGraphWaveMeterV1({now:()=>0}),plain=meter.take({generation:1,parentMegabytes:3200,done:1,total:2}),treed=meter.take({generation:2,parentMegabytes:3200,treeMegabytes:10477,done:1,total:2});
+ expect("treeMegabytes" in plain).toBe(false);expect(treed.treeMegabytes).toBe(10477);
+ for(const row of[plain,treed,{...treed,treeMegabytes:null}]){expect(validate(row),JSON.stringify(validate.errors)).toBe(true);expect(parseGraphWaveRowV1(renderGraphWaveRowV1(row as never))).toEqual(row);}
+ for(const bad of[-1,1.5,"x"]){const row={...treed,treeMegabytes:bad};expect(validate(row)).toBe(false);expect(parseGraphWaveRowV1(GRAPH_WAVE_POLICY_V1.marker+JSON.stringify(row))).toBeUndefined();}
+ expect(renderGraphWaveTextV1(treed,"en")).toContain("parent 3200 MB (managed 0 MB after the collection, peak 0 MB, 0 collections), farm: 0 of 0 projects adopted, 0 failed, 0 lost, 0 workers, whole tree 10477 MB");
+ expect(renderGraphWaveTextV1(treed,"de")).toContain("Elternprozess 3200 MB");expect(renderGraphWaveTextV1(treed,"de")).toContain(", ganzer Baum 10477 MB");
+ expect(renderGraphWaveTextV1({...treed,treeMegabytes:null},"en")).toContain(", whole tree unread MB");
+ expect(renderGraphWaveTextV1(plain,"en")).not.toContain("whole tree");
 });
 
 test("a failing write port never fails the caller",async()=>{
@@ -103,5 +117,5 @@ test("the host writes the row of every published wave before it may pause, and t
  expect(published).toContain("(generation:number,info?:{done:number;total:number})");
  expect(published).toContain("await announceGraphWaveV1({generation,info})");
  expect(published.indexOf("announceGraphWaveV1")).toBeLessThan(published.indexOf("yieldBackgroundGraphV1"));
- expect(source("../../🕰️generations/🔌️load/🟨️.mjs")).toContain("published:builder&&host.published?(generation,info)=>host.published(generation,info):undefined");
+ expect(source("../../🕰️generations/🔌️load/🟨️.mjs")).toContain("published:writer&&host.published?(generation,info)=>host.published(generation,info):undefined");
 });

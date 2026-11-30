@@ -174,20 +174,14 @@ pub(super) mod native {
         }
     }
 
+    #[cfg(target_arch = "wasm32")]
     fn logical_key_to_dispatch_string(key: &winit::keyboard::Key) -> String {
-        #[cfg(not(target_arch = "wasm32"))]
-        {
-            ui_host::logical_key_to_dispatch_string(key)
-        }
-        #[cfg(target_arch = "wasm32")]
-        {
-            use winit::keyboard::Key;
-            match key {
-                Key::Character(value) => value.to_string(),
-                Key::Named(named) => named_key_label(*named).to_string(),
-                Key::Dead(Some(value)) => value.to_string(),
-                _ => "Unidentified".to_string(),
-            }
+        use winit::keyboard::Key;
+        match key {
+            Key::Character(value) => value.to_string(),
+            Key::Named(named) => named_key_label(*named).to_string(),
+            Key::Dead(Some(value)) => value.to_string(),
+            _ => "Unidentified".to_string(),
         }
     }
 
@@ -285,6 +279,9 @@ pub(super) mod native {
                 })
             }
             WindowEvent::KeyboardInput { event, .. } => {
+                #[cfg(not(target_arch = "wasm32"))]
+                let logical = ui_host::key_event_dispatch_string(event, app.modifiers.alt);
+                #[cfg(target_arch = "wasm32")]
                 let logical = logical_key_to_dispatch_string(&event.logical_key);
                 Some(ui_host::key_dispatch_event(logical, app.modifiers, event.state == ElementState::Pressed, event.repeat))
             }

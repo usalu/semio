@@ -99,9 +99,18 @@ export function parseOwnedHotkeyChords(keys: string, applePlatform: boolean): re
   return chords;
 }
 
+/** 🍎️ Key token of an event: with Alt held the physical `event.code` letter or digit (macOS Option+V yields `√` as `event.key`), otherwise the normalized `event.key`. */
+export function hotkeyEventKey(event: KeyboardEvent): string {
+  if (event.altKey) {
+    const physical = /^(?:Key([A-Z])|Digit([0-9]))$/.exec(event.code ?? "");
+    if (physical) return (physical[1] ?? physical[2]).toLowerCase();
+  }
+  return normalizeHotkeyKey(event.key);
+}
+
 /** 🎯 Matches one keyboard event against an already-normalized owned chord. */
 export function keyboardEventMatchesOwnedHotkey(event: KeyboardEvent, chord: OwnedHotkeyChord): boolean {
-  return normalizeHotkeyKey(event.key) === chord.key
+  return hotkeyEventKey(event) === chord.key
     && event.altKey === chord.alt
     && event.ctrlKey === chord.control
     && event.metaKey === chord.meta

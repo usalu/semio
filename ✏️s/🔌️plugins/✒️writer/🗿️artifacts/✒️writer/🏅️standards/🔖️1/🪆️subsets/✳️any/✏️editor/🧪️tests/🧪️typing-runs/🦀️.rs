@@ -40,7 +40,7 @@ async fn replica() -> Replica {
 }
 
 fn window_meta() -> ActionMeta {
-    ActionMeta { view_state: Some(main_window_view()), ..meta("local") }
+    ActionMeta { view_state: Some(main_window_view().into()), ..meta("local") }
 }
 
 async fn seeded(text: &str) -> Replica {
@@ -129,7 +129,7 @@ fn rendered(app: &Replica) -> String {
 
 async fn undo(app: &mut Replica) {
     let admitted = semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, "undo", None, &meta("local"), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.expect("the undo is admitted");
-    semio_plugin::app::settle_framework_reserved_admission(&mut app.0, admitted).await.expect("the undo commits");
+    semio_plugin::app::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx()).await.expect("the undo commits");
     settle_registered_typed_operation(&mut app.0, meta("local").instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("the undo publishes");
 }
 

@@ -47,7 +47,6 @@ fn settle_within_lifetime(declaration:&'static Declaration<String>,name:&str,tex
     for _ in 0..1000000{if turn(&mut caller,&mut decoder,g,|cx|OriginalHostConfiguration::admit(declaration,&mut args,cx,&mut admission,&mut source)){break}}
     caller.renew_each_turn(turn_fuel,lifetime);
     let mut spent=0u128;let mut turns=0usize;for _ in 0..1000000{if source.as_ref().unwrap().ready(){break}turns+=1;turn(&mut caller,&mut decoder,g,|cx|{let done=source.as_mut().unwrap().advance(cx);spent+=cx.original_work_units_spent();done});}
-    eprintln!("[DEBUG] {name} turns {turns} work {spent}");
     assert!(spent<=u128::from(maximum_work),"{name} spent {spent} work units over {maximum_work}");
     let mut output=None;turn(&mut caller,&mut decoder,g,|cx|{assert!(source.as_mut().unwrap().take_into(&mut output,cx)?);Ok(())});assert_eq!(output.as_deref(),Some(expected));
     close(source,output,caller,&mut decoder,g);

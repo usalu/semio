@@ -4,16 +4,18 @@ import {join} from "node:path";
 import {requireRemoteCacheShapeV1} from "../🟦️.ts";
 import type {CasStoreV1} from "../../🗄️cas/🗃️store/🟦️.ts";
 import type {RemoteCacheBlobRowV1,RemoteCacheDropV1} from "../🧹️collector/🟦️.ts";
-import {acquireRemoteCacheLockV1,judgeRemoteCacheStalenessV1,liveRemoteCacheReferencesV1,planRemoteCacheBlobBoundV1,planRemoteCacheCollectionV1,REMOTE_CACHE_COLLECTOR_LOCK_V1,removeRemoteCacheEntryV1,scanRemoteCacheDirectoryV1,type RemoteCacheStepV1} from "../🧹️collector/🟦️.ts";
+import {entryReusedV1,keepValueV1,acquireRemoteCacheLockV1,judgeRemoteCacheStalenessV1,liveRemoteCacheReferencesV1,planRemoteCacheBlobBoundV1,planRemoteCacheCollectionV1,REMOTE_CACHE_COLLECTOR_LOCK_V1,removeRemoteCacheEntryV1,scanRemoteCacheDirectoryV1,type RemoteCacheStepV1} from "../🧹️collector/🟦️.ts";
 import {parseRemoteCacheActionResultV1} from "../🔬️action-result/🟦️.ts";
 import {RemoteCacheLedgerV1,type RemoteCacheRetentionStatusV1} from "../🧾️ledger/🟦️.ts";
 import {readCasPinsV1} from "../../🗄️cas/📌️pins/🟦️.ts";
+import {planRemoteCachePinsV1,remoteCacheOwnHolderV1,type RemoteCachePinSourceV1} from "../⚖️pin-budget/🟦️.ts";
 import {createCasSlicerV1,type CasSlicerV1} from "../../🗄️cas/⏳️slices/🟦️.ts";
 import {readCasHeldCachedV1} from "../../🗄️cas/🫂️holders/🟦️.ts";
 import {readRemoteCacheReferencesV1,removeRemoteCacheMetaV1,scanRemoteCacheMetaV1,writeRemoteCacheMetaV1,type RemoteCacheMetaV1} from "../🏷️retention/🟦️.ts";
 import {protectedKindV1,requireSlotShapeV1,SLOT_GRACE_MILLISECONDS_V1,type DeclarationV1,type StaleCauseV1,type StalenessModeV1,type TombstoneV1} from "../../🪢️slots/🟦️.ts";
 import {stalenessOnArrivalV1,stalenessReportV1,type StalenessReasonV1,type StalenessVerdictV1,type TreeDigestsV1} from "../🏷️retention/🍂️staleness/🟦️.ts";
 import {reclaimCasObjectsV1} from "../../🗄️cas/🪦️reclaim/🟦️.ts";
+import {REMOTE_CACHE_ORPHANS_V1,remoteCacheOrphanTrackedV1,remoteCacheOrphansDueV1} from "../🧽️orphans/🟦️.ts";
 import {CasCapRefusalV1} from "../../🗄️cas/🚦️guard/🟦️.ts";
 import {remoteCacheFileBudgetOfMachineV1,remoteCacheWidthV1} from "../📏️fd-budget/🟦️.ts";
 import {ownProcessIdentityV1,processHolderAliveV1} from "../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
@@ -46,10 +48,13 @@ export type RemoteCacheStoreEventV1=Readonly<{stage:"scan";entries:number;bytes:
 export type RemoteCacheStalenessOptionsV1=Readonly<{mode:StalenessModeV1;tree:TreeDigestsV1;toolchains?:()=>ReadonlySet<string>|undefined;examples:number;recheckMilliseconds:number;manifestNames:readonly string[]}>;
 
 /** 🧱️ Authors the finite bounds of one store: total bytes, bytes per entry and the idle age after which an entry without a slot is dropped (0 keeps entries until space is needed), the grace in milliseconds that protects entries of builds in flight (default ten minutes), the staleness policy (absent judges nothing), the predicate of entries an active claim holds and a hook that tests use to simulate a crash between the steps of a removal. */
-export type RemoteCacheStoreOptionsV1=Readonly<{identity?:string;fileBudget?:number;scanRetryMilliseconds?:number;writeBudgetMilliseconds?:number;directory:string;startupScan?:"await"|"background";sliceMilliseconds?:number;slicer?:()=>CasSlicerV1;closeMilliseconds?:number;maximumBytes:number;maximumEntryBytes:number;maximumAgeMilliseconds:number;host?:CasStoreV1;pinBudgetBytes?():number|undefined;blobBoundBytes?():Promise<number|undefined>|number|undefined;graph?:Readonly<{sharePercent:number;supersedeGraceMilliseconds:number}>;graceMilliseconds?:number;retention?:RemoteCacheRetentionOptionsV1;claimed?:(namespace:string,kind:RemoteCacheKindV1,key:string)=>boolean;staleness?:RemoteCacheStalenessOptionsV1;onStep?:(point:RemoteCacheStepV1)=>void;signal?:AbortSignal;onEvent?:(event:RemoteCacheStoreEventV1)=>void}>;
+export type RemoteCacheStoreOptionsV1=Readonly<{identity?:string;fileBudget?:number;scanRetryMilliseconds?:number;writeBudgetMilliseconds?:number;directory:string;startupScan?:"await"|"background";sliceMilliseconds?:number;slicer?:()=>CasSlicerV1;closeMilliseconds?:number;maximumBytes:number;maximumEntryBytes:number;maximumAgeMilliseconds:number;host?:CasStoreV1;blobBoundBytes?():Promise<number|undefined>|number|undefined;graph?:Readonly<{sharePercent:number;supersedeGraceMilliseconds:number}>;graceMilliseconds?:number;retention?:RemoteCacheRetentionOptionsV1;claimed?:(namespace:string,kind:RemoteCacheKindV1,key:string)=>boolean;staleness?:RemoteCacheStalenessOptionsV1;onStep?:(point:RemoteCacheStepV1)=>void;signal?:AbortSignal;onEvent?:(event:RemoteCacheStoreEventV1)=>void}>;
 
-/** 📏️ Describes the current fill of one store. */
-export type RemoteCacheStoreUsageV1=Readonly<{entries:number;bytes:number;reservedBytes:number;maximumBytes:number;maximumEntryBytes:number;slotted:number;retained?:RemoteCacheRetentionStatusV1;evictedEntries:number;evictedBytes:number;blobs:Readonly<{referencedBytes:number|null;boundBytes:number|null;evictedBytes:number;heldSharedBytes:number;graph:Readonly<{protectedEntries:number;protectedBytes:number;reservedBytes:number|null;evictedEntries:number;supersededBytes:number}>}>}>;
+/** 📌️ What the last pin pass pinned: bytes and objects against the ceiling (the blob bound), the blobs each source lost to the ceiling and the blobs the host store does not hold. */
+export type RemoteCachePinStatsV1=Readonly<{bytes:number;objects:number;ceilingBytes:number|null;dropped:Readonly<Record<RemoteCachePinSourceV1,number>>;absent:number}>;
+
+/** 📏️ Describes the current fill of one store: entries, bytes, bounds, retention and the last pin pass. */
+export type RemoteCacheStoreUsageV1=Readonly<{entries:number;bytes:number;reservedBytes:number;maximumBytes:number;maximumEntryBytes:number;slotted:number;retained?:RemoteCacheRetentionStatusV1;evictedEntries:number;evictedBytes:number;pins:RemoteCachePinStatsV1|null;blobs:Readonly<{referencedBytes:number|null;boundBytes:number|null;evictedBytes:number;heldSharedBytes:number;graph:Readonly<{protectedEntries:number;protectedBytes:number;reservedBytes:number|null;evictedEntries:number;supersededBytes:number}>}>}>;
 
 /** 🪢️ What a write says about its entry: the slot id (a dedupe hint), for action results the blobs they reference (Nx entries reference their host store body) and what the entry declared it was built from. */
 export type RemoteCachePutSlotV1=Readonly<{slot:string;refs?:readonly string[];declaration?:DeclarationV1}>;
@@ -89,9 +94,13 @@ export class RemoteCacheStoreV1{
  private heldSharedBytes=0;
  private lastPinned:ReadonlySet<string>=new Set();
  private overlap=new Set<string>();
+ private readonly released=new Set<string>();
+ private pinStats:RemoteCachePinStatsV1|null=null;
  private readonly superseded=new Map<string,number>();
  private admitted=0;
  private readonly born=new Map<string,number>();
+ private readonly created=new Map<string,number>();
+ private orphansAt=0;
  private lastTrigger=0;
  private readonly refCache=new Map<string,readonly string[]>();
  private readonly blobSizes=new Map<string,number>();
@@ -140,7 +149,7 @@ export class RemoteCacheStoreV1{
   for(const name of await readdir(join(store.root,".tmp")))if(!/^\d+-\d+-/u.test(name)||!processHolderAliveV1({pid:Number.parseInt(name,10),startMs:Number(name.split("-")[1])}))await rm(join(store.root,".tmp",name),{recursive:true,force:true});
   await mkdir(store.temporary,{recursive:true});
   if(store.ledger)try{store.ledger.restore(JSON.parse(await readFile(join(store.root,".retention","ledger.json"),"utf8")));}catch{}
-  if(options.host&&options.retention)try{const mine=`remote-cache-live-${options.identity??process.pid}`,held=[...(await readCasPinsV1(options.host.root,Date.now())).entries()].filter(([,holder])=>holder.startsWith("remote-cache-live-")&&holder!==mine).map(([hash])=>hash);store.adopted=new Set(held);if(held.length>0)await options.host.pin(mine,held,3600000);}catch{}
+  if(options.host&&options.retention)try{await store.restorePins();}catch{}
   const ready=():void=>{options.onEvent?.({stage:"ready",entries:store.index.size,bytes:store.bytes});};
   if(options.startupScan==="await"){await store.scan(32);ready();void store.exclusively(()=>store.collect()).catch(()=>undefined);return store;}
   const scanned=store.exclusively(()=>store.refresh(options.startupScan==="background"?4:32)).then(ready);
@@ -231,7 +240,7 @@ export class RemoteCacheStoreV1{
  }
 
  /** 📊️ Reports the current fill. */
- usage():RemoteCacheStoreUsageV1{return Object.freeze({entries:this.index.size,bytes:this.bytes,reservedBytes:this.reserved,maximumBytes:this.options.maximumBytes,maximumEntryBytes:this.options.maximumEntryBytes,slotted:this.slots.size,...this.retentionStatus(),evictedEntries:this.evictedEntries,evictedBytes:this.evictedBytes,blobs:{referencedBytes:this.referencedBlobBytes,boundBytes:this.lastBound,evictedBytes:this.evictedBlobBytes,heldSharedBytes:this.heldSharedBytes,graph:{protectedEntries:this.graphProtected.keys.size,protectedBytes:this.graphProtected.bytes,reservedBytes:this.graphReserve(this.lastBound),evictedEntries:this.graphEvicted,supersededBytes:this.supersededBytes()}}});}
+ usage():RemoteCacheStoreUsageV1{return Object.freeze({entries:this.index.size,bytes:this.bytes,reservedBytes:this.reserved,maximumBytes:this.options.maximumBytes,maximumEntryBytes:this.options.maximumEntryBytes,slotted:this.slots.size,...this.retentionStatus(),pins:this.pinStats,evictedEntries:this.evictedEntries,evictedBytes:this.evictedBytes,blobs:{referencedBytes:this.referencedBlobBytes,boundBytes:this.lastBound,evictedBytes:this.evictedBlobBytes,heldSharedBytes:this.heldSharedBytes,graph:{protectedEntries:this.graphProtected.keys.size,protectedBytes:this.graphProtected.bytes,reservedBytes:this.graphReserve(this.lastBound),evictedEntries:this.graphEvicted,supersededBytes:this.supersededBytes()}}});}
  private graphReserve(bound:number|null):number|null{const graph=this.options.graph;return bound===null||graph===undefined?null:Math.floor(bound*graph.sharePercent/100);}
  private supersededBytes():number{let bytes=0;const now=Date.now();for(const [hash,until] of this.superseded)if(until>now)bytes+=this.blobSizes.get(hash)??0;return bytes;}
  private isGraph(relative:string):boolean{return protectedKindV1(this.slots.get(relative)?.declaration?.kind);}
@@ -323,14 +332,19 @@ export class RemoteCacheStoreV1{
    if(removedEntries>0)await this.journal([{version:1,atMs:now,kind:"collection",entries:removedEntries,bytes:removedBytes,reasons,graphEntries:graphRows.length,remaining:this.index.size,referencedBlobBytes:this.referencedBlobBytes,boundBytes:this.lastBound},...graphRows,...dropRows]);
    await this.saveLedger();
    if(removedEntries){this.evictedEntries+=removedEntries;this.evictedBytes+=removedBytes;this.options.onEvent?.({stage:"evict",entries:removedEntries,bytes:removedBytes});}
-   if(this.options.host&&refs.size>0&&!this.stopping()){
-    const live=await liveRemoteCacheReferencesV1(this.root,this.index.keys(),this.slots,this.options.signal,(namespace,tree)=>this.readBytes(namespace,"cas",tree.hash,Math.min(tree.size,16*1048576))),orphaned=[...refs].filter(hash=>!live.has(hash));
+   let live:ReadonlySet<string>|undefined;
+   const referenced=async():Promise<ReadonlySet<string>>=>live??=await liveRemoteCacheReferencesV1(this.root,this.index.keys(),this.slots,this.options.signal,(namespace,tree)=>this.readBytes(namespace,"cas",tree.hash,Math.min(tree.size,16*1048576)));
+   if(this.options.host&&refs.size>0&&!this.stopping()){const kept=await referenced();for(const hash of refs)if(!kept.has(hash)){this.fresh.delete(hash);this.superseded.delete(hash);this.overlap.delete(hash);}}
+   if(!this.stopping())await this.pinLive(slicer).catch(()=>undefined);
+   if(this.options.host&&(refs.size>0||this.released.size>0)&&!this.stopping()){
+    const kept=await referenced(),orphaned=[...new Set([...refs,...this.released])].filter(hash=>!kept.has(hash)&&!this.fresh.has(hash));
+    this.released.clear();
     if(orphaned.length>0){
      const freed=await reclaimCasObjectsV1(this.options.host,orphaned,{...this.options.signal?{signal:this.options.signal}:{}});
      if(freed.entries>0)this.options.onEvent?.({stage:"reclaim",entries:freed.entries,bytes:freed.bytes});
     }
    }
-   if(!this.stopping())await this.pinLive(slicer).catch(()=>undefined);
+   if(!this.stopping())await this.persistPins();
   };
   return run();
  }
@@ -379,7 +393,8 @@ export class RemoteCacheStoreV1{
    const refs=await this.entryRefs(relative),state=judged?.get(relative)?.state,stored=this.slots.get(relative)?.storedAt;
    for(const hash of refs)if(!sizes.has(hash)){const size=await this.blobSize(hash);if(held.has(hash)){sizes.set(hash,0);shared+=size;}else sizes.set(hash,size);}
    const meta=this.slots.get(relative),slotted=meta!==undefined&&protectedKindV1(meta.declaration?.kind)&&meta.slot!==undefined&&meta.storedAt!==undefined;
-   rows.push({key:relative,accessed:row.accessed,refs,tier:state==="unreached"||(state==="stale"&&enforcing)?0:state===undefined||state==="undeclared"?1:2,guarded:claimed(relative)||now-(stored??this.born.get(relative)??0)<this.grace,young:this.options.retention!==undefined&&now-(stored??this.born.get(relative)??0)<this.options.retention.minimumAgeMilliseconds,...slotted?{graph:{slot:meta!.slot,storedAt:meta!.storedAt}}:{}});
+   let bytes=0;for(const hash of new Set(refs))bytes+=sizes.get(hash)??0;
+   rows.push({key:relative,accessed:row.accessed,value:keepValueV1({reused:entryReusedV1(stored??row.accessed,row.accessed),idleMilliseconds:now-row.accessed,bytes}),refs,tier:state==="unreached"||(state==="stale"&&enforcing)?0:state===undefined||state==="undeclared"?1:2,guarded:claimed(relative)||now-(stored??this.born.get(relative)??0)<this.grace,young:this.options.retention!==undefined&&now-(stored??this.born.get(relative)??0)<this.options.retention.minimumAgeMilliseconds,...slotted?{graph:{slot:meta!.slot,storedAt:meta!.storedAt}}:{}});
   }
   const reserve=this.graphReserve(bound),result=planRemoteCacheBlobBoundV1(rows,hash=>sizes.get(hash)??0,bound,reserve===null?undefined:{budgetBytes:reserve,now,graceMilliseconds:this.options.graph!.supersedeGraceMilliseconds});
   this.heldSharedBytes=shared;this.graphProtected={keys:new Set(result.protectedKeys),bytes:result.protectedBytes};
@@ -390,25 +405,44 @@ export class RemoteCacheStoreV1{
   return drops;
  }
 
- /** 📌️ Pins the blobs of the synchronized state (the newest entries with a sidecar that are not stale or unreached, until `pinBudgetBytes` of blobs are pinned: the older ones stay unpinned, so the host store's own eviction can take them before the partition is ever critical and the entry then misses) in the host store under this process's holder, so the host store's own eviction by age, cap or partition pressure, which knows no entries, cannot take a blob a live entry needs; the pin lives one hour at most and is renewed by every collection (the maintenance timer), and a dead process loses it at once. Answers the number of pinned blobs. */
+ /** 📌️ Pins the blobs of the live entries in the host store under this process's holder, so the host store's own eviction by age, cap or partition pressure, which knows no entries, cannot take a blob a live entry needs; the pin lives one hour at most and is renewed by every collection (the maintenance timer), and a dead process loses it at once. Every source counts against the one ceiling, the blob bound of the entries ({@link planRemoteCachePinsV1}): what does not fit is not pinned, so the pins never exceed what the entries may use. Answers the number of pinned blobs.
+  * @see ../⚖️pin-budget/🧬️schema/🔣️.json */
  async pinLive(slicer:CasSlicerV1=this.slice()):Promise<number>{
   const host=this.options.host;if(!host)return 0;
-  const hashes=new Set<string>(this.scanned?[]:this.adopted),now=Date.now(),minimum=this.options.retention?.minimumAgeMilliseconds??0,declared=this.options.pinBudgetBytes?.(),budget=declared===undefined?this.lastBound??undefined:this.lastBound===null?declared:Math.min(declared,this.lastBound),live=await this.pinCandidates(slicer);
-  let pinned=0;
-  for(const [hash,until] of this.superseded){if(until>now)hashes.add(hash);else this.superseded.delete(hash);}
-  for(const [key,meta] of this.slots){await slicer.turn();if(protectedKindV1(meta.declaration?.kind)&&(this.graphProtected.keys.has(key)||this.graphProtected.keys.size===0))for(const hash of meta.refs)hashes.add(hash);}
-  for(const[,meta]of live){
-   await slicer.turn();
-   if(budget!==undefined&&pinned>=budget&&now-meta.storedAt>=minimum)break;
-   for(const hash of meta.refs){
-    if(hashes.has(hash))continue;hashes.add(hash);
-    if(budget!==undefined)pinned+=await stat(host.objectPath(hash)).then(info=>info.size,()=>0);
-   }
-  }
-  for(const hash of this.fresh)hashes.add(hash);
-  for(const hash of this.overlap)hashes.add(hash);
-  this.lastPinned=hashes;
-  await host.pin(`remote-cache-live-${this.options.identity??process.pid}`,[...hashes],3600000,slicer);if(this.scanned)this.fresh.clear();return hashes.size;
+  const now=Date.now(),live=await this.pinCandidates(slicer),graph:string[]=[],entries:string[]=[],superseded:string[]=[];
+  for(const [hash,until] of this.superseded){if(until>now)superseded.push(hash);else this.superseded.delete(hash);}
+  for(const [key,meta] of this.slots){await slicer.turn();if(protectedKindV1(meta.declaration?.kind)&&(this.graphProtected.keys.has(key)||this.graphProtected.keys.size===0))graph.push(...meta.refs);}
+  for(const[,meta]of live){await slicer.turn();entries.push(...meta.refs);}
+  const count=await this.writePins({fresh:[...this.fresh],graph,live:entries,superseded,adopted:[...this.scanned?[]:this.adopted,...this.overlap]},slicer);
+  if(this.scanned)this.fresh.clear();return count;
+ }
+
+ private get pinHolder():string{return `remote-cache-live-${this.options.identity??process.pid}`;}
+ private get persistedPins():string{return join(this.root,".retention","pinned.json");}
+
+ /** 📌️ Plans the pins of one pass against the blob bound, writes them and keeps what they no longer cover: the blobs the host store may now take (reclaimed by the next collection when no entry references them). */
+ private async writePins(sources:Readonly<Partial<Record<RemoteCachePinSourceV1,readonly string[]>>>,slicer:CasSlicerV1):Promise<number>{
+  const host=this.options.host!,ceiling=this.lastBound??await this.options.blobBoundBytes?.()??undefined,sizes=new Map<string,number>();
+  for(const hash of Object.values(sources).flatMap(hashes=>hashes??[])){if(sizes.has(hash))continue;sizes.set(hash,await this.blobSize(hash));await slicer.turn();}
+  const plan=planRemoteCachePinsV1(sources,hash=>sizes.get(hash)??0,ceiling,this.lastPinned);
+  await host.pin(this.pinHolder,plan.pinned,3600000,slicer);
+  const kept=new Set(plan.pinned);for(const hash of this.released)if(kept.has(hash))this.released.delete(hash);for(const hash of plan.released)this.released.add(hash);
+  this.lastPinned=kept;this.pinStats=Object.freeze({bytes:plan.bytes,objects:plan.pinned.length,ceilingBytes:ceiling??null,dropped:plan.dropped,absent:plan.absent});
+  return plan.pinned.length;
+ }
+
+ /** 🔁️ Pins at start, before the index is read, what the predecessors left: the pins of live cache servers and the set the last collection persisted (a predecessor that stopped released its pins, and the index read takes minutes), both counted against the blob bound; the first pin pass after the index read replaces them with the pins of the entries. */
+ private async restorePins():Promise<void>{
+  const host=this.options.host!,mine=this.pinHolder,others=[...(await readCasPinsV1(host.root,Date.now())).entries()].filter(([,holder])=>remoteCacheOwnHolderV1(holder)&&holder!==mine).map(([hash])=>hash);
+  this.adopted=new Set([...others,...await this.readPersistedPins()]);
+  if(this.adopted.size>0)await this.writePins({adopted:[...this.adopted]},this.slice());
+ }
+ private async readPersistedPins():Promise<readonly string[]>{
+  try{const rows:unknown=JSON.parse(await readFile(this.persistedPins,"utf8"));return Array.isArray(rows)?rows.filter((hash):hash is string=>typeof hash==="string"&&/^[0-9a-f]{64}$/u.test(hash)):[];}catch{return [];}
+ }
+ private async persistPins():Promise<void>{
+  if(this.lastPinned.size===0)return;
+  try{const directory=join(this.root,".retention");await mkdir(directory,{recursive:true});const temporary=join(directory,`.pinned.${process.pid}.json`);await writeFile(temporary,JSON.stringify([...this.lastPinned]));await rename(temporary,this.persistedPins);}catch{}
  }
 
  private async pinCandidates(slicer:CasSlicerV1):Promise<readonly (readonly [string,Readonly<{storedAt:number;refs:readonly string[]}>])[]>{
@@ -423,13 +457,13 @@ export class RemoteCacheStoreV1{
  /** 🤝️ Pins, under this process, what a live predecessor of a hand-over pins (`remote-cache-live-*` of another process), so the blobs it puts until it leaves stay pinned when its pins end with it; what the predecessor no longer holds is dropped from the overlap. Answers how many digests were adopted now. */
  async adoptPeers():Promise<number>{
   const host=this.options.host;if(host===undefined||this.options.retention===undefined)return 0;
-  const mine=`remote-cache-live-${this.options.identity??process.pid}`,theirs=new Set<string>();
-  for(const [hash,holder] of await readCasPinsV1(host.root,Date.now()))if(holder.startsWith("remote-cache-live-")&&holder!==mine)theirs.add(hash);
+  const mine=this.pinHolder,theirs=new Set<string>();
+  for(const [hash,holder] of await readCasPinsV1(host.root,Date.now()))if(remoteCacheOwnHolderV1(holder)&&holder!==mine)theirs.add(hash);
   this.overlap=new Set([...this.overlap].filter(hash=>theirs.has(hash)));
   const fresh=[...theirs].filter(hash=>!this.lastPinned.has(hash)&&!this.overlap.has(hash));
   if(fresh.length===0)return 0;
   for(const hash of fresh)this.overlap.add(hash);
-  await host.pin(mine,[...this.lastPinned,...this.overlap],3600000,this.slice());return fresh.length;
+  await this.writePins({live:[...this.lastPinned],adopted:[...this.overlap]},this.slice());return fresh.length;
  }
  private pinSoon():void{if(this.pinTimer!==undefined||this.options.host===undefined)return;this.pinTimer=setTimeout(()=>{this.pinTimer=undefined;void this.pinLive().catch(()=>undefined);},15000);this.pinTimer.unref?.();}
  private async findDangling(slicer:CasSlicerV1):Promise<ReadonlySet<string>>{
@@ -483,7 +517,7 @@ export class RemoteCacheStoreV1{
  private async publish(relative:string,slot:RemoteCachePutSlotV1,kind:RemoteCacheKindV1,refs:readonly string[]):Promise<void>{
   const previous=this.slots.get(relative),declaration=slot.declaration??previous?.declaration,meta:RemoteCacheMetaV1={version:1,slot:slot.slot,storedAt:this.stamp(),refs:slot.refs??refs,...declaration===undefined?{}:{declaration}};
   if(previous!==undefined&&protectedKindV1(previous.declaration?.kind)&&this.options.graph!==undefined){const until=Date.now()+this.options.graph.supersedeGraceMilliseconds,next=new Set(meta.refs);for(const hash of previous.refs)if(!next.has(hash))this.superseded.set(hash,until);}
-  try{await writeRemoteCacheMetaV1(this.root,this.temporary,relative,meta);this.setSlot(relative,meta);for(const hash of meta.refs)this.fresh.add(hash);this.pinSoon();}
+  try{await writeRemoteCacheMetaV1(this.root,this.temporary,relative,meta);this.setSlot(relative,meta);for(const hash of meta.refs){this.fresh.add(hash);this.created.delete(hash);}this.pinSoon();}
   catch(error){if(this.options.signal?.aborted)throw error;}
  }
  private async referencesOf(relative:string,kind:RemoteCacheKindV1):Promise<readonly string[]>{
@@ -520,11 +554,21 @@ export class RemoteCacheStoreV1{
    const outcome=await this.store(namespace,kind,key,body,input,relative);
    if(outcome==="created"||outcome==="replaced"){this.born.set(relative,Date.now());if(kind==="ac")this.ledger?.put();}
    if(slotted&&(outcome==="created"||outcome==="replaced"||outcome==="exists"))await this.publish(relative,input.slot??{slot:key},kind,await this.referencesOf(relative,kind));
+   if(kind==="ac"&&!slotted&&(outcome==="created"||outcome==="replaced"||outcome==="exists"))for(const hash of await this.referencesOf(relative,kind).catch(()=>[] as readonly string[]))this.created.delete(hash);
    return outcome;
   }finally{if(slotted)this.inflight.delete(relative);}
  }
 
  private writeSignal():AbortSignal{return AbortSignal.any([...this.options.signal===undefined?[]:[this.options.signal],AbortSignal.timeout((this.options.writeBudgetMilliseconds??10000)+(this.options.host?.policy?.admissionBudgetMs??0))]);}
+ /** 🧽️ Offers back to the host store the blobs this process created that no entry claimed within the grace (the client never sent the action result that names them: the entry vanished on the client, its upload failed or expired, or it was refused); the host store keeps every protection, so a pinned, held, leased, linked or recent blob stays. One pass per throttle, at most one batch, and the blobs leave the follow list whether they were removed or protected. */
+ private async releaseOrphans():Promise<void>{
+  const host=this.options.host,now=Date.now();
+  if(!host||this.created.size===0||now-this.orphansAt<REMOTE_CACHE_ORPHANS_V1.throttleMs)return;
+  this.orphansAt=now;const due=remoteCacheOrphansDueV1(this.created,now);if(due.length===0)return;
+  for(const hash of due)this.created.delete(hash);
+  const freed=await reclaimCasObjectsV1(host,due,{...this.options.signal?{signal:this.options.signal}:{}});
+  if(freed.entries>0)this.options.onEvent?.({stage:"reclaim",entries:freed.entries,bytes:freed.bytes});
+ }
  private async store(namespace:string,kind:RemoteCacheKindV1,key:string,body:AsyncIterable<Uint8Array>|null,input:Readonly<{mode:RemoteCachePutModeV1;verify?:boolean;declaredLength?:number|undefined;transient?:boolean}>,relative:string):Promise<RemoteCachePutOutcomeV1>{
   const declared=input.declaredLength;
   if(declared!==undefined&&this.lastBound!==null&&kind==="cas"&&declared>this.lastBound)return "too-large";
@@ -533,7 +577,8 @@ export class RemoteCacheStoreV1{
    let result;
    try{result=await this.options.host.putChecked(body??[],{hash:key,maxBytes:this.options.maximumEntryBytes,...(declared===undefined?{}:{size:declared}),...(input.transient===true?{transient:true}:{})},this.writeSignal());}
    catch(error){if(this.options.signal?.aborted)throw error;if(error instanceof CasCapRefusalV1)this.relieve();return hostPutFailureV1(error);}
-   if(result.outcome==="created"){this.admitted+=result.digest?.size??declared??0;this.ledger?.volume(result.digest?.size??declared??0);this.sizeTrigger();}
+   if(result.outcome==="created"){this.admitted+=result.digest?.size??declared??0;this.ledger?.volume(result.digest?.size??declared??0);if(input.transient!==true&&remoteCacheOrphanTrackedV1(this.created.size))this.created.set(key,Date.now());this.sizeTrigger();}
+   void this.releaseOrphans().catch(()=>undefined);
    return result.outcome==="exists"?"exists":result.outcome;
   }
   if(this.referenced(namespace,kind)){
@@ -596,5 +641,5 @@ export class RemoteCacheStoreV1{
   if(this.pinTimer!==undefined)clearTimeout(this.pinTimer);
   this.closing.abort();
   await Promise.race([this.collecting.catch(()=>{}),new Promise<void>(done=>{const wait=setTimeout(done,this.options.closeMilliseconds??5000);wait.unref();})]);
-  await this.options.host?.release(`remote-cache-live-${this.options.identity??process.pid}`).catch(()=>undefined);await rm(this.temporary,{recursive:true,force:true});}
+  await this.persistPins();await this.options.host?.release(this.pinHolder).catch(()=>undefined);await rm(this.temporary,{recursive:true,force:true});}
 }

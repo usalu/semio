@@ -21,6 +21,10 @@ pub struct Puzzle3dSettled {
     /// alone can no longer say where a mutation's cost went and `turns` vs `census.units` is the
     /// wave's whole before/after ratio.
     pub census: semio_plugin::app::TypedOperationUnitCensus,
+    /// 🔭️ The publication census delta of every host turn in order, printed by the latency law when it fails.
+    pub turn_census: Vec<semio_plugin::app::TypedOperationUnitCensus>,
+    /// 🔭️ The pending terms left at the end of every host turn, in the order of `has_pending_typed_operations`.
+    pub turn_pending: Vec<String>,
     pub effects: Vec<Effect>,
     pub events: Vec<semio_plugin::AppEvent>,
     pub scope: Option<UiDirtyScope>,

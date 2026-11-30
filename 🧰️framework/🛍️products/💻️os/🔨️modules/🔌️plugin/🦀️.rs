@@ -167,7 +167,7 @@ pub mod app {
     pub use super::owned_context::ArtifactOwnedContextHandle;
     pub use store::ArtifactStoreInitializationAuthority;
     pub use semio_framework::kernel::FRAMEWORK_RESERVED_JOB_KIND;
-    pub use super::builder::{NeedsLabel, NeedsVersion, PluginBuilder, Ready};
+    pub use super::builder::{editor_instance, editor_registration, viewer_instance, viewer_registration, AppCreate, AppRegistration, NeedsLabel, NeedsVersion, PluginBuilder, Ready};
     pub use semio_plugin_ownership::bounded_ownership::*;
     pub use semio_plugin_ownership::sdk_fault::*;
     pub use super::document_kit::*;

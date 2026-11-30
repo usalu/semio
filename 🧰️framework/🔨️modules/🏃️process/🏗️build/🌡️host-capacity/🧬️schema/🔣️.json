@@ -324,14 +324,17 @@
             "elastic": {
               "type": "object",
               "additionalProperties": false,
-              "required": ["warmupMilliseconds", "convergeMilliseconds", "minimumObservations", "marginMinimumMegabytes", "deviationFactor", "classKeepBasisPoints", "planPeakKeepBasisPoints"],
-              "description": "Elastic reservations: a grant that retains its reservation (an explicit `--memory`, a cargo orchestration, a graph plan; never a quiet grant or a holder of farm children) is charged its whole reservation for `warmupMilliseconds` and `minimumObservations` heartbeats, then its charge converges within `convergeMilliseconds` to its observed peak plus a margin, the largest of `marginMinimumMegabytes`, `deviationFactor` standard deviations of its own measurements and `classKeepBasisPoints` of the slack its class estimate (the reservation) still holds above the peak; never under the peak or what it holds now, never over the reservation. The freed headroom is admittable at once; a grant that grows back is charged what it holds at its next heartbeat and the warden protects the host meanwhile.",
+              "required": ["warmupMilliseconds", "convergeMilliseconds", "minimumObservations", "marginMinimumMegabytes", "riseFactor", "riseWindowMilliseconds", "curveKeepBasisPoints", "regrowBasisPoints", "classKeepBasisPoints", "planPeakKeepBasisPoints"],
+              "description": "Elastic reservations: a grant that retains its reservation (an explicit `--memory`, a cargo orchestration, a graph plan; never a quiet grant or a holder of farm children) is charged its whole reservation for `warmupMilliseconds` and `minimumObservations` heartbeats (the initial ramp window), then its charge converges within `convergeMilliseconds` to what it holds now plus a growth margin read off the measured curve of its operation: the largest of `marginMinimumMegabytes`, `riseFactor` times the steepest rise between two heartbeats seen within `riseWindowMilliseconds` and `curveKeepBasisPoints` of what the measured peak of its class (`curveMegabytes`: the learned peaks, for a build the rustc units of its crates) still adds above what it holds. Its own past peak is not a floor: a grant that peaked and declined stops charging the peak. Never under what it holds, never over the reservation. A graph plan keeps its peak rule (`planPeakKeepBasisPoints`, `classKeepBasisPoints`). The freed headroom is admittable at once. When a heartbeat sees the resident set rise by `regrowBasisPoints` of its growth margin, the holder asks to be charged its reservation again as an in-place growth (an upgrade request of its own id, `hostRegrowMegabytesV1`), which waits behind the queue rules and may preempt a newer lower-priority grant through the hold-and-wait rules; the warden tolerates the same charged figure the gate books (`chargedHostMegabytesV1`).",
               "properties": {
                 "warmupMilliseconds": {"type": "integer", "minimum": 1000},
                 "convergeMilliseconds": {"type": "integer", "minimum": 1},
                 "minimumObservations": {"type": "integer", "minimum": 1},
                 "marginMinimumMegabytes": {"type": "integer", "minimum": 0},
-                "deviationFactor": {"type": "integer", "minimum": 0, "maximum": 16},
+                "riseFactor": {"type": "integer", "minimum": 1, "maximum": 16},
+                "riseWindowMilliseconds": {"type": "integer", "minimum": 1000},
+                "curveKeepBasisPoints": {"type": "integer", "minimum": 0, "maximum": 10000},
+                "regrowBasisPoints": {"type": "integer", "minimum": 1, "maximum": 10000},
                 "classKeepBasisPoints": {"type": "integer", "minimum": 0, "maximum": 10000},
                 "planPeakKeepBasisPoints": {"type": "integer", "minimum": 0, "maximum": 10000, "description": "A graph plan is charged what it holds now once it is past its peak, never under this share of the peak (its deviation is its ramp, not noise, so it adds no deviation margin): a plan that settled at 3.5 GB after a 4.9 GB peak stops booking the 7.5 GB it was admitted with."}
               }
@@ -825,6 +828,7 @@
           "type": "integer",
           "minimum": 0
         },
+        "curveMegabytes": {"type": "integer", "minimum": 1, "description": "The peak the measured curve of the operation's class expects at the granted size (the decayed quantile of the peaks its runs measured, for a build the rustc units of the crates it builds); absent for a class nobody measured. Elastic reservations keep a share of what it still adds above the resident set."},
         "rampSlot": {
           "type": "boolean"
         },
@@ -1046,6 +1050,7 @@
           "type": "integer",
           "minimum": 0
         },
+        "curveMegabytes": {"type": "integer", "minimum": 1, "description": "The peak the measured curve of the operation's class expects at the granted size (the decayed quantile of the peaks its runs measured, for a build the rustc units of the crates it builds); absent for a class nobody measured. Elastic reservations keep a share of what it still adds above the resident set."},
         "rampSlot": {
           "type": "boolean"
         },
@@ -1131,7 +1136,8 @@
       "properties": {
         "peakMegabytes": {"type": "integer", "minimum": 0},
         "observations": {"type": "integer", "minimum": 0},
-        "deviationMegabytes": {"type": "integer", "minimum": 0}
+        "deviationMegabytes": {"type": "integer", "minimum": 0},
+        "riseMegabytes": {"type": "integer", "minimum": 0, "description": "The steepest rise of the resident set between two heartbeats within `memory.elastic.riseWindowMilliseconds`: the measured steepness of the curve, which the elastic growth margin keeps. Absent in the sidecar of a holder of an older version (which does not measure it): the margin is then its floor."}
       }
     },
     "Reason": {

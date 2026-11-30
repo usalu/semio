@@ -59,7 +59,7 @@ def main():
         while time.time() < deadline:
             try:
                 msg = json.loads(lines.get(timeout=1))
-            except queue.Empty:
+            except (queue.Empty, ValueError):
                 continue
             if msg.get("id") == id_:
                 return msg

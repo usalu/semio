@@ -1,0 +1,18 @@
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type { Asset } from "/Users/ueli/Documents/semio/🎓️teaching/🏛️architecture/🧍️staffage/🧬️schema/🟦️.ts";
+import { exportModels } from "/Users/ueli/Documents/semio/🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/📤️export/📦️batch/🟦️.ts";
+import { scaledFigure } from "/Users/ueli/Documents/semio/🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🧰️support/🧊️volumes/🟦️.ts";
+const base = scaledFigure();
+const asset = { ...base, id: "figure-a", clips: base.clips.filter((c) => c.id === "walk") } as Asset;
+const root = mkdtempSync(join(tmpdir(), "prof-"));
+writeFileSync(join(root, "🔣️.json"), JSON.stringify({ version: "semio.staffage/v2", categories: [{ id: "test", emoji: "🧪", title: { en: "Test", de: "Test" }, description: { en: "Test", de: "Test" }, folder: "test" }], collections: [] }));
+mkdirSync(join(root, "test", asset.id), { recursive: true });
+writeFileSync(join(root, "test", asset.id, "🔣️.json"), JSON.stringify({ version: "semio.staffage/v2", asset }));
+const out = mkdtempSync(join(tmpdir(), "profout-"));
+const t = Date.now();
+const scales = process.argv[2] ? [Number(process.argv[2])] : undefined;
+const views = (process.argv[3] ?? "light-solid").split(",") as never;
+const r = await exportModels({ style: "realistic", producer: "f".repeat(64), out, catalog: root, assets: ["figure-a"], ...(scales ? { scales } : {}), views });
+console.log("files", r.summary.files, "ms", Date.now() - t);

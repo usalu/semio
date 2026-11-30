@@ -520,7 +520,7 @@ fn incremental_navigation_keeps_outlines_names_labels_and_links() {
 fn incremental_thesis_text_edit_retains_navigation_and_untouched_pages() {
     use crate::standards::v1_7::subsets::base::{io::foreign_artifacts::NativePdfArtifactResources, modules::fonts::FontCodec};
     use semio_s_artifact_stdio_pdf_test_oracle::standards::v1_7::subsets::base::{reference_navigation, reference_page_operator_names};
-    let input = include_bytes!("../../../../🖼️assets/🎓️bachelor-thesis/🎓️bachelor-thesis.pdf");
+    let input = semio_framework_test_fixtures::fixture_bytes!("../../../../../../🖼️assets/🎓️bachelor-thesis/🎓️bachelor-thesis.pdf");
     let opened = decode_pdf(input).unwrap();
     let mut snapshot = opened.clone();
     snapshot.info.title = Some("Edited bachelor thesis".into());

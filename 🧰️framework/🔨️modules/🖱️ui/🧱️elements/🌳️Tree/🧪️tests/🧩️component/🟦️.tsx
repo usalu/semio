@@ -1086,3 +1086,18 @@ describe("Tree activatable row naming", () => {
     expect(button.getAttribute("aria-label")).toBeNull();
   });
 });
+
+describe("Disabled tree row", () => {
+  it("publishes aria-disabled on a disabled leaf and a disabled group row, never on an enabled one, and does not activate it", () => {
+    const onClick = vi.fn();
+    const sections = (disabled: boolean) => [{ id: "rows", label: "Rows", items: [
+      { id: "leaf", label: "Leaf", disabled, onClick },
+      { id: "group", label: "Group", disabled, defaultOpen: true, items: [{ id: "child", label: "Child" }] },
+    ] }];
+    const view = render(<Tree sections={sections(false)} />);
+    const states = () => ["leaf", "group", "child"].map((id) => view.container.querySelector(`[id="${id}"]`)?.getAttribute("aria-disabled") ?? null);
+    expect(states()).toEqual([null, null, null]);
+    view.rerender(<Tree sections={sections(true)} />);
+    expect(states()).toEqual(["true", "true", null]);
+  });
+});

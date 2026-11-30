@@ -52,7 +52,7 @@ describe("🪪️ scoped ids", () => {
 
   it("makes unique valid ids in the procedural and resolved model of a long-named asset", async () => {
     const asset = JSON.parse(readFileSync(`${STAFFAGE_ROOT}/🗂️catalog/🛋️furniture/operating-table/🔣️.json`, "utf8")).asset as Asset;
-    const texts = [await writeModel(asset, { pose: asset.poses.find((p) => p.key !== true)!.id }), await writeModel(asset, { clip: asset.clips[0]!.id }), await writeModel(asset, { pose: asset.poses.find((p) => p.key !== true)!.id, resolved: true })];
+    const texts = [await writeModel(asset, { style: "realistic", pose: asset.poses.find((p) => p.key !== true)!.id }), await writeModel(asset, { style: "realistic", clip: asset.clips[0]!.id }), await writeModel(asset, { style: "realistic", pose: asset.poses.find((p) => p.key !== true)!.id, resolved: true })];
     for (const text of texts) {
       const document = JSON.parse(text) as ModelDocument;
       expect(isModel(document), JSON.stringify(isModel.errors?.slice(0, 3))).toBe(true);

@@ -42,6 +42,14 @@ function treeRowYieldsRemovalKey(event: KeyboardEventLike, target: Element): boo
   return target.closest(VALUE_WIDGET_SELECTOR) === null && target.closest(ROW_WIDGET_SELECTOR) !== null;
 }
 
+/** ⎋️ The widgets that consume Escape themselves: the ones that open and close (combobox, listbox, menu, dialog, an expanded trigger). A plain button, toggle, radio, checkbox, switch, tab or link does nothing with Escape, so it reaches the app's Escape ladder (end the armed utility, then clear the selection). */
+const ESCAPE_OWNER_SELECTOR = '[role="combobox"],[role="listbox"],[role="option"],[role="menu"],[role="menuitem"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="dialog"],[role="alertdialog"],[aria-modal="true"],[aria-expanded="true"],audio[controls],video[controls]';
+
+/** ⎋️ True when a focused control that owns ordinary keys still leaves Escape to the app. */
+function controlYieldsEscape(event: KeyboardEventLike, target: Element): boolean {
+  return event.key === "Escape" && target.closest(ESCAPE_OWNER_SELECTOR) === null;
+}
+
 /** 🎹️ Focused widgets own ordinary keys; text editors also retain modified editing chords. */
 export function controlOwnsKeyboardEvent(event: KeyboardEventLike & { readonly target: EventTarget | null; readonly isComposing?: boolean }): boolean {
   if (event.isComposing) return true;
@@ -49,6 +57,7 @@ export function controlOwnsKeyboardEvent(event: KeyboardEventLike & { readonly t
   if (isEditableEventTarget(event.target)) return true;
   if (event.ctrlKey || event.metaKey || event.altKey || !(event.target instanceof Element)) return false;
   if (treeRowYieldsRemovalKey(event, event.target)) return false;
+  if (controlYieldsEscape(event, event.target)) return false;
   return event.target.closest('button,a[href],summary,audio[controls],video[controls],[role="button"],[role="link"],[role="checkbox"],[role="radio"],[role="switch"],[role="combobox"],[role="listbox"],[role="option"],[role="menu"],[role="menuitem"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="slider"],[role="spinbutton"],[role="tab"],[role="tree"],[role="treeitem"],[role="gridcell"]') !== null;
 }
 

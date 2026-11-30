@@ -33,12 +33,12 @@ export function readyRecentRunsV1(timings:unknown,stage:string|null,nowMs:number
  return seen===0?null:Object.freeze({hours,...counts,seconds:Math.round(counts.seconds)});
 }
 
-/** 🩺️ Reads every origin of the fleet store (`<store>/v1/origins/<origin>`): its `ready.json` and the newest modification time of the heartbeat files its replica writes every few seconds, and judges each with {@link readyWorkerLivenessV1}, so a machine that went away is `offline` however `running` its last record says it was. An unreadable store gives no rows; an origin without a record is `absent`.
+/** 🩺️ Reads every worker origin of the fleet store (`<store>/v1/origins/<origin>`; the group server never runs a readiness loop and is no worker, so it has no row): its `ready.json` and the newest modification time of the heartbeat files its replica writes every few seconds, and judges each with {@link readyWorkerLivenessV1}, so a machine that went away is `offline` however `running` its last record says it was. An unreadable store gives no rows; an origin without a record is `absent`.
  * @see ./🧪️tests/🟦️.ts */
 export function readReadyWorkersV1(input:Readonly<{store:string;nowMs:number;policy?:typeof P}>):readonly ReadyWorkerRowV1[]{
  const policy=input.policy??P,base=join(input.store,"v1","origins");
  let names:string[]=[];
- try{names=readdirSync(base,{withFileTypes:true}).filter(row=>row.isDirectory()&&/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/u.test(row.name)).map(row=>row.name).sort();}catch{return[];}
+ try{names=readdirSync(base,{withFileTypes:true}).filter(row=>row.isDirectory()&&/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/u.test(row.name)&&!row.name.endsWith(P.serverSuffix)).map(row=>row.name).sort();}catch{return[];}
  const recentOf=(directory:string,stage:string|null,nowMs:number):ReadyRecentRunsV1|null=>{try{const file=join(directory,"ready-timings.json");return statSync(file).size>timingsBytesV1?null:readyRecentRunsV1(JSON.parse(readFileSync(file,"utf8")),stage,nowMs);}catch{return null;}};
  return names.map(origin=>{
   const directory=join(base,origin);

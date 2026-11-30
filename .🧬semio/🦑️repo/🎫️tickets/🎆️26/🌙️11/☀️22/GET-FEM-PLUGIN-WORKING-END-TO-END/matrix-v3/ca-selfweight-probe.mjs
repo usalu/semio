@@ -1,0 +1,22 @@
+import { chromium } from "playwright";
+import { mkdirSync } from "node:fs";
+import { APPS } from "./apps.mjs";
+import { Ctx, sleep } from "./lib.mjs";
+const out = process.argv[2]; mkdirSync(`${out}/shots`, { recursive: true });
+const browser = await chromium.launch({ headless: true });
+const x = new Ctx(APPS["2d"], browser, { out, shots: `${out}/shots` }); await x.init(); await x.boot(180000);
+await x.panel("Artifact", true);
+const surf = await x.verbSurface("setSelfWeight", "model", {}); x.surf = surf; console.log("surf", surf.kind, surf.rowId);
+await surf.item.click(); await sleep(1500);
+console.log(JSON.stringify(await x.argIds("setSelfWeight")));
+const ex = x.execLoc("setSelfWeight"); console.log("exec disabled", await ex.getAttribute("aria-disabled"));
+const loc = x.argLoc("setSelfWeight", "caseId");
+const r = await x.chooseOption(loc, 1, {}); console.log("opt", JSON.stringify(r));
+console.log("exec disabled", await ex.getAttribute("aria-disabled"));
+const en = x.argLoc("setSelfWeight", "enabled"); console.log("enabled", await en.evaluate(e => e.outerHTML.slice(0, 300)));
+await en.click(); await sleep(500);
+console.log("enabled after", await en.getAttribute("aria-checked"), await en.getAttribute("aria-pressed"), "exec disabled", await ex.getAttribute("aria-disabled"));
+const mark = x.mark(); await ex.click(); console.log("clicked");
+for (let i = 0; i < 12; i++) { await sleep(3000); console.log(i * 3, "alerts", JSON.stringify(await x.alerts()), "cmdpanel exec still", await ex.count()); }
+console.log(JSON.stringify(x.logs.slice(mark).map(l => l.type + " " + l.text.slice(0, 200)).slice(0, 30), null, 1));
+await x.shot("end"); await browser.close();

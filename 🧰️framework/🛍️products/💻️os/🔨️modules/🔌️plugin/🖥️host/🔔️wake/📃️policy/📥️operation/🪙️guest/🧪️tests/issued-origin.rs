@@ -89,7 +89,6 @@ fn issued_origin_uses_a_paid_logarithmic_search_under_the_actual_source() {
   assert!(probes<=number(&law["lookupMaximum"]));
   paid_probes+=probes;
  }
- eprintln!("[DEBUG] issuer lookup entries={len} funded_probes={paid_probes} work={charged_work} full_scan_probes={}",len*law["cases"].as_array().unwrap().len());
  drop(actual_lease);
  drop(other_lease);
  for _ in 0..256{if driver.close_root_step().unwrap(){break}}

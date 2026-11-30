@@ -339,7 +339,7 @@ fn validation_valence_spends_only_the_original_granted_coedge_work() {
         assert!(actual <= maximum, "one original grant performed {actual} edge-use probes");
         probes += actual;
     }
-    assert_eq!(probes, fixture["expected"]["edges"].as_u64().unwrap() as usize * fixture["expected"]["faces"].as_u64().unwrap() as usize * 3);
+    assert_eq!(probes, fixture["expected"]["faces"].as_u64().unwrap() as usize * 3);
     assert!(job.run_to_completion(&body).is_empty());
 }
 

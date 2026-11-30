@@ -439,6 +439,22 @@ pub fn interaction_after_document_change_v1(
     (pruned, retired, leftover_ids.iter().filter(|id| declared_live.contains(id)).cloned().collect())
 }
 
+/// 🧹️ The state without the domains the app never declared. The selection snapshot lays a framework-owned `vortex` mirror of the flat leftover ids over every app's state (`interaction_selection_snapshot`); an app that does not declare `vortex` (Draw declares `strokes` and `points`) cannot keep it, `validate_state` drops it, and the pick then looked like `validate-state-pruned` although nothing the app named was lost. Dropping undeclared domains BEFORE the witness is taken makes the dispatched and validated witnesses compare equal for exactly that case.
+#[doc(hidden)]
+pub fn interaction_without_undeclared_domains_v1(mut state: protocol::InteractionState, declared_domains: &[String]) -> protocol::InteractionState {
+    state.selection.retain(|domain, _| declared_domains.contains(domain));
+    state.active_mode.retain(|domain, _| declared_domains.contains(domain));
+    state.active_granularity.retain(|domain, _| declared_domains.contains(domain));
+    state
+}
+
+/// 🪞️ The readback state judged against what a pick dispatched: only the domains the dispatch named are compared. The selection snapshot lays a framework-owned `vortex` mirror of the flat leftover ids over every app's state, so a pick on `rows` reads back as `rows=..;vortex=..` and that extra mirror entry alone made an intact, unchanged pick read as `persist-skipped` (measured on the sourcing core journey, `sort by availability`). A mirror is a projection, never something a pick can lose; a dispatched domain that is missing or emptied still compares unequal.
+#[doc(hidden)]
+pub fn interaction_readback_of_dispatched_domains_v1(readback: protocol::InteractionState, dispatched: &protocol::InteractionState) -> protocol::InteractionState {
+    let domains: Vec<String> = dispatched.selection.keys().cloned().collect();
+    interaction_without_undeclared_domains_v1(readback, &domains)
+}
+
 /// 🕳️ Records one selection loss on a channel the BROWSER actually shows.
 ///
 /// Deliberately not [`crate::plugin_runtime::debug_runtime_line`]: that channel is gated on

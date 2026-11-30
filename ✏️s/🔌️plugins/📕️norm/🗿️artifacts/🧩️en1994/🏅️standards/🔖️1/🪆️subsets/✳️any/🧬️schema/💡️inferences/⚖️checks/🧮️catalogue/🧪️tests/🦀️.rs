@@ -340,11 +340,11 @@ fn shear_rho_is_zero_below_half_the_plastic_shear_and_capped_at_one() {
 fn shear_reduction_re_solves_the_plastic_axis_with_the_reduced_web_strength() {
     let sec = ipe300();
     let full = plastic_full(&sec, 355e6, 0.1, 2.0, 0.1, 17e6);
-    let (m_v, rho) = shear_reduced_sagging_moment(&full, &sec, 0.1, 2.0, 0.1, 17e6, 355e6, 0.9, 1.0);
+    let (m_v, rho) = shear_reduced_sagging_moment(&full, &sec, 0.1, 2.0, 0.1, 17e6, 355e6, 1.0, 1.0);
     let bare = plastic_full_k(&sec, 0.0, 355e6, 0.1, 2.0, 0.1, 17e6);
     assert!(rho == 1.0 && rel(m_v, bare.m_nm) < 1e-12 && m_v < full.m_nm && m_v > 0.0);
     let (m_h, _) = plastic_hogging(&sec, 355e6, 0.1, 1e-3, 435e6, 0.04);
-    let (m_hv, rho_h) = shear_reduced_hogging_moment(m_h, &sec, 0.1, 355e6, 1e-3, 435e6, 0.04, 0.9, 1.0);
+    let (m_hv, rho_h) = shear_reduced_hogging_moment(m_h, &sec, 0.1, 355e6, 1e-3, 435e6, 0.04, 1.0, 1.0);
     assert!(rho_h == 1.0 && m_hv < m_h && m_hv > 0.0);
     assert_eq!(shear_reduced_sagging_moment(&full, &sec, 0.1, 2.0, 0.1, 17e6, 355e6, 0.4, 1.0), (full.m_nm, 0.0));
 }

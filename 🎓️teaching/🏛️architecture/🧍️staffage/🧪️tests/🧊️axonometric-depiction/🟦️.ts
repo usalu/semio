@@ -44,7 +44,7 @@ const analysisOf = (view: View, scale: number) => {
   const state = stateAt(scale);
   return view === "thermal" ? { thermal: solveThermalAt(asset, state.query) } : view === "forces" || view === "moments" ? { structure: solveStructure(state) } : {};
 };
-const axo = (view: View, scale: number, extra: object = {}): DrawingScene => depict(stateAt(scale), { ...defaultDepictionOptions(view, "en", scale, "axonometric"), ...extra }, analysisOf(view, scale));
+const axo = (view: View, scale: number, extra: object = {}): DrawingScene => depict(stateAt(scale), { ...defaultDepictionOptions("realistic", view, "en", scale, "axonometric"), ...extra }, analysisOf(view, scale));
 const paths = (scene: DrawingScene): Extract<DrawingItem, { kind: "path" }>[] => scene.layers.flatMap((l) => l.items).flatMap((i) => (i.kind === "path" ? [i] : []));
 const byId = (scene: DrawingScene): Map<string, Extract<DrawingItem, { kind: "path" }>> => new Map(paths(scene).map((p) => [p.id, p]));
 const points = (item: Extract<DrawingItem, { kind: "path" }>): { x: number; y: number }[] => item.commands.flatMap((c) => (c.op === "Z" ? [] : [{ x: c.x, y: c.y }]));
@@ -73,15 +73,15 @@ describe("🧊️ the axonometric view is a normal DrawingScene in the seven rep
       const a = axo(view, 100);
       expect(JSON.stringify(axo(view, 100))).toBe(JSON.stringify(a));
       expect(writeSvg(axo(view, 100))).toBe(writeSvg(a));
-      expect(JSON.stringify(await depictAsync(stateAt(100), defaultDepictionOptions(view, "en", 100, "axonometric"), analysisOf(view, 100)))).toBe(JSON.stringify(a));
+      expect(JSON.stringify(await depictAsync(stateAt(100), defaultDepictionOptions("realistic", view, "en", 100, "axonometric"), analysisOf(view, 100)))).toBe(JSON.stringify(a));
     }
   });
 
   it("depicts any camera: dimetric and free angles through the same path, with their names in the caption and their axis scales in the metadata", () => {
-    const dim = depict(stateAt(100), { ...defaultDepictionOptions("light-line", "en", 100, "axonometric"), axonometric: { kind: "dimetric" } });
+    const dim = depict(stateAt(100), { ...defaultDepictionOptions("realistic", "light-line", "en", 100, "axonometric"), axonometric: { kind: "dimetric" } });
     expect(dim.metadata.projection!.axisScale.z).toBeCloseTo(0.5, 12);
     expect(JSON.stringify(dim)).toContain(AXONOMETRIC_NAMES.dimetric.en);
-    const free = depict(stateAt(100), { ...defaultDepictionOptions("light-line", "de", 100, "axonometric"), axonometric: { kind: "free", azimuthDeg: -30, elevationDeg: 20 } });
+    const free = depict(stateAt(100), { ...defaultDepictionOptions("realistic", "light-line", "de", 100, "axonometric"), axonometric: { kind: "free", azimuthDeg: -30, elevationDeg: 20 } });
     expect(free.metadata.projection).toMatchObject({ kind: "free", azimuthDeg: -30, elevationDeg: 20 });
     expect(JSON.stringify(free)).toContain(AXONOMETRIC_NAMES.free.de);
     expect(JSON.stringify(dim)).not.toBe(JSON.stringify(free));
@@ -89,7 +89,7 @@ describe("🧊️ the axonometric view is a normal DrawingScene in the seven rep
 });
 
 describe("🧊️ the seven representations paint the colours of the planar views", () => {
-  const planar = (view: View, scale: number): Map<string, Extract<DrawingItem, { kind: "path" }>> => byId(depict(stateAt(scale), defaultDepictionOptions(view, "en", scale, "elevation"), analysisOf(view, scale)));
+  const planar = (view: View, scale: number): Map<string, Extract<DrawingItem, { kind: "path" }>> => byId(depict(stateAt(scale), defaultDepictionOptions("realistic", view, "en", scale, "elevation"), analysisOf(view, scale)));
   for (const view of VIEWS)
     it(`${view}: with flat shading every fill, opacity, hatch pattern and value of a solid equals the planar item of the same bone (tone views), thermal region (thermal) or member (forces, moments)`, () => {
       const scale = 50;
@@ -113,7 +113,7 @@ describe("🧊️ the seven representations paint the colours of the planar view
   it("thermal, forces and moments carry the legends of the planar views (quantity, unit, range, ramp)", () => {
     for (const view of ["thermal", "forces", "moments"] as const) {
       const ours = axo(view, 100).legends;
-      const theirs = depict(stateAt(100), defaultDepictionOptions(view, "en", 100, "elevation"), analysisOf(view, 100)).legends;
+      const theirs = depict(stateAt(100), defaultDepictionOptions("realistic", view, "en", 100, "elevation"), analysisOf(view, 100)).legends;
       for (const legend of theirs.slice(0, 1)) {
         const mine = ours.find((l) => l.quantity === legend.quantity)!;
         expect(mine, view).toBeDefined();
@@ -124,7 +124,7 @@ describe("🧊️ the seven representations paint the colours of the planar view
 
   it("the colours are those of the looks the neutral model uses (one source of truth): light-solid, thermal and moments", async () => {
     for (const view of ["light-solid", "thermal", "moments"] as const) {
-      const doc = await modelOf(asset, { scale: 50, poses: [POSE], clips: [], view });
+      const doc = await modelOf(asset, { style: "realistic", scale: 50, poses: [POSE], clips: [], view });
       const flat = byId(axo(view, 50, { shading: "flat" }));
       let compared = 0;
       for (const solid of doc.solids.filter((s) => !s.tags?.includes("glyph"))) {
@@ -228,7 +228,7 @@ describe("🧊️ pens, levels of detail and what is to scale", () => {
   });
 
   it("the ground outline is to scale along the axes: its sides measure the footprint of the posed model plus 0.3 m on each side, along the ahead and the lateral axis", async () => {
-    const doc = await tessellate(await modelOf(asset, { scale: 100, poses: [POSE], clips: [], view: "light-solid" }), qualityAt(100));
+    const doc = await tessellate(await modelOf(asset, { style: "realistic", scale: 100, poses: [POSE], clips: [], view: "light-solid" }), qualityAt(100));
     const world = poseModel(doc, POSE).world;
     let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
     for (const node of doc.nodes) {
@@ -260,7 +260,7 @@ describe("🧊️ the volume is posed by the evaluated state", () => {
   it("the posed vertices of every bone equal the kernel's pose of the neutral model (placementsOf against poseModel), in the stand pose and a stride", async () => {
     for (const pose of [POSE, "stride-left-forward"]) {
       const state = stateAt(50, pose);
-      const doc = await tessellate(await modelOf(asset, { scale: 50, poses: [pose], clips: [], view: "light-solid" }), qualityAt(50));
+      const doc = await tessellate(await modelOf(asset, { style: "realistic", scale: 50, poses: [pose], clips: [], view: "light-solid" }), qualityAt(50));
       const world = poseModel(doc, pose).world;
       const frame = frameDataOf({ asset, views: ["light-line"], theme: "light", mm: 0.05, longestMm: 10, looks: { thermal: undefined, forces: undefined, moments: undefined, fixed: { "light-line": lineLook("light", "light-line") } }, slots: new Slots() }, state, {});
       const soup = poseSoup(asset, frame, new Map(), 50);
@@ -283,8 +283,8 @@ describe("🧊️ the volume is posed by the evaluated state", () => {
   });
 
   it("a clip instant and a pose give different pictures of the same asset, one state each", () => {
-    const rest = depict(stateAt(50), defaultDepictionOptions("light-line", "en", 50, "axonometric"));
-    const walking = depict(evaluate(asset, { kind: "clip", clip: "walk", timeS: 0.3 }, selector(50)), defaultDepictionOptions("light-line", "en", 50, "axonometric"));
+    const rest = depict(stateAt(50), defaultDepictionOptions("realistic", "light-line", "en", 50, "axonometric"));
+    const walking = depict(evaluate(asset, { kind: "clip", clip: "walk", timeS: 0.3 }, selector(50)), defaultDepictionOptions("realistic", "light-line", "en", 50, "axonometric"));
     expect(JSON.stringify(walking.layers)).not.toBe(JSON.stringify(rest.layers));
     expect(walking.metadata.query).toEqual({ kind: "clip", clip: "walk", timeS: 0.3 });
   });
@@ -326,7 +326,7 @@ describe("🧊️ lines: silhouettes, creases and interpenetration curves", () =
 });
 
 describe("🧊️ progress and cancellation", () => {
-  const request = () => ({ state: stateAt(50), options: defaultDepictionOptions("light-solid", "en", 50, "axonometric") });
+  const request = () => ({ state: stateAt(50), options: defaultDepictionOptions("realistic", "light-solid", "en", 50, "axonometric") });
 
   it("reports monotonic progress from 0 to 1000 permille with bilingual labels", () => {
     const { state, options } = request();
@@ -364,7 +364,7 @@ describe("🧊️ progress and cancellation", () => {
 
 describe("🧊️ the multiview sheet gains the axonometric view as its fourth cell", () => {
   const opts = () => {
-    const { view: _v, viewpoint: _p, scale: _s, representation: _r, ...rest } = defaultDepictionOptions("light-line", "en", 100, "elevation");
+    const { view: _v, viewpoint: _p, scale: _s, representation: _r, ...rest } = defaultDepictionOptions("realistic", "light-line", "en", 100, "elevation");
     return rest as never;
   };
   const cellOf = (scene: DrawingScene, prefix: string) => {
@@ -405,10 +405,10 @@ describe("🧊️ the multiview sheet gains the axonometric view as its fourth c
     expect(cad.layers.find((l) => l.name === "SHEET-LABELS")!.texts.map((t) => t.text)).toContain("Axonometrie");
     const plain = modelSheet(state, { projection: "third", denominator: 100, language: "de" });
     expect(plain.layers.some((l) => l.name.startsWith("AXONOMETRIC-"))).toBe(false);
-    const other = depict(stateAt(50), defaultDepictionOptions("light-line", "en", 50, "axonometric"));
+    const other = depict(stateAt(50), defaultDepictionOptions("realistic", "light-line", "en", 50, "axonometric"));
     const three = resolveSheet(asset, { kind: "pose", pose: POSE }, { kind: "scale", denominator: 100 }, "light-line", opts(), "third", "en").sheet;
     void three;
-    const scenes = Object.fromEntries(PLANAR_VIEWPOINTS.map((v) => [v, depict(stateAt(100), { ...defaultDepictionOptions("light-line", "en", 100, v) })])) as never;
+    const scenes = Object.fromEntries(PLANAR_VIEWPOINTS.map((v) => [v, depict(stateAt(100), { ...defaultDepictionOptions("realistic", "light-line", "en", 100, v) })])) as never;
     expect(() => composeSheet(scenes, "third", "en", other)).toThrow(/share one scale/u);
   });
 });
@@ -434,7 +434,7 @@ describe("🧊️ the CAD scene is the visible linework in the picture plane", (
 });
 
 describe("🧊️ the command line, the cast manifest and the Python consumer ask for the same view", () => {
-  const base = ["--asset", "sample-figure", "--pose", POSE, "--view", "light-line", "--scale", "100", "--lang", "en", "--out", "out"];
+  const base = ["--style", "realistic", "--asset", "sample-figure", "--pose", POSE, "--view", "light-line", "--scale", "100", "--lang", "en", "--out", "out"];
 
   it("--viewpoint axonometric with --camera, --views and the file names of D14", () => {
     const one = parseArguments([...base, "--format", "svg", "--viewpoint", "axonometric"]);

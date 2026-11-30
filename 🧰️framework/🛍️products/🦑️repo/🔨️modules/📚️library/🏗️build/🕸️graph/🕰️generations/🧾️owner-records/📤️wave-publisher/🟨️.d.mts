@@ -1,0 +1,3 @@
+import type {OwnerRecordMessageKeyV1,OwnerRecordStoreV1} from "../🟨️.mjs";
+/** 📤️ Publishes the records of the owners one build wave returned. */
+export declare function createWaveRecordPublisherV1(input:{records:OwnerRecordStoreV1;implementationOf:(row:any)=>string;now?:()=>number;by:string;say?:(key:OwnerRecordMessageKeyV1,fields:Readonly<Record<string,string|number>>)=>void}):(wave:{owners:Readonly<Record<string,any>>;names:Iterable<string>&{size?:number;length?:number};env:{digest:string;parts?:Record<string,unknown>};signal?:AbortSignal})=>Promise<{published:number;skipped:number;reason?:string}>;

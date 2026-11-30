@@ -1,10 +1,11 @@
 import {spawn} from "node:child_process";
 import {readFileSync,readdirSync,statSync} from "node:fs";
 import {join,posix} from "node:path";
+import {machineStateDirectoryV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {brokenParseCargoV1,brokenReadBoardsV1,brokenSectionV1} from "../../💥️broken/🟦️.ts";
 import {journalMachineV1} from "../../📜️change-journal/🟦️.ts";
 import {offloadCheckoutTestV1} from "../../🌐️remote-execution/🚀️offload/🔬️checkout-test/🔌️client/🟦️.ts";
-import type {CheckoutTestOverlayEntryV1,CheckoutTestOverlayV1} from "../../🌐️remote-execution/🚀️offload/🔬️checkout-test/📐️policy/🟦️.ts";
+import type {CheckoutTestOverlayEntryV1} from "../../🌐️remote-execution/🚀️offload/🔬️checkout-test/📐️policy/🟦️.ts";
 import type {LandChangesetV1} from "../../🚉️land/🟦️.ts";
 import {rustArgumentsV1,rustClassifyV1,rustGraphUnionV1,rustGraphV1,rustPlanV1,rustScopeV1,rustVerdictV1,type RustChangeV1,type RustErrorV1,type RustGraphV1,type RustGroupV1,type RustPolicyV1,type RustScopeV1,type RustSourcePortV1,type RustVerdictV1,readRustPolicyV1} from "../🟦️.ts";
 import {rustSurfaceV1,type RustItemV1} from "../🔭️surface/🟦️.ts";
@@ -17,7 +18,7 @@ export type RustFleetOutcomeV1=Readonly<{kind:"done";worker:string;seconds:numbe
 /** 🔌️ Runs one group on an idle fleet worker; never throws. */
 export type RustFleetPortV1=(request:RustFleetRequestV1)=>Promise<RustFleetOutcomeV1>;
 /** 🔌️ Runs one group here, in the overlay (the fallback when the fleet cannot). */
-export type RustLocalPortV1=(request:Readonly<{overlay:string;group:RustGroupV1;phase:"check"|"suites";signal?:AbortSignal}>)=>Promise<Readonly<{exitCode:number;output:string}>>;
+export type RustLocalPortV1=(request:Readonly<{root:string;overlay:string;group:RustGroupV1;phase:"check"|"suites";signal?:AbortSignal}>)=>Promise<Readonly<{exitCode:number;output:string}>>;
 /** 🔌️ The seams of the gate; tests replace them, the defaults run the real tools. */
 export type RustGatePortsV1=Readonly<{fleet?:RustFleetPortV1;local?:RustLocalPortV1;source?:(overlay:string,graph:RustGraphV1)=>RustSourcePortV1;known?:()=>ReadonlyMap<string,RustErrorV1>;freeMegabytes?:()=>number|undefined;notice?:(line:string)=>void;now?:()=>number;signal?:AbortSignal;environment?:NodeJS.ProcessEnv}>;
 /** 📋️ The result of the gate: the verdict and the lines to show. */
@@ -33,18 +34,18 @@ export function rustSourcePortV1(root:string,graph:RustGraphV1,limits:RustPolicy
  const load=(crate:string):readonly Readonly<{relative:string;text:string}>[]=>{
   const cached=files.get(crate);
   if(cached!==undefined)return cached;
-  const dir=graph.directories.get(crate),rows:{relative:string;text:string}[]=[];
-  const walk=(relative:string):void=>{
-   let names:string[];try{names=readdirSync(join(root,dir!,relative));}catch{return;}
+  const dir=graph.directories.get(crate),rows:{relative:string;text:string}[]=[],seen=new Set<string>();
+  const walk=(start:string,path:string):void=>{
+   let names:string[];try{names=readdirSync(join(root,path));}catch{return;}
    for(const name of names.sort()){
     if(skipped(name,limits))continue;
-    const next=relative===""?name:relative+"/"+name;
-    let stat;try{stat=statSync(join(root,dir!,next));}catch{continue;}
-    if(stat.isDirectory()){if(!graph.byDirectory.has(posix.join(dir!,next)))walk(next);}
-    else if(name.endsWith(limits.rustExtension)&&stat.size<=limits.affected.maximumBytes)try{rows.push({relative:next,text:readFileSync(join(root,dir!,next),"utf8")});}catch{}
+    const next=posix.join(path,name),owner=graph.owners.get(next);
+    let stat;try{stat=statSync(join(root,next));}catch{continue;}
+    if(stat.isDirectory()){if(owner===undefined||owner===crate)walk(start,next);}
+    else if(name.endsWith(limits.rustExtension)&&stat.size<=limits.affected.maximumBytes&&!seen.has(next))try{seen.add(next);rows.push({relative:posix.relative(start,next),text:readFileSync(join(root,next),"utf8")});}catch{}
    }
   };
-  if(dir!==undefined)walk("");
+  if(dir!==undefined)for(const start of [dir,...[...graph.owners].filter(([directory,owner])=>owner===crate&&directory!==dir).map(([directory])=>directory).sort()])walk(start,start);
   files.set(crate,rows);
   return rows;
  };
@@ -63,9 +64,9 @@ export function rustSourcePortV1(root:string,graph:RustGraphV1,limits:RustPolicy
  return {text:crate=>load(crate).map(row=>row.text).join("\n"),items:crate=>surface(crate).items,globs:crate=>surface(crate).globs};
 }
 
-/** ⚙️ The default local run: `repo cargo ... -p crate` in the overlay, output collected up to a cap, cancellable. */
+/** ⚙️ The default local run: `repo cargo ... [--manifest-path <workspace>] -p crate` in the overlay, output collected up to a cap, cancellable; the machine state (stores, caches) stays that of the checkout the overlay was cut from, as for every gate that runs in an overlay. */
 export const rustLocalV1:RustLocalPortV1=request=>new Promise((resolve,reject)=>{
- const child=spawn(process.env[rules.gate.binaryVariable]??"repo",[...rustArgumentsV1(request.group,request.phase)],{cwd:request.overlay,env:{...process.env,SEMIO_WORKSPACE_ROOT:request.overlay},stdio:["ignore","pipe","pipe"],...request.signal?{signal:request.signal}:{}});
+ const child=spawn(process.env[rules.gate.binaryVariable]??"repo",[...rustArgumentsV1(request.group,request.phase)],{cwd:request.overlay,env:{...process.env,SEMIO_WORKSPACE_ROOT:request.overlay,SEMIO_MACHINE_STATE_DIRECTORY:machineStateDirectoryV1()??join(request.root,".cache")},stdio:["ignore","pipe","pipe"],...request.signal?{signal:request.signal}:{}});
  const out:Buffer[]=[];let size=0;
  const take=(chunk:Buffer):void=>{if(size<rules.affected.maximumBytes){out.push(chunk);size+=chunk.length;}};
  child.stdout?.on("data",take);child.stderr?.on("data",take);
@@ -91,8 +92,8 @@ export function rustFleetPortV1(root:string,environment:NodeJS.ProcessEnv,graph:
   try{
    const entries:CheckoutTestOverlayEntryV1[]=request.changeset.entries.map(row=>({path:row.path,op:row.op,...row.base?{base:row.base}:{},...row.after?{after:row.after}:{}})),bytes=new Map<string,Uint8Array>();
    for(const row of request.changeset.entries)if(row.after&&request.changeset.bytes.has(row.path))bytes.set(row.after,request.changeset.bytes.get(row.path)!);
-   const first=request.group.crates[0]!,file=posix.join(graph.directories.get(first)??first,limits.manifestName);
-   const done=await (ports.offload??offloadCheckoutTestV1)({root,memoRoot:root,environment,file,overlay:{value:{entries,gate:{kind:"cargo",paths:[...request.group.crates]} as unknown as CheckoutTestOverlayV1["gate"]},bytes},budgetSeconds:limits.gate.budgetSeconds,language:request.language,claim,...request.signal?{signal:request.signal}:{}});
+   const manifests=request.group.crates.map(crate=>posix.join(graph.directories.get(crate)??crate,limits.manifestName)),file=manifests[0]!;
+   const done=await (ports.offload??offloadCheckoutTestV1)({root,memoRoot:root,environment,file,overlay:{value:{entries,gate:{kind:"cargo",paths:manifests}},bytes},needMegabytes:request.group.jobs*limits.gate.memory.ceilingMegabytes,budgetSeconds:limits.gate.budgetSeconds,language:request.language,claim,...request.signal?{signal:request.signal}:{}});
    if(done.kind==="local")return unavailable(done.reason,done.detail);
    if(done.kind==="unmet")return unavailable("unmet",done.detail);
    const row=done.result as {errors?:Record<string,RustErrorV1>;built?:string[];tail?:string;exitCode?:number};
@@ -144,7 +145,7 @@ export async function rustGateV1(input:Readonly<{root:string;overlay:string;chan
   else{
    notice(text("group.local",{id:group.id+1,reason:answer.reason+(answer.detail===""?"":": "+answer.detail)}));
    if(ports.signal?.aborted)cancelled();
-   const run=await local({overlay:input.overlay,group,phase,...ports.signal?{signal:ports.signal}:{}}),parsed=brokenParseCargoV1(run.output,[input.overlay]);
+   const run=await local({root:input.root,overlay:input.overlay,group,phase,...ports.signal?{signal:ports.signal}:{}}),parsed=brokenParseCargoV1(run.output,[input.overlay]);
    worker="local";exitCode=run.exitCode;found=parsed.errors;ok=[...parsed.built];tail=run.output.split("\n").filter(line=>/error|failed/u.test(line)).slice(-6).join(" | ");
   }
   for(const [crate,error] of found)if(!errors.has(crate))errors.set(crate,error);

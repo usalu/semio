@@ -8,7 +8,7 @@
  },
  {
   "name": "V0 editor document recorded: Timber Beam, 4 steps, 0.174 m3, Artifact rows",
-  "js": "(async()=>{const h=window.__h;await h.actions();await h.stepsNow(s=>s.n===4,150000,'demo steps');window.__snap=async()=>{const h=window.__h;await h.actions();const s=h.steps();await h.panel('Artifact');await h.until(()=>h.find('Cut Lap Joint'),30000,'rows');return {steps:s,rows:h.labels()}};window.__acts=()=>{const l=[...document.querySelectorAll('[data-slot=tree-label]')].map(e=>e.innerText.trim());return l};const d=await window.__snap();h.ok(d.steps.k===4&&d.steps.n===4&&Math.abs(d.steps.vol-0.174)<1e-3,'steps '+h.json(d.steps));h.ok(d.rows.includes('Timber Beam')&&d.rows.includes('Cut Lap Joint')&&d.rows.includes('Drill Dowel Hole'),'rows '+h.json(d.rows));window.__before=d;window.__dl.length=0;return h.json(d)})()",
+  "js": "(async()=>{const h=window.__h;await h.actions();await h.stepsNow(s=>s.n===4,150000,'demo steps');window.__snap=async()=>{const h=window.__h;await h.actions();const s=h.steps();await h.panel('Artifact');await h.until(()=>h.find('Cut Lap Joint'),30000,'rows');return {steps:s,rows:h.labels()}};window.__acts=()=>window.__h.labels();const d=await window.__snap();h.ok(d.steps.k===4&&d.steps.n===4&&Math.abs(d.steps.vol-0.174)<1e-3,'steps '+h.json(d.steps));h.ok(d.rows.includes('Timber Beam')&&d.rows.includes('Cut Lap Joint')&&d.rows.includes('Drill Dowel Hole'),'rows '+h.json(d.rows));window.__before=d;window.__dl.length=0;return h.json(d)})()",
   "settleMs": 300,
   "timeoutMs": 170000,
   "capture": true,
@@ -16,38 +16,38 @@
  },
  {
   "name": "V1 editor action list offers the editor actions",
-  "js": "(async()=>{const h=window.__h;await h.actions();const missing=[\"Add Step\\u2026\", \"Set Stock\\u2026\", \"Set Active Example\\u2026\", \"Remove Selected Step\", \"Export Model\\u2026\", \"Load Model\\u2026\", \"Cut\", \"Paste\\u2026\", \"Clear Selection\", \"Select All\", \"Set Selection Mode\\u2026\", \"Set Granularity\\u2026\", \"Undo\", \"Redo\", \"Commit Checkpoint\", \"Create Alternative\", \"Switch Alternative\\u2026\", \"Checkout Checkpoint\"].filter(a=>!h.find(a));h.ok(!missing.length,'editor actions missing '+h.json(missing));return h.json(h.labels())})()",
+  "js": "(async()=>{const h=window.__h;await h.actions();const missing=await h.missing([\"Add Step\\u2026\", \"Set Stock\\u2026\", \"Set Active Example\\u2026\", \"Remove Selected Step\", \"Export Model\\u2026\", \"Load Model\\u2026\", \"Cut\", \"Paste\\u2026\", \"Clear Selection\", \"Select All\", \"Set Selection Mode\\u2026\", \"Set Granularity\\u2026\", \"Undo\", \"Redo\", \"Commit Checkpoint\", \"Create Alternative\", \"Checkout Checkpoint\"]);h.ok(!missing.length,'editor actions missing '+h.json(missing));return h.json(h.labels())})()",
   "settleMs": 300
  },
  {
   "name": "V2 click the Viewer role button",
   "js": "(async()=>{const h=window.__h;await h.panel('Artifact');window.__h.find('Viewer').click();return 'v'})()",
   "settleMs": 2000,
-  "until": "(async()=>String(!document.querySelector('[role=combobox]')&&document.querySelectorAll('canvas').length>=1))()",
+  "until": "(async()=>String(!document.querySelector('[role=combobox][aria-label=Example]')&&document.querySelectorAll('canvas').length>=1))()",
   "timeoutMs": 120000
  },
  {
   "name": "V3 viewer shows a drawn canvas without the example picker",
-  "js": "(async()=>{const h=window.__h;h.ok(!document.querySelector('[role=combobox]'),'picker still present');h.ok(document.querySelectorAll('canvas').length>=1,'no canvas');await h.wait(2000);return 'v'})()",
+  "js": "(async()=>{const h=window.__h;h.ok(!document.querySelector('[role=combobox][aria-label=Example]'),'picker still present');h.ok(document.querySelectorAll('canvas').length>=1,'no canvas');await h.wait(2000);return 'v'})()",
   "settleMs": 300,
   "capture": true,
   "minCanvasPixels": 200
  },
  {
-  "name": "V4 viewer Artifact panel lists the Process viewer as the active open-with entry",
-  "js": "(async()=>{const h=window.__h;await h.panel('Artifact');await h.wait(1500);const rows=h.labels();const i=rows.indexOf('OPEN WITH… — VIEWER'),j=rows.indexOf('OPEN WITH… — EDITOR');h.ok(i>=0&&j>i,'open-with sections '+h.json(rows));h.ok(rows.slice(i,j).includes('Process ✓'),'viewer entry not active '+h.json(rows));h.ok(!rows.slice(j).includes('Process ✓'),'editor entry marked active '+h.json(rows));return h.json(rows)})()",
+  "name": "V4 viewer Artifact open-with lists the Process viewer as the active entry",
+  "js": "(async()=>{const h=window.__h;const o=await h.openWith();const k=Object.keys(o);const v=k.find(x=>/VIEWER/.test(x)),e=k.find(x=>/EDITOR/.test(x));h.ok(v&&e,'open-with sections '+h.json(o));h.ok(o[v].includes('Process ✓'),'viewer entry not active '+h.json(o));h.ok(!o[e].includes('Process ✓'),'editor entry marked active '+h.json(o));return h.json(o)})()",
   "settleMs": 300
  },
  {
-  "name": "V5 viewer Actions panel declares exactly the viewer actions",
-  "js": "(async()=>{const h=window.__h;const a=h.find('Actions');a.click();await h.until(()=>h.find('Export Document'),20000,'viewer actions');await h.wait(800);const l=h.labels();const k=l.indexOf('ACTIONS');h.ok(k>=0,'ACTIONS section '+h.json(l));const acts=l.slice(k).filter(x=>x!==x.toUpperCase());const names=['Copy','Export Document','Import Document…'];for(const n of names)h.ok(acts.includes(n)&&h.find(n),'viewer action '+n+' in '+h.json(acts));const present=[\"Add Step\\u2026\", \"Set Stock\\u2026\", \"Set Active Example\\u2026\", \"Remove Selected Step\", \"Export Model\\u2026\", \"Load Model\\u2026\", \"Cut\", \"Paste\\u2026\", \"Clear Selection\", \"Select All\", \"Set Selection Mode\\u2026\", \"Set Granularity\\u2026\", \"Undo\", \"Redo\", \"Commit Checkpoint\", \"Create Alternative\", \"Switch Alternative\\u2026\", \"Checkout Checkpoint\"].filter(x=>acts.includes(x)||h.find(x));h.ok(!present.length,'editor-only actions leak into viewer: '+h.json(present));h.ok(h.json(acts.slice().sort())===h.json(names.slice().sort()),'viewer action list is not exactly the viewer set: '+h.json(acts));return h.json(acts)})()",
+  "name": "V5 viewer actions declare exactly the viewer actions",
+  "js": "(async()=>{const h=window.__h;await h.actions();const acts=await h.actionSet();const names=['Copy','Export Document','Import Document…'];for(const n of names)h.ok(acts.includes(n),'viewer action '+n+' in '+h.json(acts));const present=[\"Add Step\\u2026\", \"Set Stock\\u2026\", \"Set Active Example\\u2026\", \"Remove Selected Step\", \"Export Model\\u2026\", \"Load Model\\u2026\", \"Cut\", \"Paste\\u2026\", \"Clear Selection\", \"Select All\", \"Set Selection Mode\\u2026\", \"Set Granularity\\u2026\", \"Undo\", \"Redo\", \"Commit Checkpoint\", \"Create Alternative\", \"Checkout Checkpoint\"].filter(x=>acts.includes(x));h.ok(!present.length,'editor-only actions leak into viewer: '+h.json(present));h.ok(h.json(acts.slice().sort())===h.json(names.slice().sort()),'viewer action list is not exactly the viewer set: '+h.json(acts));return h.json(acts)})()",
   "settleMs": 300,
   "capture": true,
   "minCanvasPixels": 200
  },
  {
   "name": "V6 viewer is read-only: Delete and Backspace keys do not edit the document",
-  "js": "(async()=>{const h=window.__h;const c=document.querySelector('canvas');c.dispatchEvent(new MouseEvent('click',{bubbles:true}));for(const t of [c,document.activeElement||document.body,document.body]){for(const [key,code] of [['Delete','Delete'],['Backspace','Backspace']])t.dispatchEvent(new KeyboardEvent('keydown',{key,code,bubbles:true,cancelable:true}))}await h.wait(2500);h.ok(!document.querySelector('[role=combobox]'),'viewer role lost after key presses');return 'ok'})()",
+  "js": "(async()=>{const h=window.__h;const c=document.querySelector('canvas');c.dispatchEvent(new MouseEvent('click',{bubbles:true}));for(const t of [c,document.activeElement||document.body,document.body]){for(const [key,code] of [['Delete','Delete'],['Backspace','Backspace']])t.dispatchEvent(new KeyboardEvent('keydown',{key,code,bubbles:true,cancelable:true}))}await h.wait(2500);h.ok(!document.querySelector('[role=combobox][aria-label=Example]'),'viewer role lost after key presses');return 'ok'})()",
   "settleMs": 300
  },
  {
@@ -67,14 +67,14 @@
  },
  {
   "name": "V9 editor action list returns",
-  "js": "(async()=>{const h=window.__h;await h.actions();const missing=[\"Add Step\\u2026\", \"Set Stock\\u2026\", \"Set Active Example\\u2026\", \"Remove Selected Step\", \"Export Model\\u2026\", \"Load Model\\u2026\", \"Cut\", \"Paste\\u2026\", \"Clear Selection\", \"Select All\", \"Set Selection Mode\\u2026\", \"Set Granularity\\u2026\", \"Undo\", \"Redo\", \"Commit Checkpoint\", \"Create Alternative\", \"Switch Alternative\\u2026\", \"Checkout Checkpoint\"].filter(a=>!h.find(a));h.ok(!missing.length,'editor actions missing after return '+h.json(missing));for(const n of ['Copy','Export Document','Import Document…'])h.ok(h.find(n),'action '+n);return 'ok'})()",
+  "js": "(async()=>{const h=window.__h;await h.actions();const missing=await h.missing([\"Add Step\\u2026\", \"Set Stock\\u2026\", \"Set Active Example\\u2026\", \"Remove Selected Step\", \"Export Model\\u2026\", \"Load Model\\u2026\", \"Cut\", \"Paste\\u2026\", \"Clear Selection\", \"Select All\", \"Set Selection Mode\\u2026\", \"Set Granularity\\u2026\", \"Undo\", \"Redo\", \"Commit Checkpoint\", \"Create Alternative\", \"Checkout Checkpoint\"]);h.ok(!missing.length,'editor actions missing after return '+h.json(missing));const acts=await h.actionSet();for(const n of ['Copy','Export Document','Import Document…'])h.ok(acts.includes(n),'action '+n+' in '+h.json(acts));return 'ok'})()",
   "settleMs": 300
  },
  {
   "name": "V10 viewer again for Copy and Export",
   "js": "(async()=>{const h=window.__h;await h.panel('Artifact');window.__h.find('Viewer').click();return 'v'})()",
   "settleMs": 2000,
-  "until": "(async()=>String(!document.querySelector('[role=combobox]')&&document.querySelectorAll('canvas').length>=1))()",
+  "until": "(async()=>String(!document.querySelector('[role=combobox][aria-label=Example]')&&document.querySelectorAll('canvas').length>=1))()",
   "timeoutMs": 120000
  },
  {

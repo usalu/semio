@@ -38,6 +38,8 @@ import {fleetOriginsV1,remoteGenerationExchangeV1,workspaceClosurePortV1} from "
 import {wholeReadGateOfHostV1} from "../🕰️generations/🤝️whole-gate/🟦️.ts";
 import {buildWalkDescendsV1,graphMemberPredicateV1,workspaceBuildFilesV1,buildGraphMembersV1,portableInputs} from "../📁️workspace/🟦️.ts";
 import {inventoryDirectoriesV1,releaseWaveStateV1} from "../🕊️release/🟦️.ts";
+import {sliceChangesOfFrontierV1} from "../🧭️slice-inventory/🟦️.ts";
+import {nodeSlicePortsV1} from "../🧭️slice-inventory/🔌️node/🟦️.ts";
 import {graphDeclarationV1,graphFormatStampsV1,loadedGraphImplementationRowsV1,GRAPH_LIMITS_V1} from "../🔐️authority/🟦️.ts";
 import {setupSharesV1,type GenerationPrefetchRequestV1,builderIdleV1,builderLookV1,wholeBuildBusyV1,previousEnvironmentOwnersV1,prefetchStaleGenerationV1,fleetReadStaleGenerationV1,offerFreshPriorityV1,noteOfferedV1,prefetchBuildGraphProjectsV1,inferRunV1,type OwnerHooksV1} from "../🤝️prefetch/🟦️.ts";
 import {closeProjectFarmsV1} from "../📥️inference/📦️project-nodes/🏊️project-farm/🟨️.mjs";
@@ -82,7 +84,14 @@ export function generationHostV1(root:string,invocation:ScriptInvocation,phaseCo
     const held=await acquireQueuedResourceLease({directory:leaseDirectory,resource,mode:"exclusive",owner:randomBytes(16).toString("base64url"),control,signal:options.signal??control.signal,...(options.timeoutMs!==undefined?{timeoutMs:options.timeoutMs}:{})});
     try{return await body();}finally{held.release();}
   }});
-  const membershipByStat=async(previous:{manifest:{membership:string};frontier:any}|undefined,signal?:AbortSignal)=>{
+  const membershipOfClosure=async(previous:{manifest:{membership:string};frontier:any},roots:readonly string[],signal?:AbortSignal)=>{
+    const descends=buildWalkDescendsV1(),answer=await sliceChangesOfFrontierV1({...nodeSlicePortsV1(root,{descends:(name,path,parent)=>descends(name,path,parent==="."?"":parent),member:graphMemberPredicateV1(),signal}),signal},previous.frontier,roots);
+    state.files=previous.frontier.members.map((row:[string,number])=>row[0]);
+    const changes=await Promise.all(answer.changes.map(async change=>({...change,...(!change.directory&&["📋️project.json","Cargo.toml"].includes(change.path.slice(change.path.lastIndexOf("/")+1))?{config:true}:{}),...(!change.directory&&await pendingCrateManifestV1(registry,change.path,read)?{pending:true}:{})})));
+    return {digest:previous.manifest.membership,frontier:previous.frontier,changes,partial:true as const};
+  };
+  const membershipByStat=async(previous:{manifest:{membership:string};frontier:any}|undefined,signal?:AbortSignal,closure?:{readonly roots:readonly string[]})=>{
+    if(previous?.frontier&&closure!==undefined)return membershipOfClosure(previous,closure.roots,signal);
     if(previous&&await frontierHoldsV1(previous.frontier,statEntry,{signal})){state.files=previous.frontier.members.map((row:[string,number])=>row[0]);return {digest:previous.manifest.membership,frontier:previous.frontier,changes:[]};}
     const config=(path:string)=>["📋️project.json","Cargo.toml"].includes(path.slice(path.lastIndexOf("/")+1));
     const classified=async(changes:ReturnType<typeof diffFrontiersV1>)=>Promise.all(changes.map(async change=>({...change,...(!change.directory&&config(change.path)?{config:true}:{}),...(!change.directory&&await pendingCrateManifestV1(registry,change.path,read)?{pending:true}:{})})));
@@ -106,9 +115,9 @@ export function generationHostV1(root:string,invocation:ScriptInvocation,phaseCo
     return {digest,frontier,changes:previous?await classified(diffFrontiersV1(previous.frontier,frontier)):[]};
   };
   let clockOf:undefined|{begin(phase:string,total:number):unknown;advance(phase:string,done:number):unknown;end(phase:string):unknown};
-  const membershipScanned=async(previous:Parameters<typeof membershipByStat>[0],signal?:AbortSignal)=>{
+  const membershipScanned=async(previous:Parameters<typeof membershipByStat>[0],signal?:AbortSignal,closure?:{readonly roots:readonly string[]})=>{
     const clock=clockOf,total=previous?.frontier?previous.frontier.directories.length+previous.frontier.members.length:0;
-    if(!clock||total===0)return membershipByStat(previous,signal);
+    if(!clock||total===0||closure!==undefined)return membershipByStat(previous,signal,closure);
     scan.done=0;scan.total=total;scan.on=true;scan.tick=done=>{void Promise.resolve(clock.advance("membership",Math.min(done,total))).catch(()=>undefined);};
     try{await clock.begin("membership",total);}catch{scan.on=false;scan.tick=undefined;return membershipByStat(previous,signal);}
     try{return await membershipByStat(previous,signal);}finally{scan.on=false;scan.tick=undefined;await clock.end("membership");}
@@ -137,8 +146,8 @@ export function generationHostV1(root:string,invocation:ScriptInvocation,phaseCo
       published:async(input:StampRows&{observedAt:number})=>epoch.published(input as never)
     };
   };
-  const membership=async(previous:Parameters<typeof seams.membership>[0],signal?:AbortSignal)=>{
-    const live=await profilePhaseV1("graph.host.membership",()=>seams.membership(previous,signal));
+  const membership=async(previous:Parameters<typeof seams.membership>[0],signal?:AbortSignal,closure?:{readonly roots:readonly string[]})=>{
+    const live=await profilePhaseV1("graph.host.membership",()=>seams.membership(previous,signal,closure));
     state.stable=previous?.frontier?new Set([...stableDirectoriesV1(previous.frontier,live.frontier)].map(path=>join(root,...path.split("/")))):new Set();
     observationV1.useStableDirectoriesV1(state.stable);
     return live;

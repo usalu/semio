@@ -23,8 +23,8 @@ export function modelChecks(a) {
   if (d === 3) edit("node-z", { 3: [56] }, "node", "Nodes", "Z", ["node.z"], 0.5);
   if (d === 3) edit("element-roll", { 3: [58] }, "element", "Elements", "Roll", ["element.roll"], 0.5);
   edit("element-kind", { 2: [58], 3: [57] }, "element", "Elements", "Kind", ["element.kind"]);
-  edit("element-start", { 2: [59], 3: [59] }, "element", "Elements", "Start", ["element.start"]);
-  edit("element-end", { 2: [59], 3: [59] }, "element", "Elements", "End", ["element.end"]);
+  edit("element-start", { 2: [59], 3: [59] }, "element", "Elements", "Start", ["element.start"], d === 2 ? "n1" : undefined);
+  edit("element-end", { 2: [59], 3: [59] }, "element", "Elements", "End", ["element.end"], d === 2 ? "n2" : undefined);
   edit("element-material", { 2: [60], 3: [60] }, "element", "Elements", "Material", ["element.material"]);
   edit("element-section", { 2: [61], 3: [61] }, "element", "Elements", "Section", ["element.section"]);
   edit("material-name", { 2: [62], 3: [62] }, "material", "Materials", "Name", ["material.name"], "Steel S355 v3");
@@ -137,7 +137,7 @@ export function modelChecks(a) {
   const cnt = (x, g) => ({ pre: async () => x.groupCount(g), post: async p => (await x.groupCount(g)) === p + 1 });
   const loadKeys = async x => {
     await x.expandGroup("Load Cases"); await x.openCases(); const keys = new Set();
-    for (const dy of [-9000, 700, 700, 700, 700, 700, 700]) { await x.scrollTree(dy); const ls = (await x.artTree().innerText().catch(() => "")).split(String.fromCharCode(10)).map(l => l.trim()); ls.forEach((l, i) => { if (/ Load$/.test(l) && !/Case$/.test(l)) keys.add(`${ls[i - 1] ?? ""}|${l}`); }); }
+    for (const dy of [-9000, 700, 700, 700, 700, 700, 700]) { await x.scrollTree(dy); (await x.rowLoc(/ Load$/).evaluateAll(es => es.map(e => (e.innerText ?? "").replace(/\s+/g, " ").trim()))).filter(t => / Load$/.test(t) && !/Case$/.test(t)).forEach(t => keys.add(t)); }
     return keys;
   };
   const newLoad = async x => { const pre = await loadKeys(x); return { pre: async () => pre, post: async p => [...(await loadKeys(x))].some(k => !p.has(k)) }; };
@@ -156,7 +156,7 @@ export function modelChecks(a) {
   act("addNodalLoad", "Add Nodal Load", { "nodeId|node": ids("Nodes", 1), "dof|direction": d === 2 ? "Ty" : "Tx", "value|force|magnitude": uniq() }, n(93, 100), "A new nodal load row appears (all cases expanded)", newLoad);
   act("addMemberUdl", "Add Member UDL", { "elementId|member|element": ids("Elements"), "wz|w|wy|udl|value|q": -uniq() }, n(94, 101), "A new member load row appears (all cases expanded)", newLoad);
   act("addAreaLoad", "Add Area Load", { "solidId|regionId|solid|region": ids(d === 2 ? "Regions" : "Solids"), "pressure|value": uniq() }, n(95, 102), "A new area load row appears (all cases expanded)", newLoad);
-  if (d === 2) act("addRegion", "Add Region", { name: "Region v3", "materialId|material": ids("Materials"), thickness: 0.2, "meshSize|mesh": 1, "outline|points|polygon|vertices": "0,0 4,0 4,4 0,4" }, n(96, null), "Regions +1", async x => cnt(x, "Regions"), { vt: 120000 });
+  if (d === 2) act("addRegion", "Add Region", { x: 20, y: 20, width: 4, height: 4, "materialId|material": ids("Materials"), thickness: 0.2, "meshSize|mesh": 1 }, n(96, null), "Regions +1", async x => cnt(x, "Regions"), { vt: 120000 });
   else {
     act("addSolid", "Add Solid", { x: 20, y: 0, "width|dx|sizeX|lx": 3, "depth|dy|sizeY|ly": 3, "height|thickness|dz": 0.3, "materialId|material": ids("Materials") }, n(null, 103), "Solids +1", async x => cnt(x, "Solids"), { vt: 120000 });
     add("act.addSolid-unknown-material", "actions", "Palette Add Solid with unknown material c30", "A localized notice names 'c30' and no solid is added", n(null, 104), async x => {

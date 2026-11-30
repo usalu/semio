@@ -50,6 +50,7 @@ export const PLAYGROUND_EN = {
   "playground.said.lateral": "{title} moved sideways to z {z} m.",
   "playground.said.turned": "{title} turned to {yaw} degrees.",
   "playground.mirrorOnlySide": "Mirroring is available in the side elevation and the floor plan only; a mirrored front elevation or 3D model would be a different drawing. Placements that are mirrored are drawn unmirrored there.",
+  "playground.styleFallback": "{count} placed assets have no {name} 3D model at 1:{scale} and are shown realistic.",
   "playground.mirroredIgnored": "{count} mirrored placements are drawn unmirrored here because mirroring applies to the side elevation and the floor plan only.",
   "playground.duplicate": "Duplicate",
   "playground.remove": "Remove",

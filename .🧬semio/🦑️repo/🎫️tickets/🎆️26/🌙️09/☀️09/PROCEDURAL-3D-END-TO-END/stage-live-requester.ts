@@ -87,6 +87,7 @@ const componentPackage = Bun.TOML.parse(packageBytes.toString("utf8")) as { pack
 if (componentPackage.package?.metadata?.component?.package !== packageId) throw Error(`The component manifest must identify ${packageId}`);
 type ManifestWitness = { path: string; sha256: string; mtimeMs: number; capturedAtMs: number; archivedSeal?: string; captureLogSha256?: string };
 const manifestIndex = join(generated, "native-manifest-digests.json");
+const missing = new Set<string>();
 const manifestWitnesses: ManifestWitness[] = existsSync(manifestIndex) ? JSON.parse(readFileSync(manifestIndex, "utf8")) : [];
 const historicalManifests = new Set<string>();
 const historicalManifestWitnesses: ManifestWitness[] = [];
@@ -106,7 +107,11 @@ for (const manifest of [...manifestPaths, workspaceManifest, join(dirname(worksp
   }
   const matching = manifestWitnesses.filter(row => row.path === path && row.mtimeMs <= startedAt && row.capturedAtMs >= startedAt && row.capturedAtMs < changedAt);
   const exact = new Set(matching.map(row => row.sha256));
-  if (exact.size !== 1) throw Error(`A manifest changed during the direct build without an exact witness: ${file}`);
+  if (exact.size !== 1) {
+    if (!allowIncomplete) throw Error(`A manifest changed during the direct build without an exact witness: ${file}`);
+    missing.add(path);
+    continue;
+  }
   hashes.set(path, [...exact][0]!);
   historicalManifests.add(path);
   historicalManifestWitnesses.push(...matching);
@@ -127,7 +132,6 @@ type DigestWitness = { path: string; blake3: string; sha256: string };
 const index = join(generated, "native-source-digests.json");
 const captured = new Map((existsSync(index) ? JSON.parse(readFileSync(index, "utf8")) as DigestWitness[] : []).map(row => [`${row.path}\u0000${row.blake3}`, row.sha256]));
 const historical = new Set<string>();
-const missing = new Set<string>();
 const conflicts = new Set<string>();
 const compiledInputs: { path: string; blake3: string; sha256: string | null; units?: string[] }[] = [];
 for (const [path, versions] of observed) {

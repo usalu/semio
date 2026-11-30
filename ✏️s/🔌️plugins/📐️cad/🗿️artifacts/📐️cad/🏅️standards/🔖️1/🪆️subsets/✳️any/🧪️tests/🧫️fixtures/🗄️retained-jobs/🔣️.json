@@ -73,6 +73,23 @@
     "saveInPlay",
     "saveCurrent"
   ],
+  "childEditRoutes": [
+    "patchObject",
+    "patchSelection",
+    "deleteObject",
+    "duplicateObject",
+    "translateSelection",
+    "rotateSelection",
+    "scaleSelection",
+    "engagementSubmit",
+    "engagementPossibleSelect",
+    "worldPointerDown",
+    "applyTransformation"
+  ],
+  "ownChildRoutes": [
+    "addObject",
+    "importCadFile"
+  ],
   "routes": [
     {
       "id": "addObject",

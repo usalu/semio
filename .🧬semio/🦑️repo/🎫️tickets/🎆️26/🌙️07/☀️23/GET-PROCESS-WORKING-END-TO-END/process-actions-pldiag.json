@@ -1,0 +1,38 @@
+[
+ {
+  "name": "wait for the initial document",
+  "js": "(async()=>'w')()",
+  "until": "(async()=>String(window.__h&&window.__h.ready()))()",
+  "timeoutMs": 420000,
+  "settleMs": 2000
+ },
+ {
+  "name": "PL0 demo loaded with the select utility",
+  "js": "(async()=>{const h=window.__h;await h.actions();const s=await h.stepsNow(s=>s.n===4,150000,'demo steps');window.__util=()=>{const e=document.querySelector('.semio-world-3d-host');return e&&e.dataset.selectionJson?JSON.parse(e.dataset.selectionJson).activeUtility:null};window.__stepEls=()=>{const H=window.__h;const els=H.treeLabels();const i=els.findIndex(e=>H.nm(e)==='STEPS');if(i<0)return [];const j=els.findIndex((e,k)=>k>i&&H.nm(e)===H.nm(e).toUpperCase());return els.slice(i+1,j<0?undefined:j)};window.__steps=()=>window.__stepEls().map(e=>window.__h.nm(e));window.__cuts=()=>window.__steps().filter(x=>x==='Cut').length;await h.panel('Artifact');await h.until(()=>h.find('Cut Lap Joint'),30000,'rows');window.__p0={s,cuts:window.__cuts(),util:window.__util()};h.ok(window.__p0.util==='select','initial utility '+window.__p0.util);h.ok(window.__p0.cuts===0&&window.__steps().length===4,'demo step rows '+h.json(window.__steps()));return h.json(window.__p0)})()",
+  "settleMs": 300,
+  "timeoutMs": 170000,
+  "capture": true,
+  "minCanvasPixels": 200
+ },
+ {
+  "name": "PL1 open the Catalogue",
+  "js": "(async()=>{const h=window.__h;await h.panel('Catalogue');await h.until(()=>h.find('Generic Saw — Cut'),30000,'catalogue rows');return 'catalogue'})()",
+  "settleMs": 300
+ },
+ {
+  "name": "PL2 click Place capability on Generic Saw — Cut",
+  "js": "(async()=>{const h=window.__h;return 'place'})()",
+  "settleMs": 1500,
+  "pointer": "(async()=>{const h=window.__h;const row=h.find('Generic Saw — Cut').closest('[data-slot=tree-row-content]');const b=[...row.querySelectorAll('button')].find(b=>(b.getAttribute('aria-label')||b.innerText).trim()==='Place capability');if(!b)throw new Error('no Place capability button');b.scrollIntoView({block:'center'});const r=b.getBoundingClientRect();return JSON.stringify([r.x+r.width/2,r.y+r.height/2])})()"
+ },
+ {
+  "name": "PL3 placement is armed and nothing is committed yet",
+  "js": "(async()=>{const h=window.__h;const u=await h.until(()=>window.__util()==='placeCapability'?'armed':null,20000,'armed utility');const s=h.steps();h.ok(s.n===window.__p0.s.n&&Math.abs(s.vol-window.__p0.s.vol)<1e-4,'arming changed the document '+h.json(s));return h.json({util:window.__util(),s})})()",
+  "settleMs": 300
+ },
+ {
+  "name": "PLD diag",
+  "js": "(async()=>{const h=window.__h;const c=document.querySelector('.semio-world-3d-host canvas')||document.querySelector('canvas');const r=c.getBoundingClientRect();const o={r:[r.x,r.y,r.width,r.height,innerWidth,innerHeight],cls:String(c.className),host:!!document.querySelector('.semio-world-3d-host'),at:{}};for(const fx of [0.3,0.5,0.7,0.9])for(const fy of [0.3,0.5,0.7]){const x=r.x+r.width*fx,y=r.y+r.height*fy;const e=document.elementFromPoint(x,y);o.at[fx+','+fy]=e&&(e.tagName+'.'+String(e.className).slice(0,60)+'|'+(e.getAttribute('data-slot')||'')+'|'+(e.parentElement&&e.parentElement.className.toString().slice(0,40)))}return h.json(o)})()",
+  "settleMs": 300
+ }
+]

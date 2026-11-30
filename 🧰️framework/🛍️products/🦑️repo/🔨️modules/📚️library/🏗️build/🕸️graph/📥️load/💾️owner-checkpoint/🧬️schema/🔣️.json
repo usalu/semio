@@ -7,7 +7,7 @@
     "Limits": {
       "const": {
         "slots": 256,
-        "maximumPackBytes": 2097152,
+        "maximumPackBytes": 134217728,
         "maximumHeaderBytes": 16384,
         "maximumRecords": 32,
         "flushMilliseconds": 15000
@@ -61,7 +61,7 @@
               "bytes": {
                 "type": "integer",
                 "minimum": 1,
-                "maximum": 2097152
+                "maximum": 134217728
               },
               "hash": {
                 "$ref": "#/$defs/Digest"

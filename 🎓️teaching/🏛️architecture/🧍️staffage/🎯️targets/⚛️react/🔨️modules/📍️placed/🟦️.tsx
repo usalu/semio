@@ -98,7 +98,7 @@ export function PlacedFigure(props: PlacedFigureProps): ReactElement | null {
   const ref = useRef<HTMLDivElement | null>(null);
   const resolution = useMemo(() => resolveViewpoint(asset, viewpoint, scale, language), [asset, viewpoint, scale, language]);
   const options = useMemo(() => {
-    const base = depictionOptions({ view, viewpoint, scale: { denominator: scale }, language, transparent: true, annotations: { dimensions: false, scaleBar: false, legend: false, labels: false, ground: false }, ...(props.range === undefined ? {} : { range: props.range }) });
+    const base = depictionOptions({ view, style: "realistic", viewpoint, scale: { denominator: scale }, language, transparent: true, annotations: { dimensions: false, scaleBar: false, legend: false, labels: false, ground: false }, ...(props.range === undefined ? {} : { range: props.range }) });
     return props.theme === undefined ? base : { ...base, theme: props.theme };
   }, [view, viewpoint, scale, language, props.range, props.theme]);
   const inputs: Inputs = { asset, selection, offsetS, track, pxPerMm, xPx, groundPx, travel, mirrored, options };

@@ -882,14 +882,14 @@ test("lease segments are read incrementally, rotate at their declared size, and 
  expect(readdirSync(directory)).toEqual([]);expect((await readCasTransientsV1(root)).size).toBe(0);
 });
 
-test("the tick sweeps objects nobody references below every watermark in bounded steps and never a pinned one",async()=>{
+test("the tick sweeps objects nobody references below every watermark in steps that double while a sweep frees its whole step, and never a pinned one",async()=>{
  resetCasGuardsV1();
  const root=scratch("sweep"),clock={value:2_000_000_000},{put}=fill(root,0,MIB,clock),policy:CasPolicyV1={...small,capBytes:200*MIB,sweepStepBytes:3*MIB,sweepEveryMs:3_600_000},home=scratch("sweep-home"),hashes:string[]=[];
  for(let index=0;index<10;index++)hashes.push(await put(index));
  const {pinCasV1}=await import("../📌️pins/🟦️.ts");await pinCasV1(root,policy,"keeper",[hashes[0]!,hashes[9]!],3_600_000,Date.now());
  const used:number[]=[];
  for(let tick=0;tick<4;tick++){await casEnforceTickV1({root,policy,home,partition:()=>undefined});used.push((await casUsageV1(root)).bytes/MIB);}
- expect(used).toEqual([7,4,2,2]);
+ expect(used).toEqual([7,2,2,2]);
  for(const hash of [hashes[0]!,hashes[9]!])expect(existsSync(join(root,"v1","o",hash.slice(0,2),hash.slice(2)))).toBe(true);
 });
 

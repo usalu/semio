@@ -1,0 +1,21 @@
+ready to land: /private/tmp/claude-501/-Users-ueli--claude-spares-spare-fuDDx3/098f233d-9be4-4a1a-b4a8-48924f807f61/scratchpad/H288/stage-observed (gate check pending (train); typecheck passed g1-m15 by H288; 13 of 30 touched tests faithfully green here, 4 live-red equal to live, 13 not faithfully runnable here, no stage-caused red found; independent of H288/stage-1)
+
+# Result H306 (11/29)
+Scripts T/🧰️scripts/H306/: fgate.sh (bounded copy of H288), msp.py/msp2.py (flat proof overlay), mirror.py (symlink-mirror checkout: live tree as symlinks, the 260 staged files as real files at their real relative paths, nothing live touched), runall*.sh.
+
+## Done
+- Bases: 260/260 equal live at 19:17 (H288chk.py); no rebase needed.
+- Real fleet gate (fgate.sh, 3 batches of attempts 19:20-20:50): every attempt `unavailable` (infrastructure "Worker no longer runs the task", then no-idle-machine). No worker verdict at all.
+- Fallback 1, flat proof overlay (each staged file copied to proof/gN, imports rewritten, run by `repo test-file` plain; the production remote port ran 7 of them on g1-m03/m11/m12/m14/m15 and the rest locally): 9 green, 21 red. Control = the 29 live test files run through the same flat overlay: every red except two had the same failing test names as the control (overlay artifacts: tests resolving fixtures/policy/oracle files relative to their own folder). The two differing files were overlay artifacts of the stage version:
+  - settled-read (host-capacity): stage fixed the silent `if(!existsSync)return` path (6 ups instead of 5); the flat overlay has no such file. Resolves and passes at the real path (`ls` of the 6-up path succeeds, values 900000/15000 equal the asserted).
+  - new observed-law test: spawns a real bun with `--preload ../📜️script.ts`; flat overlay lacked the sibling. Mirror of the folder (T/🧰️scripts/H306/obs): 8 pass, 0 fail.
+- Fallback 2, the 19 control-red files run at their real live paths on the unmodified checkout: 15 pass (so their flat-overlay reds are overlay artifacts, not live reds), 4 red on live too: observation (nx outputs) 14/1, micro-commit buildmicrocommitmetrics 0/0 "declares tests but ran none", mutation-leaf-case-table 83/25, windows-command-paths 18/1.
+- Pass counts differ by one in 12 files between stage and live (live +1): the offender fixes removed or merged tests that observed nothing.
+
+## Status (22:30)
+Faithful runs (symlink mirror, stage files at their real relative paths, run by repo test-file, 3 locally, rest per capacity): GREEN deadline 5/0, settled-read 5/0, observed-law 8/0 (folder mirror), patches-loader 4/0, commit body 25/0, commit counter 46/0, crate-tree render 59/0, retired 3/0, inputs-resolution 15/0, cas 75/0, typescript units 20/0, languages 51/0, slice-lab 12/0.
+Live-red (red on the unmodified live file at its real path, same counts for the stage in every overlay): nx outputs observation 14/1, micro-commit buildmicrocommitmetrics 0/0 declares tests but ran none, mutation-leaf-case-table 83/25, windows-command-paths 18/1 (stage 17/1: one test fewer, same failing one). Not the stage's fault; they stay red after landing.
+NOT faithfully runnable on the coordinator (the owned Bun launcher and revision capture refuse a mirror: "Explicit finite owned Bun file selection required", ELOOP on symlinks, workspace root = mirror): all-app, incremental progress, incremental, authorizer bundle, bundle-isolation, ajv-oracle, stop-sender, lock, bazel sessions, native-manifests toml, graph load, rust intent, dev-tooling. Evidence for them: flat overlay red with the SAME failing test names as the live control through the same overlay (so no new red), and green on live at the real path for 11 of them (all but rust-intent/dev-tooling/all-app which have no real-live run). Their stage versions never ran at real paths; the train's gate (real overlay on a worker) must run them.
+Stage-caused reds found: none. Fixes made to the stage: none (stage untouched, bases fresh 260/260 at 19:17; re-check before landing).
+Real fleet gate: never answered (infrastructure, no-idle-machine) from 19:20 to 20:50.
+Cleanup left: T/🧰️scripts/H306/{mm,proof-stage,proofL,pm1,pm2,obs,livestage} (scratch overlays, safe to delete), W/🗑️generated/H306 (outputs).

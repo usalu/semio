@@ -194,12 +194,15 @@ function drawItem(document: Document, item: DrawingItem, k: number, height: numb
     }
   }
   if (item.stroke) {
-    parts.push(`${rgb(item.stroke.color)} RG`, `${num(item.stroke.widthMm * k)} w`, `${item.stroke.cap === "round" ? 1 : 0} J`, `${item.stroke.join === "round" ? 1 : 0} j`);
+    parts.push(`${rgb(item.stroke.color)} RG`, `${num(item.stroke.widthMm * k)} w`, `${CAPS[item.stroke.cap ?? "butt"]} J`, `${JOINS[item.stroke.join ?? "miter"]} j`);
     parts.push(item.stroke.dashMm && item.stroke.dashMm.length > 0 ? `[${item.stroke.dashMm.map((dash) => num(dash * k)).join(" ")}] 0 d` : "[] 0 d", path, "S");
   }
   parts.push("Q");
   return parts.join("\n");
 }
+
+const CAPS = { butt: 0, round: 1, square: 2 } as const;
+const JOINS = { miter: 0, round: 1, bevel: 2 } as const;
 
 const bilingual = (text: { readonly en: string; readonly de: string }): string => `${text.en} / ${text.de}`;
 

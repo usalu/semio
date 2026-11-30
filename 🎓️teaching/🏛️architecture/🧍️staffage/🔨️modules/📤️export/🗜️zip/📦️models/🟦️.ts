@@ -7,21 +7,21 @@
  */
 import type { Asset } from "../../../../🧬️schema/🟦️.ts";
 import type { JobControl, View } from "../../../🔗️contracts/🟦️.ts";
-import type { SharedModelOptions } from "../../../🧊️volume/🟦️.ts";
+import type { SharedModelOptions, StyleOptions } from "../../../🧊️volume/🟦️.ts";
 import { writeFbx } from "../../🎬️fbx/🟦️.ts";
 import { writeGlb } from "../../🧊️glb/🟦️.ts";
 import { MEMBER_FOLDER, plannedFiles, writeModel } from "../../🗿️model/🟦️.ts";
 import { type ZipEntry, writeZip } from "../🟦️.ts";
 
-/** ⚙️ The options of a model bundle: what the analytic looks read, the authored `scales` and the `views` of the FBX members (default every authored scale and all seven views); the GLB and JSON members always hold every authored scale. */
-export type ModelBundleOptions = Omit<SharedModelOptions, "at" | "poses" | "clips"> & { readonly scales?: readonly number[]; readonly views?: readonly View[] };
+/** ⚙️ The options of a model bundle: the style of the body scenes ({@link StyleOptions}), what the analytic looks read, the authored `scales` and the `views` of the FBX members (default every authored scale and all seven views); the GLB and JSON members always hold every authored scale. */
+export type ModelBundleOptions = Omit<SharedModelOptions, "at" | "poses" | "clips"> & StyleOptions & { readonly scales?: readonly number[]; readonly views?: readonly View[] };
 
 const encoder = new TextEncoder();
 
 /** 🚨️ The ZIP of every pose GLB and model JSON and every clip model JSON and FBX of an asset. Throws `ModelRequestError` for an asset without an authored scale or an unavailable scale; rejects with the signal's reason when cancelled. */
-export async function writeModelBundle(asset: Asset, options: ModelBundleOptions = {}, control: JobControl = {}): Promise<Uint8Array> {
+export async function writeModelBundle(asset: Asset, options: ModelBundleOptions, control: JobControl = {}): Promise<Uint8Array> {
   const { scales, views, ...shared } = options;
-  const plan = plannedFiles(asset, { ...(scales === undefined ? {} : { scales }), ...(views === undefined ? {} : { views }) }).filter((f) => f.kind !== "zip");
+  const plan = plannedFiles(asset, { style: shared.style, ...(shared.styling === undefined ? {} : { styling: shared.styling }), ...(scales === undefined ? {} : { scales }), ...(views === undefined ? {} : { views }) }).filter((f) => f.kind !== "zip");
   const entries: ZipEntry[] = [];
   let index = 0;
   const member = (): JobControl => ({

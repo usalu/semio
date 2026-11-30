@@ -19,6 +19,7 @@ import { FRAMEWORK_CHAT_PANEL_ID } from "../../../📌️ChromePanels/🆔️pan
 import { focusAgentApprovalV1 } from "../../../🤖️AgentApprovals/🟦️.tsx";
 import type { ShellCoreAfterThemeDriverSettings } from "../../🎨️theme-driver-settings/🟦️.tsx";
 import type { buildScopeState } from "../🔶️scope/🟦️.tsx";
+import { runAfterGestureLanesV1 } from "../../🎯️input-ledger/🟦️.ts";
 import { createKeyChainV1 } from "../../⛓️key-chain/🟦️.ts";
 import { installNaturalFileDropV1 } from "../../🛬️natural-file-drop/🟦️.ts";
 
@@ -139,7 +140,7 @@ export function useDocumentTransferRefState({ exportDocumentArchive, importDocum
             }
             return;
           }
-          const dispatchKey = () => onAction({ ...binding.action, args: { ...(typeof binding.action.args === "object" && binding.action.args !== null ? (binding.action.args as Record<string, unknown>) : {}), windowId: targetWindowId } });
+          const dispatchKey = () => runAfterGestureLanesV1(() => onAction({ ...binding.action, args: { ...(typeof binding.action.args === "object" && binding.action.args !== null ? (binding.action.args as Record<string, unknown>) : {}), windowId: targetWindowId } }));
           if (binding.action.action === "canvasEscape") void dispatchKey(); else chainKeyDispatch(dispatchKey);
           return;
         }

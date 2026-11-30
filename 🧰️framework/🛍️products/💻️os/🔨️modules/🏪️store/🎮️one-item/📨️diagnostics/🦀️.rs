@@ -11,6 +11,12 @@ fn settled(effect: &mut RetainedAllocationEffect<'_>, step: RetainedCloneStep) -
 use semio_os_store_ledger::{ARTIFACT_EDIT_MESSAGE_OWNER_BYTES, ARTIFACT_EDIT_MESSAGE_TARGET_BYTES};
 use std::mem::{ManuallyDrop, size_of};
 
+/// 🛡️ The commit refusal of one edit's diff messages under a merge policy: the batch path's `Rejected` verdict, shared with the original one-item commit so a `Fatal` diff (or an `Error` under `Normal`) commits nothing, whichever path publishes.
+pub fn policy_rejection(policy: semio_os_spr::MergePolicy, messages: &[semio_os_spr::MutationMessage]) -> Option<semio_os_vcs::VcsError> {
+    let worst = semio_os_spr::worst_level(messages)?;
+    policy.rejects(worst).then(|| semio_os_vcs::VcsError::Rejected { policy, messages: messages.to_vec() })
+}
+
 pub struct ArtifactStoreDiagnosticRecord { entry:semio_os_spr::EditMessages,bytes:usize }
 impl ArtifactStoreDiagnosticRecord {
     pub fn entry(&self)->&semio_os_spr::EditMessages { &self.entry }
@@ -182,6 +188,7 @@ impl ArtifactStoreDiagnosticStage {
         Ok(if self.prepared() { RetainedCloneStep::Complete(receipt) } else { RetainedCloneStep::Progress(receipt) })
     }
 
+    pub fn worst_level(&self) -> Option<semio_framework_diagnostic::Severity> { self.worst }
     pub fn original_messages(&self) -> &[semio_os_spr::MutationMessage] { self.original.as_ref().map_or_else(|| self.ready.as_ref().map_or(&[], MutationMessagePublication::original_messages), MutationMessageLedgerRetirement::retained_messages) }
 
     pub fn take(&mut self, grant: RetainedCloneGrant) -> Result<Option<(ArtifactStoreDiagnosticRecord, Vec<semio_os_spr::EditMessages>, Option<semio_framework_diagnostic::Severity>, RetainedCloneProgress)>, ValueError> {

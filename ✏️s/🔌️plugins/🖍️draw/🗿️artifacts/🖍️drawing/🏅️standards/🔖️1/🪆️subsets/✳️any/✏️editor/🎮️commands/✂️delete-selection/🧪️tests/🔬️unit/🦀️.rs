@@ -95,14 +95,16 @@ fn two_windows_with_different_armed_utilities_delete_different_things() {
         active_utility_by_window_id:[("nodes".to_string(),Some("editNodes".to_string())),("select".to_string(),Some("selectDirect".to_string()))].into(),
         ..ViewModel::new(semio_ui_locale::Locale::En,semio_ui_locale::Terminology::Native)
     };
-    assert_eq!(drawing_active_utility(&view("nodes")),"editNodes");
-    assert_eq!(drawing_active_utility(&view("select")),"selectDirect");
+    let (nodes_view,select_view)=(view("nodes"),view("select"));
+    assert_eq!(drawing_active_utility(&nodes_view),"editNodes");
+    assert_eq!(drawing_active_utility(&select_view),"selectDirect");
     let focused_only=ViewModel {window_id:None,focused_window_id:Some("nodes".into()),..view("select")};
     assert_eq!(drawing_active_utility(&focused_only),"editNodes","a call without an addressed window follows the focused window");
     let before=paths();let ids:Vec<String>=vec!["first".into(),"second".into()];let selected=vec![point(&before,"first",1)];
-    let through_nodes=plan(&before,drawing_active_utility(&view("nodes")),&ids,&selected).unwrap();
-    let through_select=plan(&before,drawing_active_utility(&view("select")),&ids,&selected).unwrap();
+    let through_nodes=plan(&before,drawing_active_utility(&nodes_view),&ids,&selected).unwrap();
+    let through_select=plan(&before,drawing_active_utility(&select_view),&ids,&selected).unwrap();
     assert!(through_nodes.artifact_mutations.iter().all(|mutation|!matches!(mutation,DrawingMutation::DeleteLayer(_))));
     assert_eq!(through_select.artifact_mutations.len(),2);
     assert!(through_select.artifact_mutations.iter().all(|mutation|matches!(mutation,DrawingMutation::DeleteLayer(_))));
+    for owned in [nodes_view,select_view,focused_only] {semio_s_artifact_draw_drawing_scene::preparation::testkit::scene_wallet().close_owned(owned);}
 }

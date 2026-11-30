@@ -357,7 +357,9 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             ("checkoutCheckpoint", Some(checkpoint_id)) if args.and_then(|value| value.get("checkpointId")).is_none() => Some(ArtifactCommand::CheckoutCheckpoint { checkpoint_id }),
             _ => history_command::<A>(action, args).await,
         }
-        .ok_or_else(|| format!("history action {action} missing required argument"))?;
+        .ok_or_else(|| -> Fault {
+            if action == "checkoutCheckpoint" { Fault::new(FaultOrigin::Framework, FaultCode::new("app.command.unsupported"), "checkoutCheckpoint has no checkpoint to check out: commit a checkpoint first".to_string()) } else { format!("history action {action} missing required argument").into() }
+        })?;
         match self.stores.store.dispatch(command, identity).await {
             Ok(_) => {
                 if defer_receipt{return Ok(FrameworkHistoryRouteOutcome::Pins{changed:true})}

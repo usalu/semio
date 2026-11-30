@@ -360,7 +360,7 @@ where
         fn a2_note(what: &str, value: u64) {
             static N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
             let n = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-            if n < 4 || n % 20000 == 0 { eprintln!("[DEBUG] a2 decode {what} n={n} value={value}"); }
+            if n < 4 || n % 20000 == 0 {  }
         }
         match self.state {
             ArtifactEnvelopeDecodeState::Complete | ArtifactEnvelopeDecodeState::Cancelled | ArtifactEnvelopeDecodeState::Fault(_) => return,

@@ -454,6 +454,7 @@ members = [
     "🔨️modules/🧊️3d/📐️brep/🛠️operations/📦️packages/🦀️rust",
     "🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/📦️packages/🦀️rust",
     "🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧪️tests/🔬️unit/📦️packages/🦀️rust",
+    "🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧭️arrangement/📦️packages/🦀️rust",
     "🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧱️certified-boundaries/📦️packages/🦀️rust",
     "🔨️modules/🧊️3d/📐️brep/🛠️operations/🧪️tests/🔬️unit/📦️packages/🦀️rust",
     "🔨️modules/🧊️3d/📐️brep/🛠️operations/🧿️solid-boundaries/📦️packages/🦀️rust",
@@ -1297,6 +1298,9 @@ semio-framework-value-original-slot = { path = "🔨️modules/🌱️value/🧬
 
     [workspace.dependencies.semio-framework-3d-brep-solid-boundaries]
     path = "🔨️modules/🧊️3d/📐️brep/🛠️operations/🧿️solid-boundaries/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-3d-brep-boolean-arrangement]
+    path = "🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧭️arrangement/📦️packages/🦀️rust"
 
     [workspace.dependencies.semio-framework-3d-brep-boolean-certified]
     path = "🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧱️certified-boundaries/📦️packages/🦀️rust"

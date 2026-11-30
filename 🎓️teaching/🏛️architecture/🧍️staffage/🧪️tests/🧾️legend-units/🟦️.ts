@@ -5,7 +5,7 @@ import { VIEWS } from "../../🔨️modules/🔗️contracts/🟦️.ts";
 import { defaultDepictionOptions, depictAll } from "../../🔨️modules/🎨️depiction/🟦️.ts";
 import { sampleState, unchecked } from "../../🧫️fixtures/🧱️synthetic-figure/🟦️.ts";
 
-const plainOptions = (...args: Parameters<typeof defaultDepictionOptions>) => unchecked(defaultDepictionOptions(...args));
+const plainOptions = (...args: Parameters<typeof defaultDepictionOptions> extends [unknown, ...infer Rest] ? Rest : never) => unchecked(defaultDepictionOptions("realistic", ...args));
 describe("legend units", () => {
   const scenes = depictAll(sampleState("carry-bag", 50), plainOptions("forces", "de", 50));
   for (const view of ["thermal", "forces", "moments"] as const) {

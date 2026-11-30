@@ -458,6 +458,9 @@ pub mod testing {
     use std::mem::size_of;
     use semio_framework_job::InteractiveJob;
 
+    /// 🧮️ Close steps one fixture turn advances, the batch a mounted owner funds per host turn.
+    pub const CLOSE_STEPS_PER_TURN: usize = 64;
+
     /// 🧾️ Explicit finite original source stock shared by the authored Puzzle fixture corpus.
     pub fn fixture_stock() -> RetainedCloneGrant {
         RetainedCloneGrant { maximum_items: 1 << 24, maximum_copy_bytes: 1 << 30, maximum_capacity_bytes: 1 << 30, maximum_release_bytes: 1 << 30, maximum_depth: 4096 }
@@ -549,11 +552,23 @@ pub mod testing {
 
         pub fn cancel(&self) -> &semio_framework_job::CancelToken { self.caller.as_ref().expect("original fixture remains live").cancel() }
 
+        /// 🧹️ Closes `job` the way the mounted owner does: one host turn pays its origin refresh once and then advances up to [`CLOSE_STEPS_PER_TURN`] funded close steps, so a close of many tiny steps spends one refresh per batch, never one per step (`MountedOwnerTurnV1::advance_close_batch`).
         pub fn close_job<J: InteractiveJob + ?Sized>(&mut self, job: &mut J) -> usize {
             job.begin_close();
             for turn in 0..1_000_000 {
-                let step = self.turn(fixture_stock(), |cx| job.close_step(cx)).expect("original Puzzle job close");
-                if matches!(step, InteractiveJobCloseStep::Complete { .. }) { assert!(job.terminal_is_empty()); return turn; }
+                let complete = self.turn(fixture_stock(), |cx| {
+                    for _ in 0..CLOSE_STEPS_PER_TURN {
+                        match job.close_step(cx)? {
+                            InteractiveJobCloseStep::Complete { .. } => return Ok(true),
+                            InteractiveJobCloseStep::Blocked => break,
+                            InteractiveJobCloseStep::Pending { progress } if progress == RetainedCloneProgress::default() => break,
+                            InteractiveJobCloseStep::Pending { .. } => {}
+                        }
+                        if cx.retirement_should_yield() { break; }
+                    }
+                    Ok(false)
+                }).expect("original Puzzle job close");
+                if complete { assert!(job.terminal_is_empty()); return turn; }
             }
             panic!("original Puzzle job close remains pending");
         }
@@ -766,6 +781,64 @@ impl InteractiveJob for EchoJob {
             original.close_job(&mut job);
             original.finish();
         }
+    }
+
+    struct RosterJob {
+        roster: Vec<Vec<u8>>,
+        outbox: JobOutbox,
+        closing: bool,
+        owners: WorkClosing<Vec<Vec<u8>>>,
+    }
+
+    impl InteractiveJob for RosterJob {
+        fn step<'a>(&'a mut self,_:&mut semio_framework_job::StepContext<'_>,_:&mut semio_framework_job::OriginalJobReturnClaim<'_>)->semio_framework_job::InteractiveJobStep<'a>{semio_framework_job::InteractiveJobStep::from_callback(Ok(None))}
+
+        fn borrow_outcome<'a>(&'a self, descriptor: &'a JobOutcomeDescriptor) -> Result<JobOutcomeView<'a>, ValueError> {
+            self.outbox.borrow_outcome(descriptor)
+        }
+
+        fn begin_close(&mut self) {
+            if !std::mem::replace(&mut self.closing, true) {
+                self.owners.stage(std::mem::take(&mut self.roster));
+            }
+        }
+
+        fn close_step(&mut self, cx: &mut StepContext<'_>) -> Result<InteractiveJobCloseStep, semio_framework_job::OriginalTurnFailure> {
+            self.begin_close();
+            job_close_step(&mut self.outbox, &mut self.owners, cx)
+        }
+
+        fn next_close_copy_byte_demand(&self) -> Result<usize, ValueError> {
+            Ok(job_close_demands(&self.outbox, &self.owners, 0)?.copy_bytes)
+        }
+
+        fn next_close_capacity_byte_demand(&self, maximum_copy_bytes: usize) -> Result<usize, ValueError> {
+            Ok(job_close_demands(&self.outbox, &self.owners, maximum_copy_bytes)?.capacity_bytes)
+        }
+
+        fn next_close_release_byte_demand(&self) -> Result<usize, ValueError> {
+            Ok(job_close_demands(&self.outbox, &self.owners, 0)?.release_bytes)
+        }
+
+        fn next_close_depth_demand(&self) -> Result<usize, ValueError> {
+            Ok(job_close_demands(&self.outbox, &self.owners, 0)?.depth)
+        }
+
+        fn terminal_is_empty(&self) -> bool {
+            self.closing && self.outbox.terminal_is_empty() && self.owners.is_empty()
+        }
+    }
+
+    /// 🧹️ LAW: every host turn pays one origin refresh from its own grant, so the fixture's finite lifetime stock affords a close of many tiny steps only when the close advances a batch of steps per turn the way the mounted owner does; one step per turn exhausts the stock with the close still pending.
+    #[test]
+    fn a_close_of_many_tiny_steps_pays_one_origin_refresh_per_batch_of_steps() {
+        let elements = 150_000;
+        let mut job = RosterJob { roster: (0..elements).map(|index| vec![index as u8; 1]).collect(), outbox: JobOutbox::default(), closing: false, owners: WorkClosing::default() };
+        let mut original = testing::OriginalFixture::new(semio_framework_job::OperationId(1), semio_framework_job::Generation(1), testing::fixture_stock(), semio_framework_job::default_now_us, u64::MAX, 1 << 24);
+        let turns = original.close_job(&mut job);
+        assert!(turns < elements, "the close advanced {elements} elements in {turns} turns: a batch of steps per turn, not one turn per step");
+        assert!(job.terminal_is_empty());
+        original.finish();
     }
 
     /// 🛑️ A cancelled step cancels before it quotes demands or takes the wire, and a job cancelled mid-run cancels at its next step.

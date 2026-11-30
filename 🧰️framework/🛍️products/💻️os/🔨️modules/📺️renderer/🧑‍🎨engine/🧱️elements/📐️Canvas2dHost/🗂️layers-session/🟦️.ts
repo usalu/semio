@@ -5,6 +5,7 @@ import { fitCanvasFrame, type Canvas2dFraming, type MergeMode, type PinchStep } 
 import { type CanvasCamera, canvasPinchCamera, screenToWorldLogical, wheelCameraAtScreen } from "../📷️camera-math/🟦️.ts";
 import { canvasLayerDisplayLabel, type CanvasLayerRecord, drawBoundsLayer, drawInfiniteCanvasGrid, layerBounds, layerColorCss, readCanvas2dSurfaceColors } from "../🖍️layer-paint/🟦️.ts";
 import { type CanvasPointerDispatch, type CanvasPointerExtra, type CanvasPointerGestureLane, type CanvasPointerSample, createCanvasPointerGestureLane, modifiersForSelectionMode, pointerSample } from "../👆️pointer-lane/🟦️.ts";
+import { registerGestureLaneV1 } from "../../🏛️ShellHost/🎯️input-ledger/🟦️.ts";
 
 //#region 🔖️Canvas2dHost
 //#region JsonLayersCanvasSession
@@ -57,6 +58,7 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
     this.onCameraChange = onCameraChange;
     this.onPointer = onPointer;
     this.lane = onPointer ? createCanvasPointerGestureLane(onPointer, () => ({ width: this.logicalWidth, height: this.logicalHeight })) : null;
+    if (this.lane) registerGestureLaneV1(this.lane as never);
   }
 
   /** 🖱️ The lane's own census, for laws and probes. */

@@ -52,7 +52,7 @@ export interface GenerationHostV1{
  storeOptions(store:unknown,control:unknown):GenerationStoreOptionsV1;
  verifyClosure?:import("../🩹️closure-repair/🟨️.mjs").ClosureRepairVerifierV1;
  refetchClosure?(reference:import("../🩹️closure-repair/🟨️.mjs").ClosureRepairReferenceV1,signal?:AbortSignal):Promise<boolean>;
- membership(previous:{manifest:GenerationManifestV1;frontier:FrontierV1}|undefined,signal?:AbortSignal):Promise<GenerationMembershipV1>;
+ membership(previous:{manifest:GenerationManifestV1;frontier:FrontierV1}|undefined,signal?:AbortSignal,closure?:{readonly roots:readonly string[]}):Promise<GenerationMembershipV1>;
  discoverPart(spec:GenerationComputeSpecV1,signal:AbortSignal|undefined,control:unknown,ownerDone?:()=>void,ownerRunning?:(running:readonly {name:string;seconds:number;kind?:string;rows?:number}[],decision?:unknown)=>unknown,ownerProgress?:(done:number,total:number)=>unknown):Promise<GenerationPartV1>;
  expand(projects:Record<string,unknown>,control:unknown):Promise<Record<string,unknown>>;
  expansionLimits?:{maximumProjects:number;maximumBytes:number};
@@ -82,6 +82,9 @@ export type RestoreExpectedWholeGenerationOutcomeV1=
  | (GenerationExchangeOutcomeV1&Readonly<{status:"restored";generation:number;head:import("../🌐️remote-exchange/🟦️.ts").GenerationHeadEvidenceV1;localManifest:string}>);
 export type LocalWholeGenerationAdoptionV1=Readonly<{generation:number;localManifest:string}>;
 export function restoreExpectedWholeGenerationV1(host:GenerationHostV1,expected:import("../🌐️remote-exchange/🟦️.ts").GenerationHeadCandidateV1,adoption?:Readonly<{beforePublication(local:LocalWholeGenerationAdoptionV1):Promise<void>}>):Promise<RestoreExpectedWholeGenerationOutcomeV1>;
+/** 🫧️ The engine result of an owner-rows read: the manifest the read answered from (an overlay manifest holds the rows its waves computed, `built.dirty` names them), the names of the closure and how it was served. */
+export type OwnerRowsResultV1={readonly current:{readonly pointer:any;readonly manifest:any};readonly names?:ReadonlySet<string>;readonly served?:string;readonly computed?:number;readonly ephemeral?:boolean;readonly built?:boolean;readonly base?:number;readonly facts?:Readonly<Record<string,string>>};
+export function loadGenerationGraphV1(host:GenerationHostV1,options:{rowsOnly:true;closure:readonly string[];policy?:"fresh"}):Promise<{result:OwnerRowsResultV1}>;
 export function loadGenerationGraphV1(host:GenerationHostV1,options?:{policy?:GenerationGraphPolicyV1;closure?:readonly string[];sealedOnly?:boolean;selection?:unknown;slice?:{selection:unknown;roots:readonly string[];providers?:readonly {consumerRoots:readonly string[];sourcePath:string}[]};lean?:boolean;externalInputs?:readonly string[];pin?:import("../🧷️pin/🟨️.mjs").GenerationPinV1}):Promise<{graph:unknown;stats:GenerationLoadStatsV1}>;
 /** 📦️ Expands compact inputs within the capacity of one capture. */
 export function expandInChunksV1(projects:Record<string,unknown>,expand:(chunk:Record<string,unknown>)=>Promise<Record<string,unknown>>,limits:{maximumProjects:number;maximumBytes:number}):Promise<Record<string,unknown>>;

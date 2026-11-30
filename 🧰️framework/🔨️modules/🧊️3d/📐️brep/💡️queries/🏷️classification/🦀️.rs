@@ -69,7 +69,7 @@ pub fn point_in_face_uv_closure(body: &Body, face: FaceId, uv: Pnt2, tol: f64) -
 fn point_in_face_uv_status(body: &Body, face: FaceId, uv: Pnt2, tol: f64) -> Result<UvStatus, KernelError> {
     let face_ent = body.faces.get(face).ok_or_else(|| KernelError::MissingEntity("face".into()))?;
     let _ = face_surface(body, face)?;
-    let samples = 16;
+    let samples = 64;
     let Some(outer) = face_ent.outer else {
         return Ok(UvStatus::Outside);
     };

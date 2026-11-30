@@ -163,7 +163,7 @@ describe("🌊️ the model of a flowing asset carries the developed flow of its
     const file = fixture<Asset | { asset: Asset }>(c.fixture);
     return "asset" in file ? file.asset : file;
   };
-  const requestOf = (c: Case) => ({ at: { kind: "pose", pose: c.pose } as const, poses: [c.pose], clips: [], ...(c.environment === null ? {} : { environment: c.environment }) });
+  const requestOf = (c: Case) => ({ style: "realistic" as const, at: { kind: "pose", pose: c.pose } as const, poses: [c.pose], clips: [], ...(c.environment === null ? {} : { environment: c.environment }) });
 
   it.each(vectors.assets.map((c) => [c.id, c] as const))("%s: tubes on the streams of the drawings' field at every scale, in the thermal scenes and the thermal variant only", { timeout: 600_000 }, async (_id, c) => {
     const asset = assetOf(c);
@@ -217,7 +217,7 @@ describe("🌊️ the model of a flowing asset carries the developed flow of its
       const bin = /-flow-excess-(\d+)$/u.exec(material);
       if (bin !== null) near(bound.baseColor.slice(0, 3), linear(paint.excessColour(excessOfBin(paint, Number(bin[1])))), 1e-6, material);
     }
-    const posed = await modelOfAsset(asset, { at: { kind: "pose", pose: c.pose }, poses: "all", clips: [], scales: [200], flowGeometry: true, ...(c.environment === null ? {} : { environment: c.environment }) });
+    const posed = await modelOfAsset(asset, { style: "realistic", at: { kind: "pose", pose: c.pose }, poses: "all", clips: [], scales: [200], flowGeometry: true, ...(c.environment === null ? {} : { environment: c.environment }) });
     for (const pose of posed.poses) expect(pose.nodes["s200-thermal-flow"]?.scale, pose.id).toEqual(pose.id === c.pose ? undefined : [1e-5, 1e-5, 1e-5]);
   });
 
@@ -240,7 +240,7 @@ describe("🌊️ the model of a flowing asset carries the developed flow of its
     const root = (timeS: number) => evaluate(asset, { kind: "clip", clip: clip.id, timeS }).bones[asset.rig.root]!.frame.o;
     const travel = { x: root(14).x - root(0).x, y: root(14).y - root(0).y, z: root(14).z - root(0).z };
     expect(travel.x).toBeGreaterThan(5);
-    const document = await modelOf(asset, { scale: 200, view: "thermal", at: { kind: "clip", clip: clip.id, timeS: 0 }, poses: [], clips: [clip.id] });
+    const document = await modelOf(asset, { style: "realistic", scale: 200, view: "thermal", at: { kind: "clip", clip: clip.id, timeS: 0 }, poses: [], clips: [clip.id] });
     expect(validateModel(document)).toEqual([]);
     const marks = flowMarks(field, field.timeS, flowDetailOf(200));
     expect(marks.ribbons.length).toBeGreaterThan(0);
@@ -270,7 +270,7 @@ describe("🌊️ the model of a flowing asset carries the developed flow of its
   it.each(vectors.assets.filter((c) => c.glbScales.length > 0).map((c) => [c.id, c] as const))("%s: the GLB is validator-clean and three reads the flow in its thermal scenes, hugging the streams, shown by the thermal variant only", { timeout: 600_000 }, async (_id, c) => {
     const asset = assetOf(c);
     const field = solveTransport(asset, { kind: "pose", pose: c.pose, timeS: developedTimeS(0, FLOW_DEVELOP_S) }, c.environment ?? asset.thermal.environment, { maxAgeS: FLOW_DEVELOP_S, flow: true }).flow!;
-    const bytes = await writeGlb(asset, { pose: c.pose, scales: c.glbScales, ...(c.environment === null ? {} : { environment: c.environment }) });
+    const bytes = await writeGlb(asset, { style: "realistic", pose: c.pose, scales: c.glbScales, ...(c.environment === null ? {} : { environment: c.environment }) });
     expect((await validateGlb(bytes, `${asset.id}.glb`)).messages).toEqual([]);
     const { scenes, parser } = await loadGlb(bytes);
     const json = parser.json as GlbJson & { scenes: { name: string }[] };

@@ -8,12 +8,12 @@ import { walker } from "../🧰️support/🧰️.ts";
 
 afterEach(cleanup);
 
-const base = { asset: walker, scale: { denominator: 100 }, language: "en" as const, viewpoint: "elevation" as const };
+const base = { asset: walker, style: "realistic" as const, scale: { denominator: 100 }, language: "en" as const, viewpoint: "elevation" as const };
 const stand = { kind: "pose", pose: "stand" } as const;
 
 describe("🧍️ figure", () => {
   it("is as wide in CSS millimetres as its paper scene at zoom 1 and scales with zoom", () => {
-    const options = defaultDepictionOptions("dark-line", "en", 100);
+    const options = defaultDepictionOptions("realistic", "dark-line", "en", 100);
     const expected = depict(evaluate(walker, stand, options.representation), options);
     const { container, rerender } = render(<StaffageFigure {...base} view="dark-line" query={stand} />);
     const figure = container.querySelector<HTMLElement>("[data-staffage-figure]")!;

@@ -360,6 +360,8 @@ mod peer_root_retirement_laws {
 }
 
 const PEER_ROSTER_WIRE_BYTES: usize = 4_096;
+/// ⏸️ Consecutive granted turns a suspended pack decode may spend without any progress before the roster fails.
+const PEER_ROSTER_IDLE_SUSPENSIONS: u8 = 8;
 
 pub struct PresenceRosterAdmission {
     pub seq: u64,
@@ -462,6 +464,8 @@ pub struct PeerRosterPublication<A: ArtifactApp> {
     pub packs: ManuallyDrop<PeerPresencePacks>,
     packs_len: usize,
     packs_shell_released: bool,
+    idle_suspensions: u8,
+    decode_parked: bool,
     pack_close: Option<Box<dyn store::ErasedSnapshotRetirement>>,
     pending_commit: ManuallyDrop<Option<store::PresencePeersCommit<A::Presence>>>,
     pending_commit_retirement: ManuallyDrop<Option<store::PresenceStoreRetirement<A::Presence>>>,
@@ -490,6 +494,8 @@ impl<A: ArtifactApp> PeerRosterPublication<A> {
             packs: ManuallyDrop::new(std::array::from_fn(|_| None)),
             packs_len: 0,
             packs_shell_released: false,
+            idle_suspensions: 0,
+            decode_parked: false,
             pack_close: None,
             pending_commit: ManuallyDrop::new(None),
             pending_commit_retirement: ManuallyDrop::new(None),
@@ -515,6 +521,11 @@ impl<A: ArtifactApp> PeerRosterPublication<A> {
 
     pub fn is_faulted(&self) -> bool {
         self.faulted
+    }
+
+    /// ⏸️ Whether a suspended pack decode still parks its partial frame in the decoder.
+    pub fn decode_parked(&self) -> bool {
+        self.decode_parked
     }
     pub fn rejected(admission: PresenceRosterAdmission, raw: FixedCommandPage, fault: Fault) -> Self {
         let seq = admission.seq;
@@ -557,18 +568,52 @@ impl<A: ArtifactApp> PeerRosterPublication<A> {
             let step = semio_plugin_ownership::bounded_ownership::plugin_effect_close(cx, grant, |effect| if self.rejected.is_some() { semio_plugin_ownership::bounded_ownership::plugin_settle_value(store::os_store::snapshot_read::artifact_retirement_box_close_step(&mut self.rejected, grant.maximum_copy_bytes, effect)) } else { store::os_store::snapshot_read::artifact_retirement_admit_owned(&mut self.pending_pack, &mut self.rejected, effect).result }).map_err(refused)?;
             return Ok(PluginLifecycleStep::Progress(step.progress()));
         }
-        let mut admit = |_: semio_framework_value_native_owned::native_decoding::NativeDecodeProgress| true;
-        let mut native = semio_framework_value_native_owned::native_decoding::NativeDecodeControl::new_retained(&mut admit);
-        native.admit_turn_capacity(grant.maximum_capacity_bytes).map_err(|error| plugin_sdk_fault(error.to_string()))?;
-        let mut original = semio_os_kernel::io::control::NativeSnapshotDecodeOwner::new(&mut native, grant);
-        let turn = self.step_stage(presence_store, &mut original);
-        let progress = original.progress();
+        self.receiving_turn(cx, grant, |this, original| this.step_stage(presence_store, original))
+    }
+
+    /// 🧹️ Retires the parked partial pack decode of a faulted roster under the decoder's original control, one granted turn at a time, so a cancelled roster never leaves a stale frame for the next one.
+    pub fn abandon_decode(&mut self, cx: &mut semio_framework_job::StepContext<'_>, grant: RetainedCloneGrant) -> Result<PluginLifecycleStep, Fault> {
+        if !self.decode_parked || grant.maximum_items == 0 { return Ok(PluginLifecycleStep::Progress(RetainedCloneProgress::default())); }
+        self.receiving_turn(cx, grant, |this, original| {
+            if matches!(original.abandon_suspended().result, Ok(true) | Err(_)) { this.decode_parked = false; }
+            Ok(PeerRosterTurn::Spent)
+        })
+    }
+
+    /// 🫴️ Runs one granted roster turn inside the context's original receiving scope; the work closure's receipt is the turn's physical progress.
+    fn receiving_turn(&mut self, cx: &mut semio_framework_job::StepContext<'_>, grant: RetainedCloneGrant, work: impl FnOnce(&mut Self, &mut semio_os_kernel::io::control::NativeSnapshotDecodeOwner<'_, '_>) -> Result<PeerRosterTurn, Fault>) -> Result<PluginLifecycleStep, Fault> {
+        let empty = RetainedCloneProgress::default();
+        let work = std::cell::Cell::new(Some(work));
+        let before = cx.retained_progress();
+        let reserved_before = cx.reserved_return_progress();
+        let refused = |failure: semio_framework_job::OriginalTurnFailure| ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue, "original peer roster receiving turn refused").with_retained_progress(failure.retained_progress()).into_fault();
+        let (scope_items, scope_copy, scope_work) = if cx.original_receiving_scope_held() { (0, 0, 0) } else { semio_framework_job::original_receiving_scope_headroom() };
+        let turn = cx.retained_grant();
+        let quote = RetainedCloneGrant { maximum_items: turn.maximum_items.saturating_sub(scope_items), maximum_copy_bytes: grant.maximum_copy_bytes.min(turn.maximum_copy_bytes).saturating_sub(scope_copy), maximum_capacity_bytes: grant.maximum_capacity_bytes.min(turn.maximum_capacity_bytes), maximum_release_bytes: grant.maximum_release_bytes.min(turn.maximum_release_bytes), maximum_depth: grant.maximum_depth.min(turn.maximum_depth) };
+        let units = semio_framework_job::unquoted_receiving_work(cx.fuel_remaining().saturating_sub(scope_work));
+        let mut scope = None;
+        let mut stepped = None;
+        let funded = cx
+            .with_native_receiving_quoted_work(&mut scope, (quote, units), |native, issued, _| {
+                let mut original = semio_os_kernel::io::control::NativeSnapshotDecodeOwner::new(native, issued).resumable();
+                let turn = (work.take().expect("one roster receiving turn"))(self, &mut original);
+                stepped = Some((turn, original.progress()));
+                Ok(())
+            })
+            .map_err(refused)?;
+        if !funded { return Ok(PluginLifecycleStep::Progress(empty)); }
+        let (turn, progress) = stepped.ok_or_else(|| plugin_sdk_fault("original peer roster receiving step vanished"))?;
+        match cx.receiving_issued_grant() { Some(issued) => cx.consume_receiving_retained(issued, progress), None => cx.consume_retained(progress) }.map_err(|error| error.into_fault())?;
+        let scope = scope.ok_or_else(|| plugin_sdk_fault("original peer roster receiving scope vanished"))?;
+        if scope.source_refusal.is_some() || scope.call.is_err() { return Err(plugin_sdk_fault("original peer roster receiving scope refused").with_retained_progress(progress)); }
+        let progress = semio_plugin_ownership::bounded_ownership::original_lifecycle_delta(before, semio_plugin_ownership::bounded_ownership::original_lifecycle_net_after(cx.retained_progress(), reserved_before, cx.reserved_return_progress())).map_err(|error| error.into_fault())?;
+        let posted = RetainedCloneProgress { copied_items: progress.copied_items.max(1), ..progress };
         match turn {
-            Ok(PeerRosterTurn::Spent) => Ok(PluginLifecycleStep::Progress(RetainedCloneProgress { copied_items: progress.copied_items.max(1), ..progress })),
-            Ok(PeerRosterTurn::Failed(step)) => Ok(step),
+            Ok(PeerRosterTurn::Spent) => Ok(PluginLifecycleStep::Progress(posted)),
+            Ok(PeerRosterTurn::Failed(_)) => Ok(PluginLifecycleStep::Progress(posted)),
             Ok(PeerRosterTurn::Awaiting(reason)) => Ok(PluginLifecycleStep::AwaitingInput { reason }),
             Ok(PeerRosterTurn::Complete) => Ok(PluginLifecycleStep::Complete(progress)),
-            Err(fault) => Err(fault.with_retained_progress(progress)),
+            Err(fault) => { self.fail(fault); Ok(PluginLifecycleStep::Progress(posted)) }
         }
     }
 
@@ -659,7 +704,20 @@ impl<A: ArtifactApp> PeerRosterPublication<A> {
                 }
                 if self.pending_presence.is_none() {
                     let (_, pack) = self.packs[self.packs_len - 1].as_ref().expect("original typed presence pack");
-                    let presence = <A::Presence as store::ArtifactPresenceSnapshot>::decode_presence_native(pack, original).result.map_err(|failure| plugin_sdk_fault(failure.to_string()))?;
+                    let decoded = <A::Presence as store::ArtifactPresenceSnapshot>::decode_presence_native(pack, original).result;
+                    let presence = match decoded {
+                        Ok(presence) => presence,
+                        Err(failure) if failure.is_suspended() => {
+                            self.decode_parked = true;
+                            self.idle_suspensions = if original.progress().copied_items == 0 { self.idle_suspensions.saturating_add(1) } else { 0 };
+                            if self.idle_suspensions >= PEER_ROSTER_IDLE_SUSPENSIONS { return Err(Fault::new(FaultOrigin::Framework, FaultCode::new("interactive-job.peer-roster-decode-stalled"), "peer presence pack decode suspended repeatedly without any granted progress")); }
+                            return Ok(PeerRosterTurn::Spent);
+                        }
+                        Err(failure) => return Err(plugin_sdk_fault(failure.to_string())),
+                    };
+                    self.idle_suspensions = 0;
+                    self.decode_parked = false;
+                    original.release_receiving_frame().result.map_err(|failure| plugin_sdk_fault(failure.to_string()))?;
                     *self.pending_presence = Some(presence);
                     let (actor, _) = self.packs[self.packs_len - 1].as_mut().expect("original typed presence pack");
                     *self.pending_actor = Some(std::mem::take(actor));
@@ -741,6 +799,7 @@ impl<A: ArtifactApp> PeerRosterPublication<A> {
         let item = RetirementDemand { depth: 1, ..Default::default() };
         let nested = |mut demand: RetirementDemand| -> Result<RetirementDemand, ValueError> { demand.depth = demand.depth.checked_add(1).ok_or_else(|| ValueError::literal(semio_framework_value::ValueRefusalKind::DepthLimit, "peer roster close depth overflow"))?; Ok(demand) };
         if self.terminal_is_empty() { return Ok(Default::default()); }
+        if self.decode_parked { return Ok(RetirementDemand { depth: 2, ..Default::default() }); }
         if let Some(retirement) = self.retirement.as_ref() { return nested(retirement.retirement_demands(body)?); }
         if let Some(rejected) = self.rejected.as_ref() { return nested(store::os_store::snapshot_read::artifact_retirement_box_demands(rejected, body)?); }
         if self.pending_commit.is_some() { return Ok(item); }
@@ -767,6 +826,7 @@ impl<A: ArtifactApp> PeerRosterPublication<A> {
         let empty = RetainedCloneProgress::default();
         if self.terminal_is_empty() { return Ok(PluginLifecycleStep::Complete(empty)); }
         if grant.maximum_items == 0 || grant.maximum_depth == 0 { return Ok(PluginLifecycleStep::Progress(empty)); }
+        if self.decode_parked { return Ok(PluginLifecycleStep::Blocked { reason: "peer roster pack decode awaits the retirement of its parked frame" }); }
         if let Some(retirement) = self.retirement.as_mut() {
             let step = retirement.close_step(effect)?;
             if retirement.terminal_is_empty() { drop(self.retirement.take()); }
@@ -818,7 +878,7 @@ impl<A: ArtifactApp> PeerRosterPublication<A> {
     pub fn take_original_fault(&mut self, grant: RetainedCloneGrant) -> Result<(Option<Fault>, RetainedCloneProgress), ValueError> { self.fault.take_original(grant) }
 
     pub fn terminal_is_empty(&self) -> bool {
-        self.pending_commit.is_none() && self.pending_commit_retirement.is_none() && self.pending_actor.is_none() && self.pending_presence.is_none() && self.pending_pack.is_none() && self.raw.terminal_is_empty() && self.packs_shell_released && self.pack_close.is_none() && self.candidate.is_none() && self.retirement.is_none() && self.typed.is_none() && self.rejected.is_none()
+        self.pending_commit.is_none() && self.pending_commit_retirement.is_none() && self.pending_actor.is_none() && self.pending_presence.is_none() && self.pending_pack.is_none() && self.raw.terminal_is_empty() && self.packs_shell_released && !self.decode_parked && self.pack_close.is_none() && self.candidate.is_none() && self.retirement.is_none() && self.typed.is_none() && self.rejected.is_none()
     }
 }
 

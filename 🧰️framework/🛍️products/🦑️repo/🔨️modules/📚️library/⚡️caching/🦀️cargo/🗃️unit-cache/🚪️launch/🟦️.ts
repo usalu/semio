@@ -235,7 +235,7 @@ export async function reportLaneFullV1(options:Readonly<{root:string;lane:string
   const ports=await image.laneImagePortsV1(options.root);if(ports===undefined)return undefined;
   const live=shard.nativeImageShardFoldV1(shard.readNativeImageShardLedgerV1(ports.directory)),record=[...live.values()].find(row=>row.path===image.laneImagePathV1(options.lane));if(record===undefined)return undefined;
   const facts=ports.measure?.(shard.nativeImageShardLayoutV1(ports.directory,record));if(facts===undefined)return undefined;
-  const key=lane.readLaneV1(options.root,options.lane)?.crateKey,peak=Math.max(record.capacityBytes,facts.usedBytes,lane.readLaneSizeV1(options.root,options.lane)?.bytes??0);
+  const found=lane.readLaneV1(options.root,options.lane),key=lane.laneAffinityV1(found?.workspace,found?.crateKey),peak=Math.max(record.capacityBytes,facts.usedBytes,lane.readLaneSizeV1(options.root,options.lane)?.bytes??0);
   if(key!==undefined)lane.recordLanePeakV1(options.root,key,peak);
   const budget=ports.budgetBytes?.(),room=Math.min(budget===undefined?Infinity:budget-shard.nativeImageShardCommittedBytesV1(live,record.root),image.laneImageHostRoomBytesV1(ports)??Infinity),keep=ports.hostFreeFloorBytes?.();
   const verdict=image.laneFullVerdictV1(ports.platform,ports.rule,{capacityBytes:record.capacityBytes,usedBytes:facts.usedBytes,peakBytes:peak,hostFreeBytes:facts.hostFreeBytes,...keep===undefined?{}:{hostKeepBytes:keep},...Number.isFinite(room)?{budgetRoomBytes:room}:{}});

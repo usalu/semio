@@ -72,9 +72,11 @@ async fn insert_then_remove_cancels_and_a_patch_on_an_inserted_row_folds_into_it
     let sum = law(&base, &En1994Mutation::InsertBeam(InsertBeam { index: 1, beam: fresh(&base) }), |mid| En1994Mutation::RemoveBeam(RemoveBeam { id: mid.beams[1].id.clone() })).await;
     assert!(sum.is_empty(), "create∘delete must cancel: {sum:?}");
     let sum = law(&base, &En1994Mutation::InsertBeam(InsertBeam { index: 1, beam: fresh(&base) }), |mid| span(mid, 1, 41.0)).await;
+    let applied = protocol::apply_diff_cold(&sum, &base).expect("insert then patch applies");
+    assert_eq!(applied.beams[1].span_m, 41.0);
     let rows = sum.beams.expect("beams");
-    assert!(rows.modified.is_empty());
-    assert_eq!(rows.inserted[0].row.span_m, 41.0);
+    assert_eq!(rows.inserted.len(), 1);
+    assert_eq!(rows.modified.len(), 1, "the patch of an inserted row stays its own modified entry");
 }
 
 #[semio_framework_async_macros::async_test]
@@ -172,14 +174,15 @@ async fn nested_action_rows_obey_the_absorb_laws() {
     let remove_again = beam_actions(&base, En1994BeamsActionsRows { removed: vec![En1994BeamsActionsRemoved { id: "G-new".into(), index: 1 }], ..Default::default() });
     let mut cancelled = insert.clone();
     cancelled.absorb(remove_again.clone());
-    assert!(cancelled.beams.as_ref().expect("beams").modified[0].patch.actions.is_none(), "insert then remove of the same action cancels: {cancelled:?}");
+    assert!(cancelled.is_empty(), "insert then remove of the same action cancels: {cancelled:?}");
     protocol::os_spr::protocol_laws::assert_mutation_diff_absorb_law(&base, insert.clone(), remove_again).await;
     let retouch = beam_actions(&base, En1994BeamsActionsRows { modified: vec![En1994BeamsActionsModified { id: "G-new".into(), patch: En1994BeamsActionsPatch { kind: Some(semio_s_artifact_norm_en1994_model::ActionKind::Imposed), ..Default::default() } }], ..Default::default() });
     let mut folded = insert.clone();
     folded.absorb(retouch.clone());
     let lane = folded.beams.as_ref().expect("beams").modified[0].patch.actions.as_ref().expect("actions");
-    assert_eq!(lane.inserted[0].row.kind, semio_s_artifact_norm_en1994_model::ActionKind::Imposed);
-    assert!(lane.modified.is_empty());
+    assert_eq!(lane.inserted.len(), 1);
+    assert_eq!(lane.modified.len(), 1);
+    assert_eq!(lane.modified[0].patch.kind, Some(semio_s_artifact_norm_en1994_model::ActionKind::Imposed));
     protocol::os_spr::protocol_laws::assert_mutation_diff_absorb_law(&base, insert, retouch).await;
     let first = base.beams[0].actions[0].id.clone();
     let remove = beam_actions(&base, En1994BeamsActionsRows { removed: vec![En1994BeamsActionsRemoved { id: first.clone(), index: 0 }], ..Default::default() });

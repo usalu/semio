@@ -60,6 +60,9 @@ pub struct RuntimeCloseEntry<PA: PluginApp> {
 pub mod instance_lifetime {
     include!("../../../../../🚪️lifetime/🦀️.rs");
 }
+#[cfg(test)]
+#[path = "../../../../../🚪️lifetime/🧪️tests/🧪️aggregate-admission/🦀️.rs"]
+mod aggregate_admission_tests;
 pub use crate::life_instance_registry::instance_lifetime::{plugin_capture_instance_close, PluginInstanceCloseLease};
 #[doc(hidden)]
 pub const PLUGIN_RUNTIME_INSTANCE_SLOTS: usize = 1_024;

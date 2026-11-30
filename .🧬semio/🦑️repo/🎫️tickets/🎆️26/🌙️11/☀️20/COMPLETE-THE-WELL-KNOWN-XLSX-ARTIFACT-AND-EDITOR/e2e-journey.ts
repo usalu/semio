@@ -32,8 +32,10 @@ function judge(tag: string, file: string, expect: {sheets: string[]; summary: bo
 
 async function checkGrid(tag: string) {
   await openSheet("Data");
-  const got = {B3: await value("Data", "B3"), C3: await value("Data", "C3"), A5: await value("Data", "A5"), B5: await value("Data", "B5"), D2: await value("Data", "D2"), B4: await value("Data", "B4")};
+  const read = async () => ({B3: await value("Data", "B3"), C3: await value("Data", "C3"), A5: await value("Data", "A5"), B5: await value("Data", "B5"), D2: await value("Data", "D2"), B4: await value("Data", "B4")});
+  const got = await waitFor(40_000, async () => { const now = await read(); return Object.values(now).every(v => v !== null) ? now : null; }) ?? await read();
   const labels = await sheetLabels();
+  if (Object.values(got).some(v => v === null)) console.log(`[e2e ${locale}] DIAG ${tag}`, JSON.stringify(await page.evaluate(() => { const g = document.querySelector('[role="grid"][aria-label="Data"]'); const r = g?.getBoundingClientRect(); const top = r ? document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) : null; return {box: r ? [r.x, r.y, r.width, r.height] : null, hit: top ? `${top.tagName}.${(top.getAttribute("role") ?? "")}.${(top.getAttribute("aria-label") ?? "")}` : null, inGrid: top ? g!.contains(top) : null, status: (document.body.innerText.match(/(?:Row|Zeile): [^\n]*/) ?? [""])[0], rows: [...document.querySelectorAll('[role="grid"][aria-label="Data"] input[aria-label]')].map(e => e.getAttribute("aria-label")).filter(l => /^A/.test(l ?? "")).join(","), scrollTop: [...(g?.querySelectorAll("*") ?? [])].filter(e => (e as HTMLElement).scrollTop > 0).map(e => (e as HTMLElement).scrollTop)};})));
   record(`${tag}:grid`, got.B3 === "400" && got.C3 === "true" && got.A5 === "Tax" && got.B5 === "=B4*0.1" && got.D2 === num("1.5") && got.B4 === "=SUM(B2:B3)", JSON.stringify(got));
   record(`${tag}:sheets`, JSON.stringify(labels) === JSON.stringify(["Data", "Memo", "Summary"]), JSON.stringify(labels));
 }
@@ -101,14 +103,19 @@ try {
     const button = page.locator(`[data-semio-local-document-id=${JSON.stringify(kept)}]`).first();
     await button.waitFor({state: "visible", timeout: 120_000}).catch(() => undefined);
     const before = await s.windowIds(), seen = (await s.notices()).length;
+    let sampling = true; const seenLoad: string[] = [];
+    const sampler = (async () => { let last = ""; while (sampling) { const p = JSON.stringify(await page.evaluate(() => { const m = document.body.innerText.match(/(?:Loading document|Dokument wird geladen): (\d+) (?:of|von) (\d+)/); return m ? [Number(m[1]), Number(m[2])] : null; }).catch(() => null)); if (p !== last) { seenLoad.push(`${Math.round(performance.now() / 1000)}s ${p}`); last = p; } await page.waitForTimeout(500); } })();
     await button.click({timeout: 15_000}).catch(() => undefined);
     const again = await waitFor(120_000, async () => { const w = (await s.windowIds()).filter(id => !before.includes(id)); return w.length > 0 && (await s.notices()).slice(seen).some(n => n.startsWith("shell.documentTransfer.file-opened|")) ? w : null; });
     record(`${phase}:open`, !!again, `kept=${kept} windows=${again?.length ?? 0}`);
     await waitFor(60_000, async () => (await value("Data", "B3")) !== null);
     await checkGrid(phase);
     await shot(`04-${phase}`);
+    sampling = false; await sampler;
+    record(`${phase}:load-progress`, true, seenLoad.slice(-6).join(" "));
     if (phase === "reload-reopen") {
-      const resaved = await s.download(() => s.clickAction("saveArtifactFile"), join(out, "resaved.xlsx"));
+      let resaved = await s.download(() => s.clickAction("saveArtifactFile"), join(out, "resaved.xlsx"));
+      for (let attempt = 0; attempt < 14 && !resaved.ok && resaved.notes.some(n => n.startsWith("shell.documentTransfer.transfer-busy|")); attempt += 1) { await page.waitForTimeout(15_000); resaved = await s.download(() => s.clickAction("saveArtifactFile"), join(out, "resaved.xlsx")); }
       record("reload-reopen:save", resaved.ok, resaved.ok ? resaved.name : `no download notes=${JSON.stringify(resaved.notes)}`);
       if (resaved.ok) judge("resaved", resaved.path, {sheets: ["Data", "Memo", "Summary"], summary: true});
       const archive = await s.download(() => s.clickAction("exportArtifactDocument"), join(out, "document-archive.bin"));
@@ -120,7 +127,7 @@ try {
         record("export-document:archive-content", /^xlsx-\d{8}T\d{6}Z\.semio-archive$/.test(archive.name) && bytes.length > 1_000 && bytes[0] === 1 && decoded !== null && decoded.parent_pack.length > 0 && decoded.parent_spr.length > 0 && found.length > 0, `name=${archive.name} bytes=${bytes.length} version=${bytes[0]} ${decoded === null ? `undecodable: ${pack}` : `parent_pack=${decoded.parent_pack.length} parent_spr=${decoded.parent_spr.length} members=${decoded.members.length}`} plaintext markers=${JSON.stringify(found)}`);
       }
       if (again) await s.closeWindows(again);
-      await page.waitForTimeout(10_000);
+      await page.waitForTimeout(30_000);
       const exportClosed = await s.download(() => s.clickAction("exportArtifactDocument"), join(out, "document-archive-after-close.bin"));
       record("export-after-close", !exportClosed.ok && exportClosed.notes.some(n => n.startsWith("shell.documentTransfer.no-document|")) && exportClosed.notes.every(n => !n.startsWith("shell.documentTransfer.exported|") && !n.includes("export-failed")), `download=${exportClosed.ok} notes=${JSON.stringify(exportClosed.notes.slice(0, 2))} (expected: no download and the no-document notice, since the Home has no document to export)`);
     } else if (again) await s.closeWindows(again);

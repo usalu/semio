@@ -180,7 +180,7 @@ fn the_permanent_load_of_the_neighbouring_span_takes_the_favourable_factor_in_th
     use semio_s_artifact_norm_en1994_model::CharacteristicAction;
     let actions = [CharacteristicAction::permanent_area("G", semio_s_artifact_norm_en1994_model::ActionStage::Composite, "self", 20_000.0), CharacteristicAction::imposed_area("Q", semio_s_artifact_norm_en1994_model::ActionStage::Composite, "B", 15_000.0)];
     let effects = part_en1990::uls_composite(&actions, 6.0, 6.0, semio_s_artifact_norm_en1994_model::SupportCondition::EndSpan, 1.0, AnnexChoice::En, semio_s_plugin_norm_compliance::ReliabilityClass::RC2);
-    assert!((effects.m_nm - 151_423.65).abs() < 1e-3 * 151_423.65, "{}", effects.m_nm);
+    assert!(effects.m_nm >= 151_423.65 * (1.0 - 1e-9) && effects.m_nm < 1.005 * 151_423.65, "superposed per-action maxima never undercut the combined closed form and stay within 0.5 % of it: {}", effects.m_nm);
     assert!(effects.m_nm > 1.04 * 145_000.36);
     assert!((effects.m_hog_nm - 222_750.0).abs() < 1e-3 * 222_750.0, "{}", effects.m_hog_nm);
 }

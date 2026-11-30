@@ -32,6 +32,6 @@ mapfile -t RL < <(find /c/t/wdb/wasm32-wasip2/prototype/build -name '*.rlib' -ne
 [ "$2" = "--no-publish" ] && exit 0
 for j in 1 2 3 4 5 6; do bash "$D/describe-fem.sh" > "$G/describe.out" 2>&1 && break; echo "describe attempt $j failed $(date +%H:%M)" >> "$G/attempts.log"; [ $j -eq 6 ] && exit 1; sleep 20; done
 for p in 6086 6087; do powershell -NoProfile -c "Get-NetTCPConnection -LocalPort $p -State Listen -ErrorAction SilentlyContinue | % { Stop-Process -Id \$_.OwningProcess -Force }"; done
-sleep 2; bash "$D/native-fem-dev.sh" serve2d; sleep 60; bash "$D/native-fem-dev.sh" serve3d
-for i in $(seq 1 90); do curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:6087/ | grep -q 200 && break; sleep 2; done
+serve() { for k in 1 2 3 4 5 6; do bash "$D/native-fem-dev.sh" "serve$1"; for i in $(seq 1 45); do curl -s -o /dev/null -w "%{http_code}" "http://127.0.0.1:$2/" | grep -q 200 && return 0; sleep 2; done; echo "serve$1 attempt $k failed $(date +%H:%M): $(tail -2 "$D/🗑️generated/nfd-serve$1.log" | tr -s '[:space:]' ' ' | cut -c1-300)" >> "$G/attempts.log"; sleep 20; done; return 1; }
+sleep 2; serve 2d 6086 && serve 3d 6087 || { echo "serve failed $(date +%H:%M)" >> "$G/attempts.log"; exit 1; }
 echo "published $(date +%H:%M)" >> "$G/attempts.log"

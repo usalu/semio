@@ -106,7 +106,8 @@ fn settlement_interaction(i: &Inputs) -> Outputs {
 
 fn oedometer_settlement(i: &Inputs) -> Outputs {
     let case = unfactored("SLS-02").with_n("h", i.num("H0")).with_n("cc", i.num("C_c")).with_n("e0", i.num("e0")).with_n("sigma0", i.num("sigma_v0")).with_n("dsigma", i.num("d_sigma"));
-    Outputs::default().with("s", outcome("SLS-02", &case, "s_c"))
+    let s = outcome("SLS-02", &case, "s_c");
+    Outputs::default().with("s", s).with("delta_e", s * (1.0 + i.num("e0")) / i.num("H0"))
 }
 
 fn embedded_wall(i: &Inputs) -> Outputs {
@@ -126,7 +127,8 @@ fn embedded_wall(i: &Inputs) -> Outputs {
 
 fn pile_group(i: &Inputs) -> Outputs {
     let case = unfactored("PILE-06").with_n("m", i.num("m")).with_n("n", i.num("n")).with_n("s", i.num("s")).with_n("d", i.num("d"));
-    Outputs::default().with("E_g", outcome("PILE-06", &case, "eta"))
+    let eta = outcome("PILE-06", &case, "eta");
+    Outputs::default().with("E_g", eta).with("R_group", eta * i.num("m") * i.num("n") * i.num("R_c"))
 }
 
 fn pile_resistance(i: &Inputs) -> Outputs {
@@ -139,7 +141,8 @@ fn pile_resistance(i: &Inputs) -> Outputs {
 
 fn anchor_resistance(i: &Inputs) -> Outputs {
     let case = unfactored("ANC-02").with_n("d", i.num("d")).with_n("l_f", i.num("l_f")).with_n("tau_f", i.num("tau_f")).with_n("a_d", i.num("a_d"));
-    Outputs::default().with("R_a", outcome("ANC-02", &case, "r_a_k"))
+    let r_a = outcome("ANC-02", &case, "r_a_k");
+    Outputs::default().with("R_a", r_a).with("R_a_h", r_a * i.num("theta").to_radians().cos()).with("utilisation", outcome("ANC-02", &case, "pullout"))
 }
 
 fn anchor_elongation(i: &Inputs) -> Outputs {
@@ -278,7 +281,7 @@ fn slope_bishop_design(i: &Inputs) -> Outputs {
     Outputs::default().with("gamma_phi", p.gamma_phi).with("gamma_c", p.gamma_c).with("factor", outcome("SLOPE-01", &case, "f")).with("utilization", outcome("SLOPE-01", &case, "bishop"))
 }
 
-static ADAPTERS: [Adapter; 19] = [
+static ADAPTERS: [Adapter; 20] = [
     Adapter { check: "en1997.2.phase-relations", evaluator: "crate::part_1::{bulk_unit_weight, buoyant_unit_weight}", run: phase_relations },
     Adapter { check: "en1997.F.boussinesq", evaluator: "crate::catalogue::settlement::{sigma_z_strip_centre, newmark_corner, sigma_z_circle}", run: boussinesq },
     Adapter { check: "en1997.D.4.bearing-resistance", evaluator: "crate::catalogue::foundations::bearing_drained", run: bearing_resistance },
@@ -301,12 +304,16 @@ static ADAPTERS: [Adapter; 19] = [
     Adapter { check: "en1997.2.spt-correction", evaluator: "catalogue GI-06", run: spt_correction },
 ];
 
+const PASSIVE_CURVED: &str = "requests.md W3-THIRDPARTY embedded-wall passive pressure on a curved failure surface → en1997";
+
 const CPT_NORMALISATION: &str = "requests.md W3-THIRDPARTY CPT and SPT overburden normalisation → en1997";
 
 /// ⚠️ Quantities where the catalogue differs from the independent oracle for a documented reason.
-static KNOWN: [KnownDifference; 2] = [
+static KNOWN: [KnownDifference; 4] = [
     KnownDifference { case: "en1997.2.cpt-behaviour-index-4", quantity: "Ic", reason: "GI-02 normalises Q = (q_t - sigma_v0) / sigma'_v0 with n = 1 and no cap; groundhog (Fugro guidance, Robertson and Wride 1998) iterates the stress exponent n = 0.381 I_c + 0.05 sigma'_v0 / p_a - 0.15 (n <= 1) and caps C_n at 1.7, which binds at sigma'_v0 = 30 kPa (I_c 3.52 against 3.27)", request: CPT_NORMALISATION },
     KnownDifference { case: "en1997.2.spt-correction-6", quantity: "n1_60", reason: "GI-06 caps C_N = sqrt(p_a / sigma'_v0) at 1.7 (34 at sigma'_v0 = 25 kPa); groundhog follows Liao and Whitman 1986 without a cap (C_N = 2.0, (N1)60 = 40)", request: CPT_NORMALISATION },
+    KnownDifference { case: "en1997.9.embedded-wall-cantilever-friction", quantity: "K_ph", reason: "RW-07 takes the passive coefficient on a logarithmic-spiral failure surface with the wall friction limited to 2/3 phi (kp_curved, EN 1997-1 Annex C.3 and EAB; K_p 5.75 horizontal), the oracle uses the planar Coulomb wedge, which overestimates passive resistance for delta_p > phi/3 (6.74 horizontal)", request: PASSIVE_CURVED },
+    KnownDifference { case: "en1997.9.embedded-wall-cantilever-friction", quantity: "t", reason: "the required embedment follows the curved-surface K_ph of RW-07 (1.67 m); the oracle moment equilibrium uses the planar Coulomb K_ph (1.54 m)", request: PASSIVE_CURVED },
 ];
 
 static REGISTRY: Registry = Registry { artifact: "en1997", adapters: &ADAPTERS, known_differences: &KNOWN };

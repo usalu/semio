@@ -11525,6 +11525,7 @@ dependencies = [
  "semio-plugin",
  "semio-s-artifact-draw-drawing-editor-commands",
  "semio-s-artifact-draw-drawing-editor-interaction",
+ "semio-s-artifact-draw-drawing-editor-io-commands",
  "semio-s-artifact-draw-drawing-editor-store-preparation",
  "semio-s-artifact-draw-drawing-editor-tool",
  "semio-s-artifact-draw-drawing-geometry",
@@ -11631,6 +11632,53 @@ dependencies = [
  "semio-s-artifact-draw-drawing-scene",
  "semio-s-artifact-draw-drawing-scene-paint",
  "semio-s-artifact-draw-drawing-structure",
+ "semio-ui-contract",
+ "semio-ui-locale",
+]
+
+[[package]]
+name = "semio-s-artifact-draw-drawing-editor-io-commands"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-framework-2d-compute",
+ "semio-framework-action-bus",
+ "semio-framework-artifact-reference",
+ "semio-framework-composition-admission",
+ "semio-framework-diagnostic",
+ "semio-framework-dsl-record",
+ "semio-framework-dsl-record-derive",
+ "semio-framework-interaction",
+ "semio-framework-io-base64",
+ "semio-framework-job",
+ "semio-framework-job-registry",
+ "semio-framework-pack-json",
+ "semio-framework-pixels",
+ "semio-framework-schema",
+ "semio-framework-schema-registry",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-framework-value-native-owned",
+ "semio-framework-value-persistent",
+ "semio-os-kernel",
+ "semio-plugin",
+ "semio-s-artifact-draw-drawing-editor-commands",
+ "semio-s-artifact-draw-drawing-editor-interaction",
+ "semio-s-artifact-draw-drawing-editor-store-preparation",
+ "semio-s-artifact-draw-drawing-editor-tool",
+ "semio-s-artifact-draw-drawing-geometry",
+ "semio-s-artifact-draw-drawing-host",
+ "semio-s-artifact-draw-drawing-host-arena",
+ "semio-s-artifact-draw-drawing-io",
+ "semio-s-artifact-draw-drawing-model",
+ "semio-s-artifact-draw-drawing-mutations",
+ "semio-s-artifact-draw-drawing-read",
+ "semio-s-artifact-draw-drawing-scene",
+ "semio-s-artifact-draw-drawing-scene-mounted",
+ "semio-s-artifact-draw-drawing-scene-paint",
+ "semio-s-artifact-draw-drawing-structure",
+ "semio-s-artifact-draw-drawing-transform",
+ "semio-s-artifact-draw-drawing-write",
  "semio-ui-contract",
  "semio-ui-locale",
 ]
@@ -11884,6 +11932,27 @@ dependencies = [
  "semio-s-artifact-draw-drawing-style",
  "semio-s-artifact-draw-drawing-transform",
  "semio-ui-locale",
+]
+
+[[package]]
+name = "semio-s-artifact-draw-drawing-read"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-framework-artifact-reference",
+ "semio-framework-diagnostic",
+ "semio-framework-dsl-record",
+ "semio-framework-dsl-record-derive",
+ "semio-framework-pack-json",
+ "semio-framework-schema",
+ "semio-framework-value",
+ "semio-framework-value-persistent",
+ "semio-os-kernel",
+ "semio-s-artifact-draw-drawing-geometry",
+ "semio-s-artifact-draw-drawing-io",
+ "semio-s-artifact-draw-drawing-model",
+ "semio-s-artifact-stdio-json",
+ "semio-s-artifact-stdio-svg",
 ]
 
 [[package]]
@@ -13906,6 +13975,7 @@ dependencies = [
  "semio-os-kernel",
  "semio-s-artifact-stdio-contract-assembly",
  "semio-s-artifact-stdio-contract-editing",
+ "semio-s-artifact-stdio-contract-editing-artifact-tree-view",
  "semio-s-artifact-stdio-contract-editing-details",
  "semio-s-artifact-stdio-contract-editing-patch",
  "semio-s-artifact-stdio-contract-list-delta",
@@ -13947,6 +14017,19 @@ dependencies = [
  "semio-os-kernel",
  "semio-plugin",
  "semio-s-artifact-stdio-contract-window-kit",
+ "semio-ui-locale",
+]
+
+[[package]]
+name = "semio-s-artifact-stdio-contract-editing-artifact-tree-view"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-pack",
+ "semio-framework-value",
+ "semio-plugin",
+ "semio-s-artifact-stdio-contract-editing",
+ "semio-s-artifact-stdio-contract-editing-details",
+ "semio-ui-contract",
  "semio-ui-locale",
 ]
 
@@ -15536,6 +15619,7 @@ dependencies = [
  "semio-s-artifact-stdio-pdf-tests",
  "semio-s-artifact-stdio-pdf-tests-2",
  "semio-s-artifact-stdio-pdf-viewer",
+ "semio-s-artifact-stdio-pdf-viewer-view-modes",
  "semio-ui-contract",
  "semio-ui-locale",
  "serde_json",
@@ -15755,6 +15839,7 @@ dependencies = [
  "semio-s-artifact-stdio-pdf-schema-2",
  "semio-s-artifact-stdio-pdf-snapshot",
  "semio-s-artifact-stdio-pdf-snapshot-2",
+ "semio-s-artifact-stdio-pdf-viewer-view-modes",
  "semio-s-artifact-stdio-pdf-xref-stream",
  "semio-ui-contract",
  "semio-ui-locale",
@@ -15791,6 +15876,7 @@ dependencies = [
  "semio-framework-schema-state",
  "semio-framework-value",
  "semio-framework-value-derive",
+ "semio-os-identity",
  "semio-os-kernel",
  "semio-plugin",
  "semio-s-artifact-stdio-binary",
@@ -17143,6 +17229,7 @@ dependencies = [
  "semio-s-artifact-stdio-pdf-snapshot-2",
  "semio-ui-contract",
  "semio-ui-locale",
+ "serde",
  "serde_json",
 ]
 
@@ -17266,6 +17353,7 @@ dependencies = [
  "semio-s-artifact-stdio-pdf-tests",
  "semio-s-artifact-stdio-pdf-tests-2",
  "semio-s-artifact-stdio-pdf-view-lane",
+ "semio-s-artifact-stdio-pdf-viewer-view-modes",
  "semio-ui-contract",
  "semio-ui-locale",
  "serde_json",
@@ -17451,6 +17539,7 @@ dependencies = [
  "semio-s-artifact-stdio-pdf-mut-family-8",
  "semio-s-artifact-stdio-pdf-snapshot-2",
  "semio-s-artifact-stdio-pdf-tests-2",
+ "semio-s-artifact-stdio-pdf-viewer-view-modes",
  "semio-ui-contract",
  "semio-ui-locale",
  "serde_json",
@@ -17814,9 +17903,20 @@ dependencies = [
  "semio-s-artifact-stdio-pdf-schema-5",
  "semio-s-artifact-stdio-pdf-snapshot-2",
  "semio-s-artifact-stdio-pdf-tests-2",
+ "semio-s-artifact-stdio-pdf-viewer-view-modes",
  "semio-ui-contract",
  "semio-ui-locale",
  "serde_json",
+]
+
+[[package]]
+name = "semio-s-artifact-stdio-pdf-viewer-view-modes"
+version = "0.1.0"
+dependencies = [
+ "semio-plugin",
+ "semio-s-artifact-stdio-pdf-snapshot-2",
+ "semio-ui-contract",
+ "semio-ui-locale",
 ]
 
 [[package]]

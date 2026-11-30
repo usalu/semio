@@ -1,0 +1,15 @@
+import {mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
+import {createHash} from "node:crypto";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import {createOwnerFactsPagesV1} from "/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️31/GET-CAD-WORKING-END-TO-END/graph-packing-head-pages.ts";
+import {packAdmissionMemoV1,writeAdmissionMemoV1} from "/Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️load/🧠️admission-memo/🟦️.ts";
+import {workspace} from "/Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧠️memory/🗜️packed-rows/🧪️tests/🧰️synthetic/🟦️.ts";
+const spec={syntheticOwners:12,rowsPerOwner:40,sharedRows:6},root=mkdtempSync(join(tmpdir(),"fx-")),pages=createOwnerFactsPagesV1({residentCharacters:4000,maximumPageBytes:1<<30,directory:root});
+const owners=workspace(spec.syntheticOwners,spec.rowsPerOwner,spec.sharedRows),entries=owners.map(o=>({facts:o.facts,rows:o.rows}));
+const observations=[...new Map(owners.flatMap(o=>o.rows).map(r=>[JSON.stringify(r),r])).values()];
+for(const e of entries)pages.admit(e);
+const memo=packAdmissionMemoV1({format:"a".repeat(64),scope:"s".repeat(8),admission:{owners:[],files:[],targets:{},inputs:{},catalogProviders:[]},observations,owners:entries.map((e,at)=>({suffix:owners[at]!.suffix,get facts(){return pages.facts(e);},rows:e.rows}))});
+const path=join(root,"memo.json");await writeAdmissionMemoV1(path,memo,1<<30);const bytes=readFileSync(path);
+writeFileSync(process.argv[2]!,JSON.stringify({...spec,capturedFrom:"HEAD of the owner facts pages (no row store), the unchanged admission memo writer",memoSha256:createHash("sha256").update(bytes).digest("hex"),memoBytes:bytes.length},null,2)+"\n");
+pages.close();rmSync(root,{recursive:true,force:true});

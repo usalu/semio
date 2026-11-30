@@ -300,10 +300,10 @@ def correlation_factors_dynamic(n):
 
 
 def pile_dynamic(i):
-    """🪵️ Dynamic-test pile resistance, EN 1997-1 7.6.2.4 (7.10): R_c,k = min{R_c,m,mean / xi5; R_c,m,min / xi6}, R_c,d = R_c,k / gamma_t with gamma_t of the registry row of the resistance set; the Hiley-type driving formula R = eta W h / (s + 0.5 s_e) beside it; xi5, xi6 by groundhog (the series mean and lowest value are the inputs)."""
+    """🪵️ Dynamic-test pile resistance, EN 1997-1 7.6.2.4 (7.10): R_c,k = min{R_c,m,mean / xi5; R_c,m,min / xi6}, R_c,d = R_c,k / gamma_t with gamma_t of the registry row of the resistance set (R4 for the piles of design approach 1 combination 2, EN 1997-1 2.4.7.3.4.3); the Hiley-type driving formula R = eta W h / (s + 0.5 s_e) beside it; xi5, xi6 by groundhog (the series mean and lowest value are the inputs)."""
     xi5, xi6 = correlation_factors_dynamic(int(i["n"]))
     key = i["approach"].lower().replace("-", "").replace("_", "")
-    resistance = SETS[key][2]
+    resistance = "r4" if key in ("da1c2", "da1geo") else SETS[key][2]
     gamma_t = registry_rows()["ndp.en1997." + resistance + ".t"]["recommended"]
     r_k = min(i["rm_mean"] / xi5, i["rm_min"] / xi6)
     r_d = r_k / gamma_t

@@ -14,12 +14,12 @@
 //!
 
 use semio_framework_3d_brep_representation::contract::SphericalShellBoundary;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::f64::consts::{FRAC_PI_2, TAU};
 
 use {crate::euler::{add_face, add_shell, add_solid, make_edge, make_vertex}, semio_framework_3d_brep_representation::topology::make_loop};
 use crate::staged::{drive_solid, Plan, StageOutput, StageProgress, StageStep, StagedOperation};
-use semio_framework_3d_brep_representation::arena::{ArenaId, Curve2Id, EdgeId, FaceId, SolidId, VertexId};
+use semio_framework_3d_brep_representation::arena::{ArenaId, Curve2Id, EdgeId, FaceId, LoopId, SolidId, VertexId};
 use semio_framework_3d_brep_curve::{Curve2, Curve3};
 use semio_framework_3d_brep_representation::error::KernelError;
 use semio_framework_3d_brep_surface::Surface;
@@ -307,8 +307,9 @@ pub fn solid_from_triangle_soup(body: &mut Body, triangles: &[[Pnt3; 3]], rec: &
 
 /// 🧱 Rebuilds a solid bounded only by planar, straight-edged, hole-free faces with every group of edge-adjacent coplanar faces
 /// merged into one polygon face — an OBJ or STL box imports as 12 triangles and comes back as its 6 quads, so a boolean never
-/// has to imprint a diagonal that is not part of the shape. A group whose boundary is not one simple loop keeps its faces
-/// unmerged. `None` when the solid is not of that kind or nothing merges; the input solid is never touched.
+/// has to imprint a diagonal that is not part of the shape. A merged face keeps the group's holes as inner loops (the union
+/// of four overlapping blocks around an uncovered centre has one top face with one hole). A group whose boundary pinches at
+/// a vertex or has no single outer loop keeps its faces unmerged. `None` when the solid is not of that kind or nothing merges; the input solid is never touched.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn merge_coplanar_planar_faces(body: &mut Body, solid: SolidId, tol: f64, rec: &mut OpRecorder) -> Result<Option<SolidId>, KernelError> {
     if body.solids.get(solid).is_none_or(|data| !data.inners.is_empty()) {
@@ -365,7 +366,7 @@ pub fn merge_coplanar_planar_faces(body: &mut Body, solid: SolidId, tol: f64, re
     }
     let roots: Vec<usize> = (0..polygons.len()).map(|i| find(&mut group, i)).collect();
     let mut merged_any = false;
-    let mut outlines: Vec<(Vec<VertexId>, Vec<usize>)> = Vec::new();
+    let mut outlines: Vec<(Vec<Vec<VertexId>>, usize)> = Vec::new();
     for root in (0..polygons.len()).filter(|&i| roots[i] == i) {
         let members: Vec<usize> = (0..polygons.len()).filter(|&i| roots[i] == root).collect();
         if members.len() > 1 {
@@ -382,29 +383,13 @@ pub fn merge_coplanar_planar_faces(body: &mut Body, solid: SolidId, tol: f64, re
                     next.insert(a, b);
                 }
             }
-            let start = next.keys().copied().min_by_key(|v| v.raw_index());
-            let mut outline = Vec::new();
-            if let (Some(start), true) = (start, next.len() == boundary_edges) {
-                let mut current = start;
-                loop {
-                    outline.push(current);
-                    let Some(&following) = next.get(&current) else {
-                        outline.clear();
-                        break;
-                    };
-                    current = following;
-                    if current == start || outline.len() > next.len() {
-                        break;
-                    }
-                }
-            }
-            if outline.len() >= 3 && outline.len() == boundary_edges && current_is_closed(&outline, &next) {
+            if let Some(loops) = boundary_loops(body, &next, boundary_edges, frames[members[0]].z) {
                 merged_any = true;
-                outlines.push((outline, vec![members[0]]));
+                outlines.push((loops, members[0]));
                 continue;
             }
         }
-        outlines.extend(members.into_iter().map(|member| (polygons[member].clone(), vec![member])));
+        outlines.extend(members.into_iter().map(|member| (vec![polygons[member].clone()], member)));
     }
     if !merged_any {
         return Ok(None);
@@ -413,41 +398,108 @@ pub fn merge_coplanar_planar_faces(body: &mut Body, solid: SolidId, tol: f64, re
     let mut vertex_ids: HashMap<VertexId, VertexId> = HashMap::new();
     let mut edge_map: HashMap<(VertexId, VertexId), EdgeId> = HashMap::new();
     let mut built = Vec::with_capacity(outlines.len());
-    for (outline, representative) in &outlines {
-        let position = |v: VertexId| body.vertices.get(v).map(|vertex| vertex.position);
-        let mut points = Vec::with_capacity(outline.len());
-        for &v in outline {
-            points.push(position(v).ok_or_else(|| KernelError::MissingEntity(format!("vertex {v}")))?);
+    for (loops, representative) in &outlines {
+        let mut loop_members: Vec<Vec<(EdgeId, bool)>> = Vec::with_capacity(loops.len());
+        let mut origin = None;
+        for outline in loops {
+            let mut points = Vec::with_capacity(outline.len());
+            for &v in outline {
+                points.push(body.vertices.get(v).map(|vertex| vertex.position).ok_or_else(|| KernelError::MissingEntity(format!("vertex {v}")))?);
+            }
+            origin.get_or_insert(points[0]);
+            let mut news = Vec::with_capacity(outline.len());
+            for (&old, &point) in outline.iter().zip(&points) {
+                news.push(*vertex_ids.entry(old).or_insert_with(|| make_vertex(body, point, tolerance, rec)));
+            }
+            let mut members = Vec::with_capacity(outline.len());
+            for i in 0..outline.len() {
+                let j = (i + 1) % outline.len();
+                let key = (outline[i].min(outline[j]), outline[i].max(outline[j]));
+                members.push(match edge_map.get(&key) {
+                    Some(&existing) => (existing, body.edges.get(existing).is_some_and(|edge| edge.v0 == news[i])),
+                    None => {
+                        let edge = line_edge(body, points[i], points[j], news[i], news[j], tolerance, rec);
+                        edge_map.insert(key, edge);
+                        (edge, true)
+                    }
+                });
+            }
+            loop_members.push(members);
         }
-        let mut news = Vec::with_capacity(outline.len());
-        for (&old, &point) in outline.iter().zip(&points) {
-            news.push(*vertex_ids.entry(old).or_insert_with(|| make_vertex(body, point, tolerance, rec)));
-        }
-        let mut members = Vec::with_capacity(outline.len());
-        for i in 0..outline.len() {
-            let j = (i + 1) % outline.len();
-            let key = (outline[i].min(outline[j]), outline[i].max(outline[j]));
-            members.push(match edge_map.get(&key) {
-                Some(&existing) => (existing, body.edges.get(existing).is_some_and(|edge| edge.v0 == news[i])),
-                None => {
-                    let edge = line_edge(body, points[i], points[j], news[i], news[j], tolerance, rec);
-                    edge_map.insert(key, edge);
-                    (edge, true)
-                }
-            });
-        }
-        let frame = Frame3::from_normal(points[0], frames[representative[0]].z).ok_or_else(|| KernelError::InvalidInput("merged face has no plane frame".into()))?;
+        let frame = Frame3::from_normal(origin.expect("a merged face has an outer loop"), frames[*representative].z).ok_or_else(|| KernelError::InvalidInput("merged face has no plane frame".into()))?;
         let surface = body.surfaces.insert(Surface::Plane { frame });
-        let face = attach_face(body, surface, &members, false, tolerance, rec);
-        attach_planar_face_pcurves(body, face, frame, &members);
+        let outer = make_loop(body, placeholder_face(), &loop_members[0]);
+        let inners: Vec<LoopId> = loop_members[1..].iter().map(|members| make_loop(body, placeholder_face(), members)).collect();
+        let face = add_face(body, surface, Some(outer), inners.clone(), false, tolerance, rec);
+        for &loop_id in std::iter::once(&outer).chain(&inners) {
+            body.loops.get_mut(loop_id).expect("loop just created").face = face;
+        }
+        for (loop_id, members) in std::iter::once(&outer).chain(&inners).zip(&loop_members) {
+            attach_loop_pcurves(body, *loop_id, frame, members);
+        }
         built.push(face);
     }
     Ok(Some(finish_solid(body, built, rec)))
 }
 
+/// 🧱 The closed loops of a merged group's boundary: each directed boundary edge follows the one starting at its end, and the
+/// group's one outer loop turns counter-clockwise about `normal` while every hole turns clockwise. `None` when the boundary
+/// pinches at a vertex, has no single outer loop or a loop shorter than a triangle.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn current_is_closed(outline: &[VertexId], next: &HashMap<VertexId, VertexId>) -> bool {
-    outline.last().and_then(|last| next.get(last)) == outline.first()
+fn boundary_loops(body: &Body, next: &HashMap<VertexId, VertexId>, boundary_edges: usize, normal: Vec3) -> Option<Vec<Vec<VertexId>>> {
+    if next.len() != boundary_edges {
+        return None;
+    }
+    let mut starts: Vec<VertexId> = next.keys().copied().collect();
+    starts.sort_by_key(|v| v.raw_index());
+    let mut seen: HashSet<VertexId> = HashSet::new();
+    let (mut outer, mut holes): (Vec<Vec<VertexId>>, Vec<Vec<VertexId>>) = (Vec::new(), Vec::new());
+    for start in starts {
+        if seen.contains(&start) {
+            continue;
+        }
+        let mut cycle = Vec::new();
+        let mut current = start;
+        loop {
+            if !seen.insert(current) {
+                return None;
+            }
+            cycle.push(current);
+            current = *next.get(&current)?;
+            if current == start {
+                break;
+            }
+        }
+        let points: Vec<Pnt3> = cycle.iter().map(|&v| body.vertices.get(v).map(|vertex| vertex.position)).collect::<Option<_>>()?;
+        if points.len() < 3 {
+            return None;
+        }
+        let mut area = Vec3::ZERO;
+        for i in 0..points.len() {
+            let (p, q) = (points[i], points[(i + 1) % points.len()]);
+            area = area + Vec3::new((p.y - q.y) * (p.z + q.z), (p.z - q.z) * (p.x + q.x), (p.x - q.x) * (p.y + q.y));
+        }
+        if area.dot(normal) > 0.0 { outer.push(cycle) } else { holes.push(cycle) }
+    }
+    if outer.len() != 1 {
+        return None;
+    }
+    outer.extend(holes);
+    Some(outer)
+}
+
+/// 🧱 Stamps the planar p-curves of one loop's coedges, `members` being the loop's edges in order.
+// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+fn attach_loop_pcurves(body: &mut Body, loop_id: LoopId, frame: Frame3, members: &[(EdgeId, bool)]) {
+    let coedges = body.loop_coedges(loop_id);
+    for (&coedge_id, &(edge_id, _)) in coedges.iter().zip(members) {
+        let edge = body.edges.get(edge_id).expect("member edge exists");
+        let range = edge.range;
+        let pcurve = body.curves2.insert(planar_pcurve(body.curves3.get(edge.curve).expect("edge curve exists"), frame));
+        let coedge = body.coedges.get_mut(coedge_id).expect("just-created coedge");
+        coedge.pcurve = Some(pcurve);
+        coedge.prange = range;
+    }
 }
 
 /// 🧱 Convex hull of a point cloud as a closed solid whose faces are the coplanar-MERGED polygons

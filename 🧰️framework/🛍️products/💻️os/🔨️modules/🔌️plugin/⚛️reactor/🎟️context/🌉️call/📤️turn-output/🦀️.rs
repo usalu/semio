@@ -199,7 +199,6 @@ impl Drop for OriginalTurnOutput{fn drop(&mut self){assert!(std::thread::panicki
    assert!((cut.as_u64().unwrap() as usize) < batched.0, "a cancel after the batched encoding completed would test nothing: cut {cut}, batched {:?}", batched);
    run(true, Some(cut.as_u64().unwrap() as usize));
   }
-  eprintln!("[DEBUG] owned turn encoding single={single:?}, batched={batched:?}");
  }
  #[test]
  fn batched_original_turn_retirement_releases_the_same_owner_in_fewer_turns(){
@@ -257,7 +256,6 @@ impl Drop for OriginalTurnOutput{fn drop(&mut self){assert!(std::thread::panicki
   let (batched,compressed)=run(true);
   assert!(batched<single&&compressed.released_bytes==normal.released_bytes&&compressed.released_bytes>0);
   assert!(batched<=law["batchedRetirement"]["maximumBatchedTurns"].as_u64().unwrap() as usize,"one crossing must retire every transition it can pay for: {batched}");
-  eprintln!("[DEBUG] owned turn retirement calls single={single}, batched={batched}, releases={}",normal.released_bytes);
  }
  #[test]
  fn captured_typed_turn_and_encoded_capsule_survive_denial_foreign_source_and_cancelled_paid_close(){

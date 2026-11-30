@@ -22,7 +22,7 @@ const OPEN_BOUND_MS = Number(process.env.PDF_OPEN_BOUND_MS ?? 120_000);
 const OPENED = /^shell\.(?:documentTransfer\.(?:file-opened|file-open-failed|open-cancelled|transfer-busy)|openFile\.[^|]+)\|/u;
 
 const { ensureRepositoryBrowserPathV1 } = await import(join(root, "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🌐️browser/🧰️preparation/🟦️.ts"));
-export const { awaitBeacon, clickUncovered, dismissIntroduction, unfoldActionsRail } = await import(join(root, osDev, "🧪️tests/🧮️program-matrix/🟦️.ts"));
+export const { awaitBeacon, clickCommandRow, clickUncovered, dismissIntroduction, unfoldActionsRail } = await import(join(root, osDev, "🧪️tests/🧮️program-matrix/🟦️.ts"));
 const require = createRequire(join(root, osDev, "📦️packages/🟦️typescript/package.json"));
 ensureRepositoryBrowserPathV1(root, process.env);
 const playwright = require("playwright") as typeof import("playwright");
@@ -71,20 +71,34 @@ export async function session(browser: Browser, locale: "en-US" | "de-DE", step:
   const beacon = await awaitBeacon(page, Date.now() + 240_000);
   assert.match(beacon ?? "", /^ready/u, `the pane must report ready, got ${beacon}`);
   await dismissIntroduction(page);
+  let commandIds: Set<string> | undefined;
+  const isCommand = async (id: string) => {
+    if (commandIds === undefined) {
+      const response = await page.request.get(new URL("/🔌️plugin-modules/📘️stdio-pdf/🔣️.json", page.url()).href);
+      if (!response.ok()) throw new Error(`PDF descriptor request returned ${response.status()}`);
+      const { manifest } = await response.json() as { manifest: { apps: { id: string; commands?: { id: string }[]; modes?: { commands?: { id: string }[] }[] }[] } };
+      const app = manifest.apps.find(candidate => candidate.id === "s.stdio.pdf@1.7/*#editor");
+      if (app === undefined) throw new Error("PDF 1.7 editor descriptor is missing from the served manifest");
+      commandIds = new Set([...(app.commands ?? []), ...(app.modes ?? []).flatMap(mode => mode.commands ?? [])].map(command => command.id));
+    }
+    return commandIds.has(id);
+  };
   const press = async (id: string) => {
+    if (await isCommand(id)) return clickCommandRow(page, id);
     const selector = `[data-slot="window-action-pane"] [id="action.${id}"]`;
     if (await page.locator(selector).count() === 0) await unfoldActionsRail(page);
     return clickUncovered(page, selector);
   };
+  const camelOf = (id: string) => id.replace(/-(\w)/gu, (_, letter: string) => letter.toUpperCase());
+  const fieldSelector = async (id: string, key: string) => await isCommand(id) ? `[id^="command."][id$=".${id}.arg.${key}"]` : `[id$="action.${camelOf(id)}.arg.${key}.input"]`;
+  const executeSelector = async (id: string) => await isCommand(id) ? `[id^="command-"][id$=".${id}-execute"]` : `[id$="action.${camelOf(id)}.execute"]`;
+  const field = async (id: string, key: string) => page.locator(await fieldSelector(id, key)).first();
+  const submit = async (id: string) => clickUncovered(page, await executeSelector(id));
   const open = async (path: string, timeout = OPEN_BOUND_MS) => {
     const previous = page.locator("[data-semio-transient-notice] button");
     if (await previous.count()) await previous.first().click({ timeout: 1500 }).catch(() => undefined);
     const cursor = (await notices()).length;
-    const button = page.locator('[data-slot="window-action-pane"] [id="action.openArtifactFile"]:visible').first();
-    if (!await button.count()) await unfoldActionsRail(page);
-    await button.scrollIntoViewIfNeeded();
-    const [chooser] = await Promise.all([page.waitForEvent("filechooser", { timeout: 30_000 }), device?.hasTouch ? button.tap({ timeout: 15_000 }) : button.click({ timeout: 15_000 })]);
-    const pressed = "ok";
+    const [chooser, pressed] = await Promise.all([page.waitForEvent("filechooser", { timeout: 30_000 }), press("openArtifactFile")]);
     await chooser.setFiles(path);
     let notice: string | undefined;
     for (const deadline = Date.now() + timeout; notice === undefined && Date.now() < deadline; await page.waitForTimeout(500)) notice = (await notices()).slice(cursor).find(line => OPENED.test(line));
@@ -114,14 +128,13 @@ export async function session(browser: Browser, locale: "en-US" | "de-DE", step:
   const canvasHash = () => page.evaluate(() => [...document.querySelectorAll("canvas")].map(canvas => { try { const data = canvas.getContext("2d")?.getImageData(0, 0, canvas.width, canvas.height).data; if (data === undefined) return `${canvas.width}x${canvas.height}:gl`; let hash = 0; for (let index = 0; index < data.length; index += 4) hash = (hash * 31 + data[index] + data[index + 1] * 3 + data[index + 2] * 7) | 0; return `${canvas.width}x${canvas.height}:${hash}`; } catch { return `${canvas.width}x${canvas.height}:unreadable`; } }));
   const insertText = async (value: string, pageNumber = "1") => {
     let pressed = await press("insert-text");
-    if (await page.locator('[id$="action.insertText.arg.page.input"]').count() === 0) pressed = await press("insert-text");
+    if (await page.locator(await fieldSelector("insert-text", "page")).count() === 0) pressed = await press("insert-text");
     const filled: string[] = [];
     for (const [key, entry] of Object.entries({ page: pageNumber, x: "72", y: "700", text: value, height: "14" })) {
-      const input = page.locator(`[id$="action.insertText.arg.${key}.input"]`).first();
-      await input.fill(entry);
+      await (await field("insert-text", key)).fill(entry);
       filled.push(`${key}=${entry}`);
     }
-    const submitted = await clickUncovered(page, '[id$="action.insertText.execute"]');
+    const submitted = await submit("insert-text");
     const started = Date.now();
     while (Date.now() - started < Number(process.env.INSERT_WAIT_MS ?? 20_000) && !(await text()).includes(value)) await page.waitForTimeout(250);
     return { pressed, filled, submitted, visibleAfterMs: Date.now() - started };
@@ -143,28 +156,28 @@ export async function session(browser: Browser, locale: "en-US" | "de-DE", step:
     await page.waitForTimeout(1000);
   };
   const act = async (id: string, args: Record<string, string>) => {
-    const camel = id.replace(/-(\w)/gu, (_, letter: string) => letter.toUpperCase());
-    const first = Object.keys(args)[0];
+    const first = Object.keys(args)[0]!;
+    const executeId = await executeSelector(id);
     let pressed = await press(id);
-    if (await page.locator(`[id$="action.${camel}.arg.${first}.input"]`).count() === 0) pressed = await press(id);
+    if (await page.locator(await fieldSelector(id, first)).count() === 0) pressed = await press(id);
     for (const [key, entry] of Object.entries(args)) {
-      const field = page.locator(`[id$="action.${camel}.arg.${key}.input"]`).first();
-      if (await field.getAttribute("role") === "combobox") {
-        await field.click();
+      const input = await field(id, key);
+      if (await input.getAttribute("role") === "combobox") {
+        await input.click();
         await page.getByRole("listbox").locator(`[role="option"][data-value=${JSON.stringify(entry)}]`).click();
-      } else await field.fill(entry);
+      } else await input.fill(entry);
     }
-    const form = await page.evaluate((suffix) => [...document.querySelectorAll(`[id$="${suffix}"],[id*="action."][id$=".input"]`)].map(element => `${element.id.slice(-48)}=${(element as HTMLInputElement).value}`), `action.${camel}.execute`);
-    const executeState = await page.evaluate((suffix) => [...document.querySelectorAll(`[id$="${suffix}"]`)].map(element => `${(element as HTMLButtonElement).disabled}|${element.getAttribute("aria-disabled")}|${(element.textContent ?? "").trim()}`), `action.${camel}.execute`);
-    const hit = await page.evaluate((suffix) => [...document.querySelectorAll(`[id$="${suffix}"]`)].map(element => { const box = element.getBoundingClientRect(); const top = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2); return `${Math.round(box.left)},${Math.round(box.top)},${Math.round(box.width)}x${Math.round(box.height)} top=${top === element || element.contains(top) ? "self" : `${top?.tagName}#${top?.id}.${(top?.className as string | undefined)?.toString().slice(0, 60)}`}`; }), `action.${camel}.execute`);
+    const form = await page.evaluate(() => [...document.querySelectorAll('[id*="action."][id$=".input"],[id^="command."][id*=".arg."]')].map(element => `${element.id.slice(-48)}=${(element as HTMLInputElement).value}`));
+    const executeState = await page.evaluate((selector) => [...document.querySelectorAll(selector)].map(element => `${(element as HTMLButtonElement).disabled}|${element.getAttribute("aria-disabled")}|${(element.textContent ?? "").trim()}`), executeId);
+    const hit = await page.evaluate((selector) => [...document.querySelectorAll(selector)].map(element => { const box = element.getBoundingClientRect(); const top = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2); return `${Math.round(box.left)},${Math.round(box.top)},${Math.round(box.width)}x${Math.round(box.height)} top=${top === element || element.contains(top) ? "self" : `${top?.tagName}#${top?.id}.${(top?.className as string | undefined)?.toString().slice(0, 60)}`}`; }), executeId);
     const covered = hit.some(line => !line.endsWith("top=self"));
-    const submitted = await clickUncovered(page, `[id$="action.${camel}.execute"]`);
+    const submitted = await submit(id);
     await page.waitForTimeout(Number(process.env.ACT_WAIT_MS ?? 2500));
     const after = await page.evaluate(() => [...document.querySelectorAll("input")].filter(input => /rotation|drehung/iu.test(`${input.getAttribute("aria-label") ?? ""} ${input.id}`)).map(input => `${input.getAttribute("aria-label")}=${input.value}`));
     return { id, pressed, submitted, covered, hit, form, executeState, after, notices: (await notices()).slice(-4), alerts: await alerts() };
   };
   const titleValue = (language: "en" | "de") => page.getByRole("textbox", { name: labels[language].title, exact: true }).first().inputValue().catch(() => "");
-  return { context, page, faults, notices, alerts, noticeWithCode, open, save, shot, text, pageRows, press, act, insertText, setTitle, titleValue, canvasHash };
+  return { context, page, faults, notices, alerts, noticeWithCode, open, save, shot, text, pageRows, press, act, isCommand, field, submit, executeSelector, insertText, setTitle, titleValue, canvasHash };
 }
 
 export const pdfText = (bytes: Uint8Array) => new TextDecoder("latin1").decode(bytes);

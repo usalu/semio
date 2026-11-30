@@ -73,6 +73,10 @@ async function journey(browser: Browser, language: "en" | "de") {
     await utilityBar().getByRole("button", { name, exact: true }).first().click();
     await settle(600);
   };
+  const clearSelection = async () => {
+    for (let press = 0; press < 2 && (await selectedKinds()).length > 0; press++) { await page.keyboard.press("Escape"); await settle(800); }
+    await eventually(async () => assert.deepEqual(await selectedKinds(), []));
+  };
   const drag = async (path: readonly (readonly [number, number])[], during?: () => Promise<void>) => {
     const box = await gridArea(grid());
     const [first, ...rest] = path.map(([x, y]) => [box.x + box.width * x, box.y + box.height * y] as const);
@@ -109,33 +113,30 @@ async function journey(browser: Browser, language: "en" | "de") {
     });
 
     await step("lasso: a freehand drag draws a polygon and selects every curated kind it encloses; Select stays a rectangle", async () => {
-      await page.keyboard.press("Escape");
-      await eventually(async () => assert.deepEqual(await selectedKinds(), []));
+      await clearSelection();
       let polygons = 0, rectangles = 0;
       await drag(frame, async () => { polygons = await grid().locator("svg[data-coverage] polygon").count(); rectangles = await grid().locator("svg[data-coverage] rect").count(); });
       assert.equal(polygons, 1, "the lasso drag draws no polygon overlay");
       await eventually(async () => assert.deepEqual(await selectedKinds(), [CASEMENT, IPE, KVH].sort()));
       const selected = await selectedKinds();
       await eventually(async () => assert.equal(await page.evaluate(() => document.querySelector('[data-surface-id="window:sourcing-grid"]')?.getAttribute("data-selection-json")?.includes('"activeUtility":"selectLasso"') ?? false), true, "selection record names the lasso method"));
+      await clearSelection();
       await armUtility(l.select);
-      await page.keyboard.press("Escape");
-      await eventually(async () => assert.deepEqual(await selectedKinds(), []));
       let rectangleOverlay = 0;
       await drag([[0.03, 0.02], [0.97, 0.95]], async () => { rectangleOverlay = await grid().locator("svg[data-coverage] rect").count() + await grid().locator("svg[data-coverage] polygon").count(); });
       assert.ok(rectangleOverlay >= 1, "Select draws a rectangle overlay");
+      await eventually(async () => assert.deepEqual(await selectedKinds(), [CASEMENT, IPE, KVH].sort()), 30_000);
       return { selected, polygons, rectangles, rectangleOverlay };
     });
 
     await step("lasso: a polygon that encloses no kind selects nothing, and Escape clears a lasso selection", async () => {
-      await page.keyboard.press("Escape");
-      await eventually(async () => assert.deepEqual(await selectedKinds(), []));
+      await clearSelection();
       await armUtility(l.lasso);
       await drag([[0.01, 0.02], [0.05, 0.02], [0.05, 0.06], [0.01, 0.06], [0.01, 0.03]]);
       assert.deepEqual(await selectedKinds(), [], "an empty polygon selected kinds");
       await drag(frame);
       await eventually(async () => assert.equal((await selectedKinds()).length, 3));
-      await page.keyboard.press("Escape");
-      await eventually(async () => assert.deepEqual(await selectedKinds(), []));
+      await clearSelection();
       return {};
     });
 
@@ -156,24 +157,39 @@ async function journey(browser: Browser, language: "en" | "de") {
       await form(WINDOWS.pool, "setActiveExample", { exampleId: 0 });
       await eventually(async () => assert.equal(await total(), 0, "No example left rows"), 150_000);
       const before = { pool: await names(pool()), curated: await names(curated()) };
+      await page.evaluate(() => {
+        const w = window as unknown as { __restock?: { group: string; groupLabel: string | null; cancelLabel: string | null; cancelText: string; focused: boolean; at: number } };
+        delete w.__restock;
+        const t0 = performance.now();
+        const look = () => {
+          if (w.__restock) return;
+          const button = document.querySelector<HTMLElement>('[id^="framework.operation."][id$=".cancel"]');
+          if (!button) return;
+          const group = document.getElementById("framework.operations") ?? document.querySelector<HTMLElement>('[id$="framework.operations"]');
+          button.focus();
+          w.__restock = { group: (group?.innerText ?? "").replace(/\s+/gu, " ").trim(), groupLabel: group?.getAttribute("aria-label") ?? null, cancelLabel: button.getAttribute("aria-label"), cancelText: button.innerText, focused: document.activeElement === button, at: Math.round(performance.now() - t0) };
+        };
+        new MutationObserver(look).observe(document.body, { childList: true, subtree: true, attributes: true });
+        look();
+      });
       await page.locator('[id="window:sourcing-pool/sourcing-pool-restock"]').click();
-      await eventually(async () => assert.equal(await cancelButton().count(), 1, "no Cancel control while Restock runs"), 60_000);
-      const group = operationControls();
-      assert.match(await group.innerText(), l.working, "no progress text");
-      assert.ok((await cancelButton().first().getAttribute("aria-label") ?? await cancelButton().first().innerText()).includes(l.cancel));
+      await page.waitForFunction(() => Boolean((window as unknown as { __restock?: unknown }).__restock), undefined, { timeout: 60_000 }).catch(() => assert.fail("no Cancel control while Restock runs"));
+      await page.keyboard.press("Enter");
+      const seen = await page.evaluate(() => (window as unknown as { __restock: { group: string; groupLabel: string | null; cancelLabel: string | null; cancelText: string; focused: boolean; at: number } }).__restock);
+      assert.match(seen.group, l.working, `no progress text: ${JSON.stringify(seen)}`);
+      assert.ok((seen.cancelLabel ?? seen.cancelText).includes(l.cancel), `Cancel control is not named ${l.cancel}: ${JSON.stringify(seen)}`);
+      assert.ok(seen.focused, "the Cancel control was not keyboard focusable");
+      await eventually(async () => assert.equal(await cancelButton().count(), 0, "Cancel control still shown"), 60_000);
       const started = Date.now();
       const search = pool().getByRole("textbox", { name: l.search }).first();
       await search.fill("probe");
       assert.equal(await search.inputValue(), "probe", "the UI froze during the operation");
       assert.ok(Date.now() - started < 5000, `typing took ${Date.now() - started} ms`);
       await search.fill("");
-      await cancelButton().first().focus();
-      await page.keyboard.press("Enter");
-      await eventually(async () => assert.equal(await cancelButton().count(), 0, "Cancel control still shown"), 60_000);
       await settle(3000);
       assert.deepEqual({ pool: await names(pool()), curated: await names(curated()) }, before, "a cancelled Restock changed the document");
       assert.equal(await total(), 0);
-      return { before: before.pool.length };
+      return { before: before.pool.length, seen };
     });
 
     await step("cancel: the same Restock runs to completion when it is not cancelled, so the control did not mask a broken operation", async () => {

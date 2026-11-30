@@ -1,0 +1,57 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "description": "EN: The replica warns when a file it publishes or applies is claimed by another live agent: a change that this machine publishes to a path another machine's agent claimed, and a change of another machine that is applied to a path an agent of this machine claimed. The warning is an event, never a refusal. DE: Die Replik warnt, wenn eine Datei, die sie veröffentlicht oder anwendet, von einem anderen aktiven Agenten beansprucht wird: eine Änderung, die dieser Rechner an einem Pfad veröffentlicht, den der Agent eines anderen Rechners beansprucht hat, und eine Änderung eines anderen Rechners, die auf einen Pfad angewendet wird, den ein Agent dieses Rechners beansprucht hat. Die Warnung ist ein Ereignis, nie eine Ablehnung.",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "version": 1,
+        "refreshMilliseconds": 15000,
+        "maximumPaths": 5000,
+        "maximumNotices": 20,
+        "directions": ["applied", "published"]
+      }
+    },
+    "Messages": {
+      "const": {
+        "version": 1,
+        "id": "replica-claims",
+        "languages": ["en", "de"],
+        "messages": {
+          "notice.applied": {
+            "en": "another machine changed {path}, which {holder} claimed here as {heldPath}",
+            "de": "ein anderer Rechner hat {path} geändert, das {holder} hier als {heldPath} beansprucht hat"
+          },
+          "notice.published": {
+            "en": "this machine publishes a change of {path}, which {holder} on {origin} claimed as {heldPath}",
+            "de": "dieser Rechner veröffentlicht eine Änderung von {path}, das {holder} auf {origin} als {heldPath} beansprucht hat"
+          },
+          "notice.more": {
+            "en": "{count} more claimed paths are not listed",
+            "de": "{count} weitere beanspruchte Pfade sind nicht aufgeführt"
+          }
+        }
+      }
+    },
+    "Case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "direction", "ownOrigin", "claims", "paths", "notices"],
+      "properties": {
+        "id": { "type": "string" },
+        "direction": { "enum": ["applied", "published"] },
+        "ownOrigin": { "type": "string" },
+        "maximum": { "type": "integer", "minimum": 1 },
+        "claims": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["origin", "agent", "path"], "properties": { "origin": { "type": "string" }, "agent": { "type": "string" }, "path": { "type": "string" } } } },
+        "paths": { "type": "array", "items": { "type": "string" } },
+        "notices": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["path", "holder", "heldPath", "origin"], "properties": { "path": { "type": "string" }, "holder": { "type": "string" }, "heldPath": { "type": "string" }, "origin": { "type": "string" } } } },
+        "more": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "Fixture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "cases"],
+      "properties": { "version": { "const": 1 }, "cases": { "type": "array", "items": { "$ref": "#/definitions/Case" } } }
+    }
+  }
+}

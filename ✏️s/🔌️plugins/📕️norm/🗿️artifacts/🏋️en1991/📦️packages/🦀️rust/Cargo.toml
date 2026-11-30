@@ -44,6 +44,7 @@ semio-s-artifact-norm-en1991-diff = { workspace = true, features = ["test-suppor
 semio-s-artifact-norm-en1991-examples = { workspace = true }
 semio-s-artifact-norm-en1991-model = { workspace = true, features = ["test-support"] }
 semio-s-artifact-norm-en1991-mut-gravity = { workspace = true, features = ["test-support"] }
+semio-s-artifact-norm-en1991-mut-gravity-floors = { workspace = true, features = ["test-support"] }
 semio-s-artifact-norm-en1991-mutations = { workspace = true, features = ["test-support"] }
 semio-s-plugin-norm-compliance = { workspace = true, features = ["test-support"] }
 serde_json = { workspace = true }

@@ -44,7 +44,14 @@ pub mod standards {
                     #[path="../../../../🚪️io/🔣️json/🦀️.rs"]
                     pub mod program_json;
                     #[path = "."]
+                    pub mod binary {
+                        #[path = "../../../../🚪️io/💾️binary/🔺️diff/🦀️.rs"]
+                        pub mod diff;
+                    }
+                    #[path = "."]
                     pub mod text {
+                        #[path = "../../../../🚪️io/📝️text/🔺️diff/🦀️.rs"]
+                        pub mod diff;
                         #[path = "."]
                         pub mod snapshot {
                             pub use semio_s_artifact_architect_program_snapshot::standards::v1::subsets::any::io::text::snapshot::*;

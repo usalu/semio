@@ -148,12 +148,16 @@
 
         drop(captured);
         drop(typed_captured);
-        for _ in 0..16 {
+        for calls in 0..(MAINTENANCE_STAGES as usize * ARTIFACT_LIVE_OUTPUT_SLOTS) {
             if app.roster.peer_presence_retirements.is_empty() {
                 break;
             }
             app.maintenance.maintenance_stage = 5;
-            let _ = app_maintenance_turn(&mut app,cx).expect("bounded peer root retirement progresses");
+            match app_maintenance_turn(&mut app,cx).expect("bounded peer root retirement progresses") {
+                semio_plugin_ownership::bounded_ownership::PluginLifecycleStep::Progress(progress) if progress == store::RetainedCloneProgress::default() => panic!("the old peer root retirement stalled after {calls} bounded calls"),
+                semio_plugin_ownership::bounded_ownership::PluginLifecycleStep::Blocked { reason } => panic!("the old peer root retirement blocked after {calls} bounded calls: {reason}"),
+                _ => {}
+            }
         }
         assert!(app.roster.peer_presence_retirements.is_empty(), "old peer root reaches terminal-empty without a whole-roster drop");
         for calls in 0..(MAINTENANCE_STAGES as usize * ARTIFACT_LIVE_OUTPUT_SLOTS) {
@@ -170,6 +174,59 @@
         assert!(app.roster.presence_peer_retirements.is_empty(), "displaced app-typed peer reaches its domain-owned terminal witness");
         drain_and_close_fixture(&mut app, mounted_policy,cx);
 
+        }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original builder fixture paid terminal retirement");result
+    }
+
+    /// 👥️ Two peers' packs decode across several turns under the real interactive grant, publish one terminal outcome and a root of length two, and the app closes empty.
+    #[semio_framework_async_macros::async_test]
+    async fn two_peer_roster_decodes_across_turns_and_publishes_a_two_entry_root() {
+        let mut original_caller=semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("original builder fixture caller admission");let mut original_context=original_caller.context();let cx=&mut original_context;let result=async{
+        let mounted_policy = semio_plugin_mounted_owner::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
+        let identity_started = std::time::Instant::now();
+        let mut identity_progress = |progress: semio_framework_value::native_encoding::NativeEncodeProgress| {
+            progress.owned_bytes <= 1_048_576 && identity_started.elapsed() < std::time::Duration::from_secs(60)
+        };
+        let mut identity = semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority::new(1_048_576, &mut identity_progress as &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::Observer<'_>).expect("explicit original fixture identity authority");
+        let mut app = contract_app_raw(mounted_policy, &mut identity).await;
+        let alice = sample_presence_peer("user:alice#s1", Some(3), true);
+        let bob = sample_presence_peer("user:bob#s1", Some(5), true);
+        let (outcome, _) = publish_presence_roster_observed(&mut app, 1, Some(9), &[alice, bob], 1000, cx).await;
+        assert!(outcome.fault.is_none(), "the two-peer roster publishes: {:?}", outcome.fault);
+        assert_eq!(app.roster.peer_presence_root().len, 2, "the live metadata root holds both peers");
+        assert_eq!(app.stores.presence_store.peers_root().len(), 2, "the app-typed root holds both decoded packs");
+        assert!(app.roster.peer_roster_publications.is_empty(), "the terminal publication left its slot");
+        drain_and_close_fixture(&mut app, mounted_policy,cx);
+        }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original builder fixture paid terminal retirement");result
+    }
+
+    /// ⏳️ A pack larger than one turn's grant publishes after several turns: every turn makes progress, none exceeds the mounted item grant, and the cumulative progress only grows.
+    #[semio_framework_async_macros::async_test]
+    async fn pack_decode_larger_than_one_turn_grant_publishes_after_monotone_turns() {
+        let mut original_caller=semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("original builder fixture caller admission");let mut original_context=original_caller.context();let cx=&mut original_context;let result=async{
+        let mounted_policy = semio_plugin_mounted_owner::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
+        let identity_started = std::time::Instant::now();
+        let mut identity_progress = |progress: semio_framework_value::native_encoding::NativeEncodeProgress| {
+            progress.owned_bytes <= 1_048_576 && identity_started.elapsed() < std::time::Duration::from_secs(60)
+        };
+        let mut identity = semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority::new(1_048_576, &mut identity_progress as &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::Observer<'_>).expect("explicit original fixture identity authority");
+        let grant_items = mounted_policy.maintenance.maximum_items;
+        let mut app = contract_app_raw(mounted_policy, &mut identity).await;
+        let alice = sample_presence_peer("user:alice#s1", Some(3), true);
+        let (outcome, turns) = publish_presence_roster_observed(&mut app, 1, Some(9), &[alice], 1000, cx).await;
+        assert!(outcome.fault.is_none(), "the resumed roster publishes: {:?}", outcome.fault);
+        assert_eq!(app.roster.peer_presence_root().len, 1);
+        let mut cumulative = 0usize;
+        let mut previous = 0usize;
+        for (turn, progress) in turns.iter().enumerate() {
+            assert!(progress.copied_items > 0, "turn {turn} of the resumed decode made no progress");
+            assert!(progress.copied_items <= grant_items, "turn {turn} spent {} items above the mounted grant of {grant_items}", progress.copied_items);
+            cumulative += progress.copied_items;
+            assert!(cumulative > previous, "cumulative progress must grow on turn {turn}");
+            previous = cumulative;
+        }
+        assert!(cumulative > grant_items, "one pack decode ({cumulative} items) must exceed one turn's grant ({grant_items}) to prove resumption");
+        assert!(turns.len() > 1, "a pack larger than one grant spans several turns");
+        drain_and_close_fixture(&mut app, mounted_policy,cx);
         }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original builder fixture paid terminal retirement");result
     }
 
@@ -221,6 +278,7 @@
         let generation = admission.generation();
         cancelled.admit_presence_ingress(admission, cursor, 0);
         cancel.cancel_now();
+        drop(cancel);
         cancelled.maintenance.maintenance_stage = 7;
         let quote = cancelled.maintenance_retirement_demands(16,cx.fuel_remaining()).expect("quoted cancelled roster demand");
         let exact = fixture_close_grant(quote);

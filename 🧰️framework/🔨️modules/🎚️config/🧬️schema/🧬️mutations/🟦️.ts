@@ -24,8 +24,8 @@ import { signIn, signOut } from "./🆔️identity-config-mutation/🟦️.ts";
 import { diff as signInDiff, inverse as signInInverse } from "./🪪️sign-in/🟦️.ts";
 import { diff as signOutDiff, inverse as signOutInverse } from "./🚪️sign-out/🟦️.ts";
 import { type UiPreferences } from "../🟦️.ts";
-import type { SetAppearance, SetCustomDriver, SetCustomTheme, SetDriver, SetKeybindingOverride, SetLayout, SetLocale, SetNamedLayout, SetTerminology, SetTheme, UiPreferencesConfigMutation } from "./🎨️ui-preferences/🟦️.ts";
-import { diff as uiPreferencesDiff, inverse as uiPreferencesInverse, setAppearance, setCustomDriver, setCustomTheme, setDriver, setKeybindingOverride, setLayout, setLocale, setNamedLayout, setTerminology, setTheme } from "./🎨️ui-preferences/🟦️.ts";
+import type { SetAppearance, SetCustomDriver, SetCustomTheme, SetDriver, SetKeybindingOverride, SetLayout, SetLocale, SetNamedLayout, SetOperationRevealDelay, SetTerminology, SetTheme, UiPreferencesConfigMutation } from "./🎨️ui-preferences/🟦️.ts";
+import { diff as uiPreferencesDiff, inverse as uiPreferencesInverse, setAppearance, setCustomDriver, setCustomTheme, setDriver, setKeybindingOverride, setLayout, setLocale, setNamedLayout, setOperationRevealDelay, setTerminology, setTheme } from "./🎨️ui-preferences/🟦️.ts";
 
 //#region 🔖️Opening
 /** 🧮️ Delegates opening-preference behavior to the direct semantic leaf named by the tag. */
@@ -77,8 +77,8 @@ export function applyIdentityConfigMutation(base: Identity | null, mutation: Ide
   return applyIdentityDiff(base, diffIdentityConfigMutation(mutation, base));
 }
 
-export { changeMergePolicy, clearDefaultApp, setAppearance, setCustomDriver, setCustomTheme, setDefaultApp, setDriver, setKeybindingOverride, setLayout, setLocale, setNamedLayout, setTerminology, setTheme, signIn, signOut };
-export type { ChangeMergePolicy, ClearDefaultApp, Identity, IdentityDiff, IdentitySessionEdit, IdentityConfigMutation, MergePolicyConfigMutation, MergePolicySetting, OpeningConfigMutation, SetAppearance, SetCustomDriver, SetCustomTheme, SetDefaultApp, SetDriver, SetKeybindingOverride, SetLayout, SetLocale, SetNamedLayout, SetTerminology, SetTheme, SignIn, SignOut, UiPreferencesConfigMutation };
+export { changeMergePolicy, clearDefaultApp, setAppearance, setCustomDriver, setCustomTheme, setDefaultApp, setDriver, setKeybindingOverride, setLayout, setLocale, setNamedLayout, setOperationRevealDelay, setTerminology, setTheme, signIn, signOut };
+export type { ChangeMergePolicy, ClearDefaultApp, Identity, IdentityDiff, IdentitySessionEdit, IdentityConfigMutation, MergePolicyConfigMutation, MergePolicySetting, OpeningConfigMutation, SetAppearance, SetCustomDriver, SetCustomTheme, SetDefaultApp, SetDriver, SetKeybindingOverride, SetLayout, SetLocale, SetNamedLayout, SetOperationRevealDelay, SetTerminology, SetTheme, SignIn, SignOut, UiPreferencesConfigMutation };
 //#endregion 🔖️Identity
 
 //#region 🔖️LocalCatalog

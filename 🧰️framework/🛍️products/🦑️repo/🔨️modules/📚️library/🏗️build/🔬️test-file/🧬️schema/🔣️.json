@@ -45,6 +45,71 @@
         }
       }
     },
+    "RunnerIdentifier": {"enum": ["bun-test", "vitest", "cargo-test", "go-test", "python"]},
+    "Environment": {"enum": ["node", "dom", "browser", "native"]},
+    "DeclaredNeeds": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "managed": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"}},
+        "system": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"}},
+        "conditions": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"}}
+      }
+    },
+    "Runner": {
+      "description": "One runner a test file can be declared under: the extensions it takes, the environments it can run in, the patterns of the import statements that make a source a test of it and the needs every file under it has.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "extensions", "environments", "imports"],
+      "properties": {
+        "id": {"$ref": "#/definitions/RunnerIdentifier"},
+        "extensions": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "pattern": "^\\.[a-z]+$"}},
+        "environments": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/definitions/Environment"}},
+        "imports": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+        "markers": {"description": "Literal texts of which a source holds at least one before an import pattern can match it: a speed-up that never changes what matches.", "type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+        "needs": {"$ref": "#/definitions/DeclaredNeeds"}
+      }
+    },
+    "Rule": {
+      "description": "One rule of the declaration. A test file is declared by exactly one rule, derived from its path and four facts that need no table row: the runner its source imports (`imports`: `none` for a source that imports no test API), who owns it (`owners`: `table` a suite table routes it, `config` a declared Vitest config includes it, `nobody`), what the source of an unowned Vitest file needs (`sources`) and its place in the tree (`under`, `outside`). A condition a rule leaves out holds always. The environment `config` is the environment of the owning Vitest config. A new test file needs no edit anywhere: it matches the rule its facts say.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "runner", "environment", "extensions"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"},
+        "runner": {"$ref": "#/definitions/RunnerIdentifier"},
+        "environment": {"enum": ["node", "dom", "browser", "native", "config"]},
+        "extensions": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "pattern": "^\\.[a-z]+$"}},
+        "imports": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"enum": ["bun-test", "vitest", "none"]}},
+        "owners": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"enum": ["table", "config", "nobody"]}},
+        "sources": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"enum": ["browser", "dom", "plain"]}},
+        "under": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+        "outside": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+        "needs": {"$ref": "#/definitions/DeclaredNeeds"}
+      }
+    },
+    "Exception": {
+      "description": "A test file that deviates from its rule: the environment it runs in instead (H191, decided by evidence on workers: an unowned Vitest file whose source says `dom` that runs under Bun, or one the source misses that needs a DOM). It names an existing file and its environment differs from the rule's.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file", "environment"],
+      "properties": {
+        "file": {"type": "string", "minLength": 1},
+        "environment": {"$ref": "#/definitions/Environment"}
+      }
+    },
+    "Sources": {
+      "description": "What the source of an unowned Vitest file says about the DOM it needs: a file is `browser` when a pattern of `browser` matches its text, else `dom` when a pattern of `dom` matches or the `globals` pattern matches its code (comments and string text removed, `typeof` guards matching `guard` removed), else `plain`.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["browser", "dom", "globals", "guard"],
+      "properties": {
+        "browser": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+        "dom": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+        "globals": {"type": "string", "minLength": 1},
+        "guard": {"type": "string", "minLength": 1}
+      }
+    },
     "Need": {
       "type": "object",
       "additionalProperties": false,
@@ -67,7 +132,14 @@
       "additionalProperties": false,
       "required": [
         "version",
+        "home",
         "tables",
+        "runners",
+        "rules",
+        "exceptions",
+        "sources",
+        "discovery",
+        "native",
         "plain",
         "vitest",
         "providers",
@@ -83,11 +155,47 @@
         "extensions",
         "pythonHints",
         "oracle",
-        "limits"
+        "limits",
+        "affected"
       ],
       "properties": {
         "version": {
           "const": 1
+        },
+        "home": {"type": "string", "minLength": 1},
+        "runners": {"type": "array", "minItems": 1, "items": {"$ref": "#/definitions/Runner"}},
+        "rules": {"type": "array", "minItems": 1, "items": {"$ref": "#/definitions/Rule"}},
+        "exceptions": {"type": "array", "items": {"$ref": "#/definitions/Exception"}},
+        "sources": {"$ref": "#/definitions/Sources"},
+        "discovery": {
+          "description": "Where the law that every test file is declared looks: the top-level trees of the checkout it walks and the directory names it never enters.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["roots", "skip"],
+          "properties": {
+            "roots": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+            "skip": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}}
+          }
+        },
+        "native": {
+          "description": "How a Rust or Go test file runs: the budget and the arguments of `repo cargo` that every cargo selection starts with, and where the manifests of a crate are looked for around a test file.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["budgetMs", "go", "cargo"],
+          "properties": {
+            "budgetMs": {"type": "integer", "minimum": 1000, "maximum": 3600000},
+            "go": {"type": "object", "additionalProperties": false, "required": ["manifest"], "properties": {"manifest": {"type": "string", "pattern": "^[A-Za-z.]+$"}}},
+            "cargo": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["manifest", "manifestLocations", "arguments"],
+              "properties": {
+                "manifest": {"type": "string", "pattern": "^[A-Za-z.]+$"},
+                "manifestLocations": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+                "arguments": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}
+              }
+            }
+          }
         },
         "tables": {
           "type": "array",
@@ -306,9 +414,11 @@
             "extensions",
             "command",
             "usage",
-            "environment"
+            "environment",
+            "runner"
           ],
           "properties": {
+            "runner": {"$ref": "#/definitions/RunnerIdentifier"},
             "id": {
               "type": "string",
               "pattern": "^[a-z][a-z0-9-]*$"
@@ -351,6 +461,9 @@
             }
           }
         },
+        "affected": {
+          "$ref": "#/definitions/Affected"
+        },
         "limits": {
           "type": "object",
           "additionalProperties": false,
@@ -379,12 +492,101 @@
         }
       }
     },
+    "Affected": {
+      "description": "EN: Where `repo test-file --affected` reads the import graph and how far a change spreads: a module imported (within `maximumDepth` steps) by more than `wideImporters` other modules selects the declared suites that own it instead of its importers, and a call never selects more than `maximumTests` files. DE: Wo `repo test-file --affected` den Importgraphen liest und wie weit sich eine Änderung ausbreitet: Ein Modul, das (innerhalb von `maximumDepth` Schritten) von mehr als `wideImporters` anderen Modulen importiert wird, wählt statt seiner Importeure die deklarierten Suiten, die es besitzen, und ein Aufruf wählt nie mehr als `maximumTests` Dateien.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scanRoots",
+        "skipDirectories",
+        "sourceExtensions",
+        "testDirectory",
+        "fixtureDirectory",
+        "entryName",
+        "indexFile",
+        "vitestImportPatterns",
+        "maximumDepth",
+        "wideImporters",
+        "maximumTests"
+      ],
+      "properties": {
+        "scanRoots": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "skipDirectories": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "sourceExtensions": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^\\.[a-z]+$"
+          }
+        },
+        "testDirectory": {
+          "type": "string",
+          "minLength": 1
+        },
+        "fixtureDirectory": {
+          "type": "string",
+          "minLength": 1
+        },
+        "entryName": {
+          "type": "string",
+          "minLength": 1
+        },
+        "indexFile": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9.-]*\\.json$"
+        },
+        "vitestImportPatterns": {
+          "description": "EN: Regular expressions that mark a source below a test folder as a Vitest candidate; a candidate is a test only when a declared Vitest config selects it. DE: Reguläre Ausdrücke, die eine Quelle unterhalb eines Testordners als Vitest-Kandidat kennzeichnen; ein Kandidat ist nur dann ein Test, wenn eine deklarierte Vitest-Konfiguration ihn wählt.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "maximumDepth": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16
+        },
+        "wideImporters": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000
+        },
+        "maximumTests": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 256
+        }
+      }
+    },
     "Route": {
       "type": "object",
       "additionalProperties": false,
       "required": [
         "file",
         "mode",
+        "runner",
+        "environment",
         "table",
         "suite",
         "owner",
@@ -399,12 +601,31 @@
           "type": "string",
           "minLength": 1
         },
+        "runner": {"$ref": "#/definitions/RunnerIdentifier"},
+        "environment": {"$ref": "#/definitions/Environment"},
+        "selection": {
+          "description": "What a native runner executes: the program and its arguments, the crate and target of a cargo selection or the package directory of a Go selection.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["program", "arguments"],
+          "properties": {
+            "program": {"enum": ["repo", "go"]},
+            "arguments": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+            "crate": {"type": "string", "minLength": 1},
+            "kind": {"enum": ["test", "lib"]},
+            "target": {"type": ["string", "null"]},
+            "manifest": {"type": "string", "minLength": 1},
+            "directory": {"type": "string", "minLength": 1}
+          }
+        },
         "mode": {
           "enum": [
             "suite",
             "plain",
             "oracle",
-            "vitest"
+            "vitest",
+            "cargo",
+            "go"
           ]
         },
         "table": {
@@ -494,7 +715,9 @@
             "suite",
             "plain",
             "oracle",
-            "vitest"
+            "vitest",
+            "cargo",
+            "go"
           ]
         },
         "table": {

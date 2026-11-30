@@ -4,7 +4,7 @@ import { appendFileSync, readFileSync, readdirSync, realpathSync, rmSync, writeF
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import schema from "./🧬️schema/🔣️.json" with { type: "json" };
-import { attachedDiskImagesV1 } from "../🖼️images/🟦️.ts";
+import { attachedDiskImagesV1, detachDiskImageGuardedV1 } from "../🖼️images/🟦️.ts";
 
 const protocol = schema.definitions.Protocol.const;
 
@@ -101,7 +101,7 @@ export function classifyAttachedImagesV1(images: readonly Readonly<{ image: stri
 /** 🧹️ Detaches the images of dead test sandboxes, nested ones first, and removes the dead sandbox directories below the given parents; images of live sandboxes, of the checkout and foreign ones are never touched. */
 export function sweepLeakedSandboxImagesV1(options: Readonly<{ parents?: readonly string[]; images?: () => readonly Readonly<{ image: string; target: string; device: string }>[]; detach?: (target: string) => boolean; under?: string; alive?: (root: string) => boolean; remove?: boolean }> = {}): ImageSweepReportV1 {
   const all = options.images ?? attachedDiskImagesV1, list = () => all().filter(row => options.under === undefined || row.image.startsWith(options.under + "/")), alive = options.alive ?? (root => { const owner = readSandboxOwnerV1(root); return owner !== undefined && sandboxOwnerAliveV1(owner); });
-  const detach = options.detach ?? (target => spawnSync("/usr/bin/hdiutil", ["detach", target], { encoding: "utf8" }).status === 0 || spawnSync("/usr/bin/hdiutil", ["detach", "-force", target], { encoding: "utf8" }).status === 0);
+  const detach = options.detach ?? (target => detachDiskImageGuardedV1(target, list().find(row => row.device === target || row.target === target)?.target ?? target));
   const before = classifyAttachedImagesV1(list(), alive);
   let detached = 0, failed = 0;
   for (const row of [...before].filter(item => item.kind === "leaked").sort((left, right) => right.image.length - left.image.length)) {

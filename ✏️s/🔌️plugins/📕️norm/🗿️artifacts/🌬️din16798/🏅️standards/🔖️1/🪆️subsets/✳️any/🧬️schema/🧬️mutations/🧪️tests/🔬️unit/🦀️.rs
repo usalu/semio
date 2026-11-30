@@ -106,6 +106,15 @@ async fn every_mutation_kind_changes_intended_leaf_and_inverse_restores() {
 }
 
 #[semio_framework_async_macros::async_test]
+async fn every_mutation_kind_inverse_diffs_sum_to_the_negative_diff() {
+    let mut base = Din16798Snapshot::default();
+    base.zones[0].unoccupied_ventilation = Some(semio_s_artifact_norm_din16798_model::UnoccupiedVentilation { outdoor_air_m3_h: 500.0, ..unoccupied_purge() });
+    for (_, mutation) in all_sample_mutations(&base) {
+        protocol::os_spr::protocol_laws::assert_mutation_inverse_sum_law(&mutation, &base).await;
+    }
+}
+
+#[semio_framework_async_macros::async_test]
 async fn renaming_a_ventilation_system_points_its_zones_at_the_new_id_and_the_inverse_restores_them() {
     let base = Din16798Snapshot::default();
     let rename = Din16798Mutation::ChangeVentId(change_vent_id::ChangeVentId { vent_id: base.vent_systems[0].id.clone(), new_id: "vent-main".into() });

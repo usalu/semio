@@ -201,7 +201,7 @@ where
         let n = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         let state = format!("{:?} term={:?} outp={} res={} sess={} rejs={} rej={}", self.state, self.terminal_state, self.outcome_pending, self.resume_pending, self.session.is_some(), self.session_rejected.is_some(), self.rejected.is_some());
         let result = self.drive_inner(cx, live_generation, completed, grant);
-        if n < 6 || n % 5000 == 0 { eprintln!("[DEBUG] a2 drive {n} state[{state}] grant={grant:?} fuel={} result={:?}", cx.fuel_remaining(), result.as_ref().map_err(|_| "err")); }
+        if n < 6 || n % 5000 == 0 {  }
         result
     }
 
@@ -276,7 +276,7 @@ where
             Ok(semio_framework_job_worker::WorkerJobPoll::Outcome|semio_framework_job_worker::WorkerJobPoll::Terminal)=>{
                 let Some((issued,progress))=session.take_checked_out_retained_step_receipt()else{return Ok(PluginLifecycleStep::Blocked{reason:"envelope worker original receipt awaits its sole recipient"});};
                 if !progress.fits(issued)||!progress.fits(grant){return Err(plugin_sdk_fault("envelope worker original receipt exceeded its received turn").with_retained_progress(progress).into());}
-                if std::env::var_os("A2_OUT").is_some() { let kind = match session.checked_out_outcome() { Ok(Some(semio_framework_job::JobOutcomeView::Complete{..})) => "complete", Ok(Some(semio_framework_job::JobOutcomeView::Cancelled{..})) => "cancelled", Ok(Some(semio_framework_job::JobOutcomeView::Fault{..})) => "fault", Ok(Some(_)) => "other", Ok(None) => "none", Err(_) => "err" }; eprintln!("[DEBUG] a2 outcome kind={kind} issued={issued:?} progress={progress:?}"); }
+                if std::env::var_os("A2_OUT").is_some() { let kind = match session.checked_out_outcome() { Ok(Some(semio_framework_job::JobOutcomeView::Complete{..})) => "complete", Ok(Some(semio_framework_job::JobOutcomeView::Cancelled{..})) => "cancelled", Ok(Some(semio_framework_job::JobOutcomeView::Fault{..})) => "fault", Ok(Some(_)) => "other", Ok(None) => "none", Err(_) => "err" };  }
                 self.terminal_state=match session.checked_out_outcome(){
                     Ok(Some(semio_framework_job::JobOutcomeView::Complete{..}))if self.completion.ticket().is_some()=>{self.state=ActiveArtifactEnvelopeDecodeState::Ready;Some(ActiveArtifactEnvelopeDecodeState::Ready)},
                     Ok(Some(semio_framework_job::JobOutcomeView::Cancelled{..}))=>Some(ActiveArtifactEnvelopeDecodeState::ClosingCancelled),

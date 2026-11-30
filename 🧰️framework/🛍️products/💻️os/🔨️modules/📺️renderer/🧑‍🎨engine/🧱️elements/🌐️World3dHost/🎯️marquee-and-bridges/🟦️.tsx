@@ -350,7 +350,8 @@ function pointInPolygon(sx: number, sy: number, polygon: readonly SelectionMarqu
   return inside;
 }
 
-function pointInMarqueeRegion(sx: number, sy: number, method: SelectionMarqueeMethod, marquee: readonly SelectionMarqueePoint[]): boolean {
+/** 🎯️ Whether a screen point lies in the marquee: a rectangle spanned by its first and last point, or the even-odd polygon of a lasso with at least three points. */
+export function pointInMarqueeRegion(sx: number, sy: number, method: SelectionMarqueeMethod, marquee: readonly SelectionMarqueePoint[]): boolean {
   if (method === "lasso" && marquee.length >= 3) return pointInPolygon(sx, sy, marquee);
   return pointInMarqueeRect(sx, sy, marquee);
 }

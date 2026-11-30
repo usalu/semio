@@ -4,10 +4,10 @@ const CODEGEN:ReadonlySet<string>=new Set(["opt-level","lto","codegen-units","de
 const OFF:ReadonlySet<string>=new Set(["no","off","false","n"]);
 const FAT:ReadonlySet<string>=new Set(["","yes","on","true","y","fat"]);
 
-/** 🪪️ The compile-relevant profile of one rustc command line as a canonical text: `opt-level`, `lto` (`off`, `fat`, `thin`, `-` when unset), `codegen-units`, `debuginfo` (`-g` is 2, `-O` is opt-level 2), the target triple, `target-cpu` and the sorted `target-feature` set, `opt-level` and `debuginfo` default to rustc's `0` and every other field to `-` when the command line does not say; the last spelling of a flag wins, any other flag (crate name, metadata, paths, externs) is not part of it.
+/** 🪪️ The compile-relevant profile of one rustc command line as a canonical text: `opt-level`, `lto` (`off`, `fat`, `thin`, `-` when unset), `codegen-units`, `debuginfo` (`-g` is 2, `-O` is opt-level 2), the target triple, `target-cpu`, the sorted `target-feature` set and `;test=yes` at the end for a `--test` executable (it links the harness and the dependency closure, so it never shares the evidence of the library of the same crate), `opt-level` and `debuginfo` default to rustc's `0` and every other field to `-` when the command line does not say; the last spelling of a flag wins, any other flag (crate name, metadata, paths, externs) is not part of it.
  * @see ./🧪️tests/🔣️.json */
 export function unitProfileIdentityV1(args:readonly string[]):string{
- const values=new Map<string,string>(),features=new Set<string>();let target="-";
+ const values=new Map<string,string>(),features=new Set<string>();let target="-",test=false;
  const apply=(item:string):void=>{
   const at=item.indexOf("="),name=at<0?item:item.slice(0,at),value=at<0?"":item.slice(at+1);
   if(!CODEGEN.has(name))return;
@@ -22,11 +22,12 @@ export function unitProfileIdentityV1(args:readonly string[]):string{
   else if(argument.startsWith("-C")&&argument.length>2)apply(argument.slice(2));
   else if(argument==="--target"&&index+1<args.length)target=args[++index]!;
   else if(argument.startsWith("--target="))target=argument.slice(9);
+  else if(argument==="--test")test=true;
   else if(argument==="-O")values.set("opt-level","2");
   else if(argument==="-g")values.set("debuginfo","2");
  }
  const of=(name:string,fallback="-")=>values.get(name)??fallback;
- return`opt-level=${of("opt-level","0")};lto=${of("lto")};codegen-units=${of("codegen-units")};debuginfo=${of("debuginfo","0")};target=${target};target-cpu=${of("target-cpu")};target-feature=${features.size===0?"-":[...features].sort().join(",")}`;
+ return`opt-level=${of("opt-level","0")};lto=${of("lto")};codegen-units=${of("codegen-units")};debuginfo=${of("debuginfo","0")};target=${target};target-cpu=${of("target-cpu")};target-feature=${features.size===0?"-":[...features].sort().join(",")}${test?";test=yes":""}`;
 }
 
 /** 🔑️ The short key of {@link unitProfileIdentityV1} (10 hex digits of its SHA-256) that qualifies the peak evidence of a crate. */

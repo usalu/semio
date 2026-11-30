@@ -187,5 +187,19 @@
         "jacket"
       ]
     ]
+  },
+  "notes": {
+    "50": {
+      "silhouette": {
+        "en": "Drawn as the body solids themselves, the same solid in the three views: hands, heels of the hand and thumbs, the jacket with hem, zip and pockets, the legs of the stand, shanks and knees, the shoes with soles and toe boxes, the sleeves, seat and hips. Added as shapes of their own, because the body has them and no shape drew them: badge and lanyard, the fingers, hands, heels of the hand and thumbs, the jacket with hem, zip and pockets, the shoes with soles and toe boxes.",
+        "de": "Als die Körper selbst gezeichnet, derselbe Körper in den drei Ansichten: Hände, Handballen und Daumen, die Jacke mit Saum, Reißverschluss und Taschen, die Beine des Stativs oder Gestells, Unterschenkel und Knie, die Schuhe mit Sohlen und Zehenkappen, die Ärmel, Gesäß und Hüfte. Als eigene Formen ergänzt, weil der Körper sie hat und keine Form sie zeichnete: Ausweis und Band, die Finger, Hände, Handballen und Daumen, die Jacke mit Saum, Reißverschluss und Taschen, die Schuhe mit Sohlen und Zehenkappen."
+      }
+    },
+    "100": {
+      "silhouette": {
+        "en": "Drawn as the body solids themselves, the same solid in the three views: the jacket with hem, zip and pockets, the sleeves.",
+        "de": "Als die Körper selbst gezeichnet, derselbe Körper in den drei Ansichten: die Jacke mit Saum, Reißverschluss und Taschen, die Ärmel."
+      }
+    }
   }
 }

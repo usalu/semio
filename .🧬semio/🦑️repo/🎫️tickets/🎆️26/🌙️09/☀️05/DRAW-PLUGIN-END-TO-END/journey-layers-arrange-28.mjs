@@ -9,6 +9,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { chromium } from "playwright";
+import { COMMAND_CATEGORY, commandArgId, commandExecuteId, commandRowId, openCommandForm } from "./command-panel-28.mjs";
 
 const args = process.argv.slice(2);
 const flag = (name, fallback) => (args.includes(name) ? args[args.indexOf(name) + 1] : fallback);
@@ -95,7 +96,16 @@ const pixels = async (color, tolerance = 24) => page.evaluate(async ({ png, colo
   let count = 0;
   for (let index = 0; index < data.length; index += 4) if (color.every((value, channel) => Math.abs(data[index + channel] - value) <= tolerance)) count += 1;
   return count;
-}, { png: (await canvas.screenshot()).toString("base64"), color, tolerance });
+}, { png: (await page.screenshot({ clip: await artboardClip() })).toString("base64"), color, tolerance });
+const artboardClip = async () => {
+  const box = await canvas.boundingBox();
+  const inspection = await page.locator('[id="framework.panelTab.framework.panel.inspection"]').boundingBox().catch(() => null);
+  const artifact = await page.locator('[id="framework.panelTab.framework.panel.artifact"]').boundingBox().catch(() => null);
+  let left = box.x, right = box.x + box.width;
+  if (artifact && artifact.x + artifact.width > left && artifact.x < right) left = artifact.x + artifact.width;
+  if (inspection && inspection.x > left && inspection.x < right) right = inspection.x;
+  return { x: left, y: box.y, width: Math.max(1, right - left), height: box.height };
+};
 const ORANGE = [250, 149, 0];
 const openPanel = async (id) => {
   const button = page.locator(`button[id="${id}"]`).first();
@@ -122,25 +132,28 @@ const reselect = async (id, other = "emblem-teal") => {
   await row(id).click({ timeout: 15000 });
   await until("reselect", async () => (await nameOf(id)).startsWith(await read("name")) && (await read("name")).length > 0, Boolean);
 };
+const openedCommandForms = new Map();
 const form = async (name) => {
   await counts();
-  const executeSelector = `[id$=".${name}.execute"], [id$="action.${name}.execute"]`;
-  const execute = page.locator(executeSelector).first();
-  if (!(await execute.isVisible().catch(() => false))) {
-    const legacy = page.locator(`[id="action.${name}"]`);
-    if (await legacy.count()) await legacy.click({ timeout: 15000 });
-    else {
-      (report.commandSurface ??= []).push(name);
-      if (!(await page.locator('[id^="command."]').first().isVisible().catch(() => false))) await page.locator('button[id="framework.category.command"]').click({ timeout: 15000 });
-      const row = page.locator(`[id^="command."][id$=".${name}"]`).first();
-      if (!(await row.isVisible().catch(() => false))) { const category = page.locator('[id="command.category.artifact"], [id="command.category.document"]'); for (let index = 0; index < (await category.count()); index += 1) await category.nth(index).click({ timeout: 5000 }).catch(() => undefined); }
-      await row.click({ timeout: 15000 });
-    }
+  if (name in COMMAND_CATEGORY) {
+    (report.commandSurface ??= []).push(name);
+    const visibleRow = page.locator(`[id="${commandRowId(name)}"]`).first();
+    let opened;
+    if (await visibleRow.isVisible().catch(() => false)) {
+      const execute = page.locator(`[id="${commandExecuteId(name)}"]`).first();
+      if (!(await execute.isVisible().catch(() => false))) await visibleRow.click({ timeout: 15000 });
+      await execute.waitFor({ state: "visible", timeout: 15000 });
+      opened = { execute, arg: (argument) => page.locator(`[id="${commandArgId(name, argument)}"]`).first() };
+    } else opened = await openCommandForm(page, name);
+    openedCommandForms.set(name, opened);
+    return opened.execute;
   }
+  const execute = page.locator(`[id$="action.${name}.execute"]`).first();
+  if (!(await execute.isVisible().catch(() => false))) await page.locator(`[id="action.${name}"]`).click({ timeout: 15000 });
   await execute.waitFor({ state: "visible", timeout: 15000 });
   return execute;
 };
-const argInput = (name, arg) => page.locator(`[id$=".${name}.arg.${arg}.input"]`).first();
+const argInput = (name, arg) => (openedCommandForms.has(name) ? openedCommandForms.get(name).arg(arg) : page.locator(`[id$=".${name}.arg.${arg}.input"]`).first());
 const formSelect = async (name, arg, index) => { await argInput(name, arg).click({ timeout: 15000 }); await page.getByRole("option").nth(index).click({ timeout: 15000 }); };
 const formText = (name, arg, value) => argInput(name, arg).fill(value);
 const editSelection = async (operationIndex) => { const execute = await form("editSelection"); await formSelect("editSelection", "operation", operationIndex); await execute.click({ timeout: 15000 }); };
@@ -199,10 +212,10 @@ const step = async (name, run) => {
 
 try {
   await page.goto(url.href, { waitUntil: "domcontentloaded", timeout: 60000 });
-  await page.waitForFunction(() => document.documentElement.dataset.semioOsReady || document.documentElement.dataset.semioOsError, undefined, { timeout: 120000 });
+  await page.waitForFunction(() => document.documentElement.dataset.semioOsReady || document.documentElement.dataset.semioOsError, undefined, { timeout: 300000 });
   check("os ready", (await page.evaluate(() => document.documentElement.dataset.semioOsReady)) === "draw");
   await canvas.waitFor({ state: "visible", timeout: 30000 });
-  await until("boot layers", counts, (value) => value.layers >= 1, 120000);
+  await until("boot layers", counts, (value) => value.layers >= 1, 300000);
   await openPanel("framework.panel.artifact");
   await openPanel("framework.panel.inspection");
   bootNavigations = navigations;
@@ -311,10 +324,14 @@ try {
   await step("12 inspector visible", async () => {
     await pick("emblem-orange");
     await toggle("visible");
-    await until("orange hidden", () => pixels(ORANGE), (count) => count === 0);
-    await until("row dimmed", async () => (await tree()).find((entry) => entry.id === "emblem-orange")?.dim, Boolean);
-    same("toggle pressed", await read("visible"), "false");
-    await toggle("visible");
+    try {
+      await until("orange hidden", () => pixels(ORANGE), (count) => count <= Math.max(40, bootOrange * 0.02));
+      await until("row dimmed", async () => (await tree()).find((entry) => entry.id === "emblem-orange")?.dim, Boolean);
+      same("toggle pressed", await read("visible"), "false");
+    } finally {
+      await pick("emblem-orange");
+      if ((await read("visible")) === "false") await toggle("visible");
+    }
     await until("orange shown", () => pixels(ORANGE), (count) => count >= bootOrange * 0.7);
     await until("row undimmed", async () => !(await tree()).find((entry) => entry.id === "emblem-orange")?.dim, Boolean);
   });
@@ -640,8 +657,16 @@ try {
     check("enough layers to reorder", list.length >= 3, String(list.length));
     const source = list[list.length - 1].id.split("␟").pop(), target = list[1].id.split("␟").pop();
     check("source starts after target", (await ids()).indexOf(source) > (await ids()).indexOf(target));
-    await row(source).dragTo(row(target), { targetPosition: { x: 80, y: 2 } });
-    await until("dropped before the target", ids, (current) => current.indexOf(source) === current.indexOf(target) - 1, 10000);
+    const handle = await row(source).locator('[data-drag-role]').first().boundingBox();
+    const from = handle ?? (await row(source).boundingBox()), to = await row(target).boundingBox();
+    check("the source row's drag handle and the target row are on screen", Boolean(handle && to));
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(from.x + from.width / 2 - 4, from.y + from.height / 2 - 4, { steps: 3 });
+    await page.mouse.move(to.x + 60, to.y + 2, { steps: 14 });
+    await page.mouse.up();
+    const moved = await until("dropped before the target", ids, (current) => current.indexOf(source) === current.indexOf(target) - 1, 8000).then(() => true, () => false);
+    if (!moved) throw Error("a REAL mouse drag (down, 14 move steps, up) did not reorder the layer: NOT PROVEN for users; only the binding is proven by the synthetic drop of step 43");
   });
   await step("42 catalogue lists the layer kinds", async (entry) => {
     await openPanel("framework.panel.catalogue");

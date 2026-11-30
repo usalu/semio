@@ -133,7 +133,6 @@ impl<T:NativeReceive<DslValue>+RetireOwned+Send+Sync+'static,R:GuestPollFailureR
   if let Some(trace)=self.trace.as_mut(){
    trace.handoff_step+=1;
    if phase_sample(trace.handoff_step,status){
-    let _=writeln!(std::io::stderr().lock(),"[DEBUG] MCP Poll handoff elapsed_ms={} step={} status={status:?} stage={} delivered={} admitted={} returned={}",trace.started.elapsed().as_millis(),trace.handoff_step,self.stage,self.delivered,self.next_place.is_admitted(),self.next_result.is_some());
    }
   }
   status
@@ -218,9 +217,7 @@ impl<T:NativeReceive<DslValue>+RetireOwned+Send+Sync+'static,R:GuestPollFailureR
   })?;Ok(())})?;Ok(())});
   if trace {
    if let Some(observation)=observation{
-    let _=writeln!(std::io::stderr().lock(),"[DEBUG] MCP Poll acknowledgment phase={:?} kind={} last_receipt={:?} grant={:?} work={} control_copy={} awaiting_control={awaiting_control} dispatched={:?}",observation.phase,observation.kind,observation.receipt,observation.grant,observation.work,control_bytes(),result.as_ref().ok());
    }else{
-    let _=writeln!(std::io::stderr().lock(),"[DEBUG] MCP Poll acknowledgment callback not entered dispatched={:?}",result.as_ref().ok());
    }
   }
   if let Some(cause)=refusal.filter(|_|self.failure.is_none()&&self.cleanup_failure.is_none()){let fuel=self.driver.original_execution_spent().unwrap_or_default();let ledger=self.driver.original_guest_ledger().unwrap_or_default();self.retain(Err(ValueError::new(ValueRefusalKind::InvalidValue,format!("guest actor refused its ordinary turn: {cause}; execution fuel spent={fuel}; {ledger}")).into()),false);}
@@ -296,7 +293,6 @@ impl<T:NativeReceive<DslValue>+RetireOwned+Send+Sync+'static,R:GuestPollFailureR
   if let Some(trace)=self.trace.as_mut(){if stage==3&&self.stage==4{trace.issued_origins+=1;}}
   if let Some(trace)=self.trace.as_ref().filter(|trace|trace.sample()){
    let guest=self.guest.map(|loan|{let budget=loan.budget();(loan.purpose(),budget.input.epoch,budget.retained_policy,budget.fuel)});
-   let _=writeln!(std::io::stderr().lock(),"[DEBUG] MCP Poll elapsed_ms={} step={} stage={stage}->{} status={status:?} issued_origins={} request={:?} guest={guest:?} frozen={:?} capture={:?} failure_service={:?} {}",trace.started.elapsed().as_millis(),trace.step,self.stage,trace.issued_origins,self.request,self.frozen,self.capture,self.failure_step,self.driver.original_operation_budget_diagnostic().as_deref().unwrap_or("budget unavailable"));
   }
   status
  }
@@ -305,7 +301,6 @@ impl<T:NativeReceive<DslValue>+RetireOwned+Send+Sync+'static,R:GuestPollFailureR
    let result=self.failure_service_step();
    if self.trace.is_some(){
     if let Err(error)=result.as_ref(){
-     let _=writeln!(std::io::stderr().lock(),"[DEBUG] MCP Poll failure service refused at {:?}: {error:?}",self.failure_step);
     }
    }
    self.retain(result,cleanup);
@@ -403,7 +398,6 @@ impl<T:NativeReceive<DslValue>+RetireOwned+Send+Sync+'static,R:GuestPollFailureR
   if let Some(trace)=self.trace.as_mut(){
    trace.close_step+=1;
    if phase_sample(trace.close_step,status){
-    let _=writeln!(std::io::stderr().lock(),"[DEBUG] MCP Poll cleanup elapsed_ms={} step={} status={status:?} phase={} stage={} failure_service={:?}",trace.started.elapsed().as_millis(),trace.close_step,self.close_phase,self.stage,self.failure_step);
    }
   }
   status

@@ -1,0 +1,32 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-s-artifact-stdio-pdf-viewer-view-modes"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Component crate of semio-s-artifact-stdio-pdf: viewer-view-modes"
+
+[package.metadata.semio]
+role = "library"
+
+[package.metadata.semio.carve]
+owned = [
+  "viewer::pdf17::modes",
+  "viewer::pdf17::modes::view",
+  "viewer::pdf17a::modes",
+  "viewer::pdf17a::modes::view",
+  "viewer::pdf17e::modes",
+  "viewer::pdf17e::modes::view",
+]
+
+[lints]
+workspace = true
+
+[lib]
+path = "🦀️.rs"
+
+[dependencies]
+semio-plugin = { workspace = true }
+semio-ui-contract = { workspace = true }
+semio-ui-locale = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🖱️ui/🌐️locale/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-pdf-snapshot-2 = { path = "../../../../../🧬️schema/📸️snapshot/📦️packages/🦀️rust" }

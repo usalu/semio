@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createFrameworkSettingsPanelTab } from "../../🟦️.tsx";
 import { createFrameworkDisplayPanelTabs, type DisplayHostApi } from "../../🖥️display-panel/🟦️.tsx";
 import { buildSettingsGeneralTree, type SettingsHostApi } from "../../⚙️settings-general/🟦️.tsx";
-import { syncShellLabelLocale } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
+import { openArtifactWithRoleText, syncShellLabelLocale } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import openWithFixture from "../🧫️fixtures/📂️open-with-sections/🔣️.json";
 import { fallbackArtifactPanelTab } from "../../../🏛️ShellHost/📤️document-transfer-tabs/🟠️workbench-left-tabs/🟦️.tsx";
 import selectorNames from "../🧫️fixtures/🔽️selector-names/🔣️.json";
@@ -259,6 +259,14 @@ describe("Open with… placement", () => {
     };
     return { host, open, setDefault, clearDefault };
   };
+
+  it("labels the viewer and editor palette commands distinctly in every locale", () => {
+    for (const [locale, labels] of Object.entries(openWithFixture.commandLabels)) {
+      expect(openArtifactWithRoleText("viewer", locale)).toBe(labels.viewer);
+      expect(openArtifactWithRoleText("editor", locale)).toBe(labels.editor);
+      expect(labels.viewer).not.toBe(labels.editor);
+    }
+  });
 
   it("keeps the fallback artifact tab to the artifact tree with its empty hint row", () => {
     const tab = fallbackArtifactPanelTab();

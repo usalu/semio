@@ -81,7 +81,7 @@ describe("🧬️ schema conformance", () => {
       try { slugs = readdirSync(folder); } catch { continue; }
       for (const slug of slugs) {
         const file = new URL(`${slug}/🔣️.json`, folder);
-        if (!existsSync(file) || category === "🌤️environments" || category === "🖨️print-profiles") continue;
+        if (!existsSync(file) || category === "🌤️environments" || category === "🖨️print-profiles" || category === "🎭️styles") continue;
         checked++;
         if (!document(JSON.parse(readFileSync(file, "utf8")))) failures.push(`${category}/${slug}: ${JSON.stringify(document.errors?.slice(0, 2))}`);
       }

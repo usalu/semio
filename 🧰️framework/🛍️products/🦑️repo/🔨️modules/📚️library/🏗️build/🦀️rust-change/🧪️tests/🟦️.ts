@@ -94,13 +94,13 @@ test("the scope is unverified above the crate cap and a deleted public file name
 test("jobs follow the memory cap (Python oracle), groups put the touched crates first and chunk by the group size, and the command line names every crate",()=>{
  expect(fixture.jobs.map(row=>rustJobsV1(row.free===null?undefined:row.free))).toEqual(oracle.jobs);
  const crates=Array.from({length:60},(_,at)=>`c${String(at).padStart(2,"0")}`),index={byDirectory:new Map(crates.map(name=>[`✏️s/${name}`,name] as const)),dependencies:new Map(crates.map(name=>[name,[] as string[]] as const))};
- const graph={directories:new Map(crates.map(name=>[name,`✏️s/${name}`] as const)),byDirectory:index.byDirectory,dependencies:index.dependencies,reverse:new Map<string,string[]>()};
+ const graph={directories:new Map(crates.map(name=>[name,`✏️s/${name}`] as const)),byDirectory:index.byDirectory,dependencies:index.dependencies,reverse:new Map<string,string[]>(),workspaces:new Map(crates.map(name=>[name,"Cargo.toml"] as const)),owners:index.byDirectory};
  const scope:RustScopeV1={touched:["c00","c01"],dependents:crates.slice(2).map(crate=>({crate,depth:1,via:"c00"})),mode:"callers"};
  const groups=rustPlanV1(graph,scope,undefined);
  expect(groups.map(group=>group.crates.length)).toEqual([2,24,24,10]);
  expect(groups[0]!.crates).toEqual(["c00","c01"]);
  expect(groups.flatMap(group=>group.crates).sort()).toEqual(crates);
- expect(rustArgumentsV1({id:0,crates:["a","b"],jobs:3},"check")).toEqual(["cargo","--store=shared","--configuration=prototype","--","check","--keep-going","--tests","--message-format=json","--jobs","3","-p","a","-p","b"]);
+ expect(rustArgumentsV1({id:0,crates:["a","b"],jobs:3,workspace:"Cargo.toml"},"check")).toEqual(["cargo","--store=shared","--configuration=prototype","--","check","--keep-going","--tests","--message-format=json","--jobs","3","-p","a","-p","b"]);
 });
 
 test("the verdict names every failing dependent with its first error and the touched crate it depends on; a failure the fleet board already lists is not counted; blocked crates and cargo faults are reported; an unverifiable scope is unverified",()=>{
@@ -261,12 +261,12 @@ test("a dependent the fleet board already lists as broken with the same error do
 
 test("the fleet port ships the delta by digest with the gate kind cargo and the crate names, answers what the worker found, and is unavailable when disabled, for suites, when no worker takes it and on a fault",scratch(async directory=>{
  const live=workspace(directory,"live"),edit=edits.find(row=>row.id==="rename")!.files,graph=rustGraphV1(live),cs=changeset(live,edit),seen:{file:string;gate:unknown;digests:string[];budget:number}[]=[];
- const group={id:0,crates:["base","mid"],jobs:4},request=(phase:"check"|"suites"):RustFleetRequestV1=>({group,phase,changeset:cs,language:"en"});
+ const group={id:0,crates:["base","mid"],jobs:4,workspace:"✏️s/Cargo.toml"},request=(phase:"check"|"suites"):RustFleetRequestV1=>({group,phase,changeset:cs,language:"en"});
  const answer={kind:"done" as const,origin:"g1-m03",result:{errors:{mid:{code:"E0425",message:"x"}},built:["base"],tail:"t",exitCode:101},exitCode:101,stderr:"",streamed:false,seconds:2.5};
  const offload=((input:{file:string;overlay:{value:{gate:unknown};bytes:ReadonlyMap<string,Uint8Array>};budgetSeconds:number})=>{seen.push({file:input.file,gate:input.overlay.value.gate,digests:[...input.overlay.bytes.keys()],budget:input.budgetSeconds});return Promise.resolve(answer);}) as never;
  const port=rustFleetPortV1(live,{},graph,{offload});
  expect(await port(request("check"))).toEqual({kind:"done",worker:"g1-m03",seconds:2.5,exitCode:101,errors:{mid:{code:"E0425",message:"x"}},built:["base"],tail:"t"});
- expect(seen).toEqual([{file:"✏️s/base/Cargo.toml",gate:{kind:"cargo",paths:["base","mid"]},digests:cs.entries.map(row=>row.after!),budget:policy.gate.budgetSeconds}]);
+ expect(seen).toEqual([{file:"✏️s/base/Cargo.toml",gate:{kind:"cargo",paths:["✏️s/base/Cargo.toml","✏️s/mid/Cargo.toml"]},digests:cs.entries.map(row=>row.after!),budget:policy.gate.budgetSeconds}]);
  expect((await rustFleetPortV1(live,{SEMIO_LAND_RUST_REMOTE:"never"},graph,{offload})(request("check"))).kind).toBe("unavailable");
  expect(await rustFleetPortV1(live,{},graph,{offload})(request("suites"))).toMatchObject({kind:"unavailable",reason:"phase"});
  expect(await rustFleetPortV1(live,{},graph,{offload:(()=>Promise.resolve({kind:"local",reason:"no-idle-machine",detail:"none"})) as never})(request("check"))).toEqual({kind:"unavailable",reason:"no-idle-machine",detail:"none"});

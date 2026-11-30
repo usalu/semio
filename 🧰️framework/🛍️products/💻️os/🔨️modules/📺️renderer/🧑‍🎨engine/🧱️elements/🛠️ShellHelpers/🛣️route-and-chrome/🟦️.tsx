@@ -768,7 +768,9 @@ export const UNDECLARED_FAULT_NOTICE_V1: Readonly<Record<"en" | "de", string>> =
 
 /** 📢️ The notice of a guest fault settled after its call returned — a typed operation's refusal: the app's declared notice ({@link appFaultNoticeV1}) in the shell's language, else {@link UNDECLARED_FAULT_NOTICE_V1} naming the code. Never `null`, never a swallowed code; the fault's own severity, an error when it carries none. */
 export function settledFaultNoticeV1(fault: { readonly code: string; readonly severity?: Severity; readonly causes?: readonly { readonly code?: string }[]; readonly params?: Readonly<Record<string, string>> }, app: Pick<AppDefinition, "faultNotices"> | undefined, terminology: string): ShellNoticeV1 {
-  return appFaultNoticeV1(fault, app, terminology) ?? { text: UNDECLARED_FAULT_NOTICE_V1[currentShellLocaleV1()].replace("{code}", fault.code), kind: fault.severity ?? "error", code: fault.code };
+  const declared = appFaultNoticeV1(fault, app, terminology);
+  if (declared === null) console.error(`undeclared refusal ${fault.code}: ${(fault as { readonly message?: string }).message ?? "no message"}`, fault.causes ?? []);
+  return declared ?? { text: UNDECLARED_FAULT_NOTICE_V1[currentShellLocaleV1()].replace("{code}", fault.code), kind: fault.severity ?? "error", code: fault.code };
 }
 
 /** 🚫️ The typed fault a guest refusal carries as the actor's rejected-result reason (`action-guest-refused: <code>: <message>`, see `browserActorGuestRefusalReasonV1`), else `null`. The `{domain}`/`{granularity}`/`{mode}` notice parameter of an undeclared interaction value is read from the message's fixed tail (`undeclared interaction <param> <value>`, `undeclared_interaction_fault`). */

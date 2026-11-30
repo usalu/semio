@@ -1,0 +1,11 @@
+{"aliases":[
+ ["m/📚️library/🏗️build/🚉️land/🧭️flow","🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🧭️flow"],
+ ["m/📚️library/🏗️build/🚉️land/🛎️claims","🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🛎️claims"],
+ ["m/📚️library/🏗️build/🏷️claims","🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏷️claims"],
+ ["m/🤝️shared-worktree/🔁️replica","🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica"],
+ ["fc","🧰️framework/🔨️modules/📁️filesystem/🏷️file-claims"]],
+ "tests":[
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🛎️claims/🧪️tests/🟦️.ts",
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏷️claims/🧪️tests/🟦️.ts",
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🟦️.ts"],
+ "patches":[]}

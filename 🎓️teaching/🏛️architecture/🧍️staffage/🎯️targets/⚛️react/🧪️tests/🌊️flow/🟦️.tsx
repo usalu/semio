@@ -60,7 +60,7 @@ describe("🌊️ flow rules", () => {
   });
 
   it("gives the figure the paper its flow domain needs", () => {
-    const options = defaultDepictionOptions("thermal", "en", 100);
+    const options = defaultDepictionOptions("realistic", "thermal", "en", 100);
     const state = evaluate(walker, stand, options.representation);
     const scene = depict(state, options);
     const domain = flowDomainOf(state.bounds, walker.dimensions.widthM / 2);

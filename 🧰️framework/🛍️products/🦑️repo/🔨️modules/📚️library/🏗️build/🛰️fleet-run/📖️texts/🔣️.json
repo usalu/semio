@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "id": "fleet-run",
+  "languages": ["en", "de"],
+  "messages": {
+    "progress.asking": {"en": "{command}: asking the fleet for an idle worker", "de": "{command}: frage die Flotte nach einem freien Worker"},
+    "ran.fleet": {"en": "{command}: ran on worker {worker} ({seconds} s)", "de": "{command}: lief auf dem Worker {worker} ({seconds} s)"},
+    "ran.local": {"en": "{command}: ran here, {why}", "de": "{command}: lief hier, {why}"},
+    "why.forced": {"en": "--local was given", "de": "--local wurde angegeben"},
+    "why.disabled": {"en": "the offload mode is off ({detail})", "de": "der Offload-Modus ist aus ({detail})"},
+    "why.options": {"en": "the option {detail} needs the local run", "de": "die Option {detail} braucht den lokalen Lauf"},
+    "why.no-idle-machine": {"en": "no worker had room within the wait", "de": "kein Worker hatte innerhalb der Wartezeit Platz"},
+    "why.queue-timeout": {"en": "no worker took it within the wait", "de": "kein Worker übernahm es innerhalb der Wartezeit"},
+    "why.no-endpoint": {"en": "this checkout is no member of a fleet", "de": "dieser Checkout gehört zu keiner Flotte"},
+    "why.unreadable-result": {"en": "the worker's answer could not be read", "de": "die Antwort des Workers war nicht lesbar"},
+    "why.cancelled": {"en": "the wait was cancelled", "de": "das Warten wurde abgebrochen"},
+    "why.other": {"en": "the fleet did not run it ({reason}: {detail})", "de": "die Flotte führte es nicht aus ({reason}: {detail})"}
+  }
+}

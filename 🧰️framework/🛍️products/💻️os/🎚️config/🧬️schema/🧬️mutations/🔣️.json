@@ -56,6 +56,9 @@
           "$ref": "https://json.schemas.assets.semio-tech.com/os/config/mutation/set-terminology/schema.json"
         },
         {
+          "$ref": "https://json.schemas.assets.semio-tech.com/os/config/mutation/set-operation-reveal-delay/schema.json"
+        },
+        {
           "$ref": "https://json.schemas.assets.semio-tech.com/os/config/mutation/set-theme/schema.json"
         },
         {

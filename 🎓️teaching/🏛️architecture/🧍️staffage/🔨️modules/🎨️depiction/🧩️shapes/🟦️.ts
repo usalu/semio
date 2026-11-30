@@ -12,10 +12,12 @@ import type { EvaluatedState, Fill, ItemValue, LayerId, Legend, PathCommand, Vie
 import type { Canvas, Ctx } from "../🧱️canvas/🟦️.ts";
 import { type Theme, THEMES, toneColour } from "../🖍️palette/🟦️.ts";
 import { depthOrder } from "../🧊️depth/🟦️.ts";
+import { StyleError } from "../🎭️style/🚫️error/🟦️.ts";
 import { type Box, type Occluder, type Ring, type Run, type Vec, boxOf, circleCommands, clipSegmentToRings, commandsOf, pointInside, ringsCommands, simplify, visibleRuns } from "../📐️geometry/🟦️.ts";
 import * as portable from "../../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🧮️math/🎯️portable/🟦️.ts";
 
-const ROLE_LAYER: Readonly<Record<ShapeRole, LayerId>> = { body: "body", detail: "detail", texture: "texture", glazing: "glazing", ground: "ground" };
+/** 🗂️ The drawing layer of the outlines of each shape role. */
+export const ROLE_LAYER: Readonly<Record<ShapeRole, LayerId>> = { body: "body", detail: "detail", texture: "texture", glazing: "glazing", ground: "ground" };
 const OCCLUDING_ROLES: readonly ShapeRole[] = ["body", "detail", "texture"];
 const CLIP_EPS_MM = 1e-4;
 const SIMPLIFY_MM = 0.01;
@@ -34,10 +36,16 @@ export type Style = { readonly fill: Fill | null; readonly value?: ItemValue; re
 /** 🔬️ An analytic view: how it paints shapes, what it adds on top, and which legends explain it. */
 export type AnalyticView = { readonly styleOf: (p: Prepared) => Style; readonly overlay: (canvas: Canvas) => void; readonly inset?: (canvas: Canvas) => number; readonly legends: readonly Legend[] };
 
-/** 🚨️ The pens, hatches and units of the representation a state was evaluated with; throws for a state evaluated without one. */
+/** 🚨️ The pens, hatches and units of the representation a state was evaluated with (those of the style when it is styled); throws for a state evaluated without one. */
 export function sourceOf(state: EvaluatedState): Source {
   const representation = state.representation;
   if (representation.kind === "scale") {
+    const styled = state.styled;
+    if (styled !== undefined) {
+      const pens = styled.style.pens[`${representation.denominator}`];
+      if (pens === undefined) throw new StyleError("style-pens-missing", styled.style.id, `1:${representation.denominator}`);
+      return { pens, hatches: styled.style.hatches, paperUnits: false };
+    }
     const rep = state.asset.representations[`${representation.denominator}`];
     if (rep?.status !== "authored") throw new Error(`asset "${state.asset.id}" has no authored representation 1:${representation.denominator}`);
     return { pens: rep.pens, hatches: rep.hatches, paperUnits: false };
@@ -224,17 +232,7 @@ export function drawShapes(canvas: Canvas, ctx: Ctx, shapes: readonly Prepared[]
       ...(p.shape.region ? { region: p.shape.region } : {}),
     });
   }
-  if (!ANALYTIC_VIEWS.includes(ctx.options.view)) {
-    const solid = ctx.options.view.endsWith("-solid");
-    for (const p of shapes) {
-      if (p.hatch === null || !p.closed || !p.shape.filled || p.shape.role === "glazing") continue;
-      const { commands, dots } = shared.hatch(shapes, p, p.hatch);
-      const identity = { bone: p.shape.bone, ...(p.shape.region ? { region: p.shape.region } : {}) };
-      if (commands.length > 0) canvas.path("texture", `hatch:${p.shape.id}`, commands, { stroke: { color: ink, widthMm: p.hatch.penMm, cap: "butt", ...(solid ? { opacity: 0.55 } : {}) }, ...identity });
-      const radius = p.hatch.penMm / 2;
-      if (dots.length > 0) canvas.path("texture", `hatch-dots:${p.shape.id}`, dots.flatMap((d) => circleCommands(d, radius)), { fill: { color: ink, ...(solid ? { opacity: 0.55 } : {}) }, ...identity });
-    }
-  }
+  if (!ANALYTIC_VIEWS.includes(ctx.options.view)) drawHatches(canvas, ctx, shapes, shared);
   for (const { p, run, n } of shared.runs(shapes, outlineAll))
     canvas.path(ROLE_LAYER[p.shape.role], `outline:${p.shape.id}:${n}`, commandsOf(run.points, run.closed), {
       stroke: { color: ink, widthMm: p.weightMm, cap: "round", join: "round" },
@@ -243,7 +241,21 @@ export function drawShapes(canvas: Canvas, ctx: Ctx, shapes: readonly Prepared[]
     });
 }
 
-type OutlineRun = { readonly p: Prepared; readonly run: Run; readonly n: number };
+/** ▤️ Paints the hatches of the shapes (graphic views): clipped to their shape and hidden behind higher-z filled shapes, translucent in solid views. */
+export function drawHatches(canvas: Canvas, ctx: Ctx, shapes: readonly Prepared[], shared: Shared): void {
+  const ink = ctx.colours.ink;
+  const solid = ctx.options.view.endsWith("-solid");
+  for (const p of shapes) {
+    if (p.hatch === null || !p.closed || !p.shape.filled || p.shape.role === "glazing") continue;
+    const { commands, dots } = shared.hatch(shapes, p, p.hatch);
+    const identity = { bone: p.shape.bone, ...(p.shape.region ? { region: p.shape.region } : {}) };
+    if (commands.length > 0) canvas.path("texture", `hatch:${p.shape.id}`, commands, { stroke: { color: ink, widthMm: p.hatch.penMm, cap: "butt", ...(solid ? { opacity: 0.55 } : {}) }, ...identity });
+    const radius = p.hatch.penMm / 2;
+    if (dots.length > 0) canvas.path("texture", `hatch-dots:${p.shape.id}`, dots.flatMap((d) => circleCommands(d, radius)), { fill: { color: ink, ...(solid ? { opacity: 0.55 } : {}) }, ...identity });
+  }
+}
+
+export type OutlineRun = { readonly p: Prepared; readonly run: Run; readonly n: number };
 
 const joined = (a: Prepared, b: Prepared): boolean => a.shape.region !== undefined && a.shape.region === b.shape.region && (a.shape.bone === b.shape.bone || a.parent === b.shape.bone || b.parent === a.shape.bone);
 

@@ -58,7 +58,7 @@ test("the job is loaded and started by demand, in order: stale out, old out, fil
   const route=launchdRouteV1(base)!,fake=launchd(),files=new Map<string,string>();
   const outcome=startViaLaunchdV1(route,{environment:{HOME:home,X_TOKEN:"t"},log:"/l",run:fake.run,write:(path,text)=>{files.set(path,text);},remove:path=>{files.delete(path);},files:()=>[],...quick});
   expect(outcome).toEqual({started:true,reason:"running"});
-  expect(fake.calls).toEqual(["launchctl list",`launchctl print ${route.target}`,`launchctl bootstrap gui/501 ${route.plistPath}`,`launchctl kickstart ${route.target}`,`launchctl print ${route.target}`]);
+  expect(fake.calls).toEqual(["launchctl list",`launchctl print ${route.target}`,`launchctl bootstrap gui/501 ${route.plistPath}`,`launchctl print ${route.target}`,`launchctl kickstart ${route.target}`,`launchctl print ${route.target}`]);
   expect(files.get(route.plistPath)).toBeDefined();expect(files.get(route.plistPath)).not.toContain("X_TOKEN");
 });
 
@@ -145,4 +145,11 @@ test("a refusal names what launchctl said, and a job this call did not create is
   expect(result.started).toBe(false);expect(fake.jobs.has(route.label)).toBe(true);
   const refused=startViaLaunchdV1(route,{environment:{},log:"/l",run:(program,args)=>args[0]==="bootstrap"?{status:5,stdout:"",stderr:"Bootstrap failed: 5: Input/output error\nTry re-running"}:args[0]==="list"?{status:0,stdout:""}:{status:113,stdout:""},write:()=>undefined,remove:()=>undefined,files:()=>[],...quick});
   expect(refused).toEqual({started:false,reason:"bootstrap refused: Bootstrap failed: 5: Input/output error"});
+});
+
+test("a loaded job that ran before and that launchd does not run again on the kickstart is not reported as started: only a new run or a pid counts, so the caller starts the service directly instead of waiting for the start ceiling",()=>{
+ const{run}=launchd({runsOnKick:false,jobs:[{label:launchdRouteV1(base)!.label,runs:1}]});
+ expect(startViaLaunchdV1(launchdRouteV1(base)!,{environment:{},log:"/tmp/log",run,...quick}).started).toBe(false);
+ const again=launchd({jobs:[{label:launchdRouteV1(base)!.label,runs:1}]});
+ expect(startViaLaunchdV1(launchdRouteV1(base)!,{environment:{},log:"/tmp/log",run:again.run,...quick}).started).toBe(true);
 });

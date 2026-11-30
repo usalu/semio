@@ -15,7 +15,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { CSS_PX_PER_MM, SCALE_PRESETS, VIEWS, formatNumber, mmPerMetre } from "@teaching/staffage";
-import type { Asset, PlanarViewpoint, View } from "@teaching/staffage";
+import type { Asset, PlanarViewpoint, Styling, View } from "@teaching/staffage";
 import { StaffageClock } from "../⏱️clock/🟦️.ts";
 import { useArchive, useLocal, useRows } from "../🧭️context/🟦️.tsx";
 import { Bar, Button, ButtonLink, CheckField, Cell, Column, Note, Notice, NumberField, PageFrame, ProgressNotice, ScrollPane, Segmented, SelectField, Tag, TextField, cn } from "../🪟️chrome/🟦️.tsx";
@@ -29,7 +29,8 @@ import { ViewpointSelector } from "../🔭️viewpoints/🎚️selector/🟦️.
 import { BACKGROUNDS, SECTION_VIEWPOINTS, TRACK_DEFAULTS, wrapYaw, type Background, type Placement, type Playground, type SectionViewpoint } from "../💾️persistence/🟦️.ts";
 import { addressProblems, formatAddress, navigate, playgroundFromParams, playgroundToParams, useAddress, type PlaygroundTab, PLAYGROUND_TABS } from "../🗺️routing/🟦️.ts";
 import { matches, NO_FILTERS, type Row } from "../🔎️search/🟦️.ts";
-import { useAssetLoading } from "../📚️catalog/🟦️.ts";
+import { useAssetLoading, useCatalog, usePlacedStyleLoading } from "../📚️catalog/🟦️.ts";
+import { STYLES, renditionKey, stylingOf, styleName, styleReason, styleUnavailable, volumeScalesOf } from "../🎭️styles/🟦️.ts";
 import { SpatialPlayground } from "../🧊️spatial/🚪️gate/🟦️.tsx";
 import { AssetPanel } from "./🎛️asset/🟦️.tsx";
 import { TimelinePanel } from "./🎞️timeline/🖼️panel/🟦️.tsx";
@@ -101,6 +102,16 @@ export function PlaygroundPage(props: { readonly view: PaneView }): ReactElement
   const categories = useMemo(() => [...new Set(pg.placements.flatMap((placement) => (byId.get(placement.asset) === undefined ? [] : [byId.get(placement.asset)!.entry.category])))], [pg.placements, byId]);
   useAssetLoading(catalog, view.opened || view.revealed || address.route.page === "overview", categories, categories.join());
   const everything = useAssetLoading(catalog, view.opened, "all");
+  const { renditions, styles: registry } = useCatalog(catalog);
+  const placedEntries = useMemo(() => [...new Set(pg.placements.map((placement) => placement.asset))].flatMap((id) => (byId.get(id) === undefined ? [] : [byId.get(id)!.entry])), [pg.placements, byId]);
+  const styleLoading = usePlacedStyleLoading(catalog, placedEntries, view.opened && tab === "model" && pg.style !== "realistic");
+  const stylings = useMemo(() => new Map<string, Styling>(placedEntries.flatMap((entry) => {
+    const rendition = renditions[renditionKey(entry.id, pg.style)];
+    const styling = stylingOf(registry, pg.style, rendition);
+    return styling === undefined || rendition?.document === undefined || !volumeScalesOf(rendition.document).includes(pg.scale) ? [] : [[entry.id, styling] as const];
+  })), [placedEntries, renditions, registry, pg.style, pg.scale]);
+  const unstyled = pg.style === "realistic" ? 0 : pg.placements.filter((placement) => assets.get(placement.asset) !== undefined && !stylings.has(placement.asset)).length;
+  const styleOffered = (style: (typeof STYLES)[number]) => (placedEntries.length === 0 ? null : styleUnavailable({ style, view: pg.view, viewpoint: "model", scale: pg.scale, listed: [...new Set(placedEntries.flatMap((entry) => entry.styles))], ...(placedEntries.every((entry) => renditions[renditionKey(entry.id, style)]?.state === "failed") ? { rendition: { state: "failed" as const } } : {}) }));
   const timelineS = useMemo(() => timelineLengthS(pg.placements.map((placement) => ({ ...placement, clipS: readyAssets.has(placement.asset) ? clipDurationS(readyAssets.get(placement.asset)!, placement.pick) : 0 })), pg.timelineS), [pg.placements, pg.timelineS, readyAssets]);
   const clock = useMemo(() => new StaffageClock({ fps: 30, durationS: 1, loop: true, playing: false, reducedMotion }), []);
   useEffect(() => clock.setDuration(timelineS), [clock, timelineS]);
@@ -136,7 +147,7 @@ export function PlaygroundPage(props: { readonly view: PaneView }): ReactElement
     store.dispatch(event);
     say(text);
   };
-  const config = (patch: Partial<Pick<Playground, "scale" | "view" | "viewpoint" | "camera" | "background" | "lengthM" | "depthM" | "timelineS">>): void => act({ type: "playground-configured", patch }, t("playground.said.configured"));
+  const config = (patch: Partial<Pick<Playground, "scale" | "view" | "viewpoint" | "camera" | "style" | "background" | "lengthM" | "depthM" | "timelineS">>): void => act({ type: "playground-configured", patch }, t("playground.said.configured"));
   const react = (id: string): void => setReaction((previous) => ({ id, token: (previous?.token ?? 0) + 1 }));
   const add = (row: Row): void => {
     const placement: Placement = { id: newId(), asset: row.entry.id, xM: nextX(pg, byId), pick: null, offsetS: 0, mirrored: false, zM: 0, yawDeg: 0, ...TRACK_DEFAULTS };
@@ -247,6 +258,13 @@ export function PlaygroundPage(props: { readonly view: PaneView }): ReactElement
               <NumberField label={t("playground.scaleCustom")} value={pg.scale} min={1} max={100000} step={1} onChange={(scale) => scale !== null && scale >= 1 && config({ scale })} className="lg:max-w-40" />
               {tab === "section" ? <ViewpointSelector inline value={pg.viewpoint} language={language} choices={SECTION_VIEWPOINTS} onChange={(choice) => isViewpoint(choice) && (SECTION_VIEWPOINTS as readonly string[]).includes(choice) && config({ viewpoint: choice as SectionViewpoint })} /> : null}
               <SelectField label={t("playground.view")} value={pg.view} onChange={(next: View) => config({ view: next })} options={VIEWS.map((v) => ({ value: v, label: t(`playground.view.${v}`) }))} />
+              {tab === "model" ? (
+                <Segmented inline label={t("style.label")} value={pg.style} onChange={(style) => config({ style })} options={STYLES.map((candidate) => {
+                  const why = styleOffered(candidate);
+                  const name = styleName(t, candidate);
+                  return { value: candidate, label: name, title: name, ...(why === null ? {} : { unavailable: styleReason(t, name, pg.scale, why) }) };
+                })} />
+              ) : null}
               <Segmented inline label={t("playground.background")} value={pg.background} onChange={(background) => config({ background })} options={BACKGROUNDS.map((b) => ({ value: b, label: t(`playground.background.${b}`) }))} />
               <NumberField label={t("playground.length")} unit="m" value={pg.lengthM} min={4} max={200} step={1} onChange={(lengthM) => lengthM !== null && lengthM >= 4 && lengthM <= 200 && config({ lengthM })} className="lg:max-w-40" />
               <NumberField label={t("playground.depth")} unit="m" value={pg.depthM} min={2} max={200} step={1} onChange={(depthM) => depthM !== null && depthM >= 2 && depthM <= 200 && config({ depthM })} className="lg:max-w-40" />
@@ -279,13 +297,16 @@ export function PlaygroundPage(props: { readonly view: PaneView }): ReactElement
         </Notice>
       ) : null}
       {view.opened ? addressProblems(address.params, "playground", tab).map((problem) => <Notice key={problem.en} kind="info" compact title={problem[language]} />) : null}
+      {interactive && tab === "model" && styleLoading.busy ? <ProgressNotice label={t("style.loadingProgress")} done={styleLoading.done} total={styleLoading.total} cancelLabel={t("action.cancel")} onCancel={styleLoading.cancel} /> : null}
+      {interactive && tab === "model" && styleLoading.cancelled ? <Button onClick={styleLoading.retry} icon="rotate-cw">{t("action.retry")}</Button> : null}
+      {interactive && tab === "model" && unstyled > 0 && !styleLoading.busy ? <Notice kind="info" compact title={t("playground.styleFallback", { count: unstyled, name: styleName(t, pg.style), scale: pg.scale })} /> : null}
       {!mirrorAllowed && pg.placements.some((placement) => placement.mirrored) ? <Notice kind="info" compact title={t("playground.mirroredIgnored", { count: pg.placements.filter((placement) => placement.mirrored).length })} /> : null}
       {mismatch && interactive && tab !== "model" ? <Notice kind="info" compact title={t("playground.contrast.title")}>{t("playground.contrast.body")}</Notice> : null}
       <Bar below="never" className={interactive ? "staffage-playground-workspace" : "items-stretch"}>
         <Column className="min-w-0 flex-1">
           {tab === "model" && interactive ? (
             <div className="relative" data-surface={surface} data-stage="model">
-              <SpatialPlayground placements={pg.placements} assets={readyAssets} scale={pg.scale} view={pg.view} camera={pg.camera} surface={SURFACE_COLOUR[surface]} language={language} clock={clock} timelineS={timelineS} air={thermal ? air : null} flowTheme={flowTheme} reducedMotion={reducedMotion} onSelect={setSelected} onCamera={(camera) => camera !== pg.camera && config({ camera })} />
+              <SpatialPlayground placements={pg.placements} assets={readyAssets} scale={pg.scale} view={pg.view} style={pg.style} stylings={stylings} camera={pg.camera} surface={SURFACE_COLOUR[surface]} language={language} clock={clock} timelineS={timelineS} air={thermal ? air : null} flowTheme={flowTheme} reducedMotion={reducedMotion} onSelect={setSelected} onCamera={(camera) => camera !== pg.camera && config({ camera })} />
             </div>
           ) : (
             <div ref={attach} data-shared-border-cell="" data-border-probe-art="" data-staffage-scroll-parent="" className={cn("relative min-h-40", SURFACE[surface])} data-surface={surface} data-stage={tab}>

@@ -83,3 +83,12 @@ test("a service that refused to start leaves its typed refusal in both languages
   expect(appendStartupRefusalRowV1(runtime.directory,{tag:runtime.tag,pid:4242,refusal:{code:"disk",retry:"never",message}})).toBe(false);
  }finally{rmSync(base,{recursive:true,force:true});}
 });
+
+test("the start ceiling counts from the last move of the implementation, so edits during the start cannot use up the wait of the service that is coming up",async()=>{
+ const base=mkdtempSync(join(shortBase,"start-identity-")),environment=privateEnvironment(base),first=basename(base)+"-first",next=basename(base)+"-moved",began=Date.now();
+ try{
+  const failure:any=await connectHostV1({implementation:first,environment,platform:startPlatform,languages:["en"],identify:()=>Date.now()-began>1500?next:first,spawnService:()=>({alive:()=>true}),policy:{startCeilingMilliseconds:2600,startTimeoutMilliseconds:2600,startPollMilliseconds:50,startLivenessMilliseconds:50}}).then(()=>undefined,error=>error);
+  expect(failure).toBeInstanceOf(HostUnavailableErrorV1);expect(failure.reason).toBe("timeout");
+  expect(Date.now()-began).toBeGreaterThanOrEqual(4400);
+ }finally{rmSync(base,{recursive:true,force:true});}
+});

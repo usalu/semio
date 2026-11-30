@@ -1,0 +1,16 @@
+READY AGAIN (retired at context limit, handover below): stages /private/tmp/claude-501/-Users-ueli--claude-spares-spare-fuDDx3/098f233d-9be4-4a1a-b4a8-48924f807f61/scratchpad/H285/stage-pause, H296/stage-x15, H278/stage-verb (+ H310/stage-claimsuite, one unit), H278/stage-writers, H278/stage-warn, H310/stage-warden-types, H310/stage-limitsuite; gate check pending (train)
+
+# H310 repairs (stage root /private/tmp/claude-501/-Users-ueli--claude-spares-spare-fuDDx3/098f233d-9be4-4a1a-b4a8-48924f807f61/scratchpad)
+- Train A B5 (H285/stage-pause): cause = stale bases. Live warden files changed (stage-A landed + hold/unadmitted work) so the stage's old warden.ts/loop/schema made the live warden fixtures/oracle fail (capBasisPoints, victimMinimumMegabytes). Restaged the three drifted files on live bytes (three-way merge for the loop; "yield" reason re-added to Action and Alarm types, schema enums and bilingual reason texts). Proven on workers: warden yield test 14/0 (incl. the "pause stays inside its longest pause" law) g1-m03; remote-execution yield 6/0, need-admission 13/0, offload gate 4/0 (g1-m15); swap-churn 4/0 (g1-m03). Warden big test file 64/11 in the overlay = identical 64/11 on an overlay of the LIVE files only (overlay artifacts), not caused by the stage.
+- Train A B5 (H296/stage-x15): TS2345 consumer fix: test-file/remote/🟦️.ts (ports.host type + rememberV1) and checkout-test/🚦️gate/🟦️.ts (host type) widened to admit|wait|loaded, added to the stage with bases. test-file remote 13/0 (g1-m14), offload gate 4/0.
+- Train B C2: real cause of the suite-law red was H278/stage-verb (its 🏗️build/🏷️claims folder had no suite row), not H273/stage-claims. New stage H310/stage-claimsuite: suite row build-claims + project target test-build-claims (after h278-verb). stage-verb: TS2783 fixed (claims list JSON no longer sets sinceMs twice).
+- H273/stage-ownership restaged on live (ticket-generated .ts and tests merged with the live requested-sweep changes).
+
+- Stage-limitsuite: B6 red (process suite law) unrouted 🧱️limits test of H294/stage-B, row added to compiler-units.
+- Proofs: scripts T/🧰️scripts/H310/. Typecheck of pause/x15 shows 5 errors in untouched files that are red on LIVE too (admission enforcement edit 19:13); typecheck verb+ownership passed g1-m03.
+- Never ran: the suite law with the new rows (gate only), a real warden daemon.
+
+## Later work (20:15-21:00)
+- stage-warden-types (ceiling typed reader + 3 warden test typings, coordinator request), stage-limitsuite (B6 process suite law), writers test typing (C3), H300 chain analysis (chain stages must land as single landings; G3 confirmed), G3 red = capacity-grant timeouts (gate port requeue, H314).
+- Handover: watch land-C4 (verb+claimsuite+writers+warn together), land-B* for warden-types/H285/H307 order (warden-types first; H307 warden.ts still has the redundant pressure===2). Never proven: typecheck of stage-warden-types and the writers fix (proof overlay hit the 3072 MB unlisted-file ceiling 5 times; an earlier run showed 0 errors except the oom-replay line, since fixed).
+- Scripts T/scripts/H310 (make-cum-typecheck.py, run-proof.sh, take-slot-and-run.sh); stage builders in SP/H310 (*.py, check.sh). Proof folders and generated folder deleted.

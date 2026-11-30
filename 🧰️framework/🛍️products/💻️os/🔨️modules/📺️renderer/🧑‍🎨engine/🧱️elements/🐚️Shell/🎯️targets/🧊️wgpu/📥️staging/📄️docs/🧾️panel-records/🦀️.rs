@@ -31,7 +31,7 @@ pub fn display_unavailable_section(id: &str, is_de: bool) -> UiTreeSectionNode {
 ///
 /// 🛡️ Unreachable for the declared table (a child always follows its own parent), and a
 /// skip rather than a panic so a future row ordering cannot wedge the panel.
-pub fn world_projection_template_rows(prefix: &str, window_kind_id: &str, depth: u8, cursor: &mut usize) -> Vec<UiTreeItemNode> {
+pub fn world_projection_template_rows(prefix: &str, window_kind_id: &str, is_de: bool, depth: u8, cursor: &mut usize) -> Vec<UiTreeItemNode> {
     let mut rows = Vec::new();
     while let Some(template) = WORLD_PROJECTION_TEMPLATES.get(*cursor) {
         if template.depth < depth {
@@ -43,10 +43,10 @@ pub fn world_projection_template_rows(prefix: &str, window_kind_id: &str, depth:
         }
         let id = semio_framework::child_element_id(prefix, &[template.id]);
         *cursor += 1;
-        let children = world_projection_template_rows(&id, window_kind_id, depth + 1, cursor);
+        let children = world_projection_template_rows(&id, window_kind_id, is_de, depth + 1, cursor);
         rows.push(UiTreeItemNode {
             id: id.clone(),
-            label: Label::data(template.label),
+            label: Label::data(template.label(is_de)),
             icon_id: IconName::from_str(template.icon_id),
             default_open: Some(false),
             draggable: Some(true),

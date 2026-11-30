@@ -10,7 +10,7 @@ import {beginAdmissionWaitV1,liveChildPidsV1,onScriptProcessWaitEdgeV1,scriptPro
 import {checkResourceLeaseControl,requireMaterializedPathV1,type ResourceLeaseControl} from "../../../🔒️leases/🎛️control/🟦️.ts";
 import {hostEnvironmentPriorityV1,promoteStageWaitersV1,hostStageAncestryV1,decideHostHandoverV1,describeHostBlockersV1,hostBlockersV1,hostBootAnchorV1,hostUnderPressureV1,type HostBootAnchorV1,describeHostHandoverRefusalV1,describeHostReasonV1,evaluateHostCapacityV1,withUnmanagedHostV1,followHostGrantPlanV1,formatHostCapacityV1,hostCapacityErrorV1,isCurrentHostGrantV1,isHostCapacityV1,planHostCapacityV1,requireHostCapacityV1,resolveHostCapacityLanguageV1,softHostReasonV1,hostWaitDeadlineMillisecondsV1,hostRequestNeverFitsV1,hostAncestorDeadlockV1,type HostCapacityPolicyV1,type HostEvaluationV1,type HostGrantV1,type HostGrowthSettleV1,type HostHandoverV1,type HostPlanV1,type HostRequestV1,type HostSampleV1,type HostWaiterV1,type HostDecisionV1,unsatisfiableHostRequestV1} from "../📏️decision/🟦️.ts";
 import {currentHostProbeV1,observeTreeMegabytesV1,readHostSampleV1,type HostSampleRecordV1} from "../📡️sampling/🟦️.ts";
-import {describeForeignHostGrantV1,retainsHostReservationV1} from "../📏️decision/🟦️.ts";
+import {describeForeignHostGrantV1,hostRegrowMegabytesV1,retainsHostReservationV1} from "../📏️decision/🟦️.ts";
 import {hostLeastMegabytesV1,hostPossibleMegabytesV1,hostRequestUnreachableV1,hostUnreachableSinceV1,resolveHostHoldAndWaitV1} from "../⛓️hold-and-wait/🟦️.ts";
 import type {HostReasonV1} from "../📏️decision/🟦️.ts";
 import {systemAncestryV1,WINDOWS_PROCESS_LISTING_V1} from "../../../🪪️agent-sessions/🧭️ancestry/🟦️.ts";
@@ -28,10 +28,14 @@ const protocol=schema.definitions.Protocol.const,limits=schema.definitions.Limit
 export function newHostCapacityIdV1():string{return randomBytes(16).toString("base64url");}
 
 /** 🎟️ What an admitted operation holds and the environment its children inherit. */
-export type HostCapacityHandleV1=Readonly<{id:string;jobs:number;cpu:number;reservedMegabytes:number;plan:HostPlanV1;inherited:boolean;adopted:boolean;bypassed:boolean;environment:Readonly<Record<string,string>>;grow?:HostGrantGrowV1;preempted?:AbortSignal}>;
+export type HostCapacityHandleV1=Readonly<{id:string;jobs:number;cpu:number;reservedMegabytes:number;plan:HostPlanV1;inherited:boolean;adopted:boolean;bypassed:boolean;environment:Readonly<Record<string,string>>;grow?:HostGrantGrowV1;shrink?:HostGrantShrinkV1;preempted?:AbortSignal}>;
 
 /** 🌿️ Grows the reservation of a held grant in place, in the fair queue and never as a second grant: `megabytes` is the memory asked on top of what the grant reserves now, `minimumMegabytes` the least extra that is worth taking (what the free memory covers at least is taken, as a reduced upgrade); answers the megabytes added, rejects when the signal aborts or the grant ended. Calls of one grant run one after the other. */
 export type HostGrantGrowV1=(ask:Readonly<{megabytes:number;minimumMegabytes?:number;signal?:AbortSignal;queuedSinceMs?:number}>)=>Promise<number>;
+
+/** 🪫️ Gives the part of a held reservation above `megabytes` back to the machine while the body runs (the grant row is rewritten with the smaller reservation at once, so builds that wait fit beside it); answers the megabytes given back, `0` when the grant ended, is lent or already holds no more than `megabytes`. The reservation grows again through `grow`.
+ * @see ../🧪️tests/🪫️shrink-grant/🟦️.ts */
+export type HostGrantShrinkV1=(megabytes:number)=>Promise<number>;
 
 import type {HostCapacityOptionsV1,HostImageSweepV1,HostCapacityPortsV1,HostCapacityWaitV1,HostLedgerPrimitivesV1,HostProcessIdentityV1} from "./📋️contract/🟦️.ts";
 export type {HostCapacityOptionsV1,HostCapacityPortsV1,HostCapacityWaitV1,HostLedgerPrimitivesV1,HostProcessIdentityV1,HostRunV1} from "./📋️contract/🟦️.ts";
@@ -419,7 +423,7 @@ export async function withHostCapacityV1<T>(options:HostCapacityOptionsV1,body:(
      const before=lastWait;if(mine.verdict==="wait")lastWait=mine.reason;
      if(mine.verdict==="admit"){
       if(!holdsLock(directory,pid))continue;
-      grant=requireHostCapacityV1<HostGrantV1>("Grant",{id:request.id,operation:request.operation,jobs:mine.jobs,cpu:mine.jobs*request.cpuPerJob,reservedMegabytes:mine.reservedMegabytes,admittedAtMs:at,observedMegabytes:null,pid,...holderStartV1(pid),bootAtMs:hostBootAtV1(directory,at),...options.session===undefined?{}:{session:options.session.address},...request.label===undefined?{}:{label:request.label},...request.holder===undefined||mine.reason!=="lent"?{}:{holder:request.holder},...request.rampMilliseconds===undefined?{}:{rampMilliseconds:request.rampMilliseconds},...request.rampSlot===undefined?{}:{rampSlot:request.rampSlot},...request.quiet===true?{quiet:true}:{},arrivedAtMs,...request.retainReservation===true?{retainReservation:true}:{},...request.priority==="lent"?{}:{priority:request.priority},...request.operation==="graph-plan"&&request.fixedMegabytes+request.preferredJobs*request.perJobMegabytes>mine.reservedMegabytes?{wantedMegabytes:request.fixedMegabytes+request.preferredJobs*request.perJobMegabytes}:{}});
+      grant=requireHostCapacityV1<HostGrantV1>("Grant",{id:request.id,operation:request.operation,jobs:mine.jobs,cpu:mine.jobs*request.cpuPerJob,reservedMegabytes:mine.reservedMegabytes,admittedAtMs:at,observedMegabytes:null,pid,...holderStartV1(pid),bootAtMs:hostBootAtV1(directory,at),...options.session===undefined?{}:{session:options.session.address},...request.label===undefined?{}:{label:request.label},...request.holder===undefined||mine.reason!=="lent"?{}:{holder:request.holder},...request.rampMilliseconds===undefined?{}:{rampMilliseconds:request.rampMilliseconds},...request.rampSlot===undefined?{}:{rampSlot:request.rampSlot},...request.curveMegabytes===undefined?{}:{curveMegabytes:request.curveMegabytes},...request.quiet===true?{quiet:true}:{},arrivedAtMs,...request.retainReservation===true?{retainReservation:true}:{},...request.priority==="lent"?{}:{priority:request.priority},...request.operation==="graph-plan"&&request.fixedMegabytes+request.preferredJobs*request.perJobMegabytes>mine.reservedMegabytes?{wantedMegabytes:request.fixedMegabytes+request.preferredJobs*request.perJobMegabytes}:{}});
       writeGrantV1(directory,grant);remove(waiterPath);admittedHost=host;
       const seconds=Math.round((at-arrivedAtMs)/1000);
       if(lone)write(formatHostCapacityV1(language,"unsatisfiable",{operation:request.operation,seconds,reserved:mine.reservedMegabytes,asked,available:Math.max(0,drained),floor:evaluation.floorMegabytes}));
@@ -499,7 +503,7 @@ async function holdHostGrantV1<T>(options:HostCapacityOptionsV1,held:HostGrantV1
  const plan=adopted?carried?.id===held.id?carried:requireHostCapacityV1<HostPlanV1>("Plan",{version:1,id:held.id,jobs:held.jobs,cpu:held.cpu,memoryMegabytes:held.reservedMegabytes,fixedMegabytes:0,floorMegabytes:0}):planHostCapacityV1(policy,admittedHost!,held.quiet===true&&options.upgrade!==undefined?options.upgrade:request,held.quiet===true&&options.upgrade!==undefined?options.upgrade.preferredJobs:held.jobs);
  const full=options.upgrade,quiet=held.quiet===true&&full!==undefined,growable=full!==undefined&&!adopted&&full.perJobMegabytes>0,upgradeFile=hostUpgradePathV1(directory,held.id);
  const rebuildScope=options.resize===undefined?undefined:newHostCapacityIdV1(),rebuildFolder=rebuildScope===undefined?undefined:rebuildRequestsPath(directory,held.id,rebuildScope);
- let count=0,mean=0,squares=0,growing=false,outgrown=false,settled:HostGrowthSettleV1|undefined,upgrading=false,rebuilding=false,stopped=false,attempted=-Infinity,holding=true,state:HostGrantV1=held,childless=false,checkedChildren=-Infinity,parked=false,pressured=false,peak=0,lentTotal=0,failure:unknown,failed=false,marks:(readonly [number,number,HostPhaseV1|undefined])[]=[],phase:HostPhaseV1|undefined,deferredPhase:HostPhaseV1|undefined,transitions:HostPhaseTransitionV1[]=[],markLines=0,markBytes=0;
+ let count=0,mean=0,squares=0,growing=false,outgrown=false,settled:HostGrowthSettleV1|undefined,upgrading=false,rebuilding=false,stopped=false,attempted=-Infinity,holding=true,state:HostGrantV1=held,childless=false,checkedChildren=-Infinity,parked=false,pressured=false,peak=0,rises:(readonly [number,number])[]=[],previousObserved:number|undefined,regrowing:{abort:AbortController;from:number}|undefined,lentTotal=0,failure:unknown,failed=false,marks:(readonly [number,number,HostPhaseV1|undefined])[]=[],phase:HostPhaseV1|undefined,deferredPhase:HostPhaseV1|undefined,transitions:HostPhaseTransitionV1[]=[],markLines=0,markBytes=0;
  const startedAt=now();
  const cleanup=()=>{holding=false;try{unlinkSync(path);}catch{}try{unlinkSync(attachedPath(directory,held.id));}catch{}try{unlinkSync(phasesPath(directory,held.id));}catch{}try{unlinkSync(statsPath(directory,held.id));}catch{}try{unlinkSync(formatPath(directory,held.id));}catch{}try{unlinkSync(upgradeFile);}catch{}try{unlinkSync(hostPreemptPathV1(directory,held.id));}catch{}try{unlinkSync(hostNeedPathV1(directory,held.id));}catch{}if(rebuildFolder!==undefined)try{rmSync(rebuildFolder,{recursive:true,force:true});}catch{}try{const prefix=`${held.id}${protocol.waitSuffix}`;for(const name of readdirSync(join(directory,"grants")))if(name.startsWith(prefix))unlinkSync(join(directory,"grants",name));}catch{}};
  process.once("exit",cleanup);
@@ -528,7 +532,7 @@ async function holdHostGrantV1<T>(options:HostCapacityOptionsV1,held:HostGrantV1
   if(!holding)return;
   try{const time=new Date();utimesSync(path,time,time);}catch{}
   try{const cached=(readJson(join(directory,"sample.json")) as {host?:unknown}|undefined)?.host;if(isHostCapacityV1("Host",cached)&&now()-(cached as HostSampleV1).atMs<=2*policy.wait.heartbeatMilliseconds&&hostUnderPressureV1(policy,cached as HostSampleV1))pressured=true;}catch{}
-  void observeAll().then(observed=>{if(holding&&observed!==null){peak=Math.max(peak,observed);count++;const step=observed-mean;mean+=step/count;squares+=step*(observed-mean);marks.push([activeAt(now()),observed,tag]);if(marks.length>protocol.maximumPeakMarks)marks=marks.filter((_,index)=>index%2===0||index===marks.length-1);publish({...state,observedMegabytes:observed});try{writeJson(statsPath(directory,held.id),{peakMegabytes:peak,observations:count,deviationMegabytes:count>1?Math.ceil(Math.sqrt(squares/(count-1))):0});}catch{}if(quiet&&options.quietUpgradeRequiresRequest!==true&&state.quiet===true&&observed>state.reservedMegabytes)outgrown=true;}}).catch(()=>undefined);
+  void observeAll().then(observed=>{if(holding&&observed!==null){const at=now(),window=policy.memory.elastic?.riseWindowMilliseconds??0,steepest=():number=>rises.reduce((most,[,step])=>Math.max(most,step),0),ask=growable||adopted||upgrading||growing||rebuilding||regrowing!==undefined?undefined:hostRegrowMegabytesV1(policy,{...state,peakMegabytes:peak,observations:count,riseMegabytes:steepest()},observed,at);if(previousObserved!==undefined&&observed>previousObserved)rises.push([at,observed-previousObserved]);previousObserved=observed;rises=rises.filter(([when])=>at-when<=window);if(regrowing!==undefined&&observed<regrowing.from)regrowing.abort.abort();peak=Math.max(peak,observed);count++;const step=observed-mean;mean+=step/count;squares+=step*(observed-mean);marks.push([activeAt(now()),observed,tag]);if(marks.length>protocol.maximumPeakMarks)marks=marks.filter((_,index)=>index%2===0||index===marks.length-1);publish({...state,observedMegabytes:observed});try{writeJson(statsPath(directory,held.id),{peakMegabytes:peak,observations:count,deviationMegabytes:count>1?Math.ceil(Math.sqrt(squares/(count-1))):0,riseMegabytes:steepest()});}catch{}if(ask!==undefined)regrow(ask,observed);if(quiet&&options.quietUpgradeRequiresRequest!==true&&state.quiet===true&&observed>state.reservedMegabytes)outgrown=true;}}).catch(()=>undefined);
  };
  const enter=(next:HostPhaseV1):void=>{
   if(next!=="rebuild"&&state.rebuildBookedAtMs!==undefined&&rebuildRequests().length>0){deferredPhase=next;return;}
@@ -614,23 +618,42 @@ async function holdHostGrantV1<T>(options:HostCapacityOptionsV1,held:HostGrantV1
  },protocol.upgradePollMilliseconds);
  first.unref();timer.unref();lender.unref();watcher?.unref();grower?.unref();rebuildWatcher?.unref();
  let growsBefore:Promise<unknown>=Promise.resolve();
+ const placeInPlace=async(total:number,least:number,signal:AbortSignal,queuedSinceMs?:number):Promise<void>=>{
+  const control:ResourceLeaseControl=Object.freeze({...options.control,signal});
+  const quote=Object.freeze({...request,id:state.id,minimumJobs:state.jobs,preferredJobs:state.jobs,fixedMegabytes:total,perJobMegabytes:0,minimumMegabytes:least,cpuPerJob:Math.max(1,Math.ceil(state.cpu/state.jobs)),rampMilliseconds:state.rampMilliseconds??policy.memory.rampMilliseconds,rampSlot:state.rampSlot??false,...queuedSinceMs===undefined?{}:{queuedSinceMs:Math.floor(queuedSinceMs)}});
+  upgrading=true;
+  try{
+   await (await import("../🔼️upgrade/🟦️.ts")).upgradeHostGrantV1({ledger:Object.freeze({...custody(),readGrants,readWaiters,queuePath,sample:()=>currentSample(directory,policy,control,options,environment)}),directory,policy,request:quote,control,state:()=>state,publish,requested:()=>!signal.aborted,stopped:()=>stopped||!holding,now,pid,language:resolveHostCapacityLanguageV1(environment),write:options.write??(line=>process.stderr.write(line+"\n")),...options.session===undefined?{}:{session:options.session}});
+  }finally{upgrading=false;}
+  signal.throwIfAborted();
+ };
  const growInPlace:HostGrantGrowV1=ask=>{
   const run=async():Promise<number>=>{
    const extra=Math.max(0,Math.ceil(ask.megabytes));
    if(!holding||stopped||state.quiet===true||!(extra>0))return 0;
-   const before=state.reservedMegabytes,least=Math.min(extra,Math.max(1,Math.ceil(ask.minimumMegabytes??extra))),signal=ask.signal===undefined?options.control.signal:AbortSignal.any([options.control.signal,ask.signal]),control:ResourceLeaseControl=Object.freeze({...options.control,signal});
-   const quote=Object.freeze({...request,id:state.id,minimumJobs:state.jobs,preferredJobs:state.jobs,fixedMegabytes:before+extra,perJobMegabytes:0,minimumMegabytes:before+least,cpuPerJob:Math.max(1,Math.ceil(state.cpu/state.jobs)),rampMilliseconds:state.rampMilliseconds??policy.memory.rampMilliseconds,rampSlot:state.rampSlot??false,...ask.queuedSinceMs===undefined?{}:{queuedSinceMs:Math.floor(ask.queuedSinceMs)}});
-   upgrading=true;
-   try{
-    await (await import("../🔼️upgrade/🟦️.ts")).upgradeHostGrantV1({ledger:Object.freeze({...custody(),readGrants,readWaiters,queuePath,sample:()=>currentSample(directory,policy,control,options,environment)}),directory,policy,request:quote,control,state:()=>state,publish,requested:()=>!signal.aborted,stopped:()=>stopped||!holding,now,pid,language:resolveHostCapacityLanguageV1(environment),write:options.write??(line=>process.stderr.write(line+"\n")),...options.session===undefined?{}:{session:options.session}});
-   }finally{upgrading=false;}
-   signal.throwIfAborted();
+   const before=state.reservedMegabytes,least=Math.min(extra,Math.max(1,Math.ceil(ask.minimumMegabytes??extra)));
+   await placeInPlace(before+extra,before+least,ask.signal===undefined?options.control.signal:AbortSignal.any([options.control.signal,ask.signal]),ask.queuedSinceMs);
    return Math.max(0,state.reservedMegabytes-before);
   };
   const next=growsBefore.then(run,run);growsBefore=next.catch(()=>undefined);return next;
  };
+ const regrow=(total:number,from:number):void=>{
+  const abort=new AbortController();regrowing={abort,from};
+  const run=async():Promise<void>=>{if(!holding||stopped||state.quiet===true||state.lentSinceMs!==undefined)return;await placeInPlace(total,total,AbortSignal.any([options.control.signal,abort.signal]));};
+  const next=growsBefore.then(run,run);growsBefore=next.catch(()=>undefined);void next.catch(()=>undefined).finally(()=>{regrowing=undefined;});
+ };
+ const shrinkInPlace:HostGrantShrinkV1=target=>{
+  const run=async():Promise<number>=>{
+   const kept=Math.max(1,Math.ceil(target));
+   if(!holding||stopped||state.quiet===true||state.lentSinceMs!==undefined||!(kept<state.reservedMegabytes))return 0;
+   const before=state.reservedMegabytes;
+   publish({...state,reservedMegabytes:kept});
+   return before-kept;
+  };
+  const next=growsBefore.then(run,run);growsBefore=next.catch(()=>undefined);return next;
+ };
  try{
-  return await body(Object.freeze({grow:growInPlace,id:held.id,jobs:quiet||growable?full!.preferredJobs:held.jobs,cpu:quiet||growable?full!.preferredJobs*full!.cpuPerJob:held.cpu,reservedMegabytes:held.reservedMegabytes,plan,inherited:false,adopted,bypassed:false,environment:Object.freeze({[protocol.grantEnvironment]:held.id,[protocol.planEnvironment]:JSON.stringify(plan),[protocol.marksEnvironment]:"on"}),preempted:preemption.signal}));
+  return await body(Object.freeze({grow:growInPlace,shrink:shrinkInPlace,id:held.id,jobs:quiet||growable?full!.preferredJobs:held.jobs,cpu:quiet||growable?full!.preferredJobs*full!.cpuPerJob:held.cpu,reservedMegabytes:held.reservedMegabytes,plan,inherited:false,adopted,bypassed:false,environment:Object.freeze({[protocol.grantEnvironment]:held.id,[protocol.planEnvironment]:JSON.stringify(plan),[protocol.marksEnvironment]:"on"}),preempted:preemption.signal}));
  }catch(error){
   failed=true;failure=error;
   try{parked=options.park!==undefined&&state.quiet!==true&&await options.park(error);}catch{parked=false;}

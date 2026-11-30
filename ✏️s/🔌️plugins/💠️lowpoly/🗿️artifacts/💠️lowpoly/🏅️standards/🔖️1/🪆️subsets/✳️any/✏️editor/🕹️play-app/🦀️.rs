@@ -2,10 +2,12 @@
 
 use super::*;
 use semio_framework_2d_compute::EngineHandles;
-use semio_s_artifact_lowpoly_lowpoly_modes::windows::model::LOWPOLY_PLAY_BODY_MAIN;
+use edit::windows::model::LOWPOLY_PLAY_BODY_MAIN;
 use semio_s_artifact_lowpoly_lowpoly_modes::editor::lowpoly::modes::paint::windows::uv::LOWPOLY_PLAY_BODY_UV;
 use semio_s_artifact_lowpoly_lowpoly_panels::document::LOWPOLY_PLAY_BODY_ARTIFACT;
 use semio_s_artifact_lowpoly_lowpoly_panels::inspection::LOWPOLY_PLAY_BODY_INSPECTION;
+use semio_s_artifact_lowpoly_lowpoly_panels::catalogue::LOWPOLY_PLAY_BODY_CATALOGUE;
+use semio_s_artifact_lowpoly_lowpoly_panels::layers::LOWPOLY_PLAY_BODY_LAYERS;
 use semio_s_artifact_lowpoly_lowpoly_kit::reset_document_effect;
 use semio_s_artifact_lowpoly_lowpoly_modes::lowpoly_window_engagement;
 use semio_s_artifact_lowpoly_lowpoly_modes::lowpoly_window_engagement_with_selection;
@@ -196,7 +198,7 @@ impl ArtifactEditor for LowpolyPlayApp {
         if original.command.command_id() != original.tool_id {
             return Err(semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated, "lowpoly retained command does not match its exact registered tool").into());
         }
-        let oversized_snapshot_json = match &original.command {
+        let oversized_snapshot_json = match &*original.command {
             LowpolyCommand::ImportSnapshotJson(payload) => payload.json.len() > LOWPOLY_SNAPSHOT_JSON_BYTES,
             LowpolyCommand::ReplaceSnapshotJson(payload) => payload.json.len() > LOWPOLY_SNAPSHOT_JSON_BYTES,
             _ => false,

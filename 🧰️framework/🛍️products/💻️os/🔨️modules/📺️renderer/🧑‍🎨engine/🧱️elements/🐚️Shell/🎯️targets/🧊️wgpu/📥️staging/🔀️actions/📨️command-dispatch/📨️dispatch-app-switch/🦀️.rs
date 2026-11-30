@@ -266,16 +266,19 @@ impl<'ctx> ActionsCtx<'ctx> {
 
     /// 👁️✏️ Opens the sibling surface of the OPEN document's dialect — the wgpu twin of React's
     /// `switchToSessionRole` (`🧱️elements/🏛️ShellHost/🟦️.tsx`). A role the dialect does not declare,
-    /// and the role already mounted, are both no-operations: `role_switch_target` answers `None` and
-    /// nothing is created, retired or refreshed.
+    /// the role already mounted, and a missing session or program refuse with the localized
+    /// `role-switch-unavailable` notice: nothing is created, retired or refreshed.
     pub async fn switch_to_session_role(&mut self, requested: semio_framework::manifest::AppRole) -> Result<(), String> {
         let Some(session) = self.docs.session.clone() else {
+            self.prefs.refuse_replay(ReplayRefusalReasonV1::RoleSwitchUnavailable, &mut self.chrome);
             return Ok(());
         };
         let Some(program) = self.plugins.plugins.iter().find(|entry| entry.plugin_id == session.plugin_id).cloned() else {
+            self.prefs.refuse_replay(ReplayRefusalReasonV1::RoleSwitchUnavailable, &mut self.chrome);
             return Ok(());
         };
         let Some(target) = role_switch_target(&program.manifest.apps, &session.app.dialect, session.app.role, requested).cloned() else {
+            self.prefs.refuse_replay(ReplayRefusalReasonV1::RoleSwitchUnavailable, &mut self.chrome);
             return Ok(());
         };
         self.run_session_app_switch(&program, target).await

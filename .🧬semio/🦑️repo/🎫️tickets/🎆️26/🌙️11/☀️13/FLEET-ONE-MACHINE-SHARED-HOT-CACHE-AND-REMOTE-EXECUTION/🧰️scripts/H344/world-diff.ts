@@ -1,0 +1,45 @@
+import { readFileSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, relative, resolve } from "node:path";
+const [, , overlay, ...variants] = process.argv;
+const D = "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev";
+const OS = "🧰️framework/🛍️products/💻️os/🔨️modules";
+const workspace = process.cwd();
+process.env.SEMIO_PLUGIN_CATALOG = join(workspace, "✏️s/🧑‍💻dev/🧩️catalog/🤖️generated");
+const m = await import(join(overlay!, D, "🧭️launch-manifest/🟦️.ts"));
+const w = await import(join(overlay!, D, "🧭️launch-manifest/🌍️world/🟦️.ts"));
+const { playgroundCatalog, resolvePlaygroundFilter } = await import(join(overlay!, OS, "🔌️plugin/📦️packages/🦀️rust/🏗️build/📋️plan/🟦️.ts"));
+const { playgroundComponentClosureV1 } = await import(join(overlay!, OS, "🔌️plugin/🏗️build/🧩️driver-stages/🟦️.ts"));
+const { loadDevContribution } = await import(join(overlay!, OS, "🧑‍💻dev/🧩️contribution/📥️loading/🟦️.ts"));
+const engines = await import(join(overlay!, OS, "🧑‍💻dev/🏗️builder/🌐️vite/📥️artifacts/🕸️engines/🟦️.ts"));
+const produced = await import(join(overlay!, OS, "🔌️plugin/🌐️browser-bundle/🏗️materialization/🧾️produced-outputs/🟦️.ts"));
+const world = w.playgroundLaunchWorldV1(workspace);
+const all = playgroundCatalog().map((row: any) => row.variant);
+const picked = variants.length ? variants : all;
+let same = 0, bad = 0, failed = 0; const failures: string[] = []; const times: number[] = [];
+const attempt = async (variant: string) => {
+  const row = playgroundCatalog().find((r: any) => r.variant === variant);
+  const t = performance.now(); const derived = await world.derive({ variant, renderer: "react", profile: "prototype" }); times.push(performance.now() - t);
+  const boot = [...playgroundComponentClosureV1(variant, "boot")].sort();
+  const contribution = loadDevContribution(workspace, resolvePlaygroundFilter(variant));
+  const facet = engines.frameworkOsEngineFacetV1(contribution?.browserSessionFactories ?? []);
+  const expected = row.engines.map((engine: string) => {
+    const root = relative(workspace, resolve(workspace, engine)), bindings = engines.frameworkOsEngineBindingsV1(root);
+    const project = JSON.parse(readFileSync(join(workspace, root, "📋️project.json"), "utf8"));
+    return { root, project: project.name, script: produced.engineWasmProducerScriptV1(project, root) ?? null, bindings: bindings === undefined ? null : { directory: bindings.directory, files: [...bindings.files] } };
+  });
+  const ok = JSON.stringify([[...derived.boot].sort(), derived.engines, derived.facet]) === JSON.stringify([boot, expected, facet]);
+  ok ? same++ : bad++;
+  if (!ok) console.log("DIFF", variant);
+};
+for (const variant of picked) { try { await attempt(variant); } catch (error) { failed++; failures.push(`${variant}: ${String((error as Error).message).slice(0, 60)}`); } }
+const rows = await world.rows();
+console.log(JSON.stringify({ variants: picked.length, same, bad, failed, failures: failures.map(f => f.split(":")[0]), deriveMsMedian: Math.round(times.sort((a, b) => a - b)[Math.floor(times.length / 2)]! * 10) / 10, deriveMsMax: Math.round(Math.max(...times) * 10) / 10, rows: rows.length, absent: rows.filter((r: any) => r[2] === null).map((r: any) => r[1]).slice(0, 8) }));
+const dir = mkdtempSync(join(tmpdir(), "h344-")); 
+const store = m.createLaunchStoreV1({ root: dir });
+const first = picked.find((_: string, at: number) => at >= 0 && !failures.some(f => f.startsWith(_ + ":")))!;
+const request = { variant: first, renderer: "react", profile: "prototype" };
+let t0 = performance.now(); const a = await m.resolveLaunchV1({ request, world, store }); const cold = performance.now() - t0;
+t0 = performance.now(); const b = await m.resolveLaunchV1({ request, world, store }); const warm = performance.now() - t0;
+console.log(JSON.stringify({ variant: first, cold: a.source, coldMs: Math.round(cold), warm: b.source, warmMs: Math.round(warm), boot: b.manifest.boot.length, engines: b.manifest.engines.length, facet: b.manifest.facet }));
+rmSync(dir, { recursive: true, force: true });

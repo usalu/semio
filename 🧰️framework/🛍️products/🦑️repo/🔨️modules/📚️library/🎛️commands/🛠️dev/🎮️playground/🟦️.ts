@@ -1,5 +1,5 @@
 import { lstatSync, readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { BundleScript, type ScriptCommand, type ScriptInvocation } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { advanceScriptInvocation } from "../../../../../../../🔨️modules/🏃️process/🧭️routing/📥️invocation/🟦️.ts";
@@ -11,7 +11,8 @@ import { loadCatalogBuildProvidersV1 } from "../../../../../../💻️os/🔨️
 import { descriptorEmitterBinaryNameV1, descriptorEmitterPinArgumentsV1, descriptorEmitterRequestV1, type DescriptorEmitterPinV1 } from "../../../../../../💻️os/🔨️modules/🔌️plugin/🖨️describe/🛠️emitter/📋️contract/🟦️.ts";
 import { GENERATED_PLAYGROUNDS_PROJECTION, GENERATED_PLUGINS_PROJECTION, readGeneratedCatalogProjection, runtimeCatalogProjectionRootV1 } from "../../../../../../💻️os/🔨️modules/🔌️plugin/📇️registry/📖️catalog-view/🟦️.ts";
 import { ACTIVATION_RECEIPT_FILE, builtPluginModulesRootIn, developmentRuntimeRoot, playgroundSessionsRootV1, preparedComponentVerdict, type PreparedComponentFacts } from "../../../../../../💻️os/🔨️modules/🧑‍💻dev/♻️activation/🟦️.ts";
-import { frameworkOsEngineDeliveriesV1, frameworkOsEngineFacetV1 } from "../../../../../../💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/📥️artifacts/🕸️engines/🟦️.ts";
+import { frameworkOsEngineBindingsV1, frameworkOsEngineDeliveriesV1, frameworkOsEngineFacetV1 } from "../../../../../../💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/📥️artifacts/🕸️engines/🟦️.ts";
+import { engineWasmProducerScriptV1, missingEngineBindingsV1, missingFilesV1, undeclaredEngineProducerV1 } from "../../../../../../💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧾️produced-outputs/🟦️.ts";
 import { loadDevContribution } from "../../../../../../💻️os/🔨️modules/🧑‍💻dev/🧩️contribution/📥️loading/🟦️.ts";
 import { playgroundCatalog, resolvePlaygroundFilter } from "../../../../../../💻️os/🔨️modules/🔌️plugin/📦️packages/🦀️rust/🏗️build/📋️plan/🟦️.ts";
 import { MODULE_SHARD_DIRECTORY } from "../../../../../../💻️os/🔨️modules/🔌️plugin/📇️registry/📦️deployment/🟦️.ts";
@@ -49,7 +50,6 @@ async function ensureCatalog(workspace: string, invocation: ScriptInvocation): P
   const files = [GENERATED_PLUGINS_PROJECTION, GENERATED_PLAYGROUNDS_PROJECTION, "📣️publication.json", "🦀️catalog.json"];
   const configured = runtimeCatalogProjectionRootV1();
   const selected = configured === undefined ? undefined : resolve(configured);
-  if (selected !== undefined && !publicationMissing(selected, files)) return selected;
   const readText = (path: string) => readFileSync(join(workspace, path), "utf8");
   const owners = readBuildOwnerRegistryV1(JSON.parse(readText("📋️build-owners.json")));
   const providers = await loadCatalogBuildProvidersV1(owners.catalogProviders.map(({ ownerRoot, sourcePath }) => ({ ownerRoot, sourcePath })), {
@@ -61,8 +61,11 @@ async function ensureCatalog(workspace: string, invocation: ScriptInvocation): P
   if (matches.length !== 1) throw Error("Select one declared playground catalog publication through SEMIO_PLUGIN_CATALOG");
   const owner = matches[0]!;
   const root = join(workspace, owner.publication.outputRoot);
-  if (publicationMissing(root, files)) {
-    const { GenerateScript } = await import("../../../../../../💻️os/🔨️modules/🔌️plugin/📇️registry/📽️projection/🟦️.ts");
+  const { GenerateScript } = await import("../../../../../../💻️os/🔨️modules/🔌️plugin/📇️registry/📽️projection/🟦️.ts");
+  const { catalogReceiptCurrentV1 } = await import("../../../../../../💻️os/🔨️modules/🔌️plugin/📇️registry/🧾️catalog-receipt/🟦️.ts");
+  const { registryCatalogInputView } = await import("../../../📦️packages/🟦️typescript/📇️inventory/🟦️.ts");
+  const { TAXONOMY } = await import("../../../../../../💻️os/🔨️modules/🔌️plugin/📇️registry/🔎️discovery/🟦️.ts");
+  if (publicationMissing(root, files) || !catalogReceiptCurrentV1(workspace, root, registryCatalogInputView(workspace, TAXONOMY))) {
     await new GenerateScript(join(workspace, owner.projectRoot), workspace, invocation, owner.publication).run([]);
   }
   return root;
@@ -100,6 +103,28 @@ async function ensureRendererEngines(workspace: string, invocation: ScriptInvoca
     }
     const Producer = WasmScript as ScriptCommand;
     await new Producer(owner, workspace, invocation).run([]);
+  }
+}
+
+/** 🕸️ Produces the wasm bindings of every engine the playground row declares beside its sources, through the engine's own `wasm` producer script, and refuses with the engine's `wasm` target named when they stay absent.
+ * @see ../../../../../../💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧾️produced-outputs/🟦️.ts */
+async function ensurePlaygroundEngines(workspace: string, invocation: ScriptInvocation, variant: string): Promise<void> {
+  const playground = playgroundCatalog().find(row => row.variant === variant);
+  if (!playground) throw Error(`Missing generated playground ${variant}`);
+  for (const engine of playground.engines) {
+    const root = relative(workspace, resolve(workspace, engine)), bindings = frameworkOsEngineBindingsV1(root);
+    if (bindings === undefined) continue;
+    const absent = () => missingFilesV1(join(workspace, bindings.directory), bindings.files, path => physicalKind(path) === "file");
+    if (absent().length === 0) continue;
+    const project = JSON.parse(readFileSync(join(workspace, root, "📋️project.json"), "utf8")) as { name: string };
+    const script = engineWasmProducerScriptV1(project, root);
+    if (script === undefined) throw undeclaredEngineProducerV1(root);
+    const { WasmScript }: { WasmScript?: unknown } = await import(pathToFileURL(join(workspace, script)).href);
+    if (typeof WasmScript !== "function" || !(WasmScript.prototype instanceof BundleScript)) throw undeclaredEngineProducerV1(root);
+    const Producer = WasmScript as ScriptCommand;
+    await new Producer(join(workspace, dirname(script)), workspace, invocation).run([]);
+    const left = absent();
+    if (left.length > 0) throw missingEngineBindingsV1(bindings.directory, left, `${project.name}:wasm`);
   }
 }
 
@@ -318,6 +343,7 @@ export async function serveRootPlaygroundV1(workspace: string, invocation: Scrip
     if (request.renderer === "wgpu") await ensureWgpuRenderer(workspace, invocation, request.profile, generated);
     const emitterPin = request.publishedEmitter === undefined ? undefined : descriptorEmitterPinArgumentsV1(request.publishedEmitter, request.profile, process.platform);
     const restaged = await ensureBootComponents(workspace, invocation, request.variant, request.profile, generated, emitterPin);
+    await ensurePlaygroundEngines(workspace, invocation, request.variant);
     const activationRequired = restaged || sessionRefreshed;
     if (request.renderer === "wgpu") {
       await serveWgpuPlayground(workspace, invocation, request.variant, request.profile, activationRequired);

@@ -7,7 +7,7 @@ import {homedir,uptime} from "node:os";
 import {isAbsolute,join} from "node:path";
 import {leaseFileBusyV1} from "../../../../🔒️leases/🪟️windows/🟦️.ts";
 import {requireMaterializedPathV1,type ResourceLeaseControl} from "../../../../🔒️leases/🎛️control/🟦️.ts";
-import {agedHostSampleV1,evaluateHostCapacityV1,foreignHostGrantV1,hostBootAnchorV1,hostGrantFormatV1,hostCapacityErrorV1,isCurrentFormatHostGrantV1,isCurrentHostGrantV1,isHostCapacityV1,requireHostCapacityV1,withUnmanagedHostV1,type HostBootAnchorV1,type HostCapacityPolicyV1,type HostEvaluationV1,type HostGrantV1,type HostSampleV1,type HostWaiterV1} from "../../📏️decision/🟦️.ts";
+import {agedHostSampleV1,evaluateHostCapacityV1,foreignHostGrantV1,hostBootAnchorV1,hostGrantFormatV1,hostCapacityErrorV1,isCurrentFormatHostGrantV1,isCurrentHostGrantV1,isHostCapacityV1,requireHostCapacityV1,withUnmanagedHostV1,type HostBootAnchorV1,type HostCapacityPolicyV1,type HostGrantStatsV1,type HostEvaluationV1,type HostGrantV1,type HostSampleV1,type HostWaiterV1} from "../../📏️decision/🟦️.ts";
 import {currentHostProbeV1,readHostSampleV1,type HostSampleRecordV1} from "../../📡️sampling/🟦️.ts";
 import {hostDeclarationKeyV1} from "../../🪞️profile/🟦️.ts";
 import schema from "../../🧬️schema/🔣️.json" with {type:"json"};
@@ -58,7 +58,7 @@ function reclaimStale(path:string,observedAt:number):void{
 /** 📈️ The measurements a grant wrote about itself beside its row (`<id>.stats`, schema `GrantStats`), merged into the row the decision reads; a missing or malformed sidecar leaves the row as it is, which charges its whole reservation. */
 function withGrantStatsV1(directory:string,grant:HostGrantV1):HostGrantV1{
  const stats=readJson(join(directory,"grants",`${grant.id}.stats`));
- return isHostCapacityV1("GrantStats",stats)?{...grant,...stats as Pick<HostGrantV1,"peakMegabytes"|"observations"|"deviationMegabytes">}:grant;
+ return isHostCapacityV1("GrantStats",stats)?{...grant,...stats as HostGrantStatsV1}:grant;
 }
 type HostRosterScanPortsV1=Readonly<{platform?:string;list?:(path:string)=>string[];retry?:Pick<ChurnOptionsV1,"signal"|"onRetry"|"sleepSync">}>;
 export function names(directory:string,child:string,ports:HostRosterScanPortsV1={}):string[]{

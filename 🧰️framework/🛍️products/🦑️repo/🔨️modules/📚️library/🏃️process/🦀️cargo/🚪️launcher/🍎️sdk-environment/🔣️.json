@@ -1,0 +1,9 @@
+{
+  "platform": "darwin",
+  "defaultSdk": "^(?:/Library/Developer/CommandLineTools|/Applications/Xcode[^/]*\\.app/Contents/Developer)(?:/Platforms/MacOSX\\.platform/Developer)?/SDKs/MacOSX\\.sdk$",
+  "injected": {
+    "CPATH": "^/usr/local/include$",
+    "LIBRARY_PATH": "^/usr/local/lib$",
+    "MANPATH": "^(?:(?:/Library/Developer/CommandLineTools|/Applications/Xcode[^/:]*\\.app/Contents/Developer)[^:]*:?)+$"
+  }
+}

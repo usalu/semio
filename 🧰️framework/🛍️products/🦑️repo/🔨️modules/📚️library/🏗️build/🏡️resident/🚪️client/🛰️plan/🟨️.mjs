@@ -1,6 +1,7 @@
 /** 🛰 Client of the per-host graph service: asks it for a plan over one local socket or pipe, starts it on demand, reports progress, and cancels the request when its signal aborts. */
 import{explainServiceLossV1,readServiceExitRowsV1,startingServiceV1}from"../../🧾️exit-log/🟨️.mjs";
 import{consentIdentityV1}from"../../🔐️consent/🟨️.mjs";
+import{serviceEndCauseV1,serviceEndMessageV1,wardenCauseOfServiceV1}from"../🪦️service-end/🟨️.mjs";
 import {connect} from "node:net";
 import {closeSync,fstatSync,openSync,readFileSync,readSync,statSync} from "node:fs";
 import {createHash} from "node:crypto";
@@ -153,7 +154,7 @@ export async function connectHostV1({implementation,identify,environment=process
  preparePrivateDirectoryV1(runtime.directory);
  const began=performance.now(),logSince=Date.now(),startedAt=logSince-1000;
  const initialSize=logSize(runtime.log),initialLogOffset=Math.max(0,initialSize),candidates=[{...initial,logOffset:initialLogOffset}],asked={at:-Infinity};
- let owner,started=false,announced=-2000,seen=initialSize,lastProgress=performance.now(),handle,checkedAt=-Infinity,living;
+ let owner,started=false,announced=-2000,seen=initialSize,lastProgress=performance.now(),movedAt=performance.now(),handle,checkedAt=-Infinity,living;
  const lives=()=>{if(typeof handle?.alive!=="function")return undefined;if(performance.now()-checkedAt>=policy.startLivenessMilliseconds){checkedAt=performance.now();try{living=handle.alive();}catch{living=undefined;}}return living;};
  const start=async()=>{
   owner=await tryStartupOwnerV1(runtime.lock,signal);
@@ -169,7 +170,7 @@ export async function connectHostV1({implementation,identify,environment=process
    for(const candidate of[...candidates].reverse()){const found=await attach(candidate,started);if(found)return found;}
    if(identify!==undefined&&performance.now()-asked.at>=waitSchema.definitions.Policy.const.identifyMilliseconds){
     asked.at=performance.now();
-    try{const next=identify();if(typeof next==="string"&&!candidates.some(candidate=>candidate.implementation===next)){candidates.push({implementation:next,runtime:hostEndpointsV1(next,environment,platform),logOffset:0});onProgress({phase:"start",done:0,total:0,message:waitMessagesV1("moved",{seen:candidates.length},languages)});}}catch{}
+    try{const next=identify();if(typeof next==="string"&&!candidates.some(candidate=>candidate.implementation===next)){candidates.push({implementation:next,runtime:hostEndpointsV1(next,environment,platform),logOffset:0});movedAt=performance.now();onProgress({phase:"start",done:0,total:0,message:waitMessagesV1("moved",{seen:candidates.length},languages)});}}catch{}
    }
    const refused=consentRefusalOfExitV1(runtime,startedAt,ignorePids);
    if(refused)throw refused;
@@ -180,7 +181,7 @@ export async function connectHostV1({implementation,identify,environment=process
    const elapsed=Math.round(performance.now()-began);
    const alive=lives();
    if(alive===false){const log=startOutputV1(runtime.log,initialLogOffset,logSince,true);throw new HostUnavailableErrorV1("lost","Host graph service unavailable (lost): "+explainServiceLossV1(runtime.directory)+(log?" [log: "+log+"]":""));}
-   if(alive===true?elapsed>policy.startCeilingMilliseconds:performance.now()-lastProgress>policy.startTimeoutMilliseconds){
+   if(alive===true?performance.now()-movedAt>policy.startCeilingMilliseconds:performance.now()-lastProgress>policy.startTimeoutMilliseconds){
     const keepFrom=Math.max(1,candidates.length-startupDiagnosticV1.maximumCandidates+1),observations=[candidates[0],...candidates.slice(keepFrom)].map(candidate=>Object.freeze({tag:candidate.runtime.tag,log:startOutputV1(candidate.runtime.log,candidate.logOffset,logSince)}));
     const startup=Object.freeze({mode:alive===true?"live-ceiling":"log-silence",elapsedMilliseconds:elapsed,limitMilliseconds:alive===true?policy.startCeilingMilliseconds:policy.startTimeoutMilliseconds,pid:Number.isSafeInteger(handle?.pid)&&handle.pid>0?handle.pid:null,seen:candidates.length,candidates:Object.freeze(observations)});
     throw new HostUnavailableErrorV1("timeout",undefined,startup);
@@ -274,7 +275,7 @@ function exchange({socket,runtime,implementation,frame,agent,workspace,languages
    onError:()=>end(reject,new HostUnavailableErrorV1("protocol")),
   });
   socket.on("data",chunk=>decoder.push(chunk));
-  const lost=()=>Object.assign(new HostUnavailableErrorV1("lost","Host graph service unavailable (lost): "+explainServiceLossV1(runtime.directory)),{progressed:lastProgress!==undefined});
+  const lost=()=>Object.assign(new HostUnavailableErrorV1("lost","Host graph service unavailable (lost): "+explainServiceLossV1(runtime.directory)),{progressed:lastProgress!==undefined,servicePid:welcome?.service?.pid});
   const began=Date.now()-2000,lostOrDenied=async()=>{for(let waited=0;waited<=denialWaitMilliseconds;waited+=50){const refused=consentRefusalOfExitV1(runtime,began,ignorePids);if(refused)return refused;if(waited<denialWaitMilliseconds)await sleep(50);}return lost();};
   const disconnected=()=>{if(!finished)void lostOrDenied().then(error=>end(reject,error));};
   socket.on("error",disconnected);
@@ -307,7 +308,7 @@ export function planKeyActionV1(error,waited,restarted){
  * A client never loses a plan to a change of the service generation: a lost connection, a silent service or a hand-over refusal after the job reported progress follows the successor (the read keeps what it finished on disk) up to `generationFollowMaximum` times without using up the attempts; the silence of a plan counts only while the service itself does not answer (`probeServiceV1`).
  * @see ../../🧪️tests/💓️keepalive/🟦️.ts */
 export async function requestPlanV1(options){
- const{root,implementation,targets,agent,priority=5,revision,parent,dirty,arguments:invocation,tool,graphPolicy,batch,language,signal,onProgress=()=>{},environment=process.env,platform=process.platform,spawnService,attempts=3,deadlineMs,ignorePids,silenceMilliseconds,identify,probe,quietHoldMilliseconds,lostStarts=HOST_LOST_START_RESTARTS_V1}=options;
+ const{root,implementation,targets,agent,priority=5,revision,parent,dirty,arguments:invocation,tool,graphPolicy,batch,language,signal,onProgress=()=>{},environment=process.env,platform=process.platform,spawnService,attempts=3,deadlineMs,ignorePids,silenceMilliseconds,identify,probe,quietHoldMilliseconds,lostStarts=HOST_LOST_START_RESTARTS_V1,settled,wardenCause=wardenCauseOfServiceV1}=options;
  const canonical=canonicalRootV1(root),workspace=workspaceIdV1(canonical),languages=[language,...["en","de"].filter(other=>other!==language)],sliceReport=ownedSliceReportSinkV1(canonical,environment);
  const frame={t:"plan",id:1,workspace,root:canonical,targets:[...new Set(targets)],agent,priority,language,...(revision?{revision}:{}),...(parent?{parent}:{}),...(dirty?{dirty:{...dirty,paths:[...dirty.paths]}}:{}),...(invocation?{arguments:[...invocation]}:{}),...(tool?{tool}:{}),...(graphPolicy?{graphPolicy}:{}),...(batch?{batch}:{}),...(deadlineMs?{deadlineMs}:{}),...(/^[A-Za-z0-9_-]{8,32}$/u.test(environment.SEMIO_HOST_CAPACITY_GRANT??"")?{grant:environment.SEMIO_HOST_CAPACITY_GRANT}:{}),...(/^[A-Za-z0-9:._-]{1,128}$/u.test(environment[LEASE_OWNER_ENVIRONMENT_V1]??"")?{owner:environment[LEASE_OWNER_ENVIRONMENT_V1]}:{}),...sliceReport===undefined?{}:{sliceReport:true}};
  let last,reattached=0,followed=0,capabilityRetries=0,keyWaits=0,keyRestarted=false,previous,lostRestarts=0;
@@ -360,12 +361,15 @@ export async function requestPlanV1(options){
      continue;
     }
     if(["lost","silent","handover"].includes(error.reason)&&error.progressed===true){
-     const current=(()=>{try{return identify?.();}catch{return undefined;}})(),moved=error.reason==="handover"||typeof current==="string"&&current!==(connected??implementation);
+     const current=await(async()=>{try{return await(settled??identify)?.();}catch{return undefined;}})(),cause=serviceEndCauseV1({reason:error.reason,connected:connected??implementation,settled:current,warden:error.reason==="handover"?undefined:await wardenCause(error.servicePid).catch(()=>undefined),exit:error.message.replace(/^Host graph service unavailable \(\w+\): /u,"").split("\n")[0].slice(0,300)}),moved=cause.kind==="replaced";
      if(moved&&followed<HOST_POLICY_V1.generationFollowMaximum){
       followed++;attempt--;
-      onProgress({phase:"start",done:0,total:0,message:renderBothV1("host-service-handover-follow",{count:followed,limit:HOST_POLICY_V1.generationFollowMaximum})});
+      onProgress({phase:"start",done:0,total:0,message:serviceEndMessageV1(cause,{count:followed,limit:HOST_POLICY_V1.generationFollowMaximum})});
       await sleep(HOST_POLICY_V1.generationFollowMilliseconds,signal);
-     }else if(reattached<HOST_POLICY_V1.reattachMaximum){reattached++;attempt--;}
+     }else if(reattached<HOST_POLICY_V1.reattachMaximum){
+      reattached++;attempt--;
+      onProgress({phase:"start",done:0,total:0,message:serviceEndMessageV1(cause.kind==="replaced"?{kind:"lost",detail:{en:"the follow limit is used up",de:"die Folgegrenze ist aufgebraucht"}}:cause,{count:reattached,limit:HOST_POLICY_V1.reattachMaximum})});
+     }
     }
    }
   }

@@ -430,6 +430,32 @@ async fn add_solid_settles_the_results_3d() {
     assert!(!json.contains("Preparing") && !json.contains("queued") && !json.contains("Solving") && !json.contains("Generating") && !json.contains("Assembling"), "results settle after the solid: {json}");
 }
 
+/// 🔏️ LAW: through the host that spawns and steps the mounted visual job, a display-only edit (the deformation scale) of a settled model spawns no job and leaves the caption settled on the new revision, never on "Analysis queued"; a physics edit (the modal count) still spawns the re-solve and settles.
+#[semio_framework_async_macros::async_test]
+async fn a_display_only_edit_settles_the_results_without_a_new_job_3d() {
+    use semio_s_artifact_fem_3d_editor_commands::editor::fem3d::commands::set_analysis_settings::SetAnalysisSettings;
+    let pending = |json: &str| ["Preparing", "queued", "Solving", "Generating", "Assembling", "Computing", "Updating"].iter().any(|stage| json.contains(stage));
+    let settings = |modal_count: Option<u32>, deformation_scale: Option<f64>| Fem3dCommand::SetAnalysisSettings(SetAnalysisSettings { modal_count, buckling_count: None, deformation_scale, field: None, value: None, window_id: None });
+    let mut app = fem3d_app();
+    let mut drivers = HashMap::new();
+    let first = pump_results(&mut app, &mut drivers, 600).await;
+    assert!(!pending(&first) && drivers.is_empty(), "the model settles: {first}");
+    let scale = app.snapshot().expect("snapshot").analysis.deformation_scale;
+    dispatch(&mut app, settings(None, Some(scale * 8.0))).await;
+    let mut seen = Vec::new();
+    let json = pump_results_host(&mut app, &mut drivers, 60, &mut 0, &mut seen).await;
+    drain_results(&mut drivers);
+    assert!(!seen.iter().any(|entry| entry.starts_with("spawn:")), "a display-only edit spawns no job: {seen:?}");
+    assert!(!pending(&json), "the caption settles on the new revision: {json}");
+    let modal = app.snapshot().expect("snapshot").analysis.modal_count;
+    dispatch(&mut app, settings(Some(u32::try_from(modal).expect("count") + 1), None)).await;
+    let mut seen = Vec::new();
+    let json = pump_results_host(&mut app, &mut drivers, 600, &mut 0, &mut seen).await;
+    drain_results(&mut drivers);
+    assert!(seen.iter().any(|entry| entry.starts_with("spawn:")), "a physics edit spawns the re-solve: {seen:?}");
+    assert!(!pending(&json), "the re-solve settles: {json}");
+}
+
 #[path = "../🎵️mode-wiring/🦀️.rs"]
 mod mode_wiring;
 

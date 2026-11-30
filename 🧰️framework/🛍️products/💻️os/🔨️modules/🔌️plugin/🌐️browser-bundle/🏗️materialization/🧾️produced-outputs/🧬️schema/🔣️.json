@@ -1,0 +1,26 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Produced Outputs",
+  "description": "The owned producing target of every output a browser playground needs and does not carry in version control. A missing output refuses with the producing target named, in both languages.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "producers"],
+  "properties": {
+    "version": { "const": 1 },
+    "producers": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["catalog", "native-transpile", "vendor-shims", "shard-worker", "fonts"],
+      "properties": {
+        "catalog": { "$ref": "#/definitions/Target" },
+        "native-transpile": { "$ref": "#/definitions/Target" },
+        "vendor-shims": { "$ref": "#/definitions/Target" },
+        "shard-worker": { "$ref": "#/definitions/Target" },
+        "fonts": { "$ref": "#/definitions/Target" }
+      }
+    }
+  },
+  "definitions": {
+    "Target": { "type": "string", "pattern": "^[@A-Za-z0-9][A-Za-z0-9._@/-]*:[a-z][a-z0-9-]*$" }
+  }
+}

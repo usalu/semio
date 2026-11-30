@@ -1,0 +1,18 @@
+[
+  {"name": "python shim at the default Command Line Tools SDK", "platform": "darwin",
+   "environment": {"PATH": "/usr/bin", "SDKROOT": "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk", "CPATH": "/usr/local/include", "LIBRARY_PATH": "/usr/local/lib", "MANPATH": "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/share/man:/Library/Developer/CommandLineTools/usr/share/man:"},
+   "expected": {"PATH": "/usr/bin"}},
+  {"name": "default Xcode SDK", "platform": "darwin",
+   "environment": {"SDKROOT": "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk", "CPATH": "/usr/local/include"},
+   "expected": {}},
+  {"name": "deliberate versioned SDK stays whole", "platform": "darwin",
+   "environment": {"SDKROOT": "/Library/Developer/CommandLineTools/SDKs/MacOSX15.2.sdk", "CPATH": "/usr/local/include"},
+   "expected": {"SDKROOT": "/Library/Developer/CommandLineTools/SDKs/MacOSX15.2.sdk", "CPATH": "/usr/local/include"}},
+  {"name": "default SDK but a user CPATH stays", "platform": "darwin",
+   "environment": {"SDKROOT": "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk", "CPATH": "/opt/homebrew/include"},
+   "expected": {"CPATH": "/opt/homebrew/include"}},
+  {"name": "shell without SDKROOT is unchanged", "platform": "darwin",
+   "environment": {"CPATH": "/usr/local/include"}, "expected": {"CPATH": "/usr/local/include"}},
+  {"name": "other platforms are unchanged", "platform": "linux",
+   "environment": {"SDKROOT": "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk"}, "expected": {"SDKROOT": "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk"}}
+]

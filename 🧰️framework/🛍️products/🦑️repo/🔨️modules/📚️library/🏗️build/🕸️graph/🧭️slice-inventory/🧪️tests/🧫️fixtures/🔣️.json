@@ -1,0 +1,648 @@
+{
+  "version": 1,
+  "walk": {
+    "excluded": [
+      "node_modules",
+      "target",
+      "dist",
+      "🗑️generated"
+    ],
+    "basenames": [
+      "📋️project.json",
+      "Cargo.toml"
+    ],
+    "suffixes": [
+      ".ts",
+      ".json",
+      ".rs"
+    ]
+  },
+  "scenarios": [
+    {
+      "id": "stamps-without-feed",
+      "feed": false,
+      "files": {
+        "📋️build-owners.json": "{}",
+        "policy.json": "{}",
+        "📋️project.json": "{}",
+        "readme.md": "x",
+        "pkg/app/📋️project.json": "{}",
+        "pkg/app/src/main.ts": "1",
+        "pkg/app/src/util.ts": "1",
+        "pkg/app/node_modules/dep/index.ts": "1",
+        "pkg/app/dist/out.json": "1",
+        "pkg/lib/📋️project.json": "{}",
+        "pkg/lib/src/lib.ts": "1",
+        "pkg/lib/nested/📋️project.json": "{}",
+        "pkg/lib/nested/src/n.ts": "1",
+        "pkg/other/📋️project.json": "{}",
+        "pkg/other/src/o.ts": "1",
+        "docs/deep/er/still/a.ts": "1",
+        "target/debug/x.json": "1"
+      },
+      "owners": [
+        {
+          "name": "workspace",
+          "root": ".",
+          "manifest": "📋️project.json"
+        },
+        {
+          "name": "app",
+          "root": "pkg/app",
+          "manifest": "pkg/app/📋️project.json"
+        },
+        {
+          "name": "lib",
+          "root": "pkg/lib",
+          "manifest": "pkg/lib/📋️project.json"
+        },
+        {
+          "name": "nested",
+          "root": "pkg/lib/nested",
+          "manifest": "pkg/lib/nested/📋️project.json"
+        },
+        {
+          "name": "other",
+          "root": "pkg/other",
+          "manifest": "pkg/other/📋️project.json"
+        }
+      ],
+      "closure": [
+        "workspace",
+        "app",
+        "lib"
+      ],
+      "declared": [
+        "policy.json",
+        "📋️build-owners.json"
+      ],
+      "steps": [
+        {
+          "name": "cold read walks exactly the closure",
+          "edit": {},
+          "expect": {
+            "mode": "closure",
+            "walked": [
+              "workspace",
+              "app",
+              "lib",
+              "declared:policy.json",
+              "declared:📋️build-owners.json"
+            ],
+            "stamped": [],
+            "reused": [],
+            "members": [
+              "pkg/app/src/main.ts",
+              "pkg/app/src/util.ts",
+              "pkg/app/📋️project.json",
+              "pkg/lib/nested/src/n.ts",
+              "pkg/lib/nested/📋️project.json",
+              "pkg/lib/src/lib.ts",
+              "pkg/lib/📋️project.json",
+              "policy.json",
+              "📋️build-owners.json",
+              "📋️project.json"
+            ]
+          }
+        },
+        {
+          "name": "unchanged tree is proven by the stamps of the closure alone",
+          "edit": {},
+          "expect": {
+            "mode": "closure",
+            "walked": [],
+            "stamped": [
+              "workspace",
+              "app",
+              "lib",
+              "declared:policy.json",
+              "declared:📋️build-owners.json"
+            ],
+            "reused": [],
+            "members": [
+              "pkg/app/src/main.ts",
+              "pkg/app/src/util.ts",
+              "pkg/app/📋️project.json",
+              "pkg/lib/nested/src/n.ts",
+              "pkg/lib/nested/📋️project.json",
+              "pkg/lib/src/lib.ts",
+              "pkg/lib/📋️project.json",
+              "policy.json",
+              "📋️build-owners.json",
+              "📋️project.json"
+            ]
+          }
+        },
+        {
+          "name": "an edit outside the closure costs nothing",
+          "edit": {
+            "pkg/other/src/o2.ts": "1",
+            "docs/deep/er/still/b.ts": "1"
+          },
+          "expect": {
+            "mode": "closure",
+            "walked": [],
+            "stamped": [
+              "workspace",
+              "app",
+              "lib",
+              "declared:policy.json",
+              "declared:📋️build-owners.json"
+            ],
+            "reused": [],
+            "members": [
+              "pkg/app/src/main.ts",
+              "pkg/app/src/util.ts",
+              "pkg/app/📋️project.json",
+              "pkg/lib/nested/src/n.ts",
+              "pkg/lib/nested/📋️project.json",
+              "pkg/lib/src/lib.ts",
+              "pkg/lib/📋️project.json",
+              "policy.json",
+              "📋️build-owners.json",
+              "📋️project.json"
+            ]
+          }
+        },
+        {
+          "name": "a new file in one project walks that project only",
+          "edit": {
+            "pkg/app/src/added.ts": "1"
+          },
+          "expect": {
+            "mode": "closure",
+            "walked": [
+              "app"
+            ],
+            "stamped": [
+              "workspace",
+              "lib",
+              "declared:policy.json",
+              "declared:📋️build-owners.json"
+            ],
+            "reused": [],
+            "members": [
+              "pkg/app/src/added.ts",
+              "pkg/app/src/main.ts",
+              "pkg/app/src/util.ts",
+              "pkg/app/📋️project.json",
+              "pkg/lib/nested/src/n.ts",
+              "pkg/lib/nested/📋️project.json",
+              "pkg/lib/src/lib.ts",
+              "pkg/lib/📋️project.json",
+              "policy.json",
+              "📋️build-owners.json",
+              "📋️project.json"
+            ]
+          }
+        },
+        {
+          "name": "a removed file in a nested directory walks its project only",
+          "edit": {
+            "pkg/lib/nested/src/n.ts": null
+          },
+          "expect": {
+            "mode": "closure",
+            "walked": [
+              "lib"
+            ],
+            "stamped": [
+              "workspace",
+              "app",
+              "declared:policy.json",
+              "declared:📋️build-owners.json"
+            ],
+            "reused": [],
+            "members": [
+              "pkg/app/src/added.ts",
+              "pkg/app/src/main.ts",
+              "pkg/app/src/util.ts",
+              "pkg/app/📋️project.json",
+              "pkg/lib/nested/📋️project.json",
+              "pkg/lib/src/lib.ts",
+              "pkg/lib/📋️project.json",
+              "policy.json",
+              "📋️build-owners.json",
+              "📋️project.json"
+            ]
+          }
+        },
+        {
+          "name": "a new file at the workspace root walks the root project only",
+          "edit": {
+            "top.ts": "1"
+          },
+          "expect": {
+            "mode": "closure",
+            "walked": [
+              "workspace"
+            ],
+            "stamped": [
+              "app",
+              "lib",
+              "declared:policy.json",
+              "declared:📋️build-owners.json"
+            ],
+            "reused": [],
+            "members": [
+              "pkg/app/src/added.ts",
+              "pkg/app/src/main.ts",
+              "pkg/app/src/util.ts",
+              "pkg/app/📋️project.json",
+              "pkg/lib/nested/📋️project.json",
+              "pkg/lib/src/lib.ts",
+              "pkg/lib/📋️project.json",
+              "policy.json",
+              "top.ts",
+              "📋️build-owners.json",
+              "📋️project.json"
+            ]
+          }
+        },
+        {
+          "name": "a registry that gained a project scans the whole tree",
+          "edit": {
+            "pkg/fresh/📋️project.json": "{}",
+            "pkg/fresh/src/f.ts": "1"
+          },
+          "owners": [
+            {
+              "name": "workspace",
+              "root": ".",
+              "manifest": "📋️project.json"
+            },
+            {
+              "name": "app",
+              "root": "pkg/app",
+              "manifest": "pkg/app/📋️project.json"
+            },
+            {
+              "name": "lib",
+              "root": "pkg/lib",
+              "manifest": "pkg/lib/📋️project.json"
+            },
+            {
+              "name": "nested",
+              "root": "pkg/lib/nested",
+              "manifest": "pkg/lib/nested/📋️project.json"
+            },
+            {
+              "name": "other",
+              "root": "pkg/other",
+              "manifest": "pkg/other/📋️project.json"
+            },
+            {
+              "name": "fresh",
+              "root": "pkg/fresh",
+              "manifest": "pkg/fresh/📋️project.json"
+            }
+          ],
+          "expect": {
+            "mode": "full",
+            "reason": "project-set",
+            "walked": [
+              "workspace",
+              "app",
+              "lib",
+              "declared:policy.json",
+              "declared:📋️build-owners.json"
+            ],
+            "stamped": [],
+            "reused": [],
+            "members": [
+              "pkg/app/src/added.ts",
+              "pkg/app/src/main.ts",
+              "pkg/app/src/util.ts",
+              "pkg/app/📋️project.json",
+              "pkg/lib/nested/📋️project.json",
+              "pkg/lib/src/lib.ts",
+              "pkg/lib/📋️project.json",
+              "policy.json",
+              "top.ts",
+              "📋️build-owners.json",
+              "📋️project.json"
+            ]
+          }
+        },
+        {
+          "name": "afterwards the closure is incremental again",
+          "edit": {},
+          "expect": {
+            "mode": "closure",
+            "walked": [],
+            "stamped": [
+              "workspace",
+              "app",
+              "lib",
+              "declared:policy.json",
+              "declared:📋️build-owners.json"
+            ],
+            "reused": [],
+            "members": [
+              "pkg/app/src/added.ts",
+              "pkg/app/src/main.ts",
+              "pkg/app/src/util.ts",
+              "pkg/app/📋️project.json",
+              "pkg/lib/nested/📋️project.json",
+              "pkg/lib/src/lib.ts",
+              "pkg/lib/📋️project.json",
+              "policy.json",
+              "top.ts",
+              "📋️build-owners.json",
+              "📋️project.json"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "feed-reuses-quiet-projects",
+      "feed": true,
+      "files": {
+        "📋️build-owners.json": "{}",
+        "📋️project.json": "{}",
+        "pkg/app/📋️project.json": "{}",
+        "pkg/app/src/main.ts": "1",
+        "pkg/lib/📋️project.json": "{}",
+        "pkg/lib/src/lib.ts": "1",
+        "pkg/other/📋️project.json": "{}",
+        "pkg/other/src/o.ts": "1"
+      },
+      "owners": [
+        {
+          "name": "workspace",
+          "root": ".",
+          "manifest": "📋️project.json"
+        },
+        {
+          "name": "app",
+          "root": "pkg/app",
+          "manifest": "pkg/app/📋️project.json"
+        },
+        {
+          "name": "lib",
+          "root": "pkg/lib",
+          "manifest": "pkg/lib/📋️project.json"
+        },
+        {
+          "name": "other",
+          "root": "pkg/other",
+          "manifest": "pkg/other/📋️project.json"
+        }
+      ],
+      "closure": [
+        "workspace",
+        "app",
+        "lib"
+      ],
+      "declared": [
+        "📋️build-owners.json"
+      ],
+      "steps": [
+        {
+          "name": "cold read walks exactly the closure",
+          "edit": {},
+          "expect": {
+            "mode": "closure",
+            "walked": [
+              "workspace",
+              "app",
+              "lib",
+              "declared:📋️build-owners.json"
+            ],
+            "stamped": [],
+            "reused": [],
+            "members": [
+              "pkg/app/src/main.ts",
+              "pkg/app/📋️project.json",
+              "pkg/lib/src/lib.ts",
+              "pkg/lib/📋️project.json",
+              "📋️build-owners.json",
+              "📋️project.json"
+            ]
+          }
+        },
+        {
+          "name": "a quiet feed answers without listing a directory",
+          "edit": {},
+          "expect": {
+            "mode": "closure",
+            "walked": [],
+            "stamped": [],
+            "reused": [
+              "workspace",
+              "app",
+              "lib",
+              "declared:📋️build-owners.json"
+            ],
+            "listed": 0,
+            "members": [
+              "pkg/app/src/main.ts",
+              "pkg/app/📋️project.json",
+              "pkg/lib/src/lib.ts",
+              "pkg/lib/📋️project.json",
+              "📋️build-owners.json",
+              "📋️project.json"
+            ]
+          }
+        },
+        {
+          "name": "an edit outside the closure leaves every project reused",
+          "edit": {
+            "pkg/other/src/o2.ts": "1"
+          },
+          "expect": {
+            "mode": "closure",
+            "walked": [],
+            "stamped": [],
+            "reused": [
+              "workspace",
+              "app",
+              "lib",
+              "declared:📋️build-owners.json"
+            ],
+            "listed": 0,
+            "members": [
+              "pkg/app/src/main.ts",
+              "pkg/app/📋️project.json",
+              "pkg/lib/src/lib.ts",
+              "pkg/lib/📋️project.json",
+              "📋️build-owners.json",
+              "📋️project.json"
+            ]
+          }
+        },
+        {
+          "name": "an edit of a member walks its project only",
+          "edit": {
+            "pkg/lib/src/lib.ts": "2",
+            "pkg/lib/src/more.ts": "1"
+          },
+          "expect": {
+            "mode": "closure",
+            "walked": [
+              "lib"
+            ],
+            "stamped": [],
+            "reused": [
+              "workspace",
+              "app",
+              "declared:📋️build-owners.json"
+            ],
+            "members": [
+              "pkg/app/src/main.ts",
+              "pkg/app/📋️project.json",
+              "pkg/lib/src/lib.ts",
+              "pkg/lib/src/more.ts",
+              "pkg/lib/📋️project.json",
+              "📋️build-owners.json",
+              "📋️project.json"
+            ]
+          }
+        },
+        {
+          "name": "a file at the workspace root walks the root project only",
+          "edit": {
+            "top.ts": "1"
+          },
+          "expect": {
+            "mode": "closure",
+            "walked": [
+              "workspace"
+            ],
+            "stamped": [],
+            "reused": [
+              "app",
+              "lib",
+              "declared:📋️build-owners.json"
+            ],
+            "members": [
+              "pkg/app/src/main.ts",
+              "pkg/app/📋️project.json",
+              "pkg/lib/src/lib.ts",
+              "pkg/lib/src/more.ts",
+              "pkg/lib/📋️project.json",
+              "top.ts",
+              "📋️build-owners.json",
+              "📋️project.json"
+            ]
+          }
+        },
+        {
+          "name": "a manifest that appeared anywhere scans the whole tree",
+          "edit": {
+            "pkg/elsewhere/📋️project.json": "{}"
+          },
+          "expect": {
+            "mode": "full",
+            "reason": "manifest",
+            "walked": [
+              "workspace",
+              "app",
+              "lib",
+              "declared:📋️build-owners.json"
+            ],
+            "stamped": [],
+            "reused": [],
+            "members": [
+              "pkg/app/src/main.ts",
+              "pkg/app/📋️project.json",
+              "pkg/lib/src/lib.ts",
+              "pkg/lib/src/more.ts",
+              "pkg/lib/📋️project.json",
+              "top.ts",
+              "📋️build-owners.json",
+              "📋️project.json"
+            ]
+          }
+        },
+        {
+          "name": "a project whose members were removed is walked again",
+          "edit": {
+            "pkg/app/src/main.ts": null
+          },
+          "expect": {
+            "mode": "closure",
+            "walked": [
+              "app"
+            ],
+            "stamped": [],
+            "reused": [
+              "workspace",
+              "lib",
+              "declared:📋️build-owners.json"
+            ],
+            "members": [
+              "pkg/app/📋️project.json",
+              "pkg/lib/src/lib.ts",
+              "pkg/lib/src/more.ts",
+              "pkg/lib/📋️project.json",
+              "top.ts",
+              "📋️build-owners.json",
+              "📋️project.json"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "unreachable-roots-contribute-nothing",
+      "feed": false,
+      "files": {
+        "📋️project.json": "{}",
+        "pkg/app/📋️project.json": "{}",
+        "pkg/app/node_modules/dep/📋️project.json": "{}",
+        "pkg/app/node_modules/dep/index.ts": "1",
+        "target/gen/📋️project.json": "{}",
+        "target/gen/out.ts": "1"
+      },
+      "owners": [
+        {
+          "name": "workspace",
+          "root": ".",
+          "manifest": "📋️project.json"
+        },
+        {
+          "name": "app",
+          "root": "pkg/app",
+          "manifest": "pkg/app/📋️project.json"
+        },
+        {
+          "name": "dep",
+          "root": "pkg/app/node_modules/dep",
+          "manifest": "pkg/app/node_modules/dep/📋️project.json"
+        },
+        {
+          "name": "gen",
+          "root": "target/gen",
+          "manifest": "target/gen/📋️project.json"
+        }
+      ],
+      "closure": [
+        "app",
+        "dep",
+        "gen"
+      ],
+      "declared": [],
+      "steps": [
+        {
+          "name": "a root below an excluded directory is what a full scan never lists",
+          "edit": {},
+          "expect": {
+            "mode": "closure",
+            "walked": [
+              "app",
+              "dep",
+              "gen"
+            ],
+            "stamped": [],
+            "reused": [],
+            "members": [
+              "pkg/app/📋️project.json"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

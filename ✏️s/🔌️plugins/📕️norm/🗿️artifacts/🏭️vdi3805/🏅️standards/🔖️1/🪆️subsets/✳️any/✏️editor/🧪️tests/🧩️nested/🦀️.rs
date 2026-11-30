@@ -2,7 +2,7 @@
 
 use semio_framework_value::DslValue;
 use semio_s_artifact_norm_vdi3805_model::conforming_radiator_dataset;
-use semio_s_artifact_norm_vdi3805_mutations::{resolve_edit, Vdi3805Mutation};
+use semio_s_artifact_norm_vdi3805_mutations::{apply_vdi3805_mutation, resolve_edit, Vdi3805Mutation};
 use semio_s_plugin_norm_app_surface::NormEdit;
 use semio_s_plugin_norm_compliance::CheckStatus;
 
@@ -32,7 +32,7 @@ fn a_nested_heat_exponent_edit_recomputes_the_real_radiator_check_without_mutati
     *expected_configuration.pointer_mut("/attributes/heatExponentN").expect("independent exponent pointer") = law["value"].clone();
     assert_eq!(serde_json::to_value(&payload.new_configuration).expect("typed configuration payload"), expected_configuration);
     assert_eq!(serde_json::to_value(&document).expect("original after resolution"), original);
-    let (changed, messages) = crate::protocol::apply_mutation(&document, &operations[0]).expect("native typed mutation");
+    let (changed, messages) = apply_vdi3805_mutation(&document, &operations[0]).expect("native typed mutation");
     assert!(messages.is_empty(), "typed mutation must be admitted without diagnostics: {messages:?}");
     assert_eq!(serde_json::to_value(&document).expect("original after application"), original);
     assert_eq!(changed.catalog.products[0].identity, product.identity);
@@ -58,7 +58,7 @@ fn a_rendered_product_row_removes_its_owned_identity_without_mutating_the_origin
         index: law["index"].as_u64().expect("index") as usize,
     }).expect("rendered row has a typed removal route");
     assert_eq!(operations.len(), 1);
-    let (changed, messages) = crate::protocol::apply_mutation(&document, &operations[0]).expect("typed row removal");
+    let (changed, messages) = apply_vdi3805_mutation(&document, &operations[0]).expect("typed row removal");
     assert!(messages.is_empty(), "typed removal diagnostics: {messages:?}");
     let mut expected = original.clone();
     expected.pointer_mut(&pointer).and_then(serde_json::Value::as_array_mut).expect("independent collection").remove(0);

@@ -56,11 +56,12 @@ pub enum ReplayRefusalReasonV1 {
     ViewOnlyAccess,
     UnroutedCommand,
     LocalCatalogUnavailable,
+    RoleSwitchUnavailable,
 }
 
 impl ReplayRefusalReasonV1 {
-    pub const ALL: [Self; 9] =
-        [Self::SignInRequired, Self::SpaceRequired, Self::SpaceIndexRequired, Self::InvalidRequest, Self::RouterNotReady, Self::OpenRejected, Self::ViewOnlyAccess, Self::UnroutedCommand, Self::LocalCatalogUnavailable];
+    pub const ALL: [Self; 10] =
+        [Self::SignInRequired, Self::SpaceRequired, Self::SpaceIndexRequired, Self::InvalidRequest, Self::RouterNotReady, Self::OpenRejected, Self::ViewOnlyAccess, Self::UnroutedCommand, Self::LocalCatalogUnavailable, Self::RoleSwitchUnavailable];
 
     /// 🔑️ The reason's vocabulary key — its own kebab-case wire name.
     pub fn key(self) -> String {

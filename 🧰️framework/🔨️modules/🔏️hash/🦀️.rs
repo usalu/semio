@@ -434,6 +434,7 @@ fn blake3_parent_output(left_child_cv: [u32; 8], right_child_cv: [u32; 8]) -> Bl
     Blake3Output { input_chaining_value: BLAKE3_IV, block_words, counter: 0, block_len: BLAKE3_BLOCK_LEN as u32, flags: BLAKE3_PARENT }
 }
 
+#[derive(Clone)]
 struct Blake3ChunkState {
     chaining_value: [u32; 8],
     chunk_counter: u64,
@@ -509,6 +510,7 @@ pub fn hash(bytes: &[u8]) -> Hash {
 /// 🔏️ Incremental unkeyed BLAKE3 hasher — a chunked binary Merkle tree of 1024-byte chunks over
 /// 64-byte compression blocks, with a stack of not-yet-merged subtree chaining values so
 /// `update` can be called with input of any shape without buffering the whole message.
+#[derive(Clone)]
 pub struct Hasher {
     chunk_state: Blake3ChunkState,
     cv_stack: [[u32; 8]; BLAKE3_MAX_STACK_DEPTH],

@@ -3,6 +3,7 @@ import {validateJsonSchemaSubset} from "../../../../../../../../../🔨️module
 import type {RemoteExecutionPropertyV1} from "../../../🟦️.ts";
 import {OFFLOAD_POLICY_V1} from "../../📐️policy/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+import {remoteExecutionNeedMegabytesV1,REMOTE_EXECUTION_NEED_POLICY_V1,type RemoteExecutionNeedClassV1} from "../../../🌡️load/🧮️need/🟦️.ts";
 
 /** 📐️ The authored checkout test offload policy.
  * @see ../🧬️schema/🔣️.json */
@@ -20,9 +21,9 @@ export type CheckoutTestRequestV1=Readonly<{version:1;nonce:string;file:string;f
 /** 🧱️ One staged path of a changeset: `base` is the digest the replica must hold (absent: the path must not exist), `after` the digest of the new bytes (absent: the path is deleted). */
 export type CheckoutTestOverlayEntryV1=Readonly<{path:string;op:"write"|"delete";base?:string;after?:string}>;
 
-/** 🧪️ A gate over the replica plus a changeset delta: `typecheck` of the paths, or the `tests` files, run in an overlay the worker builds; the bytes of the written entries travel as input files named by `checkoutTestOverlayInputV1`.
+/** 🧪️ A gate over the replica plus a changeset delta: `typecheck` of the paths, the `tests` files, or `cargo` (`cargo check` of the crates whose manifests the paths name, in the Cargo workspace each manifest belongs to), run in an overlay the worker builds; the bytes of the written entries travel as input files named by `checkoutTestOverlayInputV1`.
  * @see ../🧬️schema/🔣️.json */
-export type CheckoutTestOverlayV1=Readonly<{entries:readonly CheckoutTestOverlayEntryV1[];gate:Readonly<{kind:"typecheck"|"tests";paths:readonly string[]}>}>;
+export type CheckoutTestOverlayV1=Readonly<{entries:readonly CheckoutTestOverlayEntryV1[];gate:Readonly<{kind:"typecheck"|"tests"|"cargo";paths:readonly string[]}>}>;
 
 /** 📎️ The input path under which the bytes with the digest `after` travel. */
 export const checkoutTestOverlayInputV1=(after:string):string=>`checkout-test/overlay/${after}`;
@@ -80,9 +81,9 @@ export const checkoutTestProgramV1=():string=>CHECKOUT_TEST_POLICY_V1.program.na
 /** 🧾️ Whether a program is the checkout test program. */
 export const checkoutTestProgramIsV1=(program:string|undefined):boolean=>program===CHECKOUT_TEST_POLICY_V1.program.name;
 
-/** 🏷️ The platform of a checkout test action: the machine kind of the requester, the control properties of the scheduler (`if-idle`: a machine that has no headroom or refuses the file ends the action at once, the requester's origin, which never runs its own request), the machine the action is pinned to (`pin`, which only that machine offers) and the checkout test format only workers that run checkout tests offer. */
-export function checkoutTestPlatformV1(host:readonly RemoteExecutionPropertyV1[],origin:string|undefined,pin?:string):readonly RemoteExecutionPropertyV1[]{
- const p=OFFLOAD_POLICY_V1.property,rows=[...host,{name:p.offload,value:p.offloadValue},{name:CHECKOUT_TEST_POLICY_V1.property.format,value:CHECKOUT_TEST_POLICY_V1.property.formatValue},...origin?[{name:p.origin,value:origin}]:[],...pin===undefined?[]:[{name:p.pin,value:pin}]];
+/** 🏷️ The platform of a checkout test action: the machine kind of the requester, the control properties of the scheduler (`if-idle`: a machine that has no headroom or refuses the file ends the action at once, the requester's origin, which never runs its own request), the machine the action is pinned to (`pin`, which only that machine offers), the gate class the action declares (`semio-need-class`: the typecheck gate or one test file) with its own need in megabytes (`semio-peak-mb`: the row of a test file in the file budget table, the megabytes of its class when the file is unmeasured), so that placement and worker judge it by the memory physically free against that need, not as an undeclared build unit and the checkout test format only workers that run checkout tests offer. */
+export function checkoutTestPlatformV1(host:readonly RemoteExecutionPropertyV1[],origin:string|undefined,pin?:string,gate?:RemoteExecutionNeedClassV1,needMegabytes?:number):readonly RemoteExecutionPropertyV1[]{
+ const p=OFFLOAD_POLICY_V1.property,rows=[...host,{name:p.offload,value:p.offloadValue},{name:CHECKOUT_TEST_POLICY_V1.property.format,value:CHECKOUT_TEST_POLICY_V1.property.formatValue},...origin?[{name:p.origin,value:origin}]:[],...pin===undefined?[]:[{name:p.pin,value:pin}],...gate===undefined?[]:[{name:p.peak,value:String(remoteExecutionNeedMegabytesV1(gate,needMegabytes))},{name:REMOTE_EXECUTION_NEED_POLICY_V1.property,value:gate}]];
  return rows.sort((left,right)=>left.name<right.name?-1:left.name>right.name?1:0);
 }
 

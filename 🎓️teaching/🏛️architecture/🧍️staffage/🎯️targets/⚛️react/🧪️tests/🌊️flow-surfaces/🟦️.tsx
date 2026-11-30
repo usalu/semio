@@ -95,8 +95,8 @@ describe("🔤️ the air of a pane as a token", () => {
   it("keeps the air of every pane through the address, a WHATWG URL and a pane without air", () => {
     const state: CompareState = {
       panes: [
-        { asset: "walking-commuter", view: "thermal", viewpoint: "elevation", selection: { kind: "pose", pose: "stand" } },
-        { asset: "walking-commuter", view: "thermal", viewpoint: "plan", selection: null, air: airFromToken("env:summer-humid;wind:3;wdir:90;rh:95;fl:s,f;z0:0.1;wp:log") },
+        { asset: "walking-commuter", view: "thermal", style: "realistic", viewpoint: "elevation", selection: { kind: "pose", pose: "stand" } },
+        { asset: "walking-commuter", view: "thermal", style: "realistic", viewpoint: "plan", selection: null, air: airFromToken("env:summer-humid;wind:3;wdir:90;rh:95;fl:s,f;z0:0.1;wp:log") },
       ],
       scale: 50,
       timeS: null,
@@ -112,7 +112,7 @@ describe("🔤️ the air of a pane as a token", () => {
   });
 });
 
-const entry = { id: walker.id, category: "humans", title: walker.title, heightM: walker.dimensions.heightM, widthM: walker.dimensions.widthM, powerW: 0, poses: [], clips: [], representations: { "500": "unavailable", "200": "authored", "100": "authored", "50": "authored" }, symbols: [{ id: "position-dot", semantics: "true-position" }, { id: "figure-block", semantics: "true-extent" }], analytics: ["thermal", "structural"], exports: [], distinction: walker.summary, completion: "authored" };
+const entry = { id: walker.id, category: "humans", title: walker.title, heightM: walker.dimensions.heightM, widthM: walker.dimensions.widthM, powerW: 0, poses: [], clips: [], representations: { "500": "unavailable", "200": "authored", "100": "authored", "50": "authored" }, symbols: [{ id: "position-dot", semantics: "true-position" }, { id: "figure-block", semantics: "true-extent" }], styles: ["realistic"], analytics: ["thermal", "structural"], exports: [], distinction: walker.summary, completion: "authored" };
 const manifest = { $schema: "", version: "semio.staffage/v2", categories: [{ id: "humans", emoji: "", title: { en: "Humans", de: "Menschen" }, description: { en: "h", de: "h" }, folder: "humans" }], collections: [], entries: [entry] } as unknown as Manifest;
 
 async function open(page: "compare" | "playground", hash: string, language: "en" | "de" = "en"): Promise<ArchiveStore> {

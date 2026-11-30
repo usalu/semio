@@ -4,7 +4,7 @@
 export {UNIT_CACHE_POLICY_V1,parseRustcUnitV1,rustcBypassV1,unitKeyV1} from "./🔏️key/🟦️.ts";
 export {acquireLightSlotV1,acquireSlotV1,acquireUnitClaimV1,lightSlotsHeldV1,tryClaimV1} from "./🔒️lock/🟦️.ts";
 export {lookupUnitV1,publishUnitV1,restoreUnitV1} from "./💾️store/🟦️.ts";
-export {crateKeyV1,type LaneOwnerV1} from "./🧵️lane/🟦️.ts";
+export {crateKeyV1,laneAffinityV1,workspaceKeyV1,type LaneOwnerV1} from "./🧵️lane/🟦️.ts";
 export {compilerOriginOwnedV1,laneBuildDirectoryOwnedV1,planRetentionV1,retainLaneOutputsV1,withLaneRetentionV1,type RetentionSummaryV1} from "./🧵️lane/📤️retention/🟦️.ts";
 export {acquirePooledLaneV1,planPoolAcquireV1,planPoolTrimV1,poolQuotaBytesV1,trimPoolV1,type PooledLaneV1} from "./🧵️lane/🏊️pool/🟦️.ts";
 export {collectGarbageV1,planGcV1} from "./🧹️gc/🟦️.ts";

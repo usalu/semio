@@ -7,5 +7,64 @@
     "maximumClockReadsPerStep": 2000,
     "maximumWorkUnitsPerDelivery": 100000,
     "maximumTurnsPerDelivery": 400
+  },
+  "parkedRun": {
+    "note": "A poll wakes a run job parked on an extension answer only when it moved the roster, the document or the debt (`oweBefore`); `content` is one byte repeated across the 32-byte revision.",
+    "rows": [
+      {
+        "id": "only-a-moved-roster-document-or-debt-wakes-a-parked-job",
+        "steps": [
+          {
+            "roster": [
+              "p"
+            ],
+            "content": 1,
+            "oweBefore": false,
+            "expectWoken": true
+          },
+          {
+            "roster": [
+              "p"
+            ],
+            "content": 1,
+            "oweBefore": false,
+            "expectWoken": false
+          },
+          {
+            "roster": [
+              "p"
+            ],
+            "content": 2,
+            "oweBefore": false,
+            "expectWoken": true
+          },
+          {
+            "roster": [
+              "p"
+            ],
+            "content": 2,
+            "oweBefore": true,
+            "expectWoken": true
+          },
+          {
+            "roster": [
+              "p"
+            ],
+            "content": 2,
+            "oweBefore": false,
+            "expectWoken": false
+          },
+          {
+            "roster": [
+              "p",
+              "q"
+            ],
+            "content": 2,
+            "oweBefore": false,
+            "expectWoken": true
+          }
+        ]
+      }
+    ]
   }
 }

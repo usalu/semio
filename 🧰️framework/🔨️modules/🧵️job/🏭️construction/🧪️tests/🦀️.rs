@@ -76,6 +76,19 @@ fn a_refused_construction_closes_without_its_failure_ever_being_taken(){
  finish(&mut caller,&mut decoder);caller.retire(stock());
 }
 
+/// 🧮️ LAW: a construction quote that names no depth can never be funded by any grant, so the turn refuses it by name as the caller's defect — never as an exhausted ownership ceiling and never by waiting forever.
+#[test]
+fn a_quote_without_depth_is_refused_as_the_callers_defect_not_as_a_ceiling(){
+ let mut caller=OriginalJobFixtureCaller::admit(OperationId(7544),Generation(2),stock(),clock,u64::MAX,100000);let mut decoder=OriginalJobDecodeOwner::empty();let mut admission=OriginalConstructionAdmission::default();let mut output:Option<()>=None;
+ caller.admit_return_table();bind(&mut caller,&mut decoder,&mut admission);
+ let nothing=OriginalConstructionDemand{items:1,copy_bytes:0,capacity_bytes:0,release_bytes:0,depth:0};
+ let refused=caller.turn_with_decoder(stock(),&mut decoder,|cx|admit_original_construction(cx,&mut output,&mut admission,nothing,1,|_,_|semio_framework_value::RetainedWorkOutcome{result:Ok(((),RetainedCloneProgress{copied_items:1,..Default::default()})),work:1}));
+ let failure=refused.err().expect("a depthless quote is refused");
+ let error=match &failure.primary{crate::OriginalTurnPrimary::Value(error)=>error.clone(),_=>panic!("typed value refusal expected")};
+ assert_eq!(error.kind,ValueRefusalKind::InvariantViolated);assert!(error.message.contains("names no depth"),"{}",error.message);assert!(!error.message.contains("ceiling"));
+ finish(&mut caller,&mut decoder);caller.retire(stock());
+}
+
 fn actual_byte_birth(_: &mut semio_framework_value_native_owned::native_decoding::construction::NativeConstructionScope<'_, '_>,actual:&mut Option<usize>)->semio_framework_value::RetainedWorkOutcome<(Box<u8>,RetainedCloneProgress)>{
  let raw=unsafe{std::alloc::alloc(std::alloc::Layout::new::<u8>())};*actual=Some(usize::from(!raw.is_null()));
  if raw.is_null(){return semio_framework_value::RetainedWorkOutcome{result:Err(ValueError::literal(ValueRefusalKind::AllocationFailed,"actual original byte birth refused")),work:1}}

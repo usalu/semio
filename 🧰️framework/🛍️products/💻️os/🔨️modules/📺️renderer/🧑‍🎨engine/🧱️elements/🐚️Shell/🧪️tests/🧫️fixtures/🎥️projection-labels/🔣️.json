@@ -1,0 +1,121 @@
+{
+  "templates": [
+    {
+      "id": "parallel",
+      "en": "Parallel",
+      "de": "Parallel"
+    },
+    {
+      "id": "orthographic",
+      "en": "Orthographic",
+      "de": "Orthografisch"
+    },
+    {
+      "id": "axonometric",
+      "en": "Axonometric",
+      "de": "Axonometrie"
+    },
+    {
+      "id": "axonometricIsometric",
+      "en": "Isometric",
+      "de": "Isometrie"
+    },
+    {
+      "id": "axonometricDimetric",
+      "en": "Dimetric",
+      "de": "Dimetrie"
+    },
+    {
+      "id": "axonometricTrimetric",
+      "en": "Trimetric",
+      "de": "Trimetrie"
+    },
+    {
+      "id": "oblique",
+      "en": "Oblique",
+      "de": "Schrägprojektion"
+    },
+    {
+      "id": "obliqueCabinet",
+      "en": "Cabinet",
+      "de": "Kabinett"
+    },
+    {
+      "id": "obliqueCavalier",
+      "en": "Cavalier",
+      "de": "Kavalier"
+    },
+    {
+      "id": "obliqueMilitary",
+      "en": "Military",
+      "de": "Militär"
+    },
+    {
+      "id": "perspective",
+      "en": "Perspective",
+      "de": "Perspektive"
+    },
+    {
+      "id": "onePoint",
+      "en": "1-Point",
+      "de": "1-Punkt"
+    },
+    {
+      "id": "twoPoint",
+      "en": "2-Point",
+      "de": "2-Punkt"
+    },
+    {
+      "id": "threePoint",
+      "en": "3-Point",
+      "de": "3-Punkt"
+    },
+    {
+      "id": "curvilinear",
+      "en": "Curvilinear",
+      "de": "Kurvilinear"
+    }
+  ],
+  "orientations": [
+    {
+      "id": "viewPlan",
+      "en": "Plan",
+      "de": "Grundriss"
+    },
+    {
+      "id": "viewTop",
+      "en": "Top",
+      "de": "Draufsicht"
+    },
+    {
+      "id": "viewBottom",
+      "en": "Bottom",
+      "de": "Untersicht"
+    },
+    {
+      "id": "viewFront",
+      "en": "Front",
+      "de": "Vorderansicht"
+    },
+    {
+      "id": "viewBack",
+      "en": "Back",
+      "de": "Rückansicht"
+    },
+    {
+      "id": "viewLeft",
+      "en": "Left",
+      "de": "Ansicht links"
+    },
+    {
+      "id": "viewRight",
+      "en": "Right",
+      "de": "Ansicht rechts"
+    },
+    {
+      "id": "free",
+      "en": "3D",
+      "de": "3D"
+    }
+  ]
+}

@@ -26,6 +26,7 @@ import {readGenerationExternalInputsV1,resolveGenerationExternalInputV1,canonica
 import {loadGenerationGraphV1,type GenerationLoadStatsV1} from "../🕰️generations/🔌️load/🟨️.mjs";
 import {graphSnapshotPolicyV1,GRAPH_LIMITS_V1,graphDeclarationV1,graphPinSchemaV1,buildGraphProducerAuthorityV1,loadedGraphModuleAuthorityV1,loadedGraphAdmissionFormatV1,graphSelfUrlsV1} from "../🔐️authority/🟦️.ts";
 import {openOwnerCheckpointV1} from "./💾️owner-checkpoint/🟦️.ts";
+import {pinInflightOptionalGroupV1} from "../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/🗂️members/🔎️scan/🟦️.ts";
 import {openOwnerVouchV1,vouchedOwnerV1} from "./🪪️owner-vouch/🟦️.ts";
 import {forgetPersistedPathsV1,readForgottenPathsV1,rowsForgottenV1} from "./🪦️forgotten-paths/🟦️.ts";
 import {createPassReuseV1} from "./♻️pass-reuse/🟦️.ts";
@@ -40,6 +41,7 @@ import {observeOwnerWithRetryV1,ownerWithheldTextV1,stableOwnerFailureHoldsV1} f
 import {readAdmissionMemoV1,writeAdmissionMemoV1,packAdmissionMemoV1,ownersOfAdmissionMemoV1} from "./🧠️admission-memo/🟦️.ts";
 import {seedFromSiblingMemosV1} from "./🌱️sibling-seed/🟦️.ts";
 import {createOwnerFactsPagesV1,ownerFactsResidentCharactersV1} from "./📚️owner-facts-pages/🟦️.ts";
+import {sharedPackedRowStoreV1} from "../../🧠️memory/🗜️packed-rows/🟨️.mjs";
 import {SLICE_RECYCLE_POLICY_V1} from "../../🧠️memory/♻️recycle/🟨️.mjs";
 import {describeCollectionV1,registerSliceCollectionsV1,sliceReadStepV1,sliceReadWaitStepV1} from "../../🧠️memory/📋️slice-report/🟨️.mjs";
 import sourceAuthoritySchema from "../../🧬️schema/📥️authority.json" with {type:"json"};
@@ -72,11 +74,11 @@ const ownerFactsMemoV1=new Map<string,{facts:unknown;readonly rows:readonly unkn
 
 /** 📚️ Keeps the facts of the memo entries out of the heap beyond a budget that is a share of the live-heap threshold of a slice worker (`SEMIO_SLICE_RECYCLE_HEAP_MB`, else the declared policy): every entry is written to a page file of the process and read back on use, least recently used facts leave the heap first.
  * @see ./📚️owner-facts-pages/🟦️.ts */
-const ownerFactsPagesV1=createOwnerFactsPagesV1({residentCharacters:ownerFactsResidentCharactersV1(Number(process.env[SLICE_RECYCLE_POLICY_V1.heapEnvironment])||SLICE_RECYCLE_POLICY_V1.heapMegabytes,GRAPH_LIMITS_V1.ownerFactsResidentHeapDivisor,GRAPH_LIMITS_V1.ownerFactsHeapBytesPerCharacter),maximumPageBytes:GRAPH_LIMITS_V1.ownerFactsPagesMaximumBytes});
+const ownerFactsPagesV1=createOwnerFactsPagesV1({residentCharacters:ownerFactsResidentCharactersV1(Number(process.env[SLICE_RECYCLE_POLICY_V1.heapEnvironment])||SLICE_RECYCLE_POLICY_V1.heapMegabytes,GRAPH_LIMITS_V1.ownerFactsResidentHeapDivisor,GRAPH_LIMITS_V1.ownerFactsHeapBytesPerCharacter),maximumPageBytes:GRAPH_LIMITS_V1.ownerFactsPagesMaximumBytes,rows:sharedPackedRowStoreV1()});
 
 /** 📏️ What the owner memo holds, for the slice memory report: its entries, and its distinct rows beside the row references its entries hold (equal when every entry shares one instance per row).
  * @see ../../🧠️memory/📋️slice-report/🟨️.mjs */
-registerSliceCollectionsV1("owner-facts",()=>{const distinct=new Set<unknown>();let held=0;for(const entry of ownerFactsMemoV1.values()){held+=entry.rows.length;for(const row of entry.rows)distinct.add(row);}return [describeCollectionV1("graph:ownerFactsMemo",ownerFactsMemoV1),{...describeCollectionV1("graph:ownerFactsMemoRows ("+held+" held, "+distinct.size+" distinct)",[...distinct].slice(0,64)),entries:distinct.size}];});
+registerSliceCollectionsV1("owner-facts",()=>{let held=0;for(const entry of ownerFactsMemoV1.values())held+=ownerFactsPagesV1.rowCount(entry)??entry.rows.length;const packed=ownerFactsPagesV1.stats();const store=sharedPackedRowStoreV1().stats();return [{name:"graph:ownerFactsMemo ("+packed.resident+" resident facts, "+packed.paged+" paged)",entries:ownerFactsMemoV1.size,sample:()=>[]},{name:"graph:ownerFactsMemoRows ("+held+" held as ids, "+store.rows+" packed rows, "+Math.round(store.bytes/1048576)+" MB)",entries:held,sample:()=>[]}];});
 
 function rememberOwnerFactsV1(key:string,entry:{facts:unknown;readonly rows:readonly unknown[]}):void{
   forgetOwnerFactV1(key);ownerFactsMemoV1.set(key,entry);ownerFactsPagesV1.admit(entry);
@@ -92,7 +94,7 @@ function forgetOwnerFactV1(key:string):void{
  * @see ./🤝️selected-exchange/🔌️attempt/🟦️.ts */
 export const selectedAdmissionFactsV1={
   suffixes(scope:string):string[]{const prefix=scope+"\0"+loadedGraphAdmissionFormatV1+"\0";return [...ownerFactsMemoV1.keys()].filter(key=>key.startsWith(prefix)).map(key=>key.slice(prefix.length));},
-  entries(scope:string):readonly {suffix:string;readonly facts:unknown;rows:readonly unknown[]}[]{const prefix=scope+"\0"+loadedGraphAdmissionFormatV1+"\0";return [...ownerFactsMemoV1].filter(([key])=>key.startsWith(prefix)).map(([key,entry])=>({suffix:key.slice(prefix.length),get facts(){return ownerFactsPagesV1.facts(entry);},rows:entry.rows}));},
+  entries(scope:string):readonly {suffix:string;readonly facts:unknown;rows:readonly unknown[]}[]{const prefix=scope+"\0"+loadedGraphAdmissionFormatV1+"\0";return [...ownerFactsMemoV1].filter(([key])=>key.startsWith(prefix)).map(([key,entry])=>({suffix:key.slice(prefix.length),get facts(){return ownerFactsPagesV1.facts(entry);},get rows(){return entry.rows;}}));},
   seed(scope:string,suffix:string,facts:unknown,rows:readonly unknown[]):void{rememberOwnerFactsV1(scope+"\0"+loadedGraphAdmissionFormatV1+"\0"+suffix,{facts,rows:observationV1.shareObservationRowsV1((Object.isFrozen(rows)?[...rows]:rows) as unknown[])});}
 };
 
@@ -125,7 +127,7 @@ export function forgetOwnerFactsReferencingV1(scope:string,paths:readonly string
   if(paths.length===0)return [];
   const named=new Set(paths),listings=new Set(paths.map(path=>path.slice(0,Math.max(path.lastIndexOf("/"),path.lastIndexOf("\\")))));
   const prefix=scope+"\0"+loadedGraphAdmissionFormatV1+"\0";const forgotten:string[]=[];
-  for(const [key,entry] of [...ownerFactsMemoV1])if(key.startsWith(prefix)&&entry.rows.some(row=>{const {kind,path}=row as {kind:string;path:string};return named.has(path)||(kind==="readdir"||kind==="readdirNames")&&listings.has(path);})){forgetOwnerFactV1(key);forgotten.push(key.slice(prefix.length).split(" ")[0]!);}
+  for(const [key,entry] of [...ownerFactsMemoV1])if(key.startsWith(prefix)&&(ownerFactsPagesV1.references?.(entry,(kind,path)=>named.has(path)||(kind==="readdir"||kind==="readdirNames")&&listings.has(path))??entry.rows.some(row=>{const {kind,path}=row as {kind:string;path:string};return named.has(path)||(kind==="readdir"||kind==="readdirNames")&&listings.has(path);}))){forgetOwnerFactV1(key);forgotten.push(key.slice(prefix.length).split(" ")[0]!);}
   return [...new Set(forgotten)];
 }
 
@@ -204,7 +206,7 @@ async function loadBuildGraphAttemptV1(root:string,invocation:ScriptInvocation,p
   const memoKeyOf=async(count:number)=>lstat(memoPath).then(status=>status.size+":"+Math.round(status.mtimeMs)+":"+status.ino+":"+count,()=>undefined);
   const checkpointForScope=()=>recovery??=(async()=>{
     if(!scope)return undefined;
-    try{return await openOwnerCheckpointV1(join(repositoryBuildGraphWriterDirectoryV1(root,"inference"),"oc"),scope,loadedGraphAdmissionFormatV1,{check,refused:(rows,storedAt)=>rowsForgottenV1(readForgottenPathsV1(forgottenFile),rows,storedAt),yieldContinuation:()=>phaseControl.yieldContinuation(),publish:(paths,plan,write)=>withBuildGraphOptionalPublicationsV1(paths,plan,write,undefined)});}catch{check();return undefined;}
+    try{const writerDirectory=repositoryBuildGraphWriterDirectoryV1(root,"inference");pinInflightOptionalGroupV1(dirname(dirname(dirname(writerDirectory))),"selections/"+scope);return await openOwnerCheckpointV1(join(writerDirectory,"oc"),scope,loadedGraphAdmissionFormatV1,{check,refused:(rows,storedAt)=>rowsForgottenV1(readForgottenPathsV1(forgottenFile),rows,storedAt),yieldContinuation:()=>phaseControl.yieldContinuation(),publish:(paths,plan,write)=>withBuildGraphOptionalPublicationsV1(paths,plan,write,undefined)});}catch{check();return undefined;}
   })();
   const inventory=async(report:ReturnType<typeof createGraphInventoryAwaitReportV1>,followUp=false,trust:{current:WeakSet<object>}={current:new WeakSet()},volatile:ReadonlySet<string>=new Set(),vanished?:(path:string)=>void)=>{
     let started=performance.now();
@@ -235,7 +237,8 @@ async function loadBuildGraphAttemptV1(root:string,invocation:ScriptInvocation,p
     if(remembered===undefined&&selected)report.begin("scoped-discovery",{completedOwners:0});
     const checkpoint=remembered===undefined&&selected&&scope?await checkpointForScope():undefined;
     const vouch=checkpoint===undefined?undefined:await feedOf().then(feed=>feed===undefined?undefined:openOwnerVouchV1({feed:feed as never,root,file:join(dirname(path),scope+".vouched.json"),key:scope+"\0"+loadedGraphAdmissionFormatV1,signal:invocation?.control.signal}),()=>undefined);
-    invocation?.control.signal.addEventListener("abort",()=>{checkpoint?.flush();vouch?.flush();},{once:true});
+    if(vouch!==undefined)process.stderr.write("[owner-vouch] "+JSON.stringify({version:1,phase:"open",...vouch.counts()})+"\n");
+    invocation?.control.signal.addEventListener("abort",()=>{try{checkpoint?.flush(true);}catch{}try{vouch?.flush();}catch{}},{once:true});
     const captured=remembered!==undefined?{value:remembered.admission as unknown,observations:remembered.observations}:selected?await observation.captureObservedSourceInputsV1(()=>observation.settleObservedComputationV1(async()=>{
       const current=readBuildOwnerRegistryV1(JSON.parse(producer.readBuildOwnerRegistrySourceV1(root)));if(ownerRegistryDigestV1(current)!==registryDigest)return ownerRegistryInvalidationV1;askOwnerRegistryV1(root,registry!,["digest"]);
       const nativeCache=new Map(),nativeClosures=new Map();const sharing=createStringSharingV1();
@@ -255,7 +258,7 @@ async function loadBuildGraphAttemptV1(root:string,invocation:ScriptInvocation,p
       };
       const run=async({owner,targets,inputs}:OwnerObservationRequestV1)=>{
         if(invocation)checkScriptInvocation(invocation);
-        const suffix=owner.name+"\0"+JSON.stringify([targets,inputs]),ownerId=createHash("sha256").update(suffix).digest("hex"),key=scope+"\0"+loadedGraphAdmissionFormatV1+"\0"+suffix,lookup=report.ownerLookup(owner.name,key),vouched=vouchedOwnerV1(vouch,ownerId,(rows,clean)=>buildGraphSourceFactsHoldV1(rows,invocation,undefined,lookup.verified,true,false,(clean??journal?.clean) as never));usedSuffixes.add(suffix);const priorRows=ownerFactsMemoV1.get(key)?.rows.length??0;
+        const suffix=owner.name+"\0"+JSON.stringify([targets,inputs]),ownerId=createHash("sha256").update(suffix).digest("hex"),key=scope+"\0"+loadedGraphAdmissionFormatV1+"\0"+suffix,lookup=report.ownerLookup(owner.name,key),vouched=vouchedOwnerV1(vouch,ownerId,(rows,clean)=>buildGraphSourceFactsHoldV1(rows,invocation,undefined,lookup.verified,true,false,(clean??journal?.clean) as never));usedSuffixes.add(suffix);const prior=ownerFactsMemoV1.get(key),priorRows=prior===undefined?0:ownerFactsPagesV1.rowCount(prior)??prior.rows.length;
         try{
           const facts=await observeOwnerFactsMemoizedV1({
             key,owner:owner.name,aborted:()=>invocation?.control.signal.aborted===true,foreign:error=>untoleratedFollowedPathsV1(root,error,volatile).length>0,onRetry:event=>{process.stderr.write("[graph-owner-retry] "+JSON.stringify({version:1,...event})+"\n");},
@@ -279,6 +282,7 @@ async function loadBuildGraphAttemptV1(root:string,invocation:ScriptInvocation,p
       if(!settled&&paths.length>0)await awaitPlannerQuietV1({paths,signal:invocation?.control.signal});
     }})):undefined,candidate=captured?.value;
     if(isOwnerRegistryInvalidationV1(candidate))return candidate;
+    if(vouch!==undefined)process.stderr.write("[owner-vouch] "+JSON.stringify({version:1,phase:"end",...vouch.counts(),...report.outcomes(),journal:journal?.counts()??null})+"\n");
     const owners=report.outcomes(),unchanged=storedAdmission!==undefined&&owners.discovery===0&&owners.checkpoint===0&&JSON.stringify(captured?.value)===JSON.stringify(storedAdmission);
     if(remembered===undefined&&selected&&scope&&captured!==undefined&&!followUp&&!unchanged){
       checkpoint?.flush();

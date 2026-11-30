@@ -8,7 +8,7 @@ for attempt in $(seq 1 60); do
   for n in 1 2 3 4; do
     d="$T/wave-1127/proof-slots/slot-$n"
     if mkdir "$d" 2>/dev/null; then slot=$d; break 2; fi
-    age=$(( $(date +%s) - $(tail -1 "$d/owner" 2>/dev/null || echo 0) ))
+    ts=$(tail -1 "$d/owner" 2>/dev/null | tr -dc 0-9); [ -n "$ts" ] || continue; age=$(( $(date +%s) - ${ts:-0} ))
     if [ $age -gt 1800 ]; then rm -r "$d"; if mkdir "$d" 2>/dev/null; then slot=$d; break 2; fi; fi
   done
   sleep 60

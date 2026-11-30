@@ -1,6 +1,8 @@
 //! 🧾️ One native failure owns every original cause and the first refused source receipt without cloning or allocating a wrapper.
 use semio_framework_value::{ValueError,ValueRefusalKind,RetainedCloneProgress};
 use semio_framework_value_native_owned::OriginalReceivingPrimary;
+/// ⏸️ The one message that marks a resumable suspension.
+const SUSPENDED_MESSAGE:&str="snapshot receive suspended: its turn grant is spent and the parked frame resumes next turn";
 /// 🛬️ Construction causes keep their exact original domain, quote and allocation fields.
 #[derive(Debug,semio_framework_value::RetireOwned)]
 pub enum NativeSnapshotCause{Value(ValueError),Receiving(OriginalReceivingPrimary),Retirement(semio_framework_value::OriginalRetirementFailure)}
@@ -107,6 +109,10 @@ impl NativeSnapshotFailure{
  pub fn receiving_primary(&self)->Option<&OriginalReceivingPrimary>{match self.cause.as_ref(){Some(NativeSnapshotCause::Receiving(error))=>Some(error),_=>None}}
  /// 🧾️ Keeps the original independent receipt refusal.
  pub fn receipt(error:ValueError)->Self{let progress=error.retained_progress();Self{encode_effect:None,allocation:None,cause:None,receipt_refusal:Some(error),context_refusal:None,work_refusal:None,settlement_refusal:None,progress}}
+ /// ⏸️ A spent turn grant that parks the receiving frame; the same owner resumes it on a later turn with a fresh grant.
+ pub fn suspended()->Self{Self::from(ValueError::literal(ValueRefusalKind::WorkLimit,SUSPENDED_MESSAGE))}
+ /// ⏯️ Whether this refusal is the resumable suspension of a parked frame rather than a failure.
+ pub fn is_suspended(&self)->bool{matches!(self.cause.as_ref(),Some(NativeSnapshotCause::Value(error)) if error.kind==ValueRefusalKind::WorkLimit&&&*error.message==SUSPENDED_MESSAGE)&&self.allocation.is_none()&&self.receipt_refusal.is_none()&&self.context_refusal.is_none()&&self.work_refusal.is_none()&&self.settlement_refusal.is_none()}
  /// 👁️ Keeps the original independent observer refusal.
  pub fn context(error:ValueError)->Self{let progress=error.retained_progress();Self{encode_effect:None,allocation:None,cause:None,receipt_refusal:None,context_refusal:Some(error),work_refusal:None,settlement_refusal:None,progress}}
 }

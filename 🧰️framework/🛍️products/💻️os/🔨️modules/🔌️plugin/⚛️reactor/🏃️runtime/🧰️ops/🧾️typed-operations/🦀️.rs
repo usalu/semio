@@ -325,11 +325,14 @@ pub fn plugin_drive_pending_effects<PA: PluginApp>(runtime: &PluginRuntime<PA>, 
     Ok(runnable)
 }
 thread_local!{static SILENT_TYPED_OPERATION_UNITS:std::cell::Cell<u64>=const{std::cell::Cell::new(0)};}
-/// 🩺️ Names the operations, stages and result page state a runnable typed operation is parked on when its units keep returning nothing: a `[TRACE]` line at every power of two from 64 consecutive silent units.
-fn trace_silent_typed_operation_unit<PA:PluginApp>(output:&PluginExchangeOutput,app:&PA,instance:u32){
+/// 🩺️ Names the operations, stages and result page state a runnable typed operation is parked on when its units keep returning nothing: a `[TRACE]` line at every power of two from 64 consecutive silent units, naming the gate that returned without progress with its fuel, clock reading, deadline, grant and session step sequence, and from 256 units the Source return stock and escrow rows. Printed only with guest runtime diagnostics on.
+fn trace_silent_typed_operation_unit<PA:PluginApp>(output:&PluginExchangeOutput,app:&PA,instance:u32,cx:&semio_framework_job::StepContext<'_>){
     let silent=!output.ownership_receipt_pending()&&output.frames.is_empty()&&output.effects.is_empty()&&output.events.is_empty()&&output.typed_operation_pages==0;
     let streak=SILENT_TYPED_OPERATION_UNITS.with(|units|{let next=if silent{units.get().saturating_add(1)}else{0};units.set(next);next});
-    if streak>=64&&streak.is_power_of_two(){semio_plugin_reactor_app::debug_runtime_line(format_args!("[TRACE] typed-operation silent units={streak} instance={instance} {}",app.typed_operation_diagnostic()))}
+    if streak>=64&&streak.is_power_of_two(){
+        let claims=if streak>=256{format!(" claims=[{}]",cx.silent_gate_claims())}else{String::new()};
+        semio_plugin_reactor_app::debug_runtime_line(format_args!("[TRACE] typed-operation silent units={streak} instance={instance} {}{claims} {}",semio_framework_job::StepContext::silent_gate_text(),app.typed_operation_diagnostic()))
+    }
 }
 /// 📮️ Publishes admitted operations without requiring another user command — as many units of ONE
 /// instance as [`TypedOperationGrant`] allows, so a staged work costs the host one round trip per
@@ -351,7 +354,7 @@ pub async fn plugin_continue_typed_operations<PA: PluginApp>(runtime: &PluginRun
             Ok(mut active) => {
                 let mut pages=match cell.result_pages.try_lock(){Ok(pages)=>pages,Err(std::sync::TryLockError::WouldBlock)=>return Ok((driven,TypedOperationScan{runnable:false,contended:true})),Err(std::sync::TryLockError::Poisoned(_))=>return Err(plugin_internal_fault("original result receiving authority is poisoned").into())};
                 let output=advance_typed_operation_output(&mut active.app, instance, &mut pages, identity,cx)?;
-                trace_silent_typed_operation_unit(&output, &active.app, instance);
+                trace_silent_typed_operation_unit(&output, &active.app, instance, cx);
                 output
             },
             Err(std::sync::TryLockError::WouldBlock) => return Ok((driven, TypedOperationScan { runnable: false, contended: true })),

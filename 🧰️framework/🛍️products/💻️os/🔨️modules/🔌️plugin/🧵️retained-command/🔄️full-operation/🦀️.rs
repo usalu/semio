@@ -116,7 +116,7 @@ pub enum OriginalToolSettlementStage{Capture,Plain,Scrub,Typing,Complete}
 pub struct OriginalPublicationFailure{pub inner:semio_plugin_composition_publication::group::member_publication_failure::OriginalMemberPublicationFailure}
 impl OriginalPublicationFailure{pub fn new(source:store::VcsError,effects:RetainedCloneProgress,receipt_refusal:Option<ValueError>)->Self{Self{inner:semio_plugin_composition_publication::group::member_publication_failure::OriginalMemberPublicationFailure{source,effects,receipt_refusal}}}}
 impl semio_framework_job::OriginalDomainFailure for OriginalPublicationFailure{
-    fn domain_code(&self)->&str{match &self.inner.source{store::VcsError::TransactionOpen{..}=>"toolTransaction.open",store::VcsError::UnknownTransaction(_)=>"toolTransaction.unknown",store::VcsError::HistoryFull{..}=>"history.full",store::VcsError::TooLarge{..}=>"mutation.too-large",_=>"member.publication"}}
+    fn domain_code(&self)->&str{match &self.inner.source{store::VcsError::Rejected{messages,..} if !messages.is_empty()=>&*messages.iter().max_by_key(|message|message.level).expect("a rejection carries a message").code.0,store::VcsError::TransactionOpen{..}=>"toolTransaction.open",store::VcsError::UnknownTransaction(_)=>"toolTransaction.unknown",store::VcsError::HistoryFull{..}=>"history.full",store::VcsError::TooLarge{..}=>"mutation.too-large",_=>"member.publication"}}
     fn domain_message(&self)->&str{semio_framework_job::OriginalDomainFailure::domain_message(&self.inner)}
     fn domain_retained_progress(&self)->RetainedCloneProgress{self.inner.effects}
 }
@@ -357,6 +357,7 @@ impl<A: ArtifactApp> MountedTypedCommandFullOperation<A> {
     /// keeps advancing it. The operation is terminal the moment its session is refused —
     /// cancel the lease so the next publication unit mints the exact fault page.
     pub fn drive_worker_step(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<PluginLifecycleStep, semio_framework_job::OriginalTurnFailure> {
+        semio_framework_job::StepContext::clear_silent_gate();
         self.validate_original_producer_source(cx)?;
         if self.stage != MountedTypedCommandFullOperationStage::Worker {return Ok(PluginLifecycleStep::Blocked{reason:"typed command awaits its bounded revision-validated publication or ACK turn"});}
         if !self.source_identity.matches(cx){return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"mounted worker requires its original source identity independently of its registry record").into())}
@@ -479,7 +480,7 @@ impl<A: ArtifactApp> MountedTypedCommandFullOperation<A> {
                 Ok(PluginLifecycleStep::Progress(progress))
             }
             Ok(semio_framework_job_worker::WorkerJobPoll::Submitted|semio_framework_job_worker::WorkerJobPoll::Rejected)=>Ok(PluginLifecycleStep::Progress(RetainedCloneProgress{copied_items:1,..Default::default()})),
-            Ok(_)=>Ok(PluginLifecycleStep::AwaitingInput{reason:"typed operation mounted worker awaits its next outcome"}),
+            Ok(_)=>{cx.note_silent_gate("worker:awaits-next-outcome",None);Ok(PluginLifecycleStep::AwaitingInput{reason:"typed operation mounted worker awaits its next outcome"})},
             Err(failure)=>Err(failure)
 
         }

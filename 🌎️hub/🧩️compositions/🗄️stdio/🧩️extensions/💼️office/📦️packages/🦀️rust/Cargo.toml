@@ -53,6 +53,13 @@ semio-framework-value = { workspace = true }
 semio-os-kernel = { workspace = true }
 semio-plugin = { workspace = true }
 
+[dev-dependencies]
+serde_json = { workspace = true }
+
+[[test]]
+name = "registered_surfaces"
+path = "../../🧪️tests/🗂️registered-surfaces/🦀️.rs"
+
 [package.metadata.semio.preparation]
 script = "../../../../📦️packages/🦀️rust/📜️script.ts"
 command = ["composition", "prepare"]

@@ -13,7 +13,7 @@ import {writeResultLineV1} from "../../../../../../🔨️modules/🏃️process
 export type BuildDoorCatalogueV1=Readonly<{languages:readonly string[];flags:readonly Readonly<{name:string;aliases?:readonly string[];value:string;valueName?:string;operations?:readonly string[]}>[];operations:readonly Readonly<{name:string;requires:string;synopsis?:string;subcommands?:readonly Readonly<{name:string}>[]}>[]}>;
 
 /** 🛅️ Which commands run without the build implementation, which subcommand sets are closed and the refusal texts. */
-export type BuildDoorPolicyV1=Readonly<{version:1;liveness:Readonly<{delaysSeconds:readonly number[];repeatSeconds:number;unknownPhase:string;texts:Readonly<Record<"en"|"de",string>>}>;passthrough:readonly string[];fullTargetPrefixes:readonly string[];environment:Readonly<Record<"--tool"|"--workers",string>>;light:readonly Readonly<{operation:string;export:string;call:"root-args-environment"|"args-options"}>[];closedSubcommands:readonly string[];refusedExitCode:number;quiet:readonly Readonly<{command:string;subcommand:string;option:string}>[];texts:Readonly<Record<BuildDoorRefusalIdV1,Readonly<Record<string,string>>>>}>;
+export type BuildDoorPolicyV1=Readonly<{version:1;liveness:Readonly<{delaysSeconds:readonly number[];repeatSeconds:number;unknownPhase:string;texts:Readonly<Record<"en"|"de",string>>}>;passthrough:readonly string[];aliases:readonly Readonly<{command:string;operation:string;insert:readonly string[]}>[];fullTargetPrefixes:readonly string[];environment:Readonly<Record<"--tool"|"--workers",string>>;light:readonly Readonly<{operation:string;export:string;call:"root-args-environment"|"args-options"}>[];closedSubcommands:readonly string[];refusedExitCode:number;quiet:readonly Readonly<{command:string;subcommand:string;option:string}>[];texts:Readonly<Record<BuildDoorRefusalIdV1,Readonly<Record<string,string>>>>}>;
 
 /** 🚧️ The refusals the front door can state before any storage, lease or graph exists. */
 export type BuildDoorRefusalIdV1="unknownCommand"|"unknownSubcommand"|"invalidValue"|"missingArgument";
@@ -88,7 +88,7 @@ export function missingBuildDoorArgumentV1(row:Readonly<{name:string;synopsis?:s
 
 /** 🎯️ Chooses the language and the route of one invocation from the catalogue alone; nothing else is loaded, read or spawned. */
 export function planBuildDoorV1(typed:readonly string[],environment:NodeJS.ProcessEnv,sources:BuildDoorSourcesV1={}):BuildDoorPlanV1{
- const source=sources.catalogue??(catalogue as BuildDoorCatalogueV1),rules=sources.policy??(policy as BuildDoorPolicyV1),args=normalizeBuildOptionsV1(typed,source),language=(sources.language??resolveBuildCliLanguageV1)(args,environment),full={language,route:{kind:"full"} as const};
+ const source=sources.catalogue??(catalogue as BuildDoorCatalogueV1),rules=sources.policy??(policy as BuildDoorPolicyV1),typedArgs=normalizeBuildOptionsV1(typed,source),lead=typedArgs[0]==="repo"?1:0,alias=rules.aliases.find(row=>typedArgs[lead]===row.command),args=alias===undefined?typedArgs:[...typedArgs.slice(0,lead),alias.operation,...alias.insert.filter(flag=>!typedArgs.includes(flag)),...typedArgs.slice(lead+1)],language=(sources.language??resolveBuildCliLanguageV1)(args,environment),full={language,route:{kind:"full"} as const};
  if(rules.passthrough.includes(args[0]??""))return full;
  const selection=selectBuildDoorArgumentsV1(args.slice(args[0]==="repo"?1:0),environment,source,rules);
  if("refused" in selection)return {language,route:{kind:"refused",id:"invalidValue",values:selection.refused}};

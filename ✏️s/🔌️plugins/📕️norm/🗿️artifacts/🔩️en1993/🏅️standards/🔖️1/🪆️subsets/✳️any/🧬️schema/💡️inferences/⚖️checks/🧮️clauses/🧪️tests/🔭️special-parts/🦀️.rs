@@ -64,7 +64,7 @@ fn sp02_stainless_thresholds_and_tables() {
 
 #[test]
 fn v255_to_v257_and_v260_cold_formed_shear_crippling_and_restraint_follow_the_hand_formulas() {
-    let (t, fyb, e, hw) = (1.5, 350.0, 210000.0, 150.0);
+    let (t, fyb, e, hw) = (1.5_f64, 350.0_f64, 210000.0_f64, 150.0_f64);
     let lw = 0.346 * hw / t * (fyb / e).sqrt();
     close(lambda_w_cold(hw, t, fyb, e), lw, 1e-12, "lambda_w");
     close(v_b_rd_cold(hw, 90.0, t, f_bv(lw, fyb, false), 1.1), hw * t * 0.67 * fyb / (lw * lw) / 1.1, 1e-12, "V_b,Rd");

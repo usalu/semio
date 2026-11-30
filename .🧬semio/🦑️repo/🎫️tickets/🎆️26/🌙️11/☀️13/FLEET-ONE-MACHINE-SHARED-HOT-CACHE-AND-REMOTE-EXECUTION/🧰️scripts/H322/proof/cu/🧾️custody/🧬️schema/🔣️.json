@@ -1,0 +1,357 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/repo/library/workspaces/cargo/preparation/custody/component.json",
+  "title": "CargoPreparationCustody",
+  "$defs": {
+    "CargoPreparationInputV1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "kind",
+        "sha256"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "enum": [
+            "file",
+            "directory",
+            "presence",
+            "discovery"
+          ]
+        },
+        "sha256": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "suffix": {
+          "type": "string",
+          "pattern": "^[^\\u0000-\\u001f/\\\\]{1,80}$"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "discovery"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "suffix": {}
+            },
+            "required": [
+              "suffix"
+            ]
+          },
+          "else": {
+            "not": {
+              "properties": {
+                "suffix": {}
+              },
+              "required": [
+                "suffix"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "CargoPreparationObservationV1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "root",
+        "script",
+        "command",
+        "sources",
+        "inputs",
+        "outputs",
+        "resolutions",
+        "sourceRoot",
+        "resolverInputs"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "root": {
+          "type": "string",
+          "minLength": 1
+        },
+        "script": {
+          "type": "string",
+          "minLength": 1
+        },
+        "command": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "sources": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/CargoPreparationInputV1"
+          }
+        },
+        "inputs": {
+          "type": "array",
+          "minItems": 0,
+          "items": {
+            "$ref": "#/$defs/CargoPreparationInputV1"
+          }
+        },
+        "outputs": {
+          "type": "array",
+          "minItems": 0,
+          "items": {
+            "$ref": "#/$defs/CargoPreparationInputV1"
+          }
+        },
+        "resolutions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CargoPreparationResolutionV1"
+          }
+        },
+        "sourceRoot": {
+          "type": "string",
+          "minLength": 1
+        },
+        "resolverInputs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CargoPreparationInputV1"
+          }
+        }
+      }
+    },
+    "CargoPreparationResolutionV1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "specifier",
+        "selected"
+      ],
+      "properties": {
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "specifier": {
+          "type": "string",
+          "minLength": 1
+        },
+        "selected": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "CargoPreparationSelectionV1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "manifest",
+        "packages"
+      ],
+      "properties": {
+        "manifest": {
+          "type": "string",
+          "pattern": "^(?!/)(?![A-Za-z]:/)(?!.*\\\\)(?!.*(?:^|/)\\.\\.(?:/|$))(?:Cargo\\.toml|.+/Cargo\\.toml)$"
+        },
+        "packages": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[^\\u0000]+$"
+          }
+        }
+      }
+    },
+    "CargoPreparationInvocationV1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "args",
+        "cwd",
+        "environment"
+      ],
+      "properties": {
+        "command": {
+          "type": "string",
+          "minLength": 1
+        },
+        "args": {
+          "type": "array",
+          "minItems": 4,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "cwd": {
+          "type": "string",
+          "minLength": 1
+        },
+        "environment": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "CargoPreparationControlProtocolV1": {
+      "const": {
+        "version": 1,
+        "maximumChildMilliseconds": 30000,
+        "operations": [
+          "capture-program",
+          "resolve-program"
+        ],
+        "progressOperation": "recipe",
+        "maximumCaptureBytes": 16777216,
+        "maximumCaptureLines": 65536
+      }
+    },
+    "CargoPreparationControlCaseV1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "effect",
+        "accepted",
+        "operation"
+      ],
+      "properties": {
+        "effect": {
+          "enum": [
+            "ordinary",
+            "copy",
+            "missing",
+            "cancelled",
+            "progress-refused",
+            "progress-cancelled",
+            "expired",
+            "mutation"
+          ]
+        },
+        "accepted": {
+          "type": "boolean"
+        },
+        "operation": {
+          "enum": [
+            "capture-program",
+            "resolve-program"
+          ]
+        }
+      }
+    },
+    "CargoPreparationResolutionBatchV1": {
+      "const": {
+        "maximumBytes": 65536,
+        "maximumItems": 128
+      }
+    },
+    "CargoPreparationResolutionBatchCaseV1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "count",
+        "payload",
+        "repeat",
+        "accepted"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "payload": {
+          "type": "string"
+        },
+        "repeat": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "accepted": {
+          "type": "boolean"
+        }
+      }
+    },
+    "CargoPreparationProgramContextV1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "kind",
+        "program",
+        "operation"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "kind": {
+          "const": "cargo-preparation-program"
+        },
+        "program": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "operation": {
+          "enum": [
+            "capture-program",
+            "resolve-program"
+          ]
+        }
+      }
+    },
+    "CargoPreparationDiagnosticProtocolV1": {
+      "const": {
+        "marker": "[cargo-preparation-program]",
+        "sourceEditMarker": "[cargo-preparation-source-edit]",
+        "maximumCharacters": 2048
+      }
+    },
+    "CargoPreparationSourceEditV1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "reason", "path"],
+      "properties": {
+        "version": {"const": 1},
+        "reason": {"enum": ["bytes", "vanished"]},
+        "path": {"type": "string", "minLength": 1, "maxLength": 256}
+      }
+    }
+  },
+  "$ref": "#/$defs/CargoPreparationObservationV1"
+}

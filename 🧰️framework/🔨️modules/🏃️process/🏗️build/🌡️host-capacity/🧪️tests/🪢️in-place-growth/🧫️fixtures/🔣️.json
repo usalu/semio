@@ -1,0 +1,58 @@
+{
+  "_comment": "Inputs hand-authored; the verdict of every case is computed by the independent Python oracle (python3 🐍️.py), never by the TypeScript implementation. Case 1 restates the failure of 2026-11-29 19:15: a graph plan grant of 4392 MB reserved and 3073 MB observed waited 2500 s to grow in place (its slice worker stopped) while five requests of 3 to 7 GB queued and 500 MB were spare.",
+  "deadlockMilliseconds": 120000,
+  "nowMs": 3000000,
+  "cases": [
+    {
+      "name": "graph-plan-grows-in-place-while-the-queue-starves",
+      "spareMegabytes": 500,
+      "grants": [{"id": "plan-aaaa1111", "reserved": 4392, "observed": 3073, "admittedMs": 0, "priority": "interactive"}],
+      "growths": [{"grant": "plan-aaaa1111", "inPlace": true, "arrivedMs": 500000, "megabytes": 1500}],
+      "queued": [{"id": "q-1", "megabytes": 3000}, {"id": "q-2", "megabytes": 4000}, {"id": "q-3", "megabytes": 7000}]
+    },
+    {
+      "name": "growth-not-waited-long-enough",
+      "spareMegabytes": 500,
+      "grants": [{"id": "plan-aaaa1111", "reserved": 4392, "observed": 3073, "admittedMs": 0, "priority": "interactive"}],
+      "growths": [{"grant": "plan-aaaa1111", "inPlace": true, "arrivedMs": 2950000, "megabytes": 1500}],
+      "queued": [{"id": "q-1", "megabytes": 3000}]
+    },
+    {
+      "name": "grant-that-only-waits-in-a-queue-is-lent-and-never-a-victim",
+      "spareMegabytes": 500,
+      "grants": [{"id": "plan-aaaa1111", "reserved": 4392, "observed": 3073, "admittedMs": 0, "priority": "interactive", "lent": true}],
+      "growths": [{"grant": "plan-aaaa1111", "inPlace": true, "arrivedMs": 500000, "megabytes": 1500}],
+      "queued": [{"id": "q-1", "megabytes": 3000}]
+    },
+    {
+      "name": "another-grant-that-still-progresses-keeps-the-queue-waiting",
+      "spareMegabytes": 500,
+      "grants": [
+        {"id": "plan-aaaa1111", "reserved": 4392, "observed": 3073, "admittedMs": 0, "priority": "interactive"},
+        {"id": "build-bbbb2222", "reserved": 2000, "observed": 2000, "admittedMs": 1, "priority": "batch"}
+      ],
+      "growths": [{"grant": "plan-aaaa1111", "inPlace": true, "arrivedMs": 500000, "megabytes": 1500}],
+      "queued": [{"id": "q-1", "megabytes": 3000}]
+    },
+    {
+      "name": "in-place-growth-and-sidecar-growth-of-two-grants-resolve-once",
+      "spareMegabytes": 500,
+      "grants": [
+        {"id": "plan-aaaa1111", "reserved": 4392, "observed": 3073, "admittedMs": 0, "priority": "interactive"},
+        {"id": "build-bbbb2222", "reserved": 2000, "observed": 2000, "admittedMs": 1, "priority": "batch"}
+      ],
+      "growths": [
+        {"grant": "plan-aaaa1111", "inPlace": true, "arrivedMs": 500000, "megabytes": 1500},
+        {"grant": "build-bbbb2222", "inPlace": false, "arrivedMs": 600000, "megabytes": 1500}
+      ],
+      "queued": [{"id": "q-1", "megabytes": 2400}]
+    },
+    {
+      "name": "nothing-would-ever-fit-so-nothing-is-preempted",
+      "spareMegabytes": 500,
+      "grants": [{"id": "plan-aaaa1111", "reserved": 4392, "observed": 3073, "admittedMs": 0, "priority": "interactive"}],
+      "growths": [{"grant": "plan-aaaa1111", "inPlace": true, "arrivedMs": 500000, "megabytes": 1500}],
+      "queued": [{"id": "q-1", "megabytes": 90000}]
+    }
+  ]
+}

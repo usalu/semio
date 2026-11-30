@@ -281,10 +281,10 @@ pub mod viewer {
             pub mod view {
                 #[path = "."]
                 pub mod windows {
-                    pub use semio_s_artifact_stdio_pdf_inferences::viewer::pdf17a::modes::view::windows::*;
+                    pub use semio_s_artifact_stdio_pdf_viewer_view_modes::viewer::pdf17a::modes::view::windows::*;
                     #[path = "."]
                     pub mod main {
-                        pub use semio_s_artifact_stdio_pdf_inferences::viewer::pdf17a::modes::view::windows::main::*;
+                        pub use semio_s_artifact_stdio_pdf_viewer_view_modes::viewer::pdf17a::modes::view::windows::main::*;
                     }
                 }
             }
@@ -298,10 +298,10 @@ pub mod viewer {
             pub mod view {
                 #[path = "."]
                 pub mod windows {
-                    pub use semio_s_artifact_stdio_pdf_inferences::viewer::pdf17::modes::view::windows::*;
+                    pub use semio_s_artifact_stdio_pdf_viewer_view_modes::viewer::pdf17::modes::view::windows::*;
                     #[path = "."]
                     pub mod main {
-                        pub use semio_s_artifact_stdio_pdf_inferences::viewer::pdf17::modes::view::windows::main::*;
+                        pub use semio_s_artifact_stdio_pdf_viewer_view_modes::viewer::pdf17::modes::view::windows::main::*;
                     }
                 }
             }
@@ -315,10 +315,10 @@ pub mod viewer {
             pub mod view {
                 #[path = "."]
                 pub mod windows {
-                    pub use semio_s_artifact_stdio_pdf_inferences::viewer::pdf17e::modes::view::windows::*;
+                    pub use semio_s_artifact_stdio_pdf_viewer_view_modes::viewer::pdf17e::modes::view::windows::*;
                     #[path = "."]
                     pub mod main {
-                        pub use semio_s_artifact_stdio_pdf_inferences::viewer::pdf17e::modes::view::windows::main::*;
+                        pub use semio_s_artifact_stdio_pdf_viewer_view_modes::viewer::pdf17e::modes::view::windows::main::*;
                     }
                 }
             }
@@ -332,10 +332,10 @@ pub mod viewer {
             pub mod view {
                 #[path = "."]
                 pub mod windows {
-                    pub use semio_s_artifact_stdio_pdf_inferences::viewer::pdf17h::modes::view::windows::*;
+                    pub use semio_s_artifact_stdio_pdf_viewer_view_modes::viewer::pdf17h::modes::view::windows::*;
                     #[path = "."]
                     pub mod main {
-                        pub use semio_s_artifact_stdio_pdf_inferences::viewer::pdf17h::modes::view::windows::main::*;
+                        pub use semio_s_artifact_stdio_pdf_viewer_view_modes::viewer::pdf17h::modes::view::windows::main::*;
                     }
                 }
             }
@@ -349,10 +349,10 @@ pub mod viewer {
             pub mod view {
                 #[path = "."]
                 pub mod windows {
-                    pub use semio_s_artifact_stdio_pdf_inferences::viewer::pdf17ua::modes::view::windows::*;
+                    pub use semio_s_artifact_stdio_pdf_viewer_view_modes::viewer::pdf17ua::modes::view::windows::*;
                     #[path = "."]
                     pub mod main {
-                        pub use semio_s_artifact_stdio_pdf_inferences::viewer::pdf17ua::modes::view::windows::main::*;
+                        pub use semio_s_artifact_stdio_pdf_viewer_view_modes::viewer::pdf17ua::modes::view::windows::main::*;
                     }
                 }
             }
@@ -366,10 +366,10 @@ pub mod viewer {
             pub mod view {
                 #[path = "."]
                 pub mod windows {
-                    pub use semio_s_artifact_stdio_pdf_inferences::viewer::pdf17vt::modes::view::windows::*;
+                    pub use semio_s_artifact_stdio_pdf_viewer_view_modes::viewer::pdf17vt::modes::view::windows::*;
                     #[path = "."]
                     pub mod main {
-                        pub use semio_s_artifact_stdio_pdf_inferences::viewer::pdf17vt::modes::view::windows::main::*;
+                        pub use semio_s_artifact_stdio_pdf_viewer_view_modes::viewer::pdf17vt::modes::view::windows::main::*;
                     }
                 }
             }
@@ -383,10 +383,10 @@ pub mod viewer {
             pub mod view {
                 #[path = "."]
                 pub mod windows {
-                    pub use semio_s_artifact_stdio_pdf_inferences::viewer::pdf17x::modes::view::windows::*;
+                    pub use semio_s_artifact_stdio_pdf_viewer_view_modes::viewer::pdf17x::modes::view::windows::*;
                     #[path = "."]
                     pub mod main {
-                        pub use semio_s_artifact_stdio_pdf_inferences::viewer::pdf17x::modes::view::windows::main::*;
+                        pub use semio_s_artifact_stdio_pdf_viewer_view_modes::viewer::pdf17x::modes::view::windows::main::*;
                     }
                 }
             }

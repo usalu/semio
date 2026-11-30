@@ -135,14 +135,14 @@
       "engines": "distribution"
     },
     {
-      "path": "🏢️semio-tech/🎡️play/🔨️modules/📦️site/📜️script.ts",
+      "path": "🏢️semio-tech/🎡️play/🔨️modules/📦️site/🟦️.ts",
       "call": "buildViteArtifact",
       "count": 1,
       "inputs": "bundle-engines",
       "engines": "play"
     },
     {
-      "path": "♻️mit-bestand/🧺️demonstrator/🔨️modules/📦️site/📜️script.ts",
+      "path": "♻️mit-bestand/🧺️demonstrator/🔨️modules/📦️site/🟦️.ts",
       "call": "buildViteArtifact",
       "count": 1,
       "inputs": "os",

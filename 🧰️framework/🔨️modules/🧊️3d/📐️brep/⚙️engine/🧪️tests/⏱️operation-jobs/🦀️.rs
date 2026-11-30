@@ -434,6 +434,7 @@ fn job_driven_one_unit_at_a_time_matches_oneshot() {
         assert_matches(id, &case["expect"], &scene.measure(&trace.handles, mesh_measure(case)));
         let units = &case["expect"]["units"];
         let total = trace.progress.last().unwrap().total;
+        eprintln!("UNITS {id} {total}");
         assert!(trace.calls == total || total == 0, "{id}: budget 1 takes exactly one call per unit ({} calls, {total} units)", trace.calls);
         assert!(total as u64 >= units["min"].as_u64().unwrap() && total as u64 <= units["max"].as_u64().unwrap(), "{id}: {total} units outside {units}");
         if let Some(oracle) = case.get("oracle") {

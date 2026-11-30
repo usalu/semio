@@ -3,7 +3,7 @@
  * 🧱️ Child module of {@link ../🟦️.tsx | r3f}, which re-exports every public name of the projection folders so import specifiers stay unchanged.
  */
 
-import { childElementId, cn, floatingRibbonSurfaceClass, LevelProvider, reactHostPort, Tree, Icon, type TreeDataItem } from "@semio-tech/ui-react";
+import { childElementId, cn, floatingRibbonSurfaceClass, LevelProvider, reactHostPort, Tree, Icon, useUiTranslation, type TreeDataItem } from "@semio-tech/ui-react";
 import { type ReactElement } from "react";
 import { type WorldAxonometricVariant, type WorldObliqueVariant, type WorldProjectionKind, type WorldProjectionSpec } from "../🔭️scene-types/🟦️.ts";
 import { type OrbitCameraProjection } from "../🧷️r3f-foundation/🟦️.ts";
@@ -131,7 +131,8 @@ export function WorldProjectionKindSwitch(props: WorldProjectionKindSwitchProps)
     (surface === "ribbon"
       ? cn("pointer-events-auto min-w-40 text-2xs font-medium", floatingRibbonSurfaceClass)
       : cn("pointer-events-auto w-full min-w-0 text-tiny font-medium"));
-  const templates = reactHostPort.useMemo(() => createWorldProjectionTemplates({ controllerId: "projection-switch" }), []);
+  const language = useUiTranslation().i18n.resolvedLanguage;
+  const templates = reactHostPort.useMemo(() => createWorldProjectionTemplates({ controllerId: "projection-switch" }), [language]);
   const items = reactHostPort.useMemo(() => worldProjectionSwitchTreeItems(props.id, templates, props.onSpecChange, props.spec), [props.id, templates, props.onSpecChange, props.spec]);
   const selectedId = childElementId(props.id, worldProjectionTemplateSelectionId(props.spec));
   const tree = <Tree showLines={surface === "pane"} sortableSections={false} selectionMode="single" selectedIds={[selectedId]} sections={[{ id: childElementId(props.id, "projection-modes"), items }]} />;

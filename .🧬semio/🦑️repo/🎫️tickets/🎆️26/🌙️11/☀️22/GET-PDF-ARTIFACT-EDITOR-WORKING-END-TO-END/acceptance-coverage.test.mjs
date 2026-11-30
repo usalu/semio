@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
-import { assessCoverage, auditInventory } from "./acceptance-coverage.mjs";
+import { assessCoverage, auditInventory, verbRoster } from "./acceptance-coverage.mjs";
 import { CONNECTED_AGENT_TEXT, CONNECTED_TEXT, connectedPdfVerdicts } from "./connected-pdf-evidence.mjs";
 
 test("the five connected rows require the same real-product witnesses", async () => {
@@ -69,6 +69,16 @@ test("a newly exposed action or stale matrix row blocks inventory completeness",
     { id: "c", feature: "Stale", action: true, steps: ["c"] },
   ]);
   assert.deepEqual(result, { complete: false, missing: ["b"], stale: ["c"], duplicate: ["a"] });
+});
+
+test("the verb roster joins actions, commands, window-kind actions and mode commands so migrated verbs are neither missing nor stale", () => {
+  const app = { actions: [{ id: "undo" }], commands: [{ id: "set-page" }, { id: "insert-image" }], windowKinds: [{ actions: [{ id: "zoom-in" }, { id: "undo" }] }], modes: [{ commands: [{ id: "mode-verb" }] }] };
+  const roster = verbRoster(app);
+  assert.deepEqual(roster, ["insert-image", "mode-verb", "set-page", "undo", "zoom-in"]);
+  const row = id => ({ id, feature: id, action: true, steps: [] });
+  assert.equal(auditInventory(roster, roster.map(row)).complete, true);
+  assert.deepEqual(auditInventory(verbRoster({ ...app, commands: [] }), roster.map(row)).stale, ["insert-image", "set-page"]);
+  assert.deepEqual(auditInventory(roster, roster.filter(id => id !== "set-page").map(row)).missing, ["set-page"]);
 });
 
 test("the acceptance matrix has valid selectors, unique IDs, and an explicit reason for each empty row", async () => {

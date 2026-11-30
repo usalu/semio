@@ -1,4 +1,4 @@
-READY: /private/tmp/claude-501/-Users-ueli--claude-spares-spare-fuDDx3/098f233d-9be4-4a1a-b4a8-48924f807f61/scratchpad/H253/stage (8 changed + 10 new files; bases = live at 14:25, no drift; whole-stage tsc over an overlay: 0 errors; all touched tests green plus the existing cas 76/76, holders 13/13, fleet-status 37/37 on the overlay; gate check pending (train); lands AFTER H240 and H219/stage-ownership/stage-capacity, which touch the same fleet-status and sidecar-cache files: use `--rebase`)
+READY AGAIN 16:15 (H261): /private/tmp/claude-501/-Users-ueli--claude-spares-spare-fuDDx3/098f233d-9be4-4a1a-b4a8-48924f807f61/scratchpad/H253/stage rebased on live (bases verified = live), tsc 0 errors, touched tests green; lands after nothing pending (H240/H243 landed); gate check pending (train)
 
 # Result H253: both stores full again (13:10), relief, causes, fix
 

@@ -13,7 +13,7 @@ export type CompileCarvingEntryV1 = Readonly<{ crate: string; target: string; me
 export type CompileCarvingFamilyV1 = Readonly<{ family: string; pattern: string; target: string; measuredMegabytes: number; budgetMegabytes: number; action: string; source: string }>;
 
 /** 🏗️ The compile-memory policy: the active worker class, the budgets of every class, the closed carving list and the closed carving families. */
-export type CompileBudgetPolicyV1 = Readonly<{ workerClass: string; classes: Readonly<Record<string, CompileBudgetClassV1>>; carving: readonly CompileCarvingEntryV1[]; families: readonly CompileCarvingFamilyV1[] }>;
+export type CompileBudgetPolicyV1 = Readonly<{ workerClass: string; enforcement: "report" | "fail"; classes: Readonly<Record<string, CompileBudgetClassV1>>; carving: readonly CompileCarvingEntryV1[]; families: readonly CompileCarvingFamilyV1[] }>;
 
 /** 🎚️ The compile-memory policy of the admission schema (`Policy.unitCeiling`). */
 export const UNIT_CEILING_POLICY_V1: CompileBudgetPolicyV1 = schema.definitions.Policy.const.unitCeiling;

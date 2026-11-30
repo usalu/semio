@@ -1,0 +1,180 @@
+{
+ "version": 1,
+ "initial": {
+  "a": {
+   "root": "a",
+   "kind": "project",
+   "targets": {
+    "build": {}
+   },
+   "fragment": "fa",
+   "bytes": 10,
+   "edgesEnv": "e"
+  },
+  "b": {
+   "root": "b",
+   "kind": "project",
+   "targets": {
+    "build": {}
+   },
+   "fragment": "fb",
+   "bytes": 10,
+   "edgesEnv": "e",
+   "nativeRoot": "b/rs",
+   "reads": {
+    "files": [
+     "x",
+     "y"
+    ]
+   }
+  },
+  "c": {
+   "root": "c",
+   "kind": "project",
+   "targets": {
+    "build": {}
+   },
+   "fragment": "fc",
+   "bytes": 10,
+   "edgesEnv": "e",
+   "config": "c.json"
+  },
+  "t": {
+   "root": "t",
+   "kind": "test",
+   "targets": {
+    "build": {}
+   },
+   "fragment": "ft",
+   "bytes": 10,
+   "edgesEnv": "e",
+   "tag": "feature"
+  }
+ },
+ "steps": [
+  {
+   "name": "nothing changed",
+   "upsert": {},
+   "remove": []
+  },
+  {
+   "name": "one owner replaced",
+   "upsert": {
+    "a": {
+     "root": "a",
+     "kind": "project",
+     "targets": {
+      "build": {}
+     },
+     "fragment": "fa",
+     "bytes": 10,
+     "edgesEnv": "e",
+     "reads": {
+      "files": [
+       "z"
+      ]
+     }
+    }
+   },
+   "remove": []
+  },
+  {
+   "name": "an owner added and one dropped",
+   "upsert": {
+    "d": {
+     "root": "d",
+     "kind": "project",
+     "targets": {
+      "build": {}
+     },
+     "fragment": "fd",
+     "bytes": 10,
+     "edgesEnv": "e",
+     "tag": "script"
+    }
+   },
+   "remove": [
+    "c"
+   ]
+  },
+  {
+   "name": "an owner replaced by an equal row",
+   "upsert": {
+    "b": {
+     "root": "b",
+     "kind": "project",
+     "targets": {
+      "build": {}
+     },
+     "fragment": "fb",
+     "bytes": 10,
+     "edgesEnv": "e",
+     "nativeRoot": "b/rs",
+     "reads": {
+      "files": [
+       "x",
+       "y"
+      ]
+     }
+    }
+   },
+   "remove": []
+  },
+  {
+   "name": "a dropped owner returns",
+   "upsert": {
+    "c": {
+     "root": "c",
+     "kind": "project",
+     "targets": {
+      "build": {}
+     },
+     "fragment": "fc",
+     "bytes": 10,
+     "edgesEnv": "e",
+     "config": "c2.json"
+    }
+   },
+   "remove": [
+    "t"
+   ]
+  },
+  {
+   "name": "everything dropped",
+   "upsert": {},
+   "remove": [
+    "a",
+    "b",
+    "c",
+    "d"
+   ]
+  },
+  {
+   "name": "a table from empty",
+   "upsert": {
+    "e": {
+     "root": "e",
+     "kind": "project",
+     "targets": {
+      "build": {}
+     },
+     "fragment": "fe",
+     "bytes": 10,
+     "edgesEnv": "e"
+    },
+    "f": {
+     "root": "f",
+     "kind": "project",
+     "targets": {
+      "build": {}
+     },
+     "fragment": "ff",
+     "bytes": 10,
+     "edgesEnv": "e",
+     "nativeRoot": "f/rs"
+    }
+   },
+   "remove": []
+  }
+ ]
+}

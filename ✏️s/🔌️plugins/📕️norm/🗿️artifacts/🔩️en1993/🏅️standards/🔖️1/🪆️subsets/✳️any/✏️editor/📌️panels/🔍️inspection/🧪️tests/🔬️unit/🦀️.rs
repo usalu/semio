@@ -1,4 +1,5 @@
 use crate::panels::inspection::*;
+use semio_plugin::{PanelGroup, FRAMEWORK_PANEL_TAB_INSPECTION_ID};
 use crate::unit_tests::context;
 
 #[semio_framework_async_macros::async_test]
@@ -12,7 +13,7 @@ async fn definition_binds_the_framework_inspection_tab_to_this_body_key() {
 /// renders agree for a document whose report has fewer rows than the index.
 #[semio_framework_async_macros::async_test]
 async fn an_out_of_range_selected_index_falls_back_to_the_first_check() {
-    let host = crate::Host::live(&semio_s_artifact_norm_en1993_model::En1993Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De));
+    let host = crate::Host::live(semio_s_artifact_norm_en1993_model::En1993Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De));
     let first = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::ComponentTree::new(render(&host, None, semio_ui_locale::Locale::En, None).expect("node assembly"))).expect("json");
     let clamped = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::ComponentTree::new(render(&host, Some(9_999), semio_ui_locale::Locale::En, None).expect("node assembly"))).expect("json");
     assert_eq!(first, clamped);

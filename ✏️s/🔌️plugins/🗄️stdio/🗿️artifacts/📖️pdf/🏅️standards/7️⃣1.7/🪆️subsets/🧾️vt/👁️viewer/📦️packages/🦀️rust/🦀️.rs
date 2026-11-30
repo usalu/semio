@@ -57,7 +57,7 @@ pub mod viewer {
             #[path = "."]
             pub mod view {
                 pub use semio_s_artifact_stdio_pdf_graph_projection::viewer::pdf17vt::modes::view::*;
-                pub use semio_s_artifact_stdio_pdf_inferences::viewer::pdf17vt::modes::view::windows;
+                pub use semio_s_artifact_stdio_pdf_viewer_view_modes::viewer::pdf17vt::modes::view::windows;
             }
         }
     }
@@ -72,7 +72,7 @@ pub mod viewer {
             #[path = "."]
             pub mod view {
                 pub use semio_s_artifact_stdio_pdf_graph_projection::viewer::pdf17x::modes::view::*;
-                pub use semio_s_artifact_stdio_pdf_inferences::viewer::pdf17x::modes::view::windows;
+                pub use semio_s_artifact_stdio_pdf_viewer_view_modes::viewer::pdf17x::modes::view::windows;
             }
         }
     }

@@ -103,7 +103,7 @@ export const toleranceM = (asset: Asset): number => d18(Math.max(asset.dimension
 
 const CATALOG_ROOT = join(STAFFAGE_ROOT, "🗂️catalog");
 
-const groupsOf = (root: string): string[] => readdirSync(root, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => join(root, entry.name));
+const groupsOf = (root: string): string[] => readdirSync(root, { withFileTypes: true }).filter((entry) => entry.isDirectory() && entry.name !== "🎭️styles").map((entry) => join(root, entry.name));
 
 const readAsset = (file: string): Asset => (JSON.parse(readFileSync(file, "utf8")) as AssetDocument).asset;
 
@@ -493,7 +493,7 @@ function checkScene(asset: Asset, subject: Subject, state: EvaluatedState, view:
 }
 
 export function drawOptions(mode: View, denominator: number, textless = false, language: Language = "en"): DrawOptions {
-  const { view: _view, viewpoint: _viewpoint, scale: _scale, representation: _representation, ...rest } = textless ? textlessDepictionOptions(mode, denominator) : defaultDepictionOptions(mode, language, denominator);
+  const { view: _view, viewpoint: _viewpoint, scale: _scale, representation: _representation, ...rest } = textless ? textlessDepictionOptions("realistic", mode, denominator) : defaultDepictionOptions("realistic", mode, language, denominator);
   return rest as DrawOptions;
 }
 

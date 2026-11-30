@@ -280,5 +280,19 @@
         "jeans-seat"
       ]
     ]
+  },
+  "notes": {
+    "50": {
+      "silhouette": {
+        "en": "Drawn as the body solids themselves, the same solid in the three views: hands, heels of the hand and thumbs, hood and hood roll, seat and hips. Added as shapes of their own, because the body has them and no shape drew them: seat and hips, hands, heels of the hand and thumbs. Left out, because the shapes above take their place or their pen width covered a gap of the body: seat and hips, the upper garment.",
+        "de": "Als die Körper selbst gezeichnet, derselbe Körper in den drei Ansichten: Hände, Handballen und Daumen, Kapuze und Kapuzenwulst, Gesäß und Hüfte. Als eigene Formen ergänzt, weil der Körper sie hat und keine Form sie zeichnete: Gesäß und Hüfte, Hände, Handballen und Daumen. Entfallen, weil die Formen oben an ihre Stelle treten oder ihre Strichbreite einen Spalt des Körpers überdeckte: Gesäß und Hüfte, das Oberteil."
+      }
+    },
+    "100": {
+      "silhouette": {
+        "en": "Drawn as the body solids themselves, the same solid in the three views: the head with nose and ears, hood and hood roll, seat and hips, the shoes with soles and toe boxes. Added as shapes of their own, because the body has them and no shape drew them: seat and hips, the head with nose and ears, the shoes with soles and toe boxes, hands, heels of the hand and thumbs. Left out, because the shapes above take their place or their pen width covered a gap of the body: seat and hips, the upper garment.",
+        "de": "Als die Körper selbst gezeichnet, derselbe Körper in den drei Ansichten: der Kopf mit Nase und Ohren, Kapuze und Kapuzenwulst, Gesäß und Hüfte, die Schuhe mit Sohlen und Zehenkappen. Als eigene Formen ergänzt, weil der Körper sie hat und keine Form sie zeichnete: Gesäß und Hüfte, der Kopf mit Nase und Ohren, die Schuhe mit Sohlen und Zehenkappen, Hände, Handballen und Daumen. Entfallen, weil die Formen oben an ihre Stelle treten oder ihre Strichbreite einen Spalt des Körpers überdeckte: Gesäß und Hüfte, das Oberteil."
+      }
+    }
   }
 }

@@ -132,6 +132,20 @@ pub mod opening_config {
             }
 
             #[path = "."]
+            pub mod set_operation_reveal_delay {
+                pub use semio_os_config::opening_config::mutations::ui_preferences::set_operation_reveal_delay::*;
+                use semio_os_config::opening_config::{UiPreferences, UiPreferencesDiff};
+                use semio_os_config::opening_config::mutations::UiPreferencesConfigMutation;
+                use semio_framework_value_derive::{FromValue, ToValue};
+
+                #[path = "../../🧬️schema/🧬️mutations/⏳️set-operation-reveal-delay/🧪️tests/✏️sets-operation-reveal-delay/🦀️.rs"]
+                mod tests_sets_operation_reveal_delay;
+
+                #[path = "../../🧬️schema/🧬️mutations/⏳️set-operation-reveal-delay/🧪️tests/🟰️keeps-operation-reveal-delay/🦀️.rs"]
+                mod tests_keeps_operation_reveal_delay;
+            }
+
+            #[path = "."]
             pub mod set_terminology {
                 pub use semio_os_config::opening_config::mutations::ui_preferences::set_terminology::*;
                 use semio_os_config::opening_config::{UiPreferences, UiPreferencesDiff};

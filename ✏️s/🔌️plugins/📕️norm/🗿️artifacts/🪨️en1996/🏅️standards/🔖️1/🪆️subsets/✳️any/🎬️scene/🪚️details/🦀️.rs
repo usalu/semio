@@ -54,7 +54,8 @@ fn panel_edges(input: &SceneInput, wall: &model::MasonryWall) -> Option<Edges> {
 
 fn annex_e_panel(input: &SceneInput, layout: &Layout, out: &mut Out) {
     let mut coefficients = HashMap::new();
-    for wall in &input.document.walls {
+    let overlaid = overlaid(input.document);
+    for wall in input.document.walls.iter().filter(|wall| overlaid.contains(wall.id.as_str())) {
         let id = format!("{}:{ANNEX_E_TAG}", wall.id);
         if !out.wants(&id) {
             continue;

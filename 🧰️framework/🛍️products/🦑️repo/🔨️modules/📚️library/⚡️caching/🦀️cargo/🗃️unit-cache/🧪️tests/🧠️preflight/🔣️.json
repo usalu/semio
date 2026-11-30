@@ -1,0 +1,543 @@
+{
+  "policy": {
+    "workerClass": "16g",
+    "classes": {
+      "16g": {
+        "hostMegabytes": 16384,
+        "libraryMegabytes": 1536,
+        "finalMegabytes": 4096,
+        "finalBackend": "serial"
+      }
+    },
+    "carving": [
+      {
+        "crate": "heavy_lib",
+        "target": "host",
+        "measuredMegabytes": 1750,
+        "budgetMegabytes": 1925
+      }
+    ],
+    "families": []
+  },
+  "plans": [
+    {
+      "name": "below-budget",
+      "peaks": [
+        {
+          "crate": "a",
+          "target": "host",
+          "kind": "library",
+          "peakMegabytes": 1500,
+          "source": "telemetry"
+        },
+        {
+          "crate": "b",
+          "target": "host",
+          "kind": "final",
+          "peakMegabytes": 4096,
+          "source": "telemetry"
+        }
+      ],
+      "local": {
+        "origin": "local",
+        "totalMegabytes": 16384,
+        "floorMegabytes": 2048,
+        "interactiveReserveMegabytes": 2048,
+        "budgetBasisPoints": 7500,
+        "availableMegabytes": 5000
+      },
+      "fleet": null,
+      "scope": null
+    },
+    {
+      "name": "library-grows",
+      "peaks": [
+        {
+          "crate": "a",
+          "target": "host",
+          "kind": "library",
+          "peakMegabytes": 1700,
+          "source": "telemetry"
+        }
+      ],
+      "local": {
+        "origin": "local",
+        "totalMegabytes": 16384,
+        "floorMegabytes": 2048,
+        "interactiveReserveMegabytes": 2048,
+        "budgetBasisPoints": 7500,
+        "availableMegabytes": 5000
+      },
+      "fleet": null,
+      "scope": null
+    },
+    {
+      "name": "library-waits",
+      "peaks": [
+        {
+          "crate": "a",
+          "target": "host",
+          "kind": "library",
+          "peakMegabytes": 1700,
+          "source": "telemetry"
+        }
+      ],
+      "local": {
+        "origin": "local",
+        "totalMegabytes": 16384,
+        "floorMegabytes": 2048,
+        "interactiveReserveMegabytes": 2048,
+        "budgetBasisPoints": 7500,
+        "availableMegabytes": 4200
+      },
+      "fleet": null,
+      "scope": null
+    },
+    {
+      "name": "final-serial",
+      "peaks": [
+        {
+          "crate": "g",
+          "target": "host",
+          "kind": "final",
+          "peakMegabytes": 4584,
+          "source": "warden"
+        }
+      ],
+      "local": {
+        "origin": "local",
+        "totalMegabytes": 16384,
+        "floorMegabytes": 2048,
+        "interactiveReserveMegabytes": 2048,
+        "budgetBasisPoints": 7500,
+        "availableMegabytes": 5000
+      },
+      "fleet": null,
+      "scope": null
+    },
+    {
+      "name": "beyond-host-known-fleet",
+      "peaks": [
+        {
+          "crate": "x",
+          "target": "host",
+          "kind": "library",
+          "peakMegabytes": 5000,
+          "source": "telemetry"
+        }
+      ],
+      "local": {
+        "origin": "local",
+        "totalMegabytes": 8192,
+        "floorMegabytes": 2048,
+        "interactiveReserveMegabytes": 1024,
+        "budgetBasisPoints": 7500,
+        "availableMegabytes": 3000
+      },
+      "fleet": [
+        {
+          "origin": "big",
+          "totalMegabytes": 65536,
+          "floorMegabytes": 2048,
+          "interactiveReserveMegabytes": 2048,
+          "budgetBasisPoints": 7500
+        },
+        {
+          "origin": "local",
+          "totalMegabytes": 8192,
+          "floorMegabytes": 2048,
+          "interactiveReserveMegabytes": 1024,
+          "budgetBasisPoints": 7500,
+          "availableMegabytes": 3000
+        }
+      ],
+      "scope": null
+    },
+    {
+      "name": "unbuildable",
+      "peaks": [
+        {
+          "crate": "x",
+          "target": "host",
+          "kind": "library",
+          "peakMegabytes": 5000,
+          "source": "telemetry"
+        }
+      ],
+      "local": {
+        "origin": "local",
+        "totalMegabytes": 8192,
+        "floorMegabytes": 2048,
+        "interactiveReserveMegabytes": 1024,
+        "budgetBasisPoints": 7500,
+        "availableMegabytes": 3000
+      },
+      "fleet": [],
+      "scope": null
+    },
+    {
+      "name": "beyond-host-unknown-fleet",
+      "peaks": [
+        {
+          "crate": "x",
+          "target": "host",
+          "kind": "library",
+          "peakMegabytes": 5000,
+          "source": "telemetry"
+        }
+      ],
+      "local": {
+        "origin": "local",
+        "totalMegabytes": 8192,
+        "floorMegabytes": 2048,
+        "interactiveReserveMegabytes": 1024,
+        "budgetBasisPoints": 7500,
+        "availableMegabytes": 3000
+      },
+      "fleet": null,
+      "scope": null
+    },
+    {
+      "name": "scope-narrows",
+      "peaks": [
+        {
+          "crate": "a",
+          "target": "host",
+          "kind": "library",
+          "peakMegabytes": 1700,
+          "source": "telemetry"
+        },
+        {
+          "crate": "b",
+          "target": "host",
+          "kind": "library",
+          "peakMegabytes": 1800,
+          "source": "telemetry"
+        }
+      ],
+      "local": {
+        "origin": "local",
+        "totalMegabytes": 16384,
+        "floorMegabytes": 2048,
+        "interactiveReserveMegabytes": 2048,
+        "budgetBasisPoints": 7500,
+        "availableMegabytes": 5000
+      },
+      "fleet": null,
+      "scope": [
+        "a"
+      ]
+    },
+    {
+      "name": "order-and-listed",
+      "peaks": [
+        {
+          "crate": "z",
+          "target": "host",
+          "kind": "library",
+          "peakMegabytes": 1700,
+          "source": "telemetry"
+        },
+        {
+          "crate": "heavy_lib",
+          "target": "host",
+          "kind": "library",
+          "peakMegabytes": 1750,
+          "source": "carving"
+        },
+        {
+          "crate": "m",
+          "target": "host",
+          "kind": "library",
+          "peakMegabytes": 1700,
+          "source": "telemetry"
+        },
+        {
+          "crate": "big",
+          "target": "host",
+          "kind": "library",
+          "peakMegabytes": 2500,
+          "source": "telemetry"
+        }
+      ],
+      "local": {
+        "origin": "local",
+        "totalMegabytes": 16384,
+        "floorMegabytes": 2048,
+        "interactiveReserveMegabytes": 2048,
+        "budgetBasisPoints": 7500,
+        "availableMegabytes": 5000
+      },
+      "fleet": null,
+      "scope": null
+    },
+    {
+      "name": "wasm-target-unit",
+      "peaks": [
+        {
+          "crate": "w",
+          "target": "wasm32-wasip2",
+          "kind": "library",
+          "peakMegabytes": 2300,
+          "source": "telemetry"
+        }
+      ],
+      "local": {
+        "origin": "local",
+        "totalMegabytes": 16384,
+        "floorMegabytes": 2048,
+        "interactiveReserveMegabytes": 2048,
+        "budgetBasisPoints": 7500,
+        "availableMegabytes": 5000
+      },
+      "fleet": null,
+      "scope": null
+    }
+  ],
+  "telemetry": {
+    "rows": [
+      {
+        "key": "p@alpha|host|prototype|lib|aaaaaaaa",
+        "peakRssBytes": 1677721600
+      },
+      {
+        "key": "p@alpha|host|prototype|lib|bbbbbbbb",
+        "peakRssBytes": 1782579201
+      },
+      {
+        "key": "p@alpha|host|release|lib|cccccccc",
+        "peakRssBytes": 3145728000
+      },
+      {
+        "key": "p@beta|wasm32-wasip2|prototype|cdylib|dddddddd",
+        "peakRssBytes": 4404019200
+      },
+      {
+        "key": "p@gamma|host|-|bin|eeeeeeee",
+        "peakRssBytes": 2097152000
+      },
+      {
+        "key": "noat|host|prototype|lib|x",
+        "peakRssBytes": 10484711424
+      },
+      {
+        "key": "p@zero|host|prototype|lib|x",
+        "peakRssBytes": 0
+      },
+      {
+        "key": "p@nan|host|prototype|lib|x",
+        "peakRssBytes": null
+      }
+    ],
+    "modes": [
+      "prototype",
+      "release",
+      null
+    ]
+  },
+  "warden": {
+    "nowMs": 1795800000000,
+    "states": [
+      {
+        "lastAlarms": [
+          {
+            "atMs": 1795799999000,
+            "reason": "ceiling",
+            "megabytes": 1800,
+            "ceiling": {
+              "unit": "alpha|host",
+              "kind": "library",
+              "megabytes": 1536,
+              "listed": false
+            }
+          },
+          {
+            "atMs": 1795799999000,
+            "reason": "ceiling",
+            "megabytes": 2100.4,
+            "ceiling": {
+              "unit": "alpha|host",
+              "kind": "library",
+              "megabytes": 1536,
+              "listed": false
+            }
+          },
+          {
+            "atMs": 1795799999000,
+            "reason": "ceiling",
+            "megabytes": 2300,
+            "ceiling": {
+              "unit": "delta|wasm32-wasip2",
+              "kind": "final",
+              "megabytes": 1536,
+              "listed": false
+            }
+          },
+          {
+            "atMs": 1795195199999,
+            "reason": "ceiling",
+            "megabytes": 3000,
+            "ceiling": {
+              "unit": "old|host",
+              "kind": "library",
+              "megabytes": 1536,
+              "listed": false
+            }
+          },
+          {
+            "atMs": 1795799999000,
+            "reason": "danger",
+            "megabytes": 3000,
+            "ceiling": {
+              "unit": "danger|host",
+              "kind": "library",
+              "megabytes": 1536,
+              "listed": false
+            }
+          },
+          {
+            "atMs": 1795799999000,
+            "reason": "ceiling",
+            "megabytes": 3000,
+            "ceiling": {
+              "unit": "bad",
+              "kind": "library",
+              "megabytes": 1536,
+              "listed": false
+            }
+          },
+          {
+            "atMs": 1795799999000,
+            "reason": "ceiling",
+            "megabytes": 3000,
+            "ceiling": {
+              "unit": "|host",
+              "kind": "library",
+              "megabytes": 1536,
+              "listed": false
+            }
+          }
+        ]
+      },
+      {
+        "lastAlarms": "not a list"
+      },
+      null,
+      "junk",
+      {
+        "lastAlarms": [
+          {
+            "atMs": 1795799999000,
+            "reason": "ceiling",
+            "megabytes": 1900,
+            "ceiling": {
+              "unit": "alpha|host",
+              "kind": "library",
+              "megabytes": 1536,
+              "listed": false
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "merge": {
+    "lists": [
+      [
+        {
+          "crate": "a",
+          "target": "host",
+          "kind": "library",
+          "peakMegabytes": 1800,
+          "source": "telemetry"
+        },
+        {
+          "crate": "c",
+          "target": "wasm32-wasip2",
+          "kind": "final",
+          "peakMegabytes": 4500,
+          "source": "warden"
+        }
+      ],
+      [
+        {
+          "crate": "a",
+          "target": "host",
+          "kind": "library",
+          "peakMegabytes": 2000,
+          "source": "warden"
+        },
+        {
+          "crate": "b",
+          "target": "host",
+          "kind": "library",
+          "peakMegabytes": 1700,
+          "source": "carving"
+        },
+        {
+          "crate": "c",
+          "target": "wasm32-wasip2",
+          "kind": "library",
+          "peakMegabytes": 4400,
+          "source": "carving"
+        }
+      ],
+      [
+        {
+          "crate": "b",
+          "target": "host",
+          "kind": "final",
+          "peakMegabytes": 1600,
+          "source": "telemetry"
+        }
+      ]
+    ]
+  },
+  "closure": {
+    "lock": "# This file is automatically @generated by Cargo.\nversion = 4\n\n[[package]]\nname = \"app\"\nversion = \"0.1.0\"\ndependencies = [\n \"lib-one\",\n \"serde 1.0.1\",\n \"serde 2.0.0 (registry+https://github.com/rust-lang/crates.io-index)\",\n]\n\n[[package]]\nname = \"lib-one\"\nversion = \"0.1.0\"\ndependencies = [\n \"leaf\",\n]\n\n[[package]]\nname = \"leaf\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"serde\"\nversion = \"1.0.1\"\ndependencies = [\n \"serde_derive\",\n]\n\n[[package]]\nname = \"serde\"\nversion = \"2.0.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\ndependencies = [\"tiny-dep\"]\n\n[[package]]\nname = \"serde_derive\"\nversion = \"1.0.1\"\n\n[[package]]\nname = \"tiny-dep\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"unrelated\"\nversion = \"0.1.0\"\ndependencies = [\n \"app\",\n]\n",
+    "cases": [
+      [
+        "app"
+      ],
+      [
+        "lib-one"
+      ],
+      [
+        "leaf"
+      ],
+      [
+        "unrelated"
+      ],
+      [
+        "lib-one",
+        "tiny-dep"
+      ],
+      [
+        "missing"
+      ],
+      [
+        "app",
+        "missing"
+      ],
+      []
+    ]
+  },
+  "lines": {
+    "host": {
+      "totalMegabytes": 16384,
+      "holdableMegabytes": 9216
+    },
+    "cases": [
+      "library-grows",
+      "library-waits",
+      "final-serial",
+      "beyond-host-known-fleet",
+      "unbuildable",
+      "order-and-listed",
+      "below-budget"
+    ],
+    "many": {
+      "count": 25
+    }
+  }
+}

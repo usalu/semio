@@ -20,6 +20,8 @@ type RetainedAuditFixture = {
   routeCount: number;
   excludedFrameworkRoutes: string[];
   admittedRoutes: string[];
+  childEditRoutes: string[];
+  ownChildRoutes: string[];
   routes: RetainedAuditRoute[];
   activation: { proofRows: number };
   limits: { rawBytes: number; decodedItems: number; workItems: number; outputBytes: number; stepMicros: number; closePageBytes: number };
@@ -86,6 +88,9 @@ export async function runRetainedAuditScript(context: Readonly<{ root: string; r
     const sourceCommandIds = [...source.slice(source.indexOf("semio_plugin::app_commands!"), source.indexOf("/// 🌉️ Converts")).matchAll(/^\s*"([^"]+)"\s+as\s+/gm)].map((match) => match[1]!);
     const sourceToolBlock = source.slice(source.indexOf("const CAD_RETAINED_TOOL_IDS"), source.indexOf("const CAD_RETAINED_COMMAND_SCHEMA"));
     const sourceToolIds = [...sourceToolBlock.matchAll(/"([^"]+)"/g)].map((match) => match[1]!);
+    const childEditBlock = source.slice(source.indexOf("const CAD_RETAINED_CHILD_EDIT_TOOL_IDS"), source.indexOf("/// 🫧️ The engagement steps"));
+    const sourceChildEditIds = [...childEditBlock.matchAll(/"([^"]+)"/g)].map((match) => match[1]!);
+    const childLaneIds = [...source.matchAll(/ArtifactToolPublicationContract \{ tool_id: "([^"]+)", lanes: &\[([^\]]*)\] \}/g)].filter((match) => match[2]!.includes("ArtifactToolPublicationLane::Child")).map((match) => match[1]!);
     const annotationPairs = [
       ...source.matchAll(/\.action_interactive_job\("([^"]+)", (?:semio_plugin::)?InteractiveJobClassification::(Migrated|BatchOnlyPendingRewrite)\)/g),
       ...source.matchAll(/CommandDefinition::bounded_catalog\("([^"]+)"[^\n]*\n\s*definition\.semantics\.execution\.interactive_job = (?:semio_plugin::)?InteractiveJobClassification::(Migrated|BatchOnlyPendingRewrite);/g),
@@ -101,6 +106,13 @@ export async function runRetainedAuditScript(context: Readonly<{ root: string; r
       && JSON.stringify(annotationPairs.sort()) === JSON.stringify(expectedPairs.sort())
       && JSON.stringify(expected.excludedFrameworkRoutes) === JSON.stringify([])
       && JSON.stringify(sourceToolIds) === JSON.stringify(expected.admittedRoutes)
+      && unique(expected.childEditRoutes)
+      && expected.childEditRoutes.every((id) => expected.admittedRoutes.includes(id) && !expected.ownChildRoutes.includes(id))
+      && JSON.stringify(sourceChildEditIds) === JSON.stringify(expected.childEditRoutes)
+      && JSON.stringify([...childLaneIds].sort()) === JSON.stringify([...expected.childEditRoutes, ...expected.ownChildRoutes].sort())
+      && source.includes("CadChildEditWork::new(tool_id)")
+      && source.includes("impl ArtifactCommandWork<App> for CadChildEditWork")
+      && source.includes("qualify_semio_model_prebuilt(preparation, &mut row.authority")
       && expected.limits.closePageBytes === expected.limits.outputBytes
       && contract.shape === "resumable"
       && contract.outputBytes === expected.limits.outputBytes
@@ -108,7 +120,7 @@ export async function runRetainedAuditScript(context: Readonly<{ root: string; r
       && contract.decodedItems === expected.limits.decodedItems
       && contract.rawBytesPerTool === expected.limits.rawBytes
       && contract.rawWireBytes >= contract.rawBytesPerTool
-      && source.includes(`pub(super) const CAD_RETAINED_RAW_BYTES: usize = ${underscored(contract.rawBytesPerTool)};`)
+      && source.includes(`pub const CAD_RETAINED_RAW_BYTES: usize = ${underscored(contract.rawBytesPerTool)};`)
       && source.includes(resumable)
       && !source.includes("bounded_first_step(")
       && source.includes('factory: "CadRetainedCommandJobFactory"')
@@ -135,6 +147,9 @@ export async function runRetainedAuditScript(context: Readonly<{ root: string; r
     { ...fixture, routes: [...fixture.routes, { id: "ghostRoute", disposition: "migrated" }], routeCount: fixture.routeCount + 1 },
     { ...fixture, admittedRoutes: withoutLast(fixture.admittedRoutes) },
     { ...fixture, admittedRoutes: [...fixture.admittedRoutes, "ghostRoute"] },
+    { ...fixture, childEditRoutes: withoutLast(fixture.childEditRoutes) },
+    { ...fixture, childEditRoutes: [...fixture.childEditRoutes, "ghostRoute"] },
+    { ...fixture, ownChildRoutes: [] },
     { ...fixture, activation: { ...fixture.activation, proofRows: fixture.activation.proofRows + 1 } },
     { ...fixture, contract: { ...fixture.contract, outputBytes: fixture.contract.outputBytes * 2 } },
     { ...fixture, contract: { ...fixture.contract, workUnitsPerStep: fixture.contract.workUnitsPerStep + 1 } },
@@ -143,6 +158,7 @@ export async function runRetainedAuditScript(context: Readonly<{ root: string; r
   const acceptedHostileFixtures = hostileFixtures.map((candidate, index) => semanticValid(owner, candidate) ? index : -1).filter((index) => index >= 0);
   if (acceptedHostileFixtures.length > 0) throw new Error(`CAD retained audit accepted hostile fixtures ${acceptedHostileFixtures.join(",")}`);
 
+  const childEditBlock = owner.slice(owner.indexOf("const CAD_RETAINED_CHILD_EDIT_TOOL_IDS"), owner.indexOf("/// 🫧️ The engagement steps"));
   const lastTool = retainedToolIds[retainedToolIds.length - 1]!;
   const lastCommand = commandIds[commandIds.length - 1]!;
   const hostileSources = [
@@ -155,6 +171,9 @@ export async function runRetainedAuditScript(context: Readonly<{ root: string; r
     owner.replace(retainedToolBlock, () => retainedToolBlock.replace(`"${lastTool}",`, "")),
     owner.replace(retainedToolBlock, () => retainedToolBlock.replace(/(\n\];)/, '\n    "ghostRoute",$1')),
     owner.replace(new RegExp(`^\\s*"${lastCommand}"\\s+as\\s+.*\\n`, "m"), ""),
+    owner.replace("CadChildEditWork::new(tool_id)", "CadRetainedCommandWork { tool_id, consumed: false }"),
+    owner.replace(childEditBlock, () => childEditBlock.replace('"translateSelection",', "")),
+    owner.replace('tool_id: "deleteObject", lanes: &[ArtifactToolPublicationLane::Child]', 'tool_id: "deleteObject", lanes: &[ArtifactToolPublicationLane::Artifact]'),
     owner.replace("impl ToolJobFactory for CadRetainedCommandJobFactory", "impl ToolJobFactory for BoundedFirstStepCommandJobFactory"),
     owner.replace("impl ArtifactOwnedToolJobFactory for CadRetainedCommandJobFactory", "impl ArtifactOwnedToolJobFactory for BoundedFirstStepCommandJobFactory"),
     owner.replace("type Owner = EditorApp<CadPlayApp>;", "type Owner = CadPlayApp;"),

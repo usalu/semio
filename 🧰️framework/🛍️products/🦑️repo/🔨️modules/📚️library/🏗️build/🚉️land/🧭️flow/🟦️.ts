@@ -6,13 +6,14 @@ import {landChangedLiveV1,landChangesetInputsV1,landRecheckScopeV1,landSnapshotV
 import {landAdmitV1,landAwaitAdmissionV1,landRunningReadsV1,type LandCadencePathsV1,type LandRunningV1,type LandVerdictV1} from "../🚦️admission/🟦️.ts";
 import {landBuildOverlayV1,landOverlayRootV1,landRemoveOverlayV1,landPauseV1,landRunGatesV1,landTestsV1,type LandGatePortsV1,type LandGateRowV1} from "../🔬️gates/🟦️.ts";
 import {landTextV1,refuseLandV1,type LandLanguageV1,type LandTextKeyV1} from "../📖️texts/🟦️.ts";
+import {landClaimLinesV1,type LandClaimsPortV1} from "../🛎️claims/🟦️.ts";
 
 /** 📤️ The structured result of one run. */
 export type LandResultV1=Readonly<{version:1;mode:"land"|"check"|"rollback";status:"landed"|"checked"|"failed"|"refused"|"queued"|"rolled-back";id:string;lane:string;seconds:number;areas:readonly string[];admission:LandAdmissionInfoV1;entries:readonly Readonly<{path:string;op:"write"|"delete";base:string|null;after:string|null;area:string}>[];gates:readonly LandGateRowV1[];rollback:string;landings:boolean;reason?:string;deferred?:readonly string[]}>;
 /** 🚦️ What the result says about admission: whether a path is bound to a cadence, whether it may apply, the next fixed opening (`now` when open) and the operations it waits for. */
 export type LandAdmissionInfoV1=Readonly<{bound:boolean;open:boolean;next:string;waiting:readonly Readonly<{id:string;command:string;paths:number;etaMs:number|null}>[]}>;
 /** 🔌️ The seams of a run; tests replace the clock, the waits, the merge, the gates and the apply. */
-export type LandFlowPortsV1=LandGatePortsV1&Readonly<{cacheDirectory?:string;merge?:LandMergeV1;sleep?:(milliseconds:number,signal?:AbortSignal)=>Promise<void>;apply?:Partial<Omit<LandApplyPortsV1,"lockRoot">>;lockPollMilliseconds?:number;running?:()=>Promise<readonly LandRunningV1[]|undefined>}>;
+export type LandFlowPortsV1=LandGatePortsV1&Readonly<{cacheDirectory?:string;merge?:LandMergeV1;sleep?:(milliseconds:number,signal?:AbortSignal)=>Promise<void>;apply?:Partial<Omit<LandApplyPortsV1,"lockRoot">>;lockPollMilliseconds?:number;running?:()=>Promise<readonly LandRunningV1[]|undefined>;claims?:LandClaimsPortV1}>;
 /** 🎬️ What one run is asked to do; `paths` (with `directory` as their base) verifies live files instead of a stage: only a check, nothing is applied; `changeset` is a changeset that is already built and settled (the cumulative one of a batch): only a check. */
 export type LandRequestV1=Readonly<{mode:"land"|"check"|"rollback";directory?:string;paths?:readonly string[];changeset?:LandChangesetV1;id?:string;options:LandOptionsV1;language:LandLanguageV1;environment:NodeJS.ProcessEnv}>;
 
@@ -30,12 +31,12 @@ export function landWaitingTextV1(state:Readonly<{next:string;waiting:readonly R
 /** 📝️ One line per moved base, in the chosen language. */
 export const landProblemLinesV1=(problems:readonly LandBaseProblemV1[],language:LandLanguageV1):string[]=>problems.map(problem=>landTextV1(language,problem.kind==="stale"?"base.stale":problem.kind==="exists"?"base.exists":problem.kind==="gone"?"base.gone":"base.deleted-changed",{path:problem.path}));
 
-/** 🔁️ Compares the bases of a changeset with the live tree and, with `rebase`, merges every stale file three-way onto the live version (the staged `directory` holds the bases); the one implementation of a single landing and of every changeset of a batch. A merge that conflicts, or without a merge tool, stays a problem and is named. */
-export function landSettleBasesV1(root:string,directory:string|undefined,changeset:LandChangesetV1,rebase:boolean,merge:LandMergeV1,notice:(line:string)=>void,language:LandLanguageV1):Readonly<{changeset:LandChangesetV1;problems:readonly LandBaseProblemV1[]}>{
- let problems=landBaseProblemsV1(root,changeset),settled=changeset;
+/** 🔁️ Compares the bases of a changeset with the live tree and, with `rebase`, merges every stale file three-way onto the live version (the staged `directory` holds the bases); the one implementation of a single landing and of every changeset of a batch. A merge that conflicts, or without a merge tool, stays a problem and is named. `held` is the output of the stages that land before it (see `landBaseProblemsV1`): a base on such an output is compared with it and never rebased. */
+export function landSettleBasesV1(root:string,directory:string|undefined,changeset:LandChangesetV1,rebase:boolean,merge:LandMergeV1,notice:(line:string)=>void,language:LandLanguageV1,held:ReadonlyMap<string,string|null>=new Map()):Readonly<{changeset:LandChangesetV1;problems:readonly LandBaseProblemV1[]}>{
+ let problems=landBaseProblemsV1(root,changeset,held),settled=changeset;
  if(problems.length&&rebase&&directory!==undefined){
-  const rebased=landRebaseV1(root,directory,changeset,problems,merge);
-  settled=rebased.changeset;problems=rebased.remaining;
+  const chained=problems.filter(problem=>held.has(problem.path)),rebased=landRebaseV1(root,directory,changeset,problems.filter(problem=>!held.has(problem.path)),merge);
+  settled=rebased.changeset;problems=[...rebased.remaining,...chained];
   for(const path of rebased.merged)notice(landTextV1(language,"rebase.merged",{path}));
   if(rebased.unavailable)notice(landTextV1(language,"rebase.unavailable",{reason:"git merge-file"}));
   for(const problem of problems)if(problem.kind==="stale"&&!rebased.unavailable)notice(landTextV1(language,"rebase.conflict",{path:problem.path}));
@@ -86,6 +87,7 @@ export async function landRunV1(root:string,request:LandRequestV1,ports:LandFlow
   const settled=request.changeset===undefined?landSettleBasesV1(root,request.directory,changeset,request.options.rebase,ports.merge??landMergeGitV1,notice,language):{changeset,problems:[]},problems=settled.problems;
   changeset=settled.changeset;
   if(problems.length)return done("refused",{reason:problemLines(problems).join("\n")});
+  for(const line of landClaimLinesV1(root,request.environment,lane,changeset.entries.map(entry=>entry.path),language,now(),ports.claims))notice(line);
   let scope:LandRecheckScopeV1|undefined;
   if(memo!==undefined){
    const changed=landChangedLiveV1(root,memo);

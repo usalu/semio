@@ -1,0 +1,19 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Packed observation rows of the graph owner memo / Gepackte Beobachtungszeilen des Graph-Eigentümer-Speichers",
+  "description": "EN: The owner memo of the graph keeps the rows of every observed owner as numbers of a row store that never clears (typed-array columns and one text table, equal texts stored once, no weak reference per row) and makes a row object only while someone reads it. The law is the heap one packed row may cost, measured with bun:jsc heap statistics on a synthetic workspace. DE: Der Eigentümer-Speicher des Graphen hält die Zeilen jedes beobachteten Eigentümers als Nummern eines Zeilenspeichers, der sich nie leert (Spalten aus typisierten Feldern und eine Texttabelle, gleiche Texte einmal, keine schwache Referenz je Zeile), und erzeugt ein Zeilenobjekt nur, solange jemand es liest. Das Gesetz ist der Heap, den eine gepackte Zeile höchstens kosten darf, gemessen mit den Heap-Statistiken von bun:jsc an einem synthetischen Arbeitsbereich.",
+  "definitions": {
+    "Law": {
+      "description": "EN: syntheticOwners and rowsPerOwner size the synthetic workspace (every owner has its own rows and shares sharedRows with all others); maximumHeapBytesPerRow is the most heap and external memory one distinct packed row may cost; maximumObjectsPerThousandRows is the most heap objects the packed rows may add per thousand distinct rows, and minimumObjectShrinkFactor is how many times fewer heap objects than the same rows as live objects they have to be (the bytes of a packed row are about those of a live row; what packing removes is the objects, which are what a collection walks). DE: syntheticOwners und rowsPerOwner bemessen den synthetischen Arbeitsbereich (jeder Eigentümer hat eigene Zeilen und teilt sharedRows mit allen anderen); maximumHeapBytesPerRow ist der meiste Heap und externe Speicher, den eine gepackte Zeile kosten darf; maximumObjectsPerThousandRows ist die höchste Zahl an Heap-Objekten, die gepackte Zeilen je tausend verschiedene Zeilen hinzufügen dürfen, und minimumObjectShrinkFactor ist, um wie viel weniger Heap-Objekte sie als dieselben Zeilen als lebende Objekte haben müssen (die Bytes einer gepackten Zeile entsprechen etwa denen einer lebenden Zeile; was das Packen beseitigt, sind die Objekte, die eine Sammlung durchläuft).",
+      "const": {
+        "version": 1,
+        "syntheticOwners": 200,
+        "rowsPerOwner": 100,
+        "sharedRows": 20,
+        "maximumHeapBytesPerRow": 640,
+        "maximumObjectsPerThousandRows": 40,
+        "minimumObjectShrinkFactor": 50
+      }
+    }
+  }
+}

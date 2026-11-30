@@ -60,7 +60,7 @@ test("every declared need names something declared: a managed tool of the reposi
   for(const name of need.conditions??[])expect(Object.keys(rules.needs.conditions)).toContain(name);
  }
  expect(rules.needs.files.map(row=>row.file)).toEqual([...new Set(rules.needs.files.map(row=>row.file))]);
- expect(testFileNeedV1(rules.needs.files[0]!.file)).toBe(rules.needs.files[0]);
+ expect(testFileNeedV1(rules.needs.files[0]!.file)).toEqual(rules.needs.files[0]);
  expect(testFileNeedV1("nothing/declared.ts")).toBeUndefined();
 });
 

@@ -6,8 +6,6 @@
 
 extern crate semio_os_kernel as store;
 extern crate semio_os_kernel as protocol;
-#[path = "../../../../../../🧪️tests/🧰️support/🦀️.rs"]
-mod context;
 use semio_s_artifact_cad_cad_transform::*;
 use semio_s_artifact_cad_cad_config::CadConfigMutation;
 use semio_s_artifact_cad_cad_model::{snapshot::cad_pane_model, snapshot::cad_pane_model_slot, snapshot::CadPaneId, snapshot::CadSnapshot};
@@ -22,7 +20,7 @@ use {semio_s_artifact_stdio_semio_model::schema::mutations::drag_elements::DragE
 use semio_s_artifact_stdio_semio_model::schema::snapshot::{SemioModelElement, SemioModelSnapshot};
 use std::sync::Arc;
 use semio_s_artifact_cad_cad_interaction::apply_event;
-use crate::context::{close, member_rows, meta, new_app, pane_objects, settle, CadFixtureApp, TEST_INSTANCE};
+use crate::context::{close, dispatch_fixture_action, dispatch_original_fixture_command, member_rows, meta, new_app, pane_objects, settle, CadFixtureApp, TEST_INSTANCE};
 use semio_s_artifact_cad_cad_kit::{start_interaction_session, try_commit_session_entries, CadPlayRuntime};
 use semio_s_artifact_cad_cad_editor::CadCommand;
 use semio_s_artifact_cad_cad_testing::sample_object;
@@ -206,7 +204,7 @@ fn a_move_interaction_commits_a_relative_drag() {
 /// 🧱️ Adds one box to the mounted app's shape pane and answers its id.
 async fn place_box(app: &mut CadFixtureApp) -> String {
     use semio_s_artifact_cad_cad_commands::object::add_object::AddObject;
-    semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &CadCommand::AddObject(AddObject { typology: Some("spatial.shape.primitive.box".into()) }), &meta("local"), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("addObject is admitted");
+    dispatch_original_fixture_command(&mut app.0, &CadCommand::AddObject(AddObject { typology: Some("spatial.shape.primitive.box".into()) }), &meta("local"), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("addObject is admitted");
     settle(app).await;
     pane_objects(app, CadPaneId::Shape).await.last().expect("the box is placed").id.clone()
 }
@@ -227,7 +225,7 @@ async fn a_mounted_translate_is_one_history_row_keyed_by_its_transaction() {
     let placed = place_box(&mut app).await;
     let origin_before = placed_origin(&app, &placed).await;
     let rows_before = member_rows(&mut app).await.len();
-    semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &CadCommand::TranslateSelection(TranslateSelection { object_ids: vec![placed.clone()], dx: 1.0, dy: 0.0, dz: 0.0 }), &meta("local"), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("the translate is admitted");
+    dispatch_original_fixture_command(&mut app.0, &CadCommand::TranslateSelection(TranslateSelection { object_ids: vec![placed.clone()], dx: 1.0, dy: 0.0, dz: 0.0 }), &meta("local"), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("the translate is admitted");
     settle(&mut app).await;
     let rows = member_rows(&mut app).await;
     assert_eq!(rows.len(), rows_before + 1, "one gesture, one row: {rows:?}");
@@ -256,7 +254,7 @@ async fn stream_translate(app: &mut CadFixtureApp, target: &str, gesture: &str, 
         ("gesture".to_string(), semio_framework_value::DslValue::String(gesture.into())),
     ];
     args.extend(phase.map(|(key, value)| (key.to_string(), value)));
-    semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, "translateSelection", Some(semio_framework_value::DslValue::Object(args)), &meta("local"), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.expect("the streamed translate is admitted");
+    dispatch_fixture_action(&mut app.0, "translateSelection", Some(semio_framework_value::DslValue::Object(args)), &meta("local"), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.expect("the streamed translate is admitted");
     let _ = semio_plugin::artifact_app_laws::settle_registered_typed_operation(&mut app.0, TEST_INSTANCE, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
 }
 

@@ -173,7 +173,8 @@ impl ShapeValue {
         self.check()?;
         let job=match &self.root {
             ShapeRoot::Vertex(id)=>TessellationJob::for_vertex(&self.body,*id,deflection),
-            ShapeRoot::Solid(_)|ShapeRoot::Face(_)|ShapeRoot::Shell(_)|ShapeRoot::Compound {..}|ShapeRoot::Wire(_)=>Ok(TessellationJob::new(deflection)),
+            ShapeRoot::Solid(_)|ShapeRoot::Face(_)|ShapeRoot::Shell(_)|ShapeRoot::Compound {..}|ShapeRoot::Wire(_)|ShapeRoot::Edge(_)|ShapeRoot::Curve {..}=>Ok(TessellationJob::new(deflection)),
+            ShapeRoot::Surface {surface:Surface::Plane {..},..}=>Ok(TessellationJob::for_analytic_plane(deflection)),
             _=>return Err(BrepError::InvalidInput(format!("cannot tessellate {:?}",self.kind()))),
         };
         job.map(|job| ShapeTessellationJob { shape: self.clone(), job }).map_err(|error| map_err(&error))
@@ -203,7 +204,7 @@ impl ShapeTessellationJob {
     pub fn step(&mut self, budget: usize) -> Result<TessellationStep, BrepError> {
         use semio_framework_3d_brep_tessellation::TessellationInput;
         let input=match &self.shape.root {
-            ShapeRoot::Vertex(id)=>TessellationInput::Vertex(*id),ShapeRoot::Solid(id)=>TessellationInput::Solid(*id),ShapeRoot::Face(id)=>TessellationInput::Face(*id),ShapeRoot::Shell(id)=>TessellationInput::Shell(*id),ShapeRoot::Compound {solids,..}=>TessellationInput::Solids(solids),ShapeRoot::Wire(wire)=>TessellationInput::Wire(&wire.members),_=>return Err(BrepError::InvalidInput("invalid tessellation root".into())),
+            ShapeRoot::Vertex(id)=>TessellationInput::Vertex(*id),ShapeRoot::Solid(id)=>TessellationInput::Solid(*id),ShapeRoot::Face(id)=>TessellationInput::Face(*id),ShapeRoot::Shell(id)=>TessellationInput::Shell(*id),ShapeRoot::Compound {solids,..}=>TessellationInput::Solids(solids),ShapeRoot::Wire(wire)=>TessellationInput::Wire(&wire.members),ShapeRoot::Edge(id)=>TessellationInput::Edge(*id),ShapeRoot::Curve {curve,..}=>TessellationInput::Curve(curve),ShapeRoot::Surface {surface:Surface::Plane {frame},..}=>TessellationInput::Plane(frame),_=>return Err(BrepError::InvalidInput("invalid tessellation root".into())),
         };
         self.job.step(&self.shape.body,input,budget).map_err(|error|map_err(&error))
     }

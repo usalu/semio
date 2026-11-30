@@ -17,7 +17,7 @@ afterAll(()=>{rmSync(sharedMemo,{recursive:true,force:true});});
 
 const passed=(file:string,suite="plain"):TestFileResultV1=>({version:1,status:"passed",seconds:0.2,bail:false,counts:{passed:1,failed:0,skipped:0,notRun:0},files:[{file,mode:"plain",table:null,suite,status:"passed",seconds:0.2,pass:3,fail:0}]});
 const failed=(file:string):TestFileResultV1=>({version:1,status:"failed",seconds:0.2,bail:false,counts:{passed:0,failed:1,skipped:0,notRun:0},files:[{file,mode:"plain",table:null,suite:"plain",status:"failed",seconds:0.2,pass:1,fail:2,error:"boom",tail:"1 fail"}]});
-const route=(file:string,suite="plain",extra:Partial<TestFileRouteV1>={}):TestFileRouteV1=>({file,mode:"plain",table:null,suite,owner:"test-file",typecheck:"none",budgetMs:60000,python:false,launcher:null,runsOnHost:true,...extra});
+const route=(file:string,suite="plain",extra:Partial<TestFileRouteV1>={}):TestFileRouteV1=>({file,mode:"plain",runner:"bun-test",environment:"node",table:null,suite,owner:"test-file",typecheck:"none",budgetMs:60000,python:false,launcher:null,runsOnHost:true,...extra});
 const input=(notices:string[]=[])=>({language:"en" as const,notice:(line:string)=>{notices.push(line);}});
 
 test("the remote port does not exist while the mode keeps every file here",async()=>{

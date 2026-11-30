@@ -338,7 +338,7 @@ async function transfer(browser: Browser, code: "en" | "de") {
 
     await pane.page.locator('[id="framework.category.command"]').first().click().catch(() => undefined);
     await settle(pane, 1000);
-    const palette = await pane.page.evaluate(() => [...document.querySelectorAll('[id="action.exportMediaFile"]')].map(element => element.id).concat(/Export PDF File|PDF-Datei exportieren/u.test(document.body.innerText) ? ["text"] : []));
+    const palette = await pane.page.evaluate(() => [...document.querySelectorAll('[id="action.exportMediaFile"],[id^="command."][id$=".exportMediaFile"]:not([id^="command.category."])')].map(element => element.id).concat(/Export PDF File|PDF-Datei exportieren/u.test(document.body.innerText) ? ["text"] : []));
     verdicts.push({ step: `${code}: the exportMediaFile "Export PDF File" action has no rail or palette entry (declared in_palette=false); its bytes are the Save File route verified above`, pass: palette.length === 0, evidence: { found: palette, note: "The chrome-scoped export supplies the Save File operation verified by the PDF oracle." } });
   } finally { await pane.context.close(); }
 }

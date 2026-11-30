@@ -5,7 +5,7 @@ enum PlanningAppend {None,Shell,ShellFace(usize),Edge,Face}
 
 fn refusal()->ValueError{ValueError::literal(ValueRefusalKind::InvariantViolated,"original validation planning source changed")}
 fn allocation()->ValueError{ValueError::literal(ValueRefusalKind::AllocationFailed,"original validation planning backing allocation failed")}
-fn vector_demand<T>(values:&Vec<T>,extent:usize)->Result<RetirementDemand,ValueError>{
+pub(super) fn vector_demand<T>(values:&Vec<T>,extent:usize)->Result<RetirementDemand,ValueError>{
     if values.capacity()==0{Ok(RetirementDemand{capacity_bytes:extent.checked_mul(std::mem::size_of::<T>()).ok_or_else(refusal)?,depth:1,..Default::default()})}
     else if values.len()<values.capacity(){Ok(RetirementDemand{copy_bytes:std::mem::size_of::<T>(),depth:1,..Default::default()})}
     else{Err(refusal())}

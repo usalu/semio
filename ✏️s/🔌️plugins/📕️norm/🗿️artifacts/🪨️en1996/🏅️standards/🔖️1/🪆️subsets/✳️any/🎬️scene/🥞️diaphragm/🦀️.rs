@@ -1,4 +1,4 @@
-//! 🥞️ Diaphragm: the floor diaphragm of each plan direction as a plate on top of the first bracing wall, deformed by its in-plane deflection (magnified, with the undeformed outline) and coloured by the classification check; the plan frame is the frame of that wall, the profile comes from the shear-beam solution of [`masonry::diaphragms`] (EN 1998-1 4.3.1(4), `en1996.9.3.diaphragm.<axis>`).
+//! 🥞️ Diaphragm: the floor diaphragm of each plan direction as a deformed slab solid on top of the first bracing wall, deformed by its in-plane deflection (magnified, with the undeformed outline) and coloured by the classification check; the plan frame is the frame of that wall, the profile comes from the shear-beam solution of [`masonry::diaphragms`] (EN 1998-1 4.3.1(4), `en1996.9.3.diaphragm.<axis>`).
 //!
 //! 🕹️ The grip above the plate scales `diaphragmStiffnessNPerM` of every wall that declares one on a logarithmic law (one commit per drag), and two diagrams per direction show the wall force distribution of the rigid and the flexible assumption side by side and the classification ratio over the stiffness against the limit.
 
@@ -65,7 +65,7 @@ pub(crate) fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
             m::DiaphragmClass::Flexible => ("flexible", "verformbar"),
         };
         let name = loc(&format!("Floor diaphragm, direction {}", d.axis.key()), &format!("Deckenscheibe, Richtung {}", d.axis.key()));
-        let mut spec = Spec::new(EntityKind::Plate, id, mesh.solid(), MaterialRole::Concrete, LAYER_FLOORS, name);
+        let mut spec = Spec::new(EntityKind::Solid, id, mesh.solid(), MaterialRole::Concrete, LAYER_FLOORS, name);
         spec.detail = loc(
             &format!("Classified {} (largest displacement {:.2} times the rigid assumption of {:.3} mm, diaphragm deflection {:.3} mm against the average wall drift {:.3} mm); deflection drawn magnified {magnify:.0} times over the undeformed outline", class.0, d.ratio, d.rigid_drift_m * 1e3, d.deflection_m * 1e3, d.mean_drift_m * 1e3),
             &format!("Eingestuft {} (größte Verschiebung {:.2}-fach der starren Annahme von {:.3} mm, Scheibenverformung {:.3} mm gegenüber der mittleren Wandverschiebung {:.3} mm); Verformung {magnify:.0}-fach überhöht über dem unverformten Umriss", class.1, d.ratio, d.rigid_drift_m * 1e3, d.deflection_m * 1e3, d.mean_drift_m * 1e3),
@@ -90,7 +90,7 @@ pub(crate) fn handles(document: &En1996Snapshot, wall: &MasonryWall, pose: &Wall
     let low = exponents.iter().copied().fold(f64::INFINITY, f64::min);
     let high = exponents.iter().copied().fold(f64::NEG_INFINITY, f64::max);
     let limits = (z0 + (DECADE_RANGE.0 - low) / DECADES_PER_METRE, z0 + (DECADE_RANGE.1 - high) / DECADES_PER_METRE);
-    let entity = EntityRef::new(EntityKind::Plate, format!("{}:{tag}", wall.id), format!("walls[id={}]", wall.id));
+    let entity = EntityRef::new(EntityKind::Solid, format!("{}:{tag}", wall.id), format!("walls[id={}]", wall.id));
     let writes = walls
         .iter()
         .zip(&exponents)
@@ -148,7 +148,7 @@ mod tests {
     }
 
     fn grip(doc: &model::En1996Snapshot) -> Handle {
-        let entity = EntityRef::new(EntityKind::Plate, format!("{}:diaphragm-x", doc.walls[0].id), format!("walls[id={}]", doc.walls[0].id));
+        let entity = EntityRef::new(EntityKind::Solid, format!("{}:diaphragm-x", doc.walls[0].id), format!("walls[id={}]", doc.walls[0].id));
         super::super::handles(doc, &[], &[entity]).remove(0)
     }
 

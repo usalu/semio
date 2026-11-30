@@ -223,13 +223,19 @@ mod composite_child_ladder {
                 if owners.authority.as_ref().and_then(OriginalChildEditorCommandAuthority::stamp).is_none_or(|stamp| stamp.capability_identity() != &CHILD_EDIT.identity as *const _ as usize) {
                     return Err(ValueError::invariant("composite edit requires the original authority issued for its own editor capability").into());
                 }
-                match ChildEmitPreparation::admit_owned_qualified::<TestSnapshot, TestMutation>(target.slot, target.child_id, &mut owners.mutation, &mut owners.authority, cx.retained_grant()) {
-                    Ok(Some((preparation, progress))) => {
-                        owners.preparation = Some(preparation);
+                if !semio_framework_value::retained_clone::retained_clone_grant_admits(cx.retained_grant(), ChildEmitPreparation::qualify_prebuilt_demand()) { return Ok(None); }
+                let mut built = ChildEmitPreparation::of_owned::<TestSnapshot, TestMutation>(target.slot, target.child_id, owners.mutation.take().into_iter().collect());
+                match built.qualify_prebuilt::<TestMutation>(&mut owners.authority, cx.retained_grant()) {
+                    Ok(Some(progress)) => {
+                        assert!(owners.authority.is_none(), "the issued authority moves into the prebuilt preparation");
+                        owners.preparation = Some(built);
                         cx.consume_retained(progress)?;
                     }
-                    Ok(None) => {}
-                    Err(error) => return Err(OriginalTurnFailure::debit_original(error, cx)),
+                    Ok(None) => unreachable!("the grant was checked against the quote"),
+                    Err(error) => {
+                        owners.preparation = Some(built);
+                        return Err(OriginalTurnFailure::debit_original(error, cx));
+                    }
                 }
                 return Ok(None);
             }

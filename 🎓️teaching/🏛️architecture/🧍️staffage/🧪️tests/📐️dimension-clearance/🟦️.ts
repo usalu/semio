@@ -31,7 +31,7 @@ beforeAll(async () => {
 function caseOf(asset: Asset, denominator: number, viewpoint: Viewpoint): Case {
   const selector = { kind: "scale", scale: { denominator } } as const;
   const state = evaluate(asset, { kind: "pose", pose: asset.presentation.defaultPose }, selector);
-  const scene: DrawingScene = depict(state, { ...defaultDepictionOptions("dark-line", "en", denominator, viewpoint), representation: selector });
+  const scene: DrawingScene = depict(state, { ...defaultDepictionOptions("realistic", "dark-line", "en", denominator, viewpoint), representation: selector });
   const points = (commands: readonly { op: string; x?: number; y?: number }[]): [number, number][] => commands.filter((c) => c.op !== "Z").map((c) => [c.x!, c.y!]);
   const geometry = scene.layers.filter((layer) => GEOMETRY.includes(layer.id)).flatMap((layer) => layer.items).flatMap((item) => (item.kind === "path" ? points(item.commands) : []));
   const items = scene.layers.filter((layer) => layer.id === "annotations").flatMap((layer) => layer.items).flatMap((item) => (item.kind === "path" && item.id.startsWith("dimension:") ? [points(item.commands)] : []));

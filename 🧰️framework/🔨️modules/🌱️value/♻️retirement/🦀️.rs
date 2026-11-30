@@ -115,7 +115,7 @@ pub fn composite_copy_bytes<T>(components: &[usize]) -> usize {
     if std::mem::needs_drop::<T>() || components.contains(&0) { 0 } else { size_of::<T>() }
 }
 
-/// ❄️ The most heap bytes one cold release may return: a larger value retires through its ladder, so no grant that funds the ordinary quote can be starved by an aggregate cold quote.
+/// ❄️ The most bytes one cold close step may quote: one page, the smallest turn any caller funds. The choice between cold and ladder depends on the owner alone, never on a body or grant, so every quote and its step agree; a larger value retires through its ladder.
 pub const COLD_RELEASE_CEILING_BYTES:usize=65_536;
 
 pub enum RetirementStep {

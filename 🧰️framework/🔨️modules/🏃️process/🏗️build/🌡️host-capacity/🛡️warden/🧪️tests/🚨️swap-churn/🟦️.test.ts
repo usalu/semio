@@ -7,8 +7,10 @@ import recovery from "./📊️recovery.json";
 import resumeRoom from "./📊️resume-room.json";
 import {Database} from "bun:sqlite";
 
-test("resume consumes only the expected page-in room above the physical guard floor",()=>{
- const policy=HOST_WARDEN_POLICY_V1,db=new Database(":memory:");
+const ROOMY={...HOST_WARDEN_POLICY_V1,swapRoomMaximumBasisPoints:5000,swapRoomMaximumMegabytes:1048576,headroomGuardBasisPoints:2500};
+
+test("resume consumes only the expected page-in room above the physical guard floor (the recorded hosts had the swap room of the law before the repair: its bound is pinned in the fixtures)",()=>{
+ const policy=ROOMY,db=new Database(":memory:");
  try{
   const oracle=db.query("select case when (?1 is not null or ?6 = 'calm') and max(coalesce(?1, ?7) + ?2, ?5) <= ?3 then 'resume' when ?4 and ?8 then 'cancel' when ?4 and ?3 >= ?5 then 'resume' end as action");
   const floor=Math.min(policy.guardMaximumMegabytes,Math.max(policy.guardMinimumMegabytes,Math.floor(resumeRoom.host.totalMegabytes*policy.guardBasisPoints/10000)));
@@ -32,6 +34,7 @@ test("resume consumes only the expected page-in room above the physical guard fl
 });
 
 test("warning recovery requires consecutive quiet samples before resuming",()=>{
+ const HOST_WARDEN_POLICY_V1=ROOMY;
  const db=new Database(":memory:");try{const rows=db.query("with recursive s(i,streak) as (select 0,0 union all select i+1,case when json_extract(?1,'$['||i||']') < ?2 then streak+1 else 0 end from s where i < json_array_length(?1)) select streak>=?3 as ready from s where i>0").all(JSON.stringify(recovery.swapRates),HOST_WARDEN_POLICY_V1.swapActiveMegabytesPerSecond,HOST_WARDEN_POLICY_V1.calmTicks) as {ready:number}[];expect(rows.map(row=>Boolean(row.ready))).toEqual(recovery.expectedResume);}finally{db.close();}
  let previous:{level:"calm"|"guard"|"danger";calmTicks:number}={level:"danger",calmTicks:0};
  const host={...fixture.warningHost,availableMegabytes:2832,compressedMegabytes:5000,intervalMilliseconds:10000} as HostWardenHostV1,subjects=[{...fixture.subjects[0]!,suspendedSeconds:0}] as HostWardenSubjectV1[];
@@ -54,8 +57,8 @@ test("sustained compression and swap churn reclaim paused scoped work",()=>{
  expect(decide({...host,availableMegabytes:3500}).actions.some(action=>action.action==="cancel"),"paging with memory to spare is not a shortage").toBe(false);
  expect(decide({...host,pressure:"normal"}).actions.some(action=>action.action==="cancel"),"paging while the kernel is normal is not a shortage").toBe(false);
  expect(decide({...host,intervalMilliseconds:5000}).actions.some(action=>action.action==="cancel"),"swapping that is not sustained is not a shortage").toBe(false);
- expect(decide(host,[{...subjects[0]!,suspendedSeconds:0},subjects[1]!]).actions.some(action=>action.action==="cancel")).toBe(false);
- expect(decide(host,[{...subjects[0]!,suspended:false,suspendedSeconds:0}]).actions).toContainEqual({action:"suspend",id:"paused",reason:"danger"});
+ expect(decide(host,[{...subjects[0]!,suspendedSeconds:0},subjects[1]!]).actions,"no pause first: a unit paused for 0 seconds is ended at once, the protected process stays").toEqual([{action:"cancel",id:"paused",reason:"danger"}]);
+ expect(decide(host,[{...subjects[0]!,suspended:false,suspendedSeconds:0}]).actions,"a running unit is ended, never suspended, at danger").toEqual([{action:"cancel",id:"paused",reason:"danger"}]);
 });
 
 test("swapping that continues with the OS warning and little available memory releases an overdue build", () => {

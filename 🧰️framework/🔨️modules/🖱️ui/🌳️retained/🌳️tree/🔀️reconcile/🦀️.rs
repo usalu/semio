@@ -45,6 +45,10 @@ pub use page_reconcile_and_cursor::{
 };
 use page_reconcile_and_cursor::{PlannedNode, UiDocumentReconcilePhase};
 
+#[path = "⏳️reveal-grace/🦀️.rs"]
+mod reveal_grace;
+pub use reveal_grace::UiRevealGrace;
+
 #[path = "🧾️record-routing-and-actions/🦀️.rs"]
 mod record_routing_and_actions;
 use record_routing_and_actions::{

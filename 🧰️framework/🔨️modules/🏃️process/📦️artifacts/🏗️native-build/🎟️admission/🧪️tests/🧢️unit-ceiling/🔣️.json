@@ -644,6 +644,14 @@
    "command": "rustc --crate-name semio_hub_space_component --edition=2021 /w/c.rs --crate-type cdylib --target wasm32-wasip2"
   },
   {
+   "id": "listed-hub-flow-component-final-declared-budget",
+   "command": "rustc --crate-name semio_hub_flow_component --edition=2021 /w/f.rs --crate-type cdylib --target wasm32-wasip2"
+  },
+  {
+   "id": "listed-hub-procedural-component-final-declared-budget",
+   "command": "rustc --crate-name semio_hub_procedural_component --edition=2021 /w/p.rs --crate-type cdylib --target wasm32-wasip2"
+  },
+  {
    "id": "listed-pdf-model-drifted-budget",
    "command": "rustc --crate-name semio_s_artifact_stdio_pdf_model --edition=2021 /w/p.rs --crate-type lib --target wasm32-wasip2"
   },

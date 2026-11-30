@@ -82,13 +82,14 @@ export function coreChecks(a) {
     await x.panel("Command", false);
     return { pass: miss.length === 0, observed: `missing=[${miss}]` };
   });
-  add("shell.command-locale", "shell", "Command > Language > Set Locale", "Locale picker input has non-zero size and is usable", { 2: [], 3: [169] }, async x => {
-    await x.panel("Command", true); await x.page.waitForTimeout(1200);
-    await x.page.getByRole("button", { name: "Language", exact: true }).first().click({ timeout: 5000 }).catch(() => {});
-    await x.page.getByRole("button", { name: /^Set Locale/ }).first().click({ timeout: 5000 }).catch(() => {}); await x.page.waitForTimeout(1200);
-    const box = await x.page.locator('[id*="setLocale.arg.locale.input"]').first().boundingBox().catch(() => null);
+  add("shell.command-locale", "shell", "Command > Set Locale", "Locale picker input has non-zero size and is usable", { 2: [], 3: [169] }, async x => {
+    const rowId = await x.commandRow(/^Set Locale/); if (!rowId) { await x.panel("Command", false); return { pass: false, observed: "no Set Locale row in the Command panel" }; }
+    const row = x.page.locator(`[id="${rowId}"]`).first(), input = x.page.locator(`[id="${rowId}.arg.locale.input"]`).first();
+    if (!(await input.count())) await x.press(row);
+    await x.until(async () => (await input.count()) > 0, 4000, 150);
+    const box = await input.boundingBox().catch(() => null);
     await x.panel("Command", false);
-    return { pass: !!box && box.width > 4 && box.height > 4, observed: `input box=${JSON.stringify(box)}` };
+    return { pass: !!box && box.width > 4 && box.height > 4, observed: `${rowId} input box=${JSON.stringify(box)}` };
   }, { skipIf: d !== 3 });
   add("shell.fullscreen", "shell", "Top Fullscreen button", "document.fullscreenElement set, then cleared by second click", { 2: [13], 3: [163] }, async x => {
     await x.btn(/^Fullscreen$/, false).first().click(); await x.page.waitForTimeout(2500);
@@ -476,7 +477,7 @@ export function coreChecks(a) {
     const ms = await x.until(async () => { const k = await x.summaryCounts(); return Object.keys(k).length && sum(k) < sum(c0); }, 40000, 500);
     const c1 = await x.counts(); const con = x.consoleSince(mark);
     return { pass: !!c1 && sum(c1) < sum(c0) && con.fatal === 0, observed: `entities ${sum(c0)} -> ${c1 ? sum(c1) : "?"} (${ms} ms) fatal=${con.fatal}` };
-  }, { timeout: 120000 });
+  }, { timeout: 120000, fresh: true });
   add("del.reference", "delete", "Fresh baseline", "Demo counts captured", { 2: [], 3: [] }, async x => ({ pass: !!(await cnt(x)), observed: JSON.stringify(await x.counts()) }), { fresh: true });
   delDef("del.key-canvas", "Canvas pick then Delete key", "Entity removed", { 2: [47], 3: [42] }, async x => { const r = await x.pickAt(a.nodeA); await x.page.mouse.move(...a.nodeA.at); await x.page.keyboard.press("Delete"); return r; });
   const nodesNow = async x => { await x.panel("Artifact", true); return x.groupCount("Nodes"); };
@@ -526,10 +527,10 @@ export function coreChecks(a) {
   delDef("del.key-tree", "Tree row select then Delete key", "Entity removed", { 2: [48], 3: [42] }, async x => { const r = await x.selectRow(a.rows.element2, { group: "Elements" }); await x.page.evaluate(() => document.activeElement?.blur?.()); await x.page.mouse.move(...a.wheel); await x.page.waitForTimeout(800); await x.page.keyboard.press("Delete"); return r; });
   delDef("del.backspace-tree", "Tree row select then Backspace", "Entity removed", { 2: [49], 3: [43] }, async x => { const r = await x.selectRow(a.rows.element, { group: "Elements" }); await x.page.evaluate(() => document.activeElement?.blur?.()); await x.page.mouse.move(...a.wheel); await x.page.waitForTimeout(800); await x.page.keyboard.press("Backspace"); return r; });
   delDef("del.backspace-canvas", "Canvas pick then Backspace", "Entity removed", { 2: [50], 3: [43] }, async x => { const r = await x.pickAt(a.nodeB); await x.page.mouse.move(...a.nodeB.at); await x.page.keyboard.press("Backspace"); return r; });
-  delDef("del.inspection-element", "Inspection Delete on element", "Element removed", { 2: [51], 3: [44] }, async x => { const r = await x.selectRow(a.rows.element3 ?? a.rows.element2, { group: "Elements" }); await x.btn("Delete").last().click({ timeout: 6000 }); return r; });
-  delDef("del.inspection-node", "Inspection Delete on node", "Node and dependents removed", { 2: [52], 3: [] }, async x => { const r = await x.selectRow(a.rows.node2, { group: "Nodes" }); await x.btn("Delete").last().click({ timeout: 6000 }); return r; });
+  delDef("del.inspection-element", "Inspection Delete on element", "Element removed", { 2: [51], 3: [44] }, async x => { const r = await x.selectRow(a.rows.element3 ?? a.rows.element2, { group: "Elements" }); if (r.ok === false) return r; await x.btn("Delete").last().click({ timeout: 6000 }); return r; });
+  delDef("del.inspection-node", "Inspection Delete on node", "Node and dependents removed", { 2: [52], 3: [] }, async x => { const r = await x.selectRow(a.rows.node2, { group: "Nodes" }); if (r.ok === false) return r; await x.btn("Delete").last().click({ timeout: 6000 }); return r; });
   const ENT = d === 2 ? [["support", "Supports"], ["loadNodal", "Load Cases"], ["region", "Regions"], ["combination", "Combinations"], ["loadCase", "Load Cases"], ["section", "Sections"], ["material", "Materials"]] : [["support", "Supports"], ["loadNodal", "Load Cases"], ["solid", "Solids"], ["combination", "Combinations"], ["loadCase", "Load Cases"], ["section", "Sections"], ["material", "Materials"]];
-  const REFUSAL = { material: [/Nothing was removed: the material .* is still used by/, /Nichts wurde entfernt: Das Material .* wird noch von/], section: [/Nothing was removed: the section .* is still used by/, /Nichts wurde entfernt: Der Querschnitt .* wird noch von/] };
+  const REFUSAL = { material: [/Nothing was removed: the material .* is still used by/, /Nichts wurde entfernt: Das Material .* wird noch von/], section: [/Nothing was removed: the section .* is still used by/, /Nichts wurde entfernt: Der Querschnitt .* wird noch von/], ...(d === 2 ? { loadCase: [/Nothing was removed: the load case .* is still used by the combinations/, /Nichts wurde entfernt: Der Lastfall .* wird noch von den Kombinationen/] } : {}) };
   for (const [k, g] of ENT) {
     if (REFUSAL[k]) add(`del.inspection-${k}`, "delete", `Inspection Delete on a referenced ${k}`, `Refused with an accessible EN notice naming the referrers; nothing removed`, { 2: [53], 3: [] }, async x => {
       const c0 = await cnt(x); if (!c0) return { pass: false, observed: "no summary counts" };
@@ -537,15 +538,15 @@ export function coreChecks(a) {
       await x.btn("Delete").last().click({ timeout: 6000 });
       const notice = await x.waitAlert(REFUSAL[k][0], 20000); const c1 = await x.counts(); const con = x.consoleSince(mark);
       return { pass: !!notice && !!c1 && sum(c1) === sum(c0) && con.fatal === 0, observed: `notice=${JSON.stringify(notice)} entities ${sum(c0)} -> ${c1 ? sum(c1) : "?"} fatal=${con.fatal}` };
-    }, { timeout: 120000 });
+    }, { timeout: 120000, fresh: true });
     else if (k === "loadNodal") add(`del.inspection-${k}`, "delete", "Inspection Delete on a nodal load", "The load row leaves its load case (the case count is unchanged)", { 2: [53], 3: [] }, async x => {
       const mark = x.mark(); const r = await x.selectRow(a.rows[k], { group: g }); if (r.ok === false) return { pass: false, observed: `precondition: ${JSON.stringify(r)}` };
       const rows = () => x.rowLoc(a.rows[k]).count(); const n0 = await rows();
       await x.btn("Delete").last().click({ timeout: 6000 });
       const ms = await x.until(async () => (await rows()) < n0, 40000, 500); const con = x.consoleSince(mark);
       return { pass: ms >= 0 && con.fatal === 0, observed: `load rows ${n0} -> ${await rows()} (${ms} ms) fatal=${con.fatal}` };
-    }, { timeout: 120000 });
-    else delDef(`del.inspection-${k}`, `Inspection Delete on ${k}`, `${k} removed`, { 2: [53], 3: [] }, async x => { const r = await x.selectRow(k === "support" ? a.rows.supportB ?? a.rows.support : a.rows[k], { group: g }); await x.btn("Delete").last().click({ timeout: 6000 }); return r; });
+    }, { timeout: 120000, fresh: true });
+    else delDef(`del.inspection-${k}`, `Inspection Delete on ${k}`, `${k} removed`, { 2: [53], 3: [] }, async x => { const r = await x.selectRow(k === "support" ? a.rows.supportB ?? a.rows.support : a.rows[k], { group: g }); if (r.ok === false) return r; await x.btn("Delete").last().click({ timeout: 6000 }); return r; });
   }
   add("del.palette-remove-selection", "delete", "Palette Remove Selection with element selected", "Selection removed (count drops)", { 2: [105], 3: [109] }, async x => {
     await x.selectRow(a.rows.element2, { group: "Elements" }); const g = await x.groupCount("Elements");
@@ -589,12 +590,19 @@ export function coreChecks(a) {
       return { pass: r.pass && ms >= 0, observed: `${from.id} -> ${to.id} current after ${ms} ms; ${r.observed}` };
     } catch (e) { return { pass: false, observed: `step "${at}": ${String(e.message ?? e).split("\n")[0].slice(0, 200)}` }; }
   });
-  ckp("ckp.checkout", "Palette Checkout Checkpoint", "Checkpoint restored without error", { 2: [120], 3: [53] }, async x => {
-    const c = await x.runAction("commitCheckpoint", {}); await sleep(2000);
+  ckp("ckp.checkout", "History Checkout Checkpoint", "After commit, edit and checkout the document returns to the checkpoint (Nodes back to the committed count)", { 2: [120], 3: [53] }, async x => {
+    await x.panel("Artifact", true);
+    const m0 = await x.groupCount("Nodes");
+    const p = await x.runAction("addNode", { x: 5, y: 5, z: 0 }, { verify: { pre: async () => 0, post: async () => (await x.groupCount("Nodes")) === m0 + 1 }, timeout: 60000 });
+    await sleep(2500); await x.panel("Artifact", true); const c = await x.runAction("commitCheckpoint", {}); await sleep(2500); await x.panel("Artifact", true); const n0 = await x.groupCount("Nodes");
+    const e = await x.runAction("addNode", { x: 7, y: 7, z: 0 }, { verify: { pre: async () => 0, post: async () => (await x.groupCount("Nodes")) === n0 + 1 }, timeout: 60000 });
+    const n1 = await x.groupCount("Nodes");
     const row = x.page.locator('[id="panel:framework.panel.history/framework.history.checkoutCheckpoint"]').first();
+    await x.panel("History", true);
     const enabled = await x.until(async () => (await row.count()) > 0 && (await row.getAttribute("aria-disabled")) !== "true", 15000, 300);
-    const n0 = await nHist(x); const r = await x.runAction("checkoutCheckpoint", {}); await sleep(2000); const n1 = await nHist(x);
-    return { pass: c.pass && enabled >= 0 && r.pass && n1 > n0, observed: `commit: ${c.pass}; Checkout row enabled after ${enabled} ms; ${r.observed}; commands ${n0}->${n1}` };
+    const r = await x.runAction("checkoutCheckpoint", {}); await x.panel("Artifact", true);
+    const back = await x.until(async () => (await x.groupCount("Nodes")) === n0, 30000, 500);
+    return { pass: p.pass && c.pass && e.pass && enabled >= 0 && r.pass && back >= 0, observed: `commit: ${c.pass}; edit: ${e.pass} Nodes ${n0}->${n1}; Checkout row enabled after ${enabled} ms; ${r.observed}; Nodes back to ${n0} after ${back} ms (now ${await x.groupCount("Nodes")})` };
   });
 
   add("io.export", "import-export", "Palette Export Document", "Download starts, file is a non-empty .semio-archive", { 2: [110], 3: [118] }, async x => {

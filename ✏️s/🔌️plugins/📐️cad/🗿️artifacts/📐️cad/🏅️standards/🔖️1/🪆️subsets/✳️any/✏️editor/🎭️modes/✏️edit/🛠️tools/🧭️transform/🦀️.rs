@@ -142,20 +142,36 @@ pub fn cad_pane_models(snapshot: &CadSnapshot, children: &ChildContentView) -> C
     )
 }
 
-/// 📮️ `leaves` as one edit per touched pane child, in pane order, each pane's leaves in their own order — stamped with
-/// `transaction` (ONE composite group, one history row, design §12) when a committed tool transaction yielded them, a
-/// plain child edit otherwise; nothing touched is the empty emit.
-pub fn cad_child_leaves_emit(models: &CadPaneModels, transaction: Option<protocol::TransactionRef>, leaves: Vec<CadToolLeaf>) -> Emit<CadMutation, CadConfigMutation> {
+/// 🧱️ The leaves one pane's composed model child receives: its pane, child id and native leaves in their own order.
+#[derive(Clone, Debug, PartialEq)]
+pub struct CadPaneLeaves {
+    pub pane: CadPaneId,
+    pub child_id: String,
+    pub leaves: Vec<SemioModelMutation>,
+}
+
+/// 🧮️ `leaves` as one batch per touched pane child, in pane order, each pane's leaves in their own order; nothing touched is empty.
+pub fn cad_pane_leaves(models: &CadPaneModels, leaves: Vec<CadToolLeaf>) -> Vec<CadPaneLeaves> {
     let mut remaining = leaves;
-    let child_preparations: VecDeque<ChildEmitPreparation> = models
+    models
         .0
         .iter()
         .filter_map(|(pane, child_id, _)| {
             let (owned, rest): (Vec<CadToolLeaf>, Vec<CadToolLeaf>) = std::mem::take(&mut remaining).into_iter().partition(|leaf| leaf.pane == *pane);
             remaining = rest;
-            let ops: Vec<SemioModelMutation> = owned.into_iter().map(|leaf| leaf.leaf).collect();
-            (!ops.is_empty()).then(|| ChildEmitPreparation::of_owned::<SemioModelSnapshot, SemioModelMutation>(cad_pane_model_slot(*pane), child_id.clone(), ops))
+            let leaves: Vec<SemioModelMutation> = owned.into_iter().map(|leaf| leaf.leaf).collect();
+            (!leaves.is_empty()).then(|| CadPaneLeaves { pane: *pane, child_id: child_id.clone(), leaves })
         })
+        .collect()
+}
+
+/// 📮️ `leaves` as one edit per touched pane child ([`cad_pane_leaves`]) — stamped with `transaction` (ONE composite
+/// group, one history row, design §12) when a committed tool transaction yielded them, a plain child edit otherwise;
+/// nothing touched is the empty emit. Every preparation is born unqualified: the retained child-edit work qualifies it.
+pub fn cad_child_leaves_emit(models: &CadPaneModels, transaction: Option<protocol::TransactionRef>, leaves: Vec<CadToolLeaf>) -> Emit<CadMutation, CadConfigMutation> {
+    let child_preparations: VecDeque<ChildEmitPreparation> = cad_pane_leaves(models, leaves)
+        .into_iter()
+        .map(|batch| ChildEmitPreparation::of_owned::<SemioModelSnapshot, SemioModelMutation>(cad_pane_model_slot(batch.pane), batch.child_id, batch.leaves))
         .collect();
     match child_preparations.is_empty() {
         true => Emit::default(),

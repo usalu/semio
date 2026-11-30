@@ -36,6 +36,8 @@ pub struct MaintenanceCursors {
     pub maintenance_envelope_completed_record_cursor: usize,
     /// ⏳️ How long the ladder has read only waits on the host, a worker or a replacement owner of a whole-document load while no rung moved.
     pub archive_wait: semio_plugin_document_media::StallWait<()>,
+    /// 🔎️ What the last refused store-replacement commit waits on, so a stalled load names its blocker.
+    pub replacement_wait: Option<&'static str>,
 }
 
 impl MaintenanceCursors {
@@ -61,6 +63,7 @@ impl MaintenanceCursors {
             maintenance_envelope_field_decoder_cursor: 0,
             maintenance_envelope_completed_record_cursor: 0,
             archive_wait: Default::default(),
+            replacement_wait: None,
         }
     }
 }

@@ -1,0 +1,10 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "title": "Orphan blobs of the cache server / Verwaiste Blobs des Cache-Servers",
+ "$comment": "EN: A blob that a client uploads before the action result that names it is an orphan when that result never comes (the entry vanished on the client, the upload failed or expired, the result was refused). The server that created the blob offers it back to the host store graceMs after its creation unless an entry claimed it, at most batch blobs per pass and one pass per throttleMs; it follows at most maximumTracked unclaimed blobs, the rest is left to the sweep. The store keeps every protection (pins, held entries, leases, links, the minimum age). DE: Ein Blob, den ein Client vor dem Aktionsergebnis hochlaedt, das ihn nennt, ist verwaist, wenn dieses Ergebnis nie kommt (der Eintrag verschwand beim Client, das Hochladen schlug fehl oder lief ab, das Ergebnis wurde abgelehnt). Der Server, der den Blob angelegt hat, bietet ihn graceMs nach der Anlage dem Rechnerspeicher zurueck, sofern kein Eintrag ihn beansprucht hat, hoechstens batch Blobs je Durchgang und einen Durchgang je throttleMs; er verfolgt hoechstens maximumTracked unbeanspruchte Blobs, der Rest bleibt dem Sammeldurchgang. Der Speicher behaelt jeden Schutz (Pins, gehaltene Eintraege, Leases, Links, Mindestalter).",
+ "definitions": {
+  "Orphans": {
+   "const": {"version": 1, "graceMs": 900000, "throttleMs": 30000, "batch": 4096, "maximumTracked": 200000}
+  }
+ }
+}

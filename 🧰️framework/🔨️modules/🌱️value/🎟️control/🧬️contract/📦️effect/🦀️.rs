@@ -7,10 +7,10 @@ pub struct OriginalWorkPerformedBoundary{identity:super::OriginalWorkPerformedId
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
 pub struct OriginalWorkActionBoundary{action:super::OriginalWorkActionIdentity,observed:u128}
 /// 🪢️ One effect frame owns the allocation attempt while nested producers only borrow its marker.
-pub struct RetainedAllocationEffect<'a>{grant:RetainedCloneGrant,maximum_work_units:u64,actual:&'a mut Option<usize>,work:&'a mut dyn OriginalWorkSink,work_start:u128,invocation:Option<super::OriginalEffectInvocation<'a>>,forward_progress:Option<&'a mut super::RetainedCloneProgress>,construction_action:Option<super::OriginalConstructionActionIdentity>}
+pub struct RetainedAllocationEffect<'a>{grant:RetainedCloneGrant,maximum_work_units:u64,actual:&'a mut Option<usize>,work:&'a mut dyn OriginalWorkSink,work_start:u128,invocation:Option<super::OriginalEffectInvocation<'a>>,forward_progress:Option<&'a mut super::RetainedCloneProgress>,construction_action:Option<super::OriginalConstructionActionIdentity>,handoff_up:Option<&'a mut usize>,handoff_owned:usize}
 impl<'a> RetainedAllocationEffect<'a>{
  /// 🫴️ Borrows the genuine receiving callback's marker before the selected producer runs.
- pub fn new(grant:RetainedCloneGrant,maximum_work_units:u64,actual:&'a mut Option<usize>,work:&'a mut dyn OriginalWorkSink)->Self{let work_start=work.observed_work();Self{grant,maximum_work_units,actual,work,work_start,invocation:None,forward_progress:None,construction_action:None}}
+ pub fn new(grant:RetainedCloneGrant,maximum_work_units:u64,actual:&'a mut Option<usize>,work:&'a mut dyn OriginalWorkSink)->Self{let work_start=work.observed_work();Self{grant,maximum_work_units,actual,work,work_start,invocation:None,forward_progress:None,construction_action:None,handoff_up:None,handoff_owned:0}}
  /// 🪪️ Borrows only the invocation supplied by the actual live producer action.
  pub fn invocation(&self)->Option<&super::OriginalEffectInvocation<'_>>{self.invocation.as_ref()}
  pub(crate) fn with_invocation<'b>(&'b mut self,identity:&'b super::OriginalEffectInvocationIdentity,mode:super::OriginalEffectCallbackMode,progress:&'b mut super::RetainedCloneProgress)->Result<RetainedAllocationEffect<'b>,ValueError>{let grant=self.grant;let maximum=self.remaining_work_units()?;let mut effect=self.reborrow(grant,maximum)?;effect.invocation=Some(super::OriginalEffectInvocation::new(identity,mode));if effect.forward_progress.is_none(){effect.forward_progress=Some(progress)}Ok(effect)}
@@ -44,17 +44,21 @@ impl<'a> RetainedAllocationEffect<'a>{
  /// ⏱️ Records actual producer work before any validation or callback.
  pub fn performed(&mut self,delta:u64)->Result<bool,ValueError>{let admitted=self.work.performed(delta)?;let local=self.work.observed_work().checked_sub(self.work_start).ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"original performed work moved backwards"))?;Ok(admitted&&local<=u128::from(self.maximum_work_units))}
  pub fn record_forward_metadata(&mut self,bytes:usize)->Result<bool,ValueError>{let progress=self.forward_progress.as_deref().ok_or_else(||ValueError::invariant("original producer progress is absent"))?;let copy_bytes=progress.copied_bytes.checked_add(bytes).ok_or_else(||ValueError::invariant("original producer progress overflow"))?;let demand=super::RetirementDemand{copy_bytes,depth:1,..Default::default()};if !super::retained_clone_grant_admits(self.grant,demand)||self.remaining_work_units()?<1{return Ok(false)}if !self.performed(1)?{return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"original forwarding metadata exceeded Work"))}let progress=self.forward_progress.as_deref_mut().expect("original producer progress retained");progress.copied_bytes=copy_bytes;progress.copied_items=1;Ok(true)}
+ /// 🤝️ Names `bytes` of a shared allocation whose release this holder cannot make because a co-holder outlives it; the total travels to the root effect of the turn, where the closing owner reconciles its receipts.
+ pub fn note_handed_off(&mut self,bytes:usize){let total=match self.handoff_up.as_deref_mut(){Some(up)=>up,None=>&mut self.handoff_owned};*total=total.saturating_add(bytes)}
+ /// 🤝️ Reads the bytes handed off to later last holders by this effect and every effect nested under its root.
+ pub fn handed_off_bytes(&self)->usize{self.handoff_up.as_deref().copied().unwrap_or(self.handoff_owned)}
  /// 🔗️ Narrows authority while preserving the original allocation attempt recipient.
  pub fn reborrow(&mut self,grant:RetainedCloneGrant,maximum_work_units:u64)->Result<RetainedAllocationEffect<'_>,ValueError>{
   let remaining=self.remaining_work_units()?;let work_start=self.work.observed_work();if grant.restricted_by(self.grant)!=grant||maximum_work_units>remaining{return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit,"nested allocation effect changes its original authority"))}
-  Ok(RetainedAllocationEffect{grant,maximum_work_units,actual:self.actual,work:&mut *self.work,work_start,invocation:self.invocation.as_ref().map(super::OriginalEffectInvocation::reborrow),forward_progress:self.forward_progress.as_deref_mut(),construction_action:self.construction_action})
+  let handoff_up=Some(match self.handoff_up.as_deref_mut(){Some(up)=>up,None=>&mut self.handoff_owned});Ok(RetainedAllocationEffect{grant,maximum_work_units,actual:self.actual,work:&mut *self.work,work_start,invocation:self.invocation.as_ref().map(super::OriginalEffectInvocation::reborrow),forward_progress:self.forward_progress.as_deref_mut(),construction_action:self.construction_action,handoff_up,handoff_owned:0})
  }
  /// 🪆️ Lends a nested producer exactly what is left: the grant intersected with this one and the remaining work of this effect and its receipt, so no authority can widen.
  pub fn nested(&mut self,grant:RetainedCloneGrant)->RetainedAllocationEffect<'_>{self.nested_within(grant,u64::MAX)}
  /// 🪆️ Like `nested` but with a tighter authored ceiling; an exhausted or inconsistent receipt yields a zero ceiling that refuses on the first recorded unit.
  pub fn nested_within(&mut self,grant:RetainedCloneGrant,maximum_work_units:u64)->RetainedAllocationEffect<'_>{
   let maximum_work_units=self.remaining_work_units().unwrap_or(0).min(maximum_work_units);let grant=grant.restricted_by(self.grant);let work_start=self.work.observed_work();
-  RetainedAllocationEffect{grant,maximum_work_units,actual:self.actual,work:&mut *self.work,work_start,invocation:self.invocation.as_ref().map(super::OriginalEffectInvocation::reborrow),forward_progress:self.forward_progress.as_deref_mut(),construction_action:self.construction_action}
+  let handoff_up=Some(match self.handoff_up.as_deref_mut(){Some(up)=>up,None=>&mut self.handoff_owned});RetainedAllocationEffect{grant,maximum_work_units,actual:self.actual,work:&mut *self.work,work_start,invocation:self.invocation.as_ref().map(super::OriginalEffectInvocation::reborrow),forward_progress:self.forward_progress.as_deref_mut(),construction_action:self.construction_action,handoff_up,handoff_owned:0}
  }
 }
 

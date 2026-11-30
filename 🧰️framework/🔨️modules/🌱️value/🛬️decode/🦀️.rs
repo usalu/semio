@@ -130,6 +130,10 @@ impl<'a> NativeDecodeControl<'a> {
     pub fn take_retirement_owner(&mut self)->Option<Box<dyn ErasedSnapshotRetirement>>{self.retirement.as_mut().and_then(|recipient|recipient.owner.take())}
     /// 🫴️ Returns an owner whose in-turn release was refused to the explicit recipient that retires it.
     pub fn restore_retirement_owner(&mut self,owner:Option<Box<dyn ErasedSnapshotRetirement>>){if let Some(recipient)=self.retirement.as_mut(){*recipient.owner=owner}}
+    /// ⏸️ Parks a suspended decode frame beside the return slot so a later turn resumes it while other receivers keep using the slot.
+    pub fn park_retirement_owner(&mut self,owner:Box<dyn ErasedSnapshotRetirement>)->Result<(),Box<dyn ErasedSnapshotRetirement>>{match self.retirement.as_mut(){Some(recipient)=>recipient.park(owner),None=>Err(owner)}}
+    /// ▶️ Takes the parked suspended decode frame for its resumption.
+    pub fn unpark_retirement_owner(&mut self)->Option<Box<dyn ErasedSnapshotRetirement>>{self.retirement.as_mut().and_then(|recipient|recipient.unpark())}
     /// ⏸️ Transfers cumulative admission without retaining the current hop's callback.
     pub fn pause(mut self)->Result<NativeDecodeContinuation,(ValueError,Self)>{
         if matches!(self.allocation,allocation::Binding::Forwarded(_))||self.retirement.is_some()||self.construction.is_some(){return Err((ValueError::literal(ValueRefusalKind::UnsupportedOwner,"native decode continuation requires original allocation and retirement authority"),self));}

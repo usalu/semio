@@ -9,6 +9,7 @@ import { policyInferenceFamilyBreaches } from "../../../🧬️schema/💡️inf
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { policyAppCouplingBreaches, policyCargoArtifactBreaches, policyJsonFixtureBreaches, policyOpsGrammarBreaches } from "../🧱️app-coupling/🟦️.ts";
+import { policyArgSetterBreaches } from "../🧷️arg-setters/🟦️.ts";
 import { policyArtifactPanelTreeBreaches } from "../🌳️artifact-tree/🟦️.ts";
 import { policyStdioArtifactsBreaches } from "../🚪️artifact-io/🟦️.ts";
 import { policyBudgetNullBreaches, policyDbServerOnlyBreaches, policyDocumentAppShapeBreaches, policyMcpConfigBreaches, policyNoPackFilesBreaches, policyOsStateAuthorityBreaches, policyRawSpawnBreaches } from "../🚧️authority-bans/🟦️.ts";
@@ -64,6 +65,7 @@ export function policyBreaches(): BreachRecord[] {
   breaches.push(...policyCargoArtifactBreaches(repoRoot, crateDirs));
   breaches.push(...policyAppCouplingBreaches(repoRoot, crateDirs));
   breaches.push(...policyArtifactPanelTreeBreaches(repoRoot));
+  breaches.push(...policyArgSetterBreaches(repoRoot));
   breaches.push(...policyTaxonomyDirsBreaches(repoRoot, crateDirs));
   breaches.push(...policyWindowCompletenessBreaches(repoRoot, crateDirs));
   breaches.push(...policyModeCompletenessBreaches(repoRoot, crateDirs));

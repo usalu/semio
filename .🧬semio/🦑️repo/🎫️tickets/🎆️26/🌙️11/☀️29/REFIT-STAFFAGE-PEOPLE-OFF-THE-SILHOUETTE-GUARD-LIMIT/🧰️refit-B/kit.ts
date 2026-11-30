@@ -166,6 +166,28 @@ export function open(id: string) {
     const before = VIEWS.map((view) => [...shapes(scale, view)]);
     try { drawBody(scale, name, from, like, over); } catch (error) { VIEWS.forEach((view, i) => { const list = shapes(scale, view); list.length = 0; list.push(...before[i]!); }); throw error; }
   };
+  /** 🪨️ Draws the shape `name` as body solids themselves: the engine's `body` shape that names them in `of` (the union of what they cast, carried by the frames that pose them, in every view and pose). All solids are of one bone, which becomes the bone of the shape. It is drawn in every view that draws `name`; a view that lacks it and draws `like` gets it directly under `like` (over it with `over`), with the paint of its own shape of another view, else of `like`. */
+  const bodyOf = (scale: number, name: string, of: readonly string[], like?: string, over = false): void => {
+    const bones = new Set(of.map((one) => solid(scale, one).bone as string));
+    if (bones.size !== 1) throw new Error(`${id} 1:${scale}: the solids of "${name}" lie on ${[...bones].join(", ")}; a body shape is the solids of one bone`);
+    const has = viewsOf(scale, name);
+    const views = VIEWS.filter((view) => has.includes(view) || (like !== undefined && viewsOf(scale, like).includes(view)));
+    if (views.length === 0) throw new Error(`${id} 1:${scale}: no view draws "${name}"${like === undefined ? "" : ` or "${like}"`}`);
+    const own = has.length > 0 ? shape(scale, has[0]!, name) : undefined;
+    for (const view of views) {
+      const list = shapes(scale, view);
+      let at = list.findIndex((x) => x.id === name);
+      if (at < 0) {
+        const beside = list.findIndex((x) => x.id === like);
+        const paint = own ?? list[beside];
+        at = over ? beside + 1 : beside;
+        list.splice(at, 0, { ...Object.fromEntries(PAINT.filter((k) => paint[k] !== undefined && k !== "hatch").map((k) => [k, paint[k]])), id: name, z: r5(list[beside].z + (over ? 0.005 : -0.005)) });
+      }
+      const next: any = { kind: "body" };
+      for (const k of PAINT) if (list[at][k] !== undefined) next[k] = list[at][k];
+      list[at] = { ...next, bone: [...bones][0], filled: true, of: [...of] };
+    }
+  };
   /** 📦️ Draws shapes as a box of the body that stands square in the frame of its bone: its (u, v) rectangle swept over its lateral span (stated from the lateral rest offset of the bone chain), the same prism in every given view. */
   const box = (scale: number, views: readonly View[], name: string, from = name): void => {
     const body = solid(scale, from);
@@ -209,5 +231,5 @@ export function open(id: string) {
     applyOps(asset, JSON.parse(readFileSync(file, "utf8")));
   };
   const done = (): void => console.log(writeDoc(read, values.out) ? `written ${values.out}` : "unchanged");
-  return { asset, shapes, shape, solid, loft, lofts, viewsOf, tube, box, capsule, ellipsoid, body, set, remove, note, outlines, done };
+  return { asset, shapes, shape, solid, loft, lofts, viewsOf, tube, box, capsule, ellipsoid, body, bodyOf, set, remove, note, outlines, done };
 }

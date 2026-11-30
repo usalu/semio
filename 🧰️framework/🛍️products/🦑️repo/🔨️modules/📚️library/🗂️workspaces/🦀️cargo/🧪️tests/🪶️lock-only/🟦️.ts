@@ -39,6 +39,8 @@ test("a repository workspace selects its owner preparation for every command exc
   mkdirSync(join(root,"kernel"));writeFileSync(join(root,"kernel/Cargo.toml"),'[package]\nname="owned-kernel"\nversion="0.1.0"\nedition.workspace=true\n[lib]\npath="lib.rs"\n');writeFileSync(join(root,"kernel/lib.rs"),"");
   const storage=repositoryCargoPreparationStorageV1(root,root),selected=(args:readonly string[])=>cargoWorkspacePreparationInvocationV1(storage,root,args,root,{})!==undefined;
   expect(vectors.slice(0,7).map(args=>selected(args))).toEqual([false,false,true,true,true,true,true]);
+  const child=cargoWorkspacePreparationInvocationV1(storage,root,vectors[6]!,root,{RUSTC:"rustc",RUSTC_WRAPPER:"repo",CARGO_BUILD_RUSTC_WRAPPER:"repo"})!.environment;
+  expect([child.RUSTC,child.RUSTC_WRAPPER,child.CARGO_BUILD_RUSTC_WRAPPER,child.RUSTC_WORKSPACE_WRAPPER]).toEqual(["rustc","","",""]);
  }finally{rmSync(root,{recursive:true,force:true});}
 });
 

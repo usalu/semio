@@ -3,6 +3,7 @@
 
 usage: grouped-mutations-convert.py <family-prefix e.g. en1993> <mutations-dir> [--apply]
 Without --apply only the plan is printed. Idempotent: refuses a root that already is grouped.
+A root tagged with `#[value(tag = ".." , rename_all = "..")]` keeps its flat wire encoding: each group repeats the tag, the root becomes `#[value(grouped, tag = "..")]` over `serde(untagged)` and keeps its `KINDS` order (`order = KINDS`).
 """
 import os, re, sys
 
@@ -20,6 +21,9 @@ enum_end = agg.index('\n}\n', enum_start) + 3
 variants = variant_re.findall(agg[enum_start:enum_end])
 mutation_attr = re.search(r'#\[mutations\(([^\]]*)\)\]', agg[head_start:enum_start]).group(1)
 enum_name = re.match(r'pub enum (\w+)', agg[enum_start:]).group(1)
+root_head = agg[head_start:enum_start]
+tagged = re.search(r'#\[value\(tag = "([^"]+)", rename_all = "([^"]+)"\)\]', root_head)
+serde_cond = re.search(r'#\[cfg_attr\((.*?), derive\(serde::Serialize', root_head).group(1)
 snapshot = re.search(r'snapshot = (\w+)', mutation_attr).group(1)
 diff = re.search(r'diff = (\w+)', mutation_attr).group(1)
 leaf_to_crate = {}
@@ -66,6 +70,8 @@ snapshot_crate = re.search(r'use (\w+)::' + snapshot + ';', agg).group(1)
 print(f'{family}: {len(variants)} leaves in {len(groups)} groups; largest {max(len(crates[g]["leaves"]) for g in groups)}')
 
 group_derive = '#[derive(Clone, Debug, PartialEq, dsl::Mutations, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]'
+serde_tag = f'#[cfg_attr({serde_cond}, serde(tag = "{tagged.group(1)}", rename_all = "{tagged.group(2)}"))]\n' if tagged else ''
+wire = f'wire_variants, tag = "{tagged.group(1)}", rename_all = "{tagged.group(2)}"' if tagged else 'wire_variants'
 def group_source(g):
     c = crates[g]
     rows = '\n'.join(f'    {v}({m}::{t}),' for v, m, t in c['leaves'])
@@ -78,9 +84,9 @@ use {snapshot_crate}::{snapshot};
 /// 🧩️ Dispatch group of the `{g.split(os.sep)[-1]}` mutation leaves; its root aggregate forwards to it by wire tag.
 {group_derive}
 #[canonical_json(owner = semio_framework_pack_json)]
-#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
-#[mutations({mutation_attr}, group)]
-#[value(wire_variants)]
+#[cfg_attr({serde_cond}, derive(serde::Serialize, serde::Deserialize))]
+{serde_tag}#[mutations({mutation_attr}, group)]
+#[value({wire})]
 pub enum {c['type']} {{
 {rows}
 }}
@@ -117,17 +123,25 @@ if apply:
         open(lib, 'w').write(src.rstrip('\n') + '\n' + group_source(g))
     leaves_region = re.compile(r'//#region 🔖️Leaves\n.*?//#endregion 🔖️Leaves\n', re.S)
     assert leaves_region.search(agg)
-    body = leaves_region.sub('//#region 🔖️Groups\n//#endregion 🔖️Groups\n', agg, 1)
+    idents = {crates[g]['ident'] for g in groups}
+    kept = [l for l in leaves_region.search(agg).group(0).split('\n')[1:-2] if not (l.startswith('use ') and l[4:].split('::')[0] in idents) and l.strip()]
+    body = leaves_region.sub(lambda m: '//#region 🔖️Groups\n' + ''.join(l + '\n' for l in kept) + '//#endregion 🔖️Groups\n', agg, 1)
     enum_start = body.index('pub enum ')
     head_start = body.rfind('#[derive(', 0, enum_start)
     enum_end = body.index('\n}\n', enum_start) + 3
-    new_attr = mutation_attr + ', grouped'
+    new_attr = mutation_attr + (', grouped, order = KINDS' if tagged else ', grouped')
     head = body[head_start:enum_start]
-    head = re.sub(r'#\[mutations\([^\]]*\)\]', lambda m: f'#[mutations({new_attr})]\n#[value(grouped)]', head, 1)
-    head = head.replace('#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]', '#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]\n#[cfg_attr(any(test, feature = "test-support"), serde(untagged))]', 1)
+    if tagged:
+        head = re.sub(r'#\[value\(tag = [^\n]*\n', '', head, 1)
+        head = re.sub(r'#\[cfg_attr\(' + re.escape(serde_cond) + r', serde\(tag[^\n]*\n', f'#[cfg_attr({serde_cond}, serde(untagged))]\n', head, 1)
+    value_attr = f'#[value(grouped, tag = "{tagged.group(1)}")]' if tagged else '#[value(grouped)]'
+    head = re.sub(r'#\[mutations\([^\]]*\)\]', lambda m: f'#[mutations({new_attr})]\n{value_attr}', head, 1)
+    if not tagged:
+        head = head.replace('#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]', '#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]\n#[cfg_attr(any(test, feature = "test-support"), serde(untagged))]', 1)
     body = body[:head_start] + head + f'pub enum {enum_name} {{\n{root_rows}\n}}\n' + body[enum_end:]
-    kinds_re = re.compile(r'(pub const KINDS: &\[&str\] = &\[\n).*?(\];)', re.S)
-    body = kinds_re.sub(lambda m: m.group(1) + ''.join(f'    "{k}",\n' for k in kinds) + m.group(2), body, 1)
+    if not tagged:
+        kinds_re = re.compile(r'(pub const KINDS: &\[&str\] = &\[\n).*?(\];)', re.S)
+        body = kinds_re.sub(lambda m: m.group(1) + ''.join(f'    "{k}",\n' for k in kinds) + m.group(2), body, 1)
     open(agg_path, 'w').write(body)
     print('applied')
 

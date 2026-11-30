@@ -9,6 +9,7 @@
 //! `🎚️config/🦀️.rs`, scratch (mid-gesture) state in `🖌️session/🦀️.rs`, shared
 //! read-view/selection helpers in `🧭️view/🦀️.rs`.
 
+extern crate semio_os_kernel as dsl;
 extern crate semio_os_kernel as protocol;
 extern crate semio_os_kernel as store;
 
@@ -22,7 +23,7 @@ pub use semio_plugin::{ArtifactView, ConfigView, Emit, Fault, HistoryView};
 
 use semio_s_artifact_lowpoly_lowpoly_commands::{add_primitive, camera, chrome, engagement, document, media, mesh_edit, object, paint, patch_object, selection, sun, transform, utility, uv};
 use semio_s_artifact_lowpoly_lowpoly_config::{LowpolyConfig, LowpolyConfigMutation, SetActiveObjectEdit, SetPaintUtilityEdit, SetUtilityParamsEdit, SetPaintColorEdit, SetEngagementInputEdit, SetSunEdit};
-use semio_s_artifact_lowpoly_lowpoly_modes::{self, editor::lowpoly::modes::paint as paint_mode};
+use semio_s_artifact_lowpoly_lowpoly_modes::{self as edit, editor::lowpoly::modes::paint as paint_mode};
 use semio_s_artifact_lowpoly_lowpoly_panels::{catalogue as catalogue_panel, document as document_panel, inspection as inspection_panel, layers as layers_panel};
 use semio_s_artifact_lowpoly_lowpoly_view::{editor::lowpoly::session::LowpolyScratch, editor::lowpoly::session::LowpolyTransient, editor::lowpoly::session::LowpolyTransientMutation};
 use semio_s_artifact_lowpoly_lowpoly_view::editor::lowpoly::terminology::LowpolyLabels;
@@ -279,9 +280,9 @@ pub fn lowpoly_paint_step(
     if phase == GesturePhase::Stream && !opens && context.transient.paint(&window).is_none() {
         return Ok(ArtifactCommandWorkStep::Complete(Emit::default()));
     }
-    let gesture_object = context.transient.paint(&window).and_then(|gesture| match &gesture.leaf {
-        LowpolyMutation::ApplyPaintStroke(stroke) => Some(stroke.object_id.clone()),
-        LowpolyMutation::EditPaintLayer(fill) => Some(fill.object_id.clone()),
+    let gesture_object = context.transient.paint(&window).and_then(|gesture| match gesture.leaf().ok()? {
+        LowpolyMutation::ApplyPaintStroke(stroke) => Some(stroke.object_id),
+        LowpolyMutation::EditPaintLayer(fill) => Some(fill.object_id),
         _ => None,
     });
     let object_id = object_id.map(str::to_string).or(gesture_object).unwrap_or_else(|| resolve_active_object_id(snapshot, config));

@@ -1,0 +1,4 @@
+{
+  "mutation": "setOperationRevealDelay",
+  "operationRevealDelay": 300
+}

@@ -2069,6 +2069,82 @@
               ]
             },
             {
+              "kind": "poly",
+              "id": "boot-sole-l",
+              "bone": "foot-l",
+              "role": "body",
+              "z": 0.9998,
+              "filled": true,
+              "tone": 0.09,
+              "region": "boots",
+              "material": "leather-boot",
+              "points": [
+                [
+                  0.0788,
+                  -0.04089
+                ],
+                [
+                  0.04576,
+                  -0.06162
+                ],
+                [
+                  0.05108,
+                  -0.07009
+                ],
+                [
+                  0.16966,
+                  0.00434
+                ],
+                [
+                  0.16434,
+                  0.01281
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "w",
+                "z0": 0.084999,
+                "z1": 0.085003
+              }
+            },
+            {
+              "kind": "poly",
+              "id": "boot-heel-l",
+              "bone": "foot-l",
+              "role": "body",
+              "z": 0.9999,
+              "filled": true,
+              "tone": 0.09,
+              "region": "boots",
+              "material": "leather-boot",
+              "points": [
+                [
+                  0.05616,
+                  -0.0669
+                ],
+                [
+                  0.04287,
+                  -0.04573
+                ],
+                [
+                  -0.0215,
+                  -0.08613
+                ],
+                [
+                  -0.00821,
+                  -0.1073
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "w",
+                "z0": 0.084999,
+                "z1": 0.085003
+              }
+            },
+            {
               "id": "boot-toe-l",
               "bone": "toe-l",
               "role": "body",
@@ -2117,6 +2193,46 @@
                 ]
               ],
               "closed": true
+            },
+            {
+              "kind": "poly",
+              "id": "boot-toe-sole-l",
+              "bone": "toe-l",
+              "role": "body",
+              "z": 1.1998,
+              "filled": true,
+              "tone": 0.09,
+              "region": "boots",
+              "material": "leather-boot",
+              "points": [
+                [
+                  0.016,
+                  0.01
+                ],
+                [
+                  -0.012,
+                  0.01
+                ],
+                [
+                  -0.012,
+                  0
+                ],
+                [
+                  0.0585,
+                  0
+                ],
+                [
+                  0.0585,
+                  0.01
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "w",
+                "z0": 0.084999,
+                "z1": 0.085003
+              }
             },
             {
               "id": "boot-shaft-l",
@@ -4502,6 +4618,42 @@
             },
             {
               "kind": "poly",
+              "id": "boot-sole-r",
+              "bone": "foot-r",
+              "role": "body",
+              "z": 2.7998,
+              "filled": true,
+              "tone": 0.13,
+              "region": "boots",
+              "material": "leather-boot",
+              "points": [
+                [
+                  0.16966,
+                  0.00434
+                ],
+                [
+                  0.16434,
+                  0.01281
+                ],
+                [
+                  0.04576,
+                  -0.06162
+                ],
+                [
+                  0.05108,
+                  -0.07009
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "w",
+                "z0": -0.085003,
+                "z1": -0.084999
+              }
+            },
+            {
+              "kind": "poly",
               "id": "boot-heel-r",
               "bone": "foot-r",
               "role": "body",
@@ -4585,6 +4737,42 @@
                 ]
               ],
               "closed": true
+            },
+            {
+              "kind": "poly",
+              "id": "boot-toe-sole-r",
+              "bone": "toe-r",
+              "role": "body",
+              "z": 2.9998,
+              "filled": true,
+              "tone": 0.13,
+              "region": "boots",
+              "material": "leather-boot",
+              "points": [
+                [
+                  -0.012,
+                  0
+                ],
+                [
+                  0.0585,
+                  0
+                ],
+                [
+                  0.0585,
+                  0.01
+                ],
+                [
+                  -0.012,
+                  0.01
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "w",
+                "z0": -0.085003,
+                "z1": -0.084999
+              }
             },
             {
               "id": "boot-shaft-r",
@@ -20939,8 +21127,8 @@
         },
         "decisions": {
           "silhouette": {
-            "en": "Every filled shape is the true orthographic outline of the 1:50 model in the default pose, per bone: head with nose, lips and chin, the bob covering the ears, sunglasses, neck in the jacket collar, the short denim jacket with chest pockets, buttons and the shirt at the open collar, sleeves with cuffs, the hanging left hand with thumb and fingers and the right fist on the grip with the index finger along it, hips and legs of the jeans, Chelsea boots with shaft, heel and toe, the bag at the right hip with flap and clasp. Arms, hands and the cane are solids of their side profile (sleeves and shaft revolved about their bone, the hands as prisms), so they follow the turned arm and the sweeping cane in every view. Drawn as the lofts of their body solids, one definition for the three views: boot-r, boot-l, thigh-l. Drawn as the outline of their body solids in the default pose: boot-heel-r (side elevation).",
-            "de": "Jede gefüllte Form ist der wahre Normalriss des 1:50-Modells in der Standardpose, je Knochen: Kopf mit Nase, Lippen und Kinn, der Bob über den Ohren, Sonnenbrille, Hals im Jackenkragen, die kurze Jeansjacke mit Brusttaschen, Knöpfen und dem Hemd im offenen Kragen, Ärmel mit Bündchen, die hängende linke Hand mit Daumen und Fingern und die rechte Faust am Griff mit dem Zeigefinger am Griff entlang, Hüfte und Beine der Jeans, Chelsea-Stiefel mit Schaft, Absatz und Kappe, die Tasche an der rechten Hüfte mit Klappe und Schließe. Arme, Hände und der Stock sind Körper aus ihrem Seitenprofil (Ärmel und Schaft um ihren Knochen gedreht, die Hände als Prismen) und folgen so in jeder Ansicht dem gedrehten Arm und dem pendelnden Stock. Als Lofts ihrer Körper gezeichnet, eine Definition für die drei Ansichten: boot-r, boot-l, thigh-l. Als Umriss ihrer Körper in der Grundhaltung gezeichnet: boot-heel-r (Seitenansicht)."
+            "en": "Every filled shape is the true orthographic outline of the 1:50 model in the default pose, per bone: head with nose, lips and chin, the bob covering the ears, sunglasses, neck in the jacket collar, the short denim jacket with chest pockets, buttons and the shirt at the open collar, sleeves with cuffs, the hanging left hand with thumb and fingers and the right fist on the grip with the index finger along it, hips and legs of the jeans, Chelsea boots with shaft, heel and toe, the bag at the right hip with flap and clasp. Arms, hands and the cane are solids of their side profile (sleeves and shaft revolved about their bone, the hands as prisms), so they follow the turned arm and the sweeping cane in every view. Drawn as the lofts of their body solids, one definition for the three views: boot-r, boot-l, thigh-l. Drawn as the outline of their body solids in the default pose: boot-heel-r (side elevation), boot-heel-l (side elevation), boot-sole-r (side elevation), boot-sole-l (side elevation), boot-toe-sole-r (side elevation), boot-toe-sole-l (side elevation).",
+            "de": "Jede gefüllte Form ist der wahre Normalriss des 1:50-Modells in der Standardpose, je Knochen: Kopf mit Nase, Lippen und Kinn, der Bob über den Ohren, Sonnenbrille, Hals im Jackenkragen, die kurze Jeansjacke mit Brusttaschen, Knöpfen und dem Hemd im offenen Kragen, Ärmel mit Bündchen, die hängende linke Hand mit Daumen und Fingern und die rechte Faust am Griff mit dem Zeigefinger am Griff entlang, Hüfte und Beine der Jeans, Chelsea-Stiefel mit Schaft, Absatz und Kappe, die Tasche an der rechten Hüfte mit Klappe und Schließe. Arme, Hände und der Stock sind Körper aus ihrem Seitenprofil (Ärmel und Schaft um ihren Knochen gedreht, die Hände als Prismen) und folgen so in jeder Ansicht dem gedrehten Arm und dem pendelnden Stock. Als Lofts ihrer Körper gezeichnet, eine Definition für die drei Ansichten: boot-r, boot-l, thigh-l. Als Umriss ihrer Körper in der Grundhaltung gezeichnet: boot-heel-r (Seitenansicht), boot-heel-l (Seitenansicht), boot-sole-r (Seitenansicht), boot-sole-l (Seitenansicht), boot-toe-sole-r (Seitenansicht), boot-toe-sole-l (Seitenansicht)."
           },
           "retained": {
             "en": "Front view: lenses and frame, chest pockets, six buttons, placket, waistband and yoke lines, mouth line; side view: the near lens and temple, waistband and side seam, bag flap and clasp; the cane keeps grip, white shaft, red end and roller.",

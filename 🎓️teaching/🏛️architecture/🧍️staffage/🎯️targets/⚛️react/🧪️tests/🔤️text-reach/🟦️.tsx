@@ -10,7 +10,7 @@ import { figureFrame, sceneExtent, sceneWindow } from "../../🔨️modules/🧮
 import { textOverhang, type TextMeasure } from "../../🔨️modules/🧮️pipeline/🔤️text/🟦️.ts";
 import { walker } from "../🧰️support/🧰️.ts";
 
-const request = { view: "dark-line", scale: { denominator: 100 }, language: "en", viewpoint: "elevation" } as const;
+const request = { view: "dark-line", style: "realistic", scale: { denominator: 100 }, language: "en", viewpoint: "elevation" } as const;
 const clip = walker.presentation.defaultClip;
 const at = (timeS: number): DrawingScene => figureFrame(walker, { kind: "clip", clip, timeS }, request).scene;
 const texts = (scene: DrawingScene) => scene.layers.flatMap((layer) => layer.items.flatMap((item) => (item.kind === "text" ? [item] : [])));

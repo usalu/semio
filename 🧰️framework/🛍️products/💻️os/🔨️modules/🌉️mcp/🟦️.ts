@@ -10,7 +10,7 @@ import{mcpJsonPathV1,mcpJsonArrayV1}from"./📡️stdio/🎫️session/📋️da
 import{withMcpClientSessionV1,type McpClientSessionV1}from"./📡️stdio/🎫️session/🟦️.ts";
 export{withMcpClientSessionV1}from"./📡️stdio/🎫️session/🟦️.ts";
 export type{McpClientSessionV1}from"./📡️stdio/🎫️session/🟦️.ts";
-import{createRequestedIssuedResourceControlV1,type ScriptInvocation}from"../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import{createRequestedIssuedResourceControlV1,withContainedScriptInvocationV1,type ScriptInvocation}from"../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import{type ResourceLeaseControl}from"../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 /** 🌉️ TypeScript surface of the `🌉️mcp` module (packet `P5-conformance-tests`) — the pieces the
  * conformance test suite under `📦️packages/🟦️typescript` shares: where the real `semio-os-mcp`
@@ -175,7 +175,7 @@ export async function servePublishedMcpStdioV1(repoRoot:string,extra:readonly st
   signal.throwIfAborted();
   if(!acquired&&!usableServed)throw Error("the published MCP server is not admitted yet");
   const {buildMcpComponentModelV1}=await import("./📡️stdio/📦️component-models/🟦️.ts");
-  await(buildModel??((pluginId,log,abort)=>buildMcpComponentModelV1(repoRoot,invocation,pluginId,log,abort)))(missing.pluginId,progress,signal);
+  await(buildModel??(async(pluginId,log,abort)=>{const {withMcpBuildCapacityV1}=await import("./📡️stdio/🎟️capacity/🟦️.ts");const result=await withMcpBuildCapacityV1(`mcp component model ${pluginId}`,abort,log,()=>withContainedScriptInvocationV1(invocation,inner=>buildMcpComponentModelV1(repoRoot,inner,pluginId,log,abort)));if(result.status==='failed')throw result.error;}))(missing.pluginId,progress,signal);
   signal.throwIfAborted();
   const before=launchEnv[MCP_COMPONENT_MODELS_ENV],retirePrevious=retireComponents;
   let retireNext=()=>{};

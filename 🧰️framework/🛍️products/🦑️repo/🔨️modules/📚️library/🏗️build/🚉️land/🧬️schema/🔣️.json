@@ -76,7 +76,7 @@
         "overlay": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["roots", "rustRoots", "ownerRegistry", "manifestFiles", "mirrors", "heavyMembers", "rootFiles", "links", "cacheDirectory", "variable", "removal"],
+          "required": ["roots", "rustRoots", "ownerRegistry", "manifestFiles", "mirrors", "heavyMembers", "rootFiles", "links", "inputs", "cacheDirectory", "variable", "removal"],
           "properties": {
             "roots": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
             "rustRoots": {"type": "array", "items": {"type": "string", "minLength": 1}},
@@ -86,6 +86,7 @@
             "heavyMembers": {"type": "array", "items": {"type": "string", "minLength": 1}},
             "rootFiles": {"type": "array", "items": {"type": "string", "minLength": 1}},
             "links": {"type": "array", "items": {"type": "string", "minLength": 1}},
+            "inputs": {"description": "Files and folders below the root that tests read and no cloned root holds (a pin file or setup script of the tool table, the dev container definition): copied into the overlay, never linked, so a staged write never reaches the live tree. A declared input that is absent from the live tree is not copied; the law test of the overlay inputs names it.", "type": "array", "items": {"type": "string", "minLength": 1}},
             "cacheDirectory": {"type": "string", "minLength": 1},
             "variable": {"type": "string", "minLength": 1},
             "removal": {
@@ -104,12 +105,13 @@
         "gates": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["scriptExtensions", "rustExtensions", "suiteLaw", "maximumTests", "testBudgetMs", "offloadEnvironment", "workspaceBound", "grantWait", "debugMarker", "debugAllowPaths", "benchCommand", "remote"],
+          "required": ["scriptExtensions", "rustExtensions", "suiteLaw", "maximumTests", "affected", "testBudgetMs", "offloadEnvironment", "workspaceBound", "grantWait", "debugMarker", "debugAllowPaths", "benchCommand", "remote"],
           "properties": {
             "scriptExtensions": {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^\\."}},
             "rustExtensions": {"type": "array", "items": {"type": "string", "minLength": 1}},
             "suiteLaw": {"description": "Which landings put the suite laws (every test file routed by exactly one suite, every platform verdict following its evidence) under check: a staged path ending in one of `paths` (a route table, a project target file, the platform evidence rules), or a staged test file (a path holding `testSegment` and ending in `testExtension`) that is added, removed or changed, a move being a removal and an addition. `tests` are the law files they run.", "type": "object", "additionalProperties": false, "required": ["paths", "testSegment", "testExtension", "tests"], "properties": {"paths": {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^/"}}, "testSegment": {"type": "string", "pattern": "^/.+/$"}, "testExtension": {"type": "string", "pattern": "^\\."}, "tests": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}}},
             "maximumTests": {"type": "integer", "minimum": 1},
+            "affected": {"type": "boolean"},
             "testBudgetMs": {"type": "integer", "minimum": 1000},
             "offloadEnvironment": {"type": "object", "additionalProperties": {"type": "string"}},
             "workspaceBound": {"type": "array", "items": {"type": "string", "minLength": 3}},
@@ -145,7 +147,7 @@
         "title": {"type": "string", "maxLength": 200},
         "bases": {"type": "object", "additionalProperties": {"oneOf": [{"$ref": "#/definitions/Sha"}, {"type": "null"}]}},
         "deletes": {"type": "array", "items": {"$ref": "#/definitions/Path"}},
-        "after": {"description": "The ids of the stages of the same batch this stage needs landed before it: a batch judges the stage on the overlay that holds those stages, and leaves it out when one of them is left out.", "type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"}}
+        "after": {"description": "The ids of the stages of the same batch this stage needs landed before it: a batch lands them first whatever the listed order, judges the stage on the overlay that holds those stages, compares a base on a file one of them writes with its output instead of the live file, and leaves the stage out when one of them is left out.", "type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"}}
       }
     },
     "Waiting": {

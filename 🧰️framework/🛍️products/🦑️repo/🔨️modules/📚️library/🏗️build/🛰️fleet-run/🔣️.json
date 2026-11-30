@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "mode": {"variable": "SEMIO_TEST_FILE_OFFLOAD", "disabled": "never"},
+  "wait": {"seconds": 60, "pollSeconds": 10},
+  "identity": {"recentSeconds": 600, "maximumEntries": 256},
+  "gate": {"maximumPaths": 512},
+  "commands": {
+    "typecheck": {"localOptions": ["--dry-run", "--no-importers", "--all-errors", "--declarations"]}
+  }
+}

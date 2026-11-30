@@ -1,0 +1,23 @@
+{
+  "title": "Play Semio-Tech Static Release Deploy",
+  "emoji": "🎡",
+  "status": "open",
+  "description": "Build the latest semio-tech play (@semio-tech/semio-tech-play) release from /Users/ueli/Documents/semio and place the deployed static page into /Users/ueli/Documents/play.semio-tech.com ready for publishing. The build must be reproducible on worker machines; fix build blockers with clean long-term solutions.",
+  "goal": "🎯runningproducts",
+  "sessions": [
+    "67b6cd37-b3c9-41bf-afe3-4e361bcee467"
+  ],
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-11-29 08:01:53",
+      "author": "",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "",
+      "prompt": "Build the latest semio-tech play (@semio-tech/semio-tech-play) release from /Users/ueli/Documents/semio and place the deployed static page into /Users/ueli/Documents/play.semio-tech.com ready for publishing. The build must be reproducible on worker machines; fix build blockers with clean long-term solutions.",
+      "llm": "opus-5-5",
+      "effort": "medium"
+    }
+  ]
+}

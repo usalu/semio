@@ -1,0 +1,101 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/framework/process/testing/bun/observed.json",
+  "title": "TestObservedV1",
+  "description": "The observed-something law of `bun test`: every test must make at least one assertion on observed behaviour, else it fails (a test that checks nothing proves nothing). The preload installs `expect.hasAssertions()` before every test; a test file may only be exempt while it is listed here with the reason, and the list only ever shrinks. Ein Test ohne eine einzige Zusicherung auf beobachtetes Verhalten schlägt fehl; die Ausnahmeliste darf nur schrumpfen.",
+  "definitions": {
+    "Law": {
+      "const": {
+        "version": 1,
+        "modeVariable": "SEMIO_TEST_OBSERVED",
+        "modes": [
+          "enforce",
+          "off"
+        ],
+        "defaultMode": "enforce",
+        "exempt": []
+      }
+    },
+    "Exemption": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "reason"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "Corpus": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "files"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "environment",
+              "exempt",
+              "tests",
+              "passed",
+              "failed"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "environment": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                }
+              },
+              "exempt": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/definitions/Exemption"
+                }
+              },
+              "tests": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "passed": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "failed": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

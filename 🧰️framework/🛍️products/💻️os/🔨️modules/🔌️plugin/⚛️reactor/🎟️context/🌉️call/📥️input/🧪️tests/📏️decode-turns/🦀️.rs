@@ -88,7 +88,6 @@ fn canonical_empty_poll_keeps_its_typed_owner_and_paid_close() {
             for progress in [fast.receipt.checked_add(fast_close).unwrap(), generic.receipt.checked_add(generic_close).unwrap()] {
                 assert_eq!(progress.retained_capacity_bytes, progress.released_bytes);
             }
-            eprintln!("[DEBUG] {}: work {} vs {}, capacity {} vs {}, steps {} vs {}", row["name"], fast.work, generic.work, fast.receipt.retained_capacity_bytes, generic.receipt.retained_capacity_bytes, fast.steps, generic.steps);
         }
     }).unwrap().join().unwrap();
 }
@@ -108,7 +107,6 @@ fn ordinary_open_owns_exact_event_and_retires_its_capacity() {
             assert!(direct.work < generic.work);
             let total = direct.receipt.checked_add(closed).unwrap();
             assert_eq!(total.retained_capacity_bytes, total.released_bytes);
-            eprintln!("[DEBUG] {} opening used {} vs {} work units, {} vs {} capacity bytes", row["name"], direct.work, generic.work, direct.receipt.retained_capacity_bytes, generic.receipt.retained_capacity_bytes);
         }
     }).unwrap().join().unwrap();
 }
@@ -132,8 +130,6 @@ fn canonical_lifecycle_ack_keeps_its_owned_event_and_paid_close() {
             for cumulative in [fast.receipt.checked_add(close).unwrap(), generic.receipt.checked_add(generic_close).unwrap()] {
                 assert_eq!(cumulative.retained_capacity_bytes, cumulative.released_bytes);
             }
-            eprintln!("[DEBUG] {}: work {} vs {}, capacity {} vs {}, steps {} vs {}",
-                row["name"], fast.work, generic.work, fast.receipt.retained_capacity_bytes, generic.receipt.retained_capacity_bytes, fast.steps, generic.steps);
         }
     }).unwrap().join().unwrap();
 }

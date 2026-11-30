@@ -119,6 +119,17 @@
         "verified"
       ]
     },
+    "StyleId": {
+      "description": "A depiction style: realistic is the asset itself, every other style is a handcrafted rendition on the rig of the asset.",
+      "enum": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ]
+    },
     "Reference": {
       "description": "A source a parameter or a shape relies on.",
       "type": "object",
@@ -984,6 +995,10 @@
             "hatch": {
               "$ref": "#/$defs/Slug"
             },
+            "swatch": {
+              "description": "The swatch of the style palette that paints the shape; required in a rendition of a style, forbidden in the representations of an asset (validator `style-swatch-forbidden`).",
+              "$ref": "#/$defs/Slug"
+            },
             "penMm": {
               "type": "number",
               "exclusiveMinimum": 0
@@ -1072,6 +1087,10 @@
             "hatch": {
               "$ref": "#/$defs/Slug"
             },
+            "swatch": {
+              "description": "The swatch of the style palette that paints the shape; required in a rendition of a style, forbidden in the representations of an asset (validator `style-swatch-forbidden`).",
+              "$ref": "#/$defs/Slug"
+            },
             "penMm": {
               "type": "number",
               "exclusiveMinimum": 0
@@ -1152,6 +1171,10 @@
               "$ref": "#/$defs/Slug"
             },
             "hatch": {
+              "$ref": "#/$defs/Slug"
+            },
+            "swatch": {
+              "description": "The swatch of the style palette that paints the shape; required in a rendition of a style, forbidden in the representations of an asset (validator `style-swatch-forbidden`).",
               "$ref": "#/$defs/Slug"
             },
             "penMm": {
@@ -1239,6 +1262,10 @@
             "hatch": {
               "$ref": "#/$defs/Slug"
             },
+            "swatch": {
+              "description": "The swatch of the style palette that paints the shape; required in a rendition of a style, forbidden in the representations of an asset (validator `style-swatch-forbidden`).",
+              "$ref": "#/$defs/Slug"
+            },
             "penMm": {
               "type": "number",
               "exclusiveMinimum": 0
@@ -1320,6 +1347,10 @@
             "hatch": {
               "$ref": "#/$defs/Slug"
             },
+            "swatch": {
+              "description": "The swatch of the style palette that paints the shape; required in a rendition of a style, forbidden in the representations of an asset (validator `style-swatch-forbidden`).",
+              "$ref": "#/$defs/Slug"
+            },
             "penMm": {
               "type": "number",
               "exclusiveMinimum": 0
@@ -1389,6 +1420,10 @@
             "hatch": {
               "$ref": "#/$defs/Slug"
             },
+            "swatch": {
+              "description": "The swatch of the style palette that paints the shape; required in a rendition of a style, forbidden in the representations of an asset (validator `style-swatch-forbidden`).",
+              "$ref": "#/$defs/Slug"
+            },
             "penMm": {
               "type": "number",
               "exclusiveMinimum": 0
@@ -1456,6 +1491,10 @@
               "$ref": "#/$defs/Slug"
             },
             "hatch": {
+              "$ref": "#/$defs/Slug"
+            },
+            "swatch": {
+              "description": "The swatch of the style palette that paints the shape; required in a rendition of a style, forbidden in the representations of an asset (validator `style-swatch-forbidden`).",
               "$ref": "#/$defs/Slug"
             },
             "penMm": {
@@ -1546,6 +1585,10 @@
               "$ref": "#/$defs/Slug"
             },
             "hatch": {
+              "$ref": "#/$defs/Slug"
+            },
+            "swatch": {
+              "description": "The swatch of the style palette that paints the shape; required in a rendition of a style, forbidden in the representations of an asset (validator `style-swatch-forbidden`).",
               "$ref": "#/$defs/Slug"
             },
             "penMm": {
@@ -3793,6 +3836,10 @@
               "minimum": 0,
               "maximum": 1
             },
+            "swatch": {
+              "description": "The swatch of the style palette that colours the solid; required in the styled body of a rendition (`StyleVolumeSolid`), forbidden in the volumes of an asset (validator `style-swatch-forbidden`).",
+              "$ref": "#/$defs/Slug"
+            },
             "weights": {
               "description": "Blend of the solid over bones (skinning): at most four influences, each a bone and a non-negative weight, summing to 1 (validators `volume-weights-bone` and `volume-weights-sum`); absent: the solid is rigid to `bone`. The coordinates stay those of the frame of `bone`.",
               "type": "array",
@@ -3916,6 +3963,10 @@
               "minimum": 0,
               "maximum": 1
             },
+            "swatch": {
+              "description": "The swatch of the style palette that colours the solid; required in the styled body of a rendition (`StyleVolumeSolid`), forbidden in the volumes of an asset (validator `style-swatch-forbidden`).",
+              "$ref": "#/$defs/Slug"
+            },
             "weights": {
               "description": "Blend of the solid over bones (skinning): at most four influences, each a bone and a non-negative weight, summing to 1 (validators `volume-weights-bone` and `volume-weights-sum`); absent: the solid is rigid to `bone`. The coordinates stay those of the frame of `bone`.",
               "type": "array",
@@ -4037,6 +4088,10 @@
               "type": "number",
               "minimum": 0,
               "maximum": 1
+            },
+            "swatch": {
+              "description": "The swatch of the style palette that colours the solid; required in the styled body of a rendition (`StyleVolumeSolid`), forbidden in the volumes of an asset (validator `style-swatch-forbidden`).",
+              "$ref": "#/$defs/Slug"
             },
             "weights": {
               "description": "Blend of the solid over bones (skinning): at most four influences, each a bone and a non-negative weight, summing to 1 (validators `volume-weights-bone` and `volume-weights-sum`); absent: the solid is rigid to `bone`. The coordinates stay those of the frame of `bone`.",
@@ -4167,6 +4222,10 @@
               "type": "number",
               "minimum": 0,
               "maximum": 1
+            },
+            "swatch": {
+              "description": "The swatch of the style palette that colours the solid; required in the styled body of a rendition (`StyleVolumeSolid`), forbidden in the volumes of an asset (validator `style-swatch-forbidden`).",
+              "$ref": "#/$defs/Slug"
             },
             "weights": {
               "description": "Blend of the solid over bones (skinning): at most four influences, each a bone and a non-negative weight, summing to 1 (validators `volume-weights-bone` and `volume-weights-sum`); absent: the solid is rigid to `bone`. The coordinates stay those of the frame of `bone`.",
@@ -4302,6 +4361,10 @@
               "type": "number",
               "minimum": 0,
               "maximum": 1
+            },
+            "swatch": {
+              "description": "The swatch of the style palette that colours the solid; required in the styled body of a rendition (`StyleVolumeSolid`), forbidden in the volumes of an asset (validator `style-swatch-forbidden`).",
+              "$ref": "#/$defs/Slug"
             },
             "weights": {
               "description": "Blend of the solid over bones (skinning): at most four influences, each a bone and a non-negative weight, summing to 1 (validators `volume-weights-bone` and `volume-weights-sum`); absent: the solid is rigid to `bone`. The coordinates stay those of the frame of `bone`.",
@@ -4454,6 +4517,10 @@
               "minimum": 0,
               "maximum": 1
             },
+            "swatch": {
+              "description": "The swatch of the style palette that colours the solid; required in the styled body of a rendition (`StyleVolumeSolid`), forbidden in the volumes of an asset (validator `style-swatch-forbidden`).",
+              "$ref": "#/$defs/Slug"
+            },
             "weights": {
               "description": "Blend of the solid over bones (skinning): at most four influences, each a bone and a non-negative weight, summing to 1 (validators `volume-weights-bone` and `volume-weights-sum`); absent: the solid is rigid to `bone`. The coordinates stay those of the frame of `bone`.",
               "type": "array",
@@ -4577,6 +4644,10 @@
               "type": "number",
               "minimum": 0,
               "maximum": 1
+            },
+            "swatch": {
+              "description": "The swatch of the style palette that colours the solid; required in the styled body of a rendition (`StyleVolumeSolid`), forbidden in the volumes of an asset (validator `style-swatch-forbidden`).",
+              "$ref": "#/$defs/Slug"
             },
             "weights": {
               "description": "Blend of the solid over bones (skinning): at most four influences, each a bone and a non-negative weight, summing to 1 (validators `volume-weights-bone` and `volume-weights-sum`); absent: the solid is rigid to `bone`. The coordinates stay those of the frame of `bone`.",
@@ -7370,7 +7441,8 @@
         "analytics",
         "exports",
         "distinction",
-        "completion"
+        "completion",
+        "styles"
       ],
       "properties": {
         "id": {
@@ -7378,6 +7450,15 @@
         },
         "category": {
           "$ref": "#/$defs/CategoryId"
+        },
+        "styles": {
+          "description": "The styles the asset is offered in: always contains realistic (the asset itself) plus every style with a rendition file under the asset folder (validator `manifest-styles-mismatch`).",
+          "type": "array",
+          "uniqueItems": true,
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/StyleId"
+          }
         },
         "title": {
           "$ref": "#/$defs/Text"

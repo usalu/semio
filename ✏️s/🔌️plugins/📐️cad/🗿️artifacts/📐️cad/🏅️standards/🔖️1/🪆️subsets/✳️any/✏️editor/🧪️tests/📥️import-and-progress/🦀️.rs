@@ -1,13 +1,17 @@
-//! 📥️ CAD import admission, bilingual import faults and per-window operation progress, driven by one language-agnostic fixture.
+//! 📥️ CAD import admission, the staged paged read, bilingual import faults and per-window operation progress, driven by one language-agnostic fixture.
 
 use super::*;
 use semio_plugin::{ArtifactEditor, ArtifactOperationProgress, ArtifactView, ConfigView, HistoryView, ViewModel};
-use semio_s_artifact_cad_cad_io::import_admission::{admit_cad_import, cad_import_slices, decode_cad_import_scene, CadImportFormat, CadImportRefusal, CAD_IMPORT_MAXIMUM_BYTES, CAD_IMPORT_SLICE_BYTES};
+use semio_s_artifact_cad_cad_io::import_admission::{admit_cad_import, admit_cad_import_bytes, cad_import_accept, cad_import_memory_admits, cad_import_slices, cad_import_target_pane, cad_import_target_words, decode_cad_import, decode_cad_import_scene, CadImportDecoded, CadImportFormat, CadImportReader, CadImportRefusal, CadImportRun, CadImportStep, CAD_IMPORT_MAXIMUM_BYTES, CAD_IMPORT_SLICE_BYTES, CAD_IMPORT_SNIFF_BYTES, CAD_IMPORT_WORKING_SET_FACTOR};
 use semio_ui_locale::{Locale, LocalizedLabel, Terminology};
 use serde_json::Value;
 
 fn fixture() -> Value {
     serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/📥️import-admission/🔣️.json")).unwrap()
+}
+
+fn fixture_dir_file(name: &str) -> Vec<u8> {
+    std::fs::read(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../../../../../🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📥️import-admission").join(name)).unwrap()
 }
 
 fn find<'a>(node: &'a Value, key: &str) -> Option<&'a Value> {
@@ -26,23 +30,348 @@ fn has_text(value: &Value, text: &str) -> bool {
     }
 }
 
+fn unhex(text: &str) -> Vec<u8> {
+    (0..text.len()).step_by(2).map(|index| u8::from_str_radix(&text[index..index + 2], 16).unwrap()).collect()
+}
+
+fn outcome_of(result: Result<CadImportFormat, CadImportRefusal>) -> String {
+    match result {
+        Ok(format) => format.id().to_string(),
+        Err(refusal) => refusal.code().to_string(),
+    }
+}
+
+//#region 🧪️LargeFileGenerators
+/// 🧊️ The lattice points of a cube surface of `cells` cells per edge, in the fixture's one enumeration order, and its outward-oriented triangles (1-based corners).
+fn cube_surface(cells: usize) -> (Vec<[usize; 3]>, Vec<[usize; 3]>) {
+    let mut index = std::collections::HashMap::new();
+    let mut vertices = Vec::new();
+    for z in 0..=cells {
+        for y in 0..=cells {
+            for x in 0..=cells {
+                if [x, y, z].iter().any(|coordinate| *coordinate == 0 || *coordinate == cells) {
+                    vertices.push([x, y, z]);
+                    index.insert([x, y, z], vertices.len());
+                }
+            }
+        }
+    }
+    let mut triangles = Vec::new();
+    for fixed in 0..3 {
+        let axes: Vec<usize> = (0..3).filter(|axis| *axis != fixed).collect();
+        let (first, second) = (axes[0], axes[1]);
+        let sign: i32 = if (first, second) == (0, 1) || (first, second) == (1, 2) { 1 } else { -1 };
+        for side in [0, cells] {
+            let outward: i32 = if side == cells { 1 } else { -1 };
+            let flip = sign != outward;
+            for u in 0..cells {
+                for v in 0..cells {
+                    let point = |du: usize, dv: usize| {
+                        let mut corner = [0; 3];
+                        corner[fixed] = side;
+                        corner[first] = u + du;
+                        corner[second] = v + dv;
+                        index[&corner]
+                    };
+                    let (a, b, c, d) = (point(0, 0), point(1, 0), point(1, 1), point(0, 1));
+                    if flip {
+                        triangles.push([a, c, b]);
+                        triangles.push([a, d, c]);
+                    } else {
+                        triangles.push([a, b, c]);
+                        triangles.push([a, c, d]);
+                    }
+                }
+            }
+        }
+    }
+    (vertices, triangles)
+}
+
+fn generate(spec: &Value) -> Vec<u8> {
+    let cells = || spec["cells"].as_u64().unwrap() as usize;
+    match spec["kind"].as_str().unwrap() {
+        "cube-surface-obj" => {
+            let (vertices, triangles) = cube_surface(cells());
+            let mut text = String::new();
+            for [x, y, z] in vertices {
+                text.push_str(&format!("v {x} {y} {z}\n"));
+            }
+            for [a, b, c] in triangles {
+                text.push_str(&format!("f {a} {b} {c}\n"));
+            }
+            text.into_bytes()
+        }
+        "cube-surface-stl-binary" => {
+            let (vertices, triangles) = cube_surface(cells());
+            let mut bytes = b"semio cad large import fixture".to_vec();
+            bytes.resize(80, 0);
+            bytes.extend_from_slice(&(triangles.len() as u32).to_le_bytes());
+            for triangle in triangles {
+                bytes.extend_from_slice(&[0; 12]);
+                for corner in triangle {
+                    for coordinate in vertices[corner - 1] {
+                        bytes.extend_from_slice(&(coordinate as f32).to_le_bytes());
+                    }
+                }
+                bytes.extend_from_slice(&[0; 2]);
+            }
+            bytes
+        }
+        "cube-surface-glb" => {
+            let cells = cells();
+            let (vertices, triangles) = cube_surface(cells);
+            let mut body = Vec::new();
+            for vertex in &vertices {
+                for coordinate in vertex {
+                    body.extend_from_slice(&(*coordinate as f32).to_le_bytes());
+                }
+            }
+            for triangle in &triangles {
+                for corner in triangle {
+                    body.extend_from_slice(&((corner - 1) as u32).to_le_bytes());
+                }
+            }
+            let (v, t) = (vertices.len(), triangles.len());
+            let mut text = format!(
+                "{{\"asset\":{{\"version\":\"2.0\"}},\"scene\":0,\"scenes\":[{{\"nodes\":[0]}}],\"nodes\":[{{\"mesh\":0}}],\"meshes\":[{{\"primitives\":[{{\"attributes\":{{\"POSITION\":0}},\"indices\":1,\"mode\":4}}]}}],\"accessors\":[{{\"bufferView\":0,\"componentType\":5126,\"count\":{v},\"type\":\"VEC3\",\"min\":[0,0,0],\"max\":[{cells},{cells},{cells}]}},{{\"bufferView\":1,\"componentType\":5125,\"count\":{},\"type\":\"SCALAR\"}}],\"bufferViews\":[{{\"buffer\":0,\"byteOffset\":0,\"byteLength\":{},\"target\":34962}},{{\"buffer\":0,\"byteOffset\":{},\"byteLength\":{},\"target\":34963}}],\"buffers\":[{{\"byteLength\":{}}}]}}",
+                t * 3,
+                v * 12,
+                v * 12,
+                t * 12,
+                body.len()
+            )
+            .into_bytes();
+            text.resize(text.len() + (4 - text.len() % 4) % 4, b' ');
+            body.resize(body.len() + (4 - body.len() % 4) % 4, 0);
+            let mut bytes = b"glTF".to_vec();
+            bytes.extend_from_slice(&2u32.to_le_bytes());
+            bytes.extend_from_slice(&((12 + 8 + text.len() + 8 + body.len()) as u32).to_le_bytes());
+            bytes.extend_from_slice(&(text.len() as u32).to_le_bytes());
+            bytes.extend_from_slice(b"JSON");
+            bytes.extend_from_slice(&text);
+            bytes.extend_from_slice(&(body.len() as u32).to_le_bytes());
+            bytes.extend_from_slice(b"BIN\0");
+            bytes.extend_from_slice(&body);
+            bytes
+        }
+        "step-padded" => {
+            let base = fixture_dir_file(spec["base"].as_str().unwrap());
+            let tail = b"ENDSEC;\nEND-ISO-10303-21;\n";
+            assert!(base.ends_with(tail));
+            let mut bytes = base[..base.len() - tail.len()].to_vec();
+            for entity in 0..spec["padEntities"].as_u64().unwrap() {
+                bytes.extend_from_slice(format!("#{}=CARTESIAN_POINT('',(0.,0.,0.));\n", 1_000_000 + entity).as_bytes());
+            }
+            bytes.extend_from_slice(tail);
+            bytes
+        }
+        "padded-text" => {
+            let mut bytes = spec["base"].as_str().unwrap().as_bytes().to_vec();
+            bytes.resize(spec["bytes"].as_u64().unwrap() as usize, spec["padByte"].as_str().unwrap().as_bytes()[0]);
+            bytes
+        }
+        "padded-bytes" => {
+            let mut bytes = spec["head"].as_str().unwrap().as_bytes().to_vec();
+            bytes.resize(spec["bytes"].as_u64().unwrap() as usize, spec["fill"].as_u64().unwrap() as u8);
+            bytes
+        }
+        other => panic!("unknown generator {other}"),
+    }
+}
+//#endregion 🧪️LargeFileGenerators
+
 #[test]
 fn import_admission_follows_the_fixture() {
     let fixture = fixture();
     assert_eq!(fixture["maximumBytes"].as_u64().unwrap() as usize, CAD_IMPORT_MAXIMUM_BYTES);
+    assert_eq!(CAD_IMPORT_MAXIMUM_BYTES, semio_plugin::original_media::RAW_MEDIA_BYTES, "the ceiling is the framework's raw original-media ceiling, declared once");
     assert_eq!(fixture["sliceBytes"].as_u64().unwrap() as usize, CAD_IMPORT_SLICE_BYTES);
+    assert_eq!(CAD_IMPORT_SLICE_BYTES, semio_plugin::original_media::ORIGINAL_MEDIA_PAGE_BYTES as usize, "a slice is one page the shell sends");
+    assert_eq!(fixture["sniffBytes"].as_u64().unwrap() as usize, CAD_IMPORT_SNIFF_BYTES);
+    assert_eq!(fixture["workingSetFactor"].as_u64().unwrap() as usize, CAD_IMPORT_WORKING_SET_FACTOR);
     for case in fixture["admission"].as_array().unwrap() {
         let name = case["name"].as_str().unwrap();
-        let outcome = case["outcome"].as_str().unwrap();
-        match admit_cad_import(name, case["bytes"].as_u64().unwrap() as usize) {
-            Ok(format) => assert_eq!(format.id(), outcome, "{name}"),
-            Err(refusal) => assert_eq!(refusal.code(), outcome, "{name}"),
-        }
+        assert_eq!(outcome_of(admit_cad_import(name, case["bytes"].as_u64().unwrap() as usize)), case["outcome"].as_str().unwrap(), "{name}");
     }
     for case in fixture["slices"].as_array().unwrap() {
         assert_eq!(cad_import_slices(case["bytes"].as_u64().unwrap() as usize), case["slices"].as_u64().unwrap() as usize);
     }
     assert_eq!(CadImportFormat::ALL.map(CadImportFormat::id), ["step", "obj", "stl", "glb", "scene", "dwg"]);
+}
+
+#[test]
+fn a_picked_files_format_is_recognised_from_its_leading_bytes_as_the_fixture_says() {
+    let fixture = fixture();
+    for case in fixture["sniff"].as_array().unwrap() {
+        let id = case["id"].as_str().unwrap();
+        let outcome = CadImportFormat::sniff(&unhex(case["hex"].as_str().unwrap()), case["total"].as_u64().unwrap() as usize).map(CadImportFormat::id);
+        assert_eq!(outcome, case["outcome"].as_str(), "{id}");
+    }
+    for case in fixture["pickedAdmission"].as_array().unwrap() {
+        let id = case["id"].as_str().unwrap();
+        assert_eq!(outcome_of(admit_cad_import_bytes(&unhex(case["hex"].as_str().unwrap()), case["total"].as_u64().unwrap() as usize)), case["outcome"].as_str().unwrap(), "{id}");
+    }
+}
+
+#[test]
+fn a_file_is_read_in_funded_slices_with_the_fixtures_call_counts_at_every_chunk_boundary() {
+    for case in fixture()["reads"].as_array().unwrap() {
+        let (total, budget, calls) = (case["total"].as_u64().unwrap() as usize, case["budget"].as_u64().unwrap() as usize, case["calls"].as_u64().unwrap() as usize);
+        let source: Vec<u8> = (0..total).map(|index| (index % 251) as u8).collect();
+        let mut reader = CadImportReader::admit(total, 0, usize::MAX).unwrap();
+        let mut used = 0;
+        while !reader.is_complete() {
+            let read = reader.read(&source, budget).unwrap();
+            assert!(read > 0 && read <= budget);
+            assert_eq!(reader.received(), (reader.slices_read() * CAD_IMPORT_SLICE_BYTES).min(total));
+            used += 1;
+        }
+        assert_eq!(used, calls, "{total} bytes at {budget} slices per call");
+        assert_eq!(reader.slices_read(), cad_import_slices(total));
+        assert_eq!(reader.read(&source, budget).unwrap(), 0, "a complete reader reads nothing more");
+        let sniffed = {
+            let mut head = source.clone();
+            head.truncate(CAD_IMPORT_SNIFF_BYTES);
+            head
+        };
+        assert_eq!(reader.finish().is_ok(), CadImportFormat::sniff(&sniffed, total).is_some(), "{total}: the buffer is the file's bytes only when its content is a known format");
+    }
+}
+
+#[test]
+fn a_stream_that_ends_before_its_declared_length_is_a_typed_truncation() {
+    struct Lying {
+        declared: usize,
+        real: Vec<u8>,
+    }
+    impl semio_framework_value::ByteReadSource for Lying {
+        fn byte_len(&self) -> usize {
+            self.declared
+        }
+        fn byte_at(&self, index: usize) -> Option<u8> {
+            self.real.get(index).copied()
+        }
+    }
+    for case in fixture()["truncated"].as_array().unwrap() {
+        let id = case["id"].as_str().unwrap();
+        let (declared, real, received) = (case["declared"].as_u64().unwrap() as usize, case["real"].as_u64().unwrap() as usize, case["received"].as_u64().unwrap() as usize);
+        let source = Lying { declared, real: vec![b'v'; real] };
+        let mut run = CadImportRun::default();
+        let refusal = loop {
+            match run.step(&source, 0, usize::MAX, 1, false) {
+                Ok(CadImportStep::Complete { .. }) => panic!("{id}: a truncated stream must never complete"),
+                Ok(_) => continue,
+                Err(refusal) => break refusal,
+            }
+        };
+        assert_eq!(refusal, CadImportRefusal::Truncated { bytes: declared, received }, "{id}");
+        assert_eq!(refusal.fault().code.0, "cad.import.truncated");
+        assert_eq!(refusal.fault().param("received"), Some(received.to_string().as_str()));
+    }
+    let mut partial = CadImportReader::admit(9000, 0, usize::MAX).unwrap();
+    partial.read(&vec![b'v'; 9000], 1).unwrap();
+    assert_eq!(partial.finish().unwrap_err(), CadImportRefusal::Truncated { bytes: 9000, received: 4096 }, "a file whose slices are not all in is never handed over");
+}
+
+#[test]
+fn cancelling_mid_read_releases_the_buffer_and_no_later_turn_resurrects_a_partial_file() {
+    let source: Vec<u8> = b"ISO-10303-21;\n".iter().copied().chain((0..20_000).map(|index| (index % 7) as u8 + b'a')).collect();
+    let mut run = CadImportRun::default();
+    assert!(matches!(run.step(&source, 0, usize::MAX, 2, false), Ok(CadImportStep::Reading { units: 1, received: 0, .. })), "the first turn admits");
+    assert!(matches!(run.step(&source, 0, usize::MAX, 2, false), Ok(CadImportStep::Reading { units: 2, received: 8192, .. })), "the next turn reads its two funded slices");
+    assert_eq!(run.step(&source, 0, usize::MAX, 2, true), Ok(CadImportStep::Cancelled), "the turn the person cancels in releases everything");
+    for _ in 0..4 {
+        assert_eq!(run.step(&source, 0, usize::MAX, 2, false), Ok(CadImportStep::Cancelled), "a cancelled run stays cancelled");
+    }
+    let mut finished = CadImportRun::default();
+    let step = loop {
+        match finished.step(&source, 0, usize::MAX, 8, false).unwrap() {
+            CadImportStep::Reading { .. } => continue,
+            other => break other,
+        }
+    };
+    let CadImportStep::Complete { format, bytes } = step else { panic!("an uncancelled run completes") };
+    assert_eq!((format, bytes), (CadImportFormat::Step, source.clone()));
+    assert_eq!(finished.step(&source, 0, usize::MAX, 8, false), Ok(CadImportStep::Cancelled), "a finished run hands its bytes over once");
+}
+
+#[test]
+fn memory_admission_follows_the_fixture_and_refuses_before_anything_is_reserved() {
+    for case in fixture()["memory"].as_array().unwrap() {
+        let id = case["id"].as_str().unwrap();
+        let (bytes, resident, ceiling) = (case["bytes"].as_u64().unwrap() as usize, case["resident"].as_u64().unwrap() as usize, case["refusalCeiling"].as_u64().unwrap() as usize);
+        assert_eq!(cad_import_memory_admits(bytes, resident, ceiling), case["admits"].as_bool().unwrap(), "{id}");
+        assert_eq!(CadImportReader::admit(bytes, resident, ceiling).is_ok(), case["admits"].as_bool().unwrap(), "{id}");
+    }
+    assert_eq!(CadImportReader::admit(CAD_IMPORT_MAXIMUM_BYTES + 1, 0, usize::MAX).unwrap_err(), CadImportRefusal::Oversize { bytes: CAD_IMPORT_MAXIMUM_BYTES + 1 });
+    assert_eq!(CadImportReader::admit(0, 0, usize::MAX).unwrap_err(), CadImportRefusal::UnknownFormat);
+    assert_eq!(CadImportReader::admit(1, usize::MAX, usize::MAX - 1).unwrap_err(), CadImportRefusal::Memory { bytes: 1 });
+}
+
+#[test]
+fn the_pane_a_picker_targets_survives_the_fixed_words_the_route_carries() {
+    for case in fixture()["targets"].as_array().unwrap() {
+        let pane = match case["pane"].as_str().unwrap() {
+            "shape" => semio_s_artifact_cad_cad_model::snapshot::CadPaneId::Shape,
+            "building" => semio_s_artifact_cad_cad_model::snapshot::CadPaneId::Building,
+            "energy" => semio_s_artifact_cad_cad_model::snapshot::CadPaneId::Energy,
+            "structure-classic" => semio_s_artifact_cad_cad_model::snapshot::CadPaneId::StructureClassic,
+            other => panic!("{other}"),
+        };
+        let words: Vec<u64> = case["words"].as_array().unwrap().iter().map(|word| word.as_u64().unwrap()).collect();
+        assert_eq!(cad_import_target_words(pane).to_vec(), words);
+        assert_eq!(cad_import_target_pane(words.clone().try_into().unwrap()), Some(pane));
+    }
+    for words in fixture()["hostileTargets"].as_array().unwrap() {
+        let words: [u64; 8] = words.as_array().unwrap().iter().map(|word| word.as_u64().unwrap()).collect::<Vec<_>>().try_into().unwrap();
+        assert_eq!(cad_import_target_pane(words), None, "{words:?}");
+    }
+}
+
+#[test]
+fn every_large_file_class_is_generated_byte_for_byte_like_the_python_oracle_and_read_and_recognised() {
+    for case in fixture()["large"].as_array().unwrap() {
+        let id = case["id"].as_str().unwrap();
+        let bytes = generate(&case["generator"]);
+        assert!(bytes.len() > 1024 * 1024, "{id} is larger than 1 MiB: {}", bytes.len());
+        assert_eq!(bytes.len() as u64, case["bytes"].as_u64().unwrap(), "{id}");
+        assert_eq!(semio_framework_hash::sha256_hex(&bytes), case["sha256"].as_str().unwrap(), "{id}: the third-party oracle (Python hashlib) and this generator agree");
+        let mut run = CadImportRun::default();
+        let (format, read) = loop {
+            match run.step(&bytes, 0, usize::MAX, 64, false).unwrap() {
+                CadImportStep::Reading { .. } => continue,
+                CadImportStep::Complete { format, bytes } => break (format, bytes),
+                CadImportStep::Cancelled => panic!("{id}"),
+            }
+        };
+        assert_eq!(format.id(), case["format"].as_str().unwrap(), "{id}");
+        assert_eq!(read, bytes, "{id}: the paged read reproduces the file");
+        assert!(admit_cad_import_bytes(&bytes[..CAD_IMPORT_SNIFF_BYTES], bytes.len()).is_ok(), "{id}");
+    }
+}
+
+#[test]
+fn every_large_file_class_decodes_the_way_the_fixture_says() {
+    for case in fixture()["large"].as_array().unwrap() {
+        let id = case["id"].as_str().unwrap();
+        let format = CadImportFormat::ALL.into_iter().find(|format| format.id() == case["format"].as_str().unwrap()).unwrap();
+        let payload = semio_framework_value::DslValue::Bytes(generate(&case["generator"]));
+        match (case["decode"].as_str().unwrap(), decode_cad_import(format, &payload)) {
+            ("object", Ok(CadImportDecoded::Object(_))) | ("document", Ok(CadImportDecoded::Document(_))) => {}
+            ("unreadable", Err(refusal)) => assert_eq!(refusal, CadImportRefusal::Unreadable(format), "{id}"),
+            (expected, other) => panic!("{id}: expected {expected}, got {}", match other { Ok(CadImportDecoded::Object(_)) => "an object".to_string(), Ok(CadImportDecoded::Document(_)) => "a document".to_string(), Err(refusal) => format!("{refusal:?}") }),
+        }
+    }
+}
+
+#[test]
+fn the_large_scene_text_agrees_with_serde_json() {
+    let scene = fixture()["large"].as_array().unwrap().iter().find(|case| case["id"] == "scene").unwrap().clone();
+    let bytes = generate(&scene["generator"]);
+    let text = std::str::from_utf8(&bytes).unwrap();
+    assert!(serde_json::from_str::<Value>(text).is_ok());
+    assert!(decode_cad_import_scene(text).is_ok());
 }
 
 #[test]
@@ -63,6 +392,31 @@ fn open_file_accepts_exactly_the_declared_stdio_kinds_one_fixture_case_per_kind(
 }
 
 #[test]
+fn the_chooser_offers_exactly_the_extensions_admission_reads() {
+    let fixture = fixture();
+    let accept = cad_import_accept();
+    let offered: Vec<&str> = accept.split(',').collect();
+    let pinned: Vec<&str> = fixture["accept"].as_array().unwrap().iter().map(|entry| entry.as_str().unwrap()).collect();
+    assert_eq!(offered, pinned, "the language-agnostic fixture pins the chooser filter");
+    for extension in &offered {
+        assert!(extension.starts_with('.') && extension[1..].chars().all(|character| character.is_ascii_lowercase()), "{extension}");
+        let name = format!("file{extension}");
+        assert!(admit_cad_import(&name, 1).is_ok(), "{name} is offered and must be importable");
+        assert!(admit_cad_import(&name.to_ascii_uppercase(), 1).is_ok(), "{name} is case-insensitive");
+    }
+    for format in CadImportFormat::ALL {
+        for extension in format.extensions() {
+            assert!(offered.contains(&format!(".{extension}").as_str()), "{extension} is importable and must be offered");
+            assert_eq!(CadImportFormat::of_name(&format!("x.{extension}")), Some(format));
+        }
+    }
+    for natural in [".dsl", ".spatial.dsl", ".spk", ".ops"] {
+        assert!(!offered.contains(&natural), "{natural} is a natural document format of the shell's Import Document, not of importCadFile");
+        assert!(admit_cad_import(&format!("x{natural}"), 1).is_err(), "{natural} is refused by importCadFile");
+    }
+}
+
+#[test]
 fn dwg_import_is_typed_for_unreadable_drawings_and_reads_a_real_exported_drawing() {
     use semio_s_artifact_cad_cad_io::import_admission::decode_cad_import_dwg;
     use semio_s_artifact_cad_cad_io::{export_solids_as, CAD_SOLID_EXPORT_DIALECT_DWG};
@@ -78,15 +432,19 @@ fn dwg_import_is_typed_for_unreadable_drawings_and_reads_a_real_exported_drawing
     let solid = kernel.box_prim(1.0, 1.0, 1.0).expect("box");
     let export = export_solids_as(&mut kernel, std::slice::from_ref(&solid), CAD_SOLID_EXPORT_DIALECT_DWG, "box").expect("dwg export");
     let semio_framework_value::DslValue::String(encoded) = export.data else { panic!("base64 text") };
-    let command = import_cad_file::ImportCadFile { name: "box.dwg".into(), payload: format!("data:application/acad;base64,{encoded}") };
+    let drawing = base64_codec::base64_standard_decode(&encoded).expect("base64 drawing");
+    assert_eq!(CadImportFormat::sniff(&drawing[..drawing.len().min(CAD_IMPORT_SNIFF_BYTES)], drawing.len()), Some(CadImportFormat::Dwg), "a real exported drawing is recognised from its leading bytes");
     let snapshot = forest_play_scene();
     let history = HistoryView::empty();
     let doc = ArtifactView::new(&snapshot, &history);
+    let (emit, replaced) = import_cad_file::import_value_emit(CadImportFormat::Dwg, &semio_framework_value::DslValue::Bytes(drawing.clone()), semio_s_artifact_cad_cad_model::snapshot::CadPaneId::Shape, &doc).expect("a real drawing imports as a document from its raw bytes");
+    assert!(replaced && matches!(emit.effects.first(), Some(semio_framework::kernel::Effect::LoadDocument { .. })));
+    let command = import_cad_file::ImportCadFile { name: "box.dwg".into(), payload: format!("data:application/acad;base64,{encoded}") };
     let config = CadConfig::default();
     let cfg = ConfigView { snapshot: &config, window: None };
     let mut ctx = CadDispatchCtx::new(CadInteractionSnapshot::default(), None, Default::default());
-    let emit = import_cad_file::handle(&command, &doc, &cfg, &mut ctx).expect("a real drawing imports as a document");
-    assert!(matches!(emit.effects.first(), Some(semio_framework::kernel::Effect::LoadDocument { .. })));
+    let inline = import_cad_file::handle(&command, &doc, &cfg, &mut ctx).expect("the inline command reads the same drawing the same way");
+    assert!(matches!(inline.effects.first(), Some(semio_framework::kernel::Effect::LoadDocument { .. })));
     let broken = import_cad_file::ImportCadFile { name: "broken.dwg".into(), payload: "AAAA".into() };
     let fault = import_cad_file::handle(&broken, &doc, &cfg, &mut ctx).err().expect("an unreadable drawing is refused");
     assert_eq!(fault.code.0, "cad.import.unreadable");
@@ -119,18 +477,22 @@ fn import_notices_match_the_fixture_and_fill_in_both_languages_from_the_fault() 
         assert_eq!(label.resolve(Terminology::Native, Locale::De), case["de"].as_str().unwrap());
     }
     let faults = [
-        CadImportRefusal::Oversize { bytes: CAD_IMPORT_MAXIMUM_BYTES + 1 }.fault("big.step"),
-        CadImportRefusal::UnknownFormat.fault("notes.txt"),
-        CadImportRefusal::Unreadable(CadImportFormat::Obj).fault("broken.obj"),
+        CadImportRefusal::Oversize { bytes: CAD_IMPORT_MAXIMUM_BYTES + 1 }.fault(),
+        CadImportRefusal::UnknownFormat.fault(),
+        CadImportRefusal::Unreadable(CadImportFormat::Obj).fault(),
+        CadImportRefusal::Memory { bytes: 4_194_304 }.fault(),
+        CadImportRefusal::Truncated { bytes: 10_000, received: 4_096 }.fault(),
     ];
     for fault in faults {
         for locale in [Locale::En, Locale::De] {
             let shown = semio_framework::fault_notice_text(&table, &fault.code.0, fault.params.as_deref(), Terminology::Native, locale).unwrap_or_else(|| panic!("{} fills in {locale:?}", fault.code.0));
-            assert!(shown.contains(fault.param("name").unwrap()), "{shown}");
+            assert!(!shown.contains('{') && !shown.contains('}'), "{} leaves no unfilled placeholder in {locale:?}: {shown}", fault.code.0);
         }
     }
-    let german = semio_framework::fault_notice_text(&table, "cad.import.unknown-format", CadImportRefusal::UnknownFormat.fault("notes.txt").params.as_deref(), Terminology::Native, Locale::De).unwrap();
+    let german = semio_framework::fault_notice_text(&table, "cad.import.unknown-format", CadImportRefusal::UnknownFormat.fault().params.as_deref(), Terminology::Native, Locale::De).unwrap();
     assert!(german.contains("keine unterstützte CAD-Datei"), "{german}");
+    let truncated = semio_framework::fault_notice_text(&table, "cad.import.truncated", CadImportRefusal::Truncated { bytes: 10_000, received: 4_096 }.fault().params.as_deref(), Terminology::Native, Locale::En).unwrap();
+    assert_eq!(truncated, "The file ended after 4096 of 10000 bytes. Pick it again.");
 }
 
 #[test]
@@ -151,7 +513,6 @@ fn import_cad_file_refuses_instead_of_guessing() {
         let mut ctx = CadDispatchCtx::new(CadInteractionSnapshot::default(), None, Default::default());
         let fault = import_cad_file::handle(&command, &doc, &cfg, &mut ctx).err().unwrap_or_else(|| panic!("{name} is refused"));
         assert_eq!(fault.code.0, code, "{name}");
-        assert_eq!(fault.param("name"), Some(name));
     }
 }
 
@@ -169,6 +530,7 @@ fn scene(body: &str, locale: Locale, window: Option<&str>, operations: &[Artifac
 
 #[test]
 fn world_windows_show_localized_progress_and_cancel_only_for_their_own_operations() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let fixture = fixture();
     let progress = &fixture["progress"];
     assert_eq!(progress["controller"], semio_s_artifact_cad_cad_kit::CAD_PLAY_CONTROLLER_ID);

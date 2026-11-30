@@ -99,7 +99,7 @@ pub fn coedge_sample_count(body: &Body, co: &semio_framework_3d_brep_representat
         Curve3::Line { .. } => return 2,
         Curve3::Circle { radius, .. } => *radius,
         Curve3::Ellipse { major_radius, .. } => *major_radius,
-        Curve3::Nurbs { .. } => return 32,
+        Curve3::Nurbs { controls, .. } => return (controls.len() * 2).clamp(32, 8192),
     };
     segments_for_chord_deviation(radius, arc_range, chord_tol) + 1
 }

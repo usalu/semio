@@ -9,7 +9,7 @@ import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import corpus from "./🧫️fixtures/🔣️.json" with {type:"json"};
 import {fleetDurationV1,fleetTextV1,formatFleetReportV1,summarizeFleetV1,validateFleetFactsV1,validateFleetReportV1,type FleetFactsV1,type FleetLanguageV1,type FleetReportV1 as FleetReport} from "../🟦️.ts";
 import {METRICS_CATALOGUE_V1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/📈️metrics/🟦️.ts";
-import {readFleetBacklogV1,readFleetRatesV1,collectFleetFactsV1,readFleetBazelV1,readFleetHostNamesV1,readFleetGenerationV1,readFleetSealedV1,readWorkerMappingV1,readWorkerTreesV1,treeDifferenceV1,workerMemoryOfV1,type FleetReadersV1} from "../📥️readers/🟦️.ts";
+import {readFleetBacklogV1,readFleetRatesV1,collectFleetFactsV1,readFleetBazelV1,readFleetHostNamesV1,readFleetGenerationV1,readFleetSealedV1,readWorkerAccessV1,readWorkerMappingV1,readWorkerTreesV1,treeDifferenceV1,workerMemoryOfV1,type FleetReadersV1} from "../📥️readers/🟦️.ts";
 import {fleetArgumentsV1,runFleetCliV1} from "../⌨️command/🟦️.ts";
 import {filterFleetReportV1,fleetOriginsV1,formatFleetSummaryV1,renderFleetJsonV1,selectFleetSectionsV1,summarizeFleetReportV1,validateFleetSelectionV1,validateFleetSummaryV1} from "../🟦️.ts";
 import {requireHostWardenV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🟦️.ts";
@@ -385,7 +385,7 @@ test("worker memory: a calm record is shown per worker and raises no finding, th
  expect(report.findings.find(row=>row.subject==="none")!.text).toBe("worker none lives but its warden is not visible: no memory record");
  expect(report.findings.find(row=>row.subject==="off")!.text).toContain("its warden writes no state");
  expect(report.findings.find(row=>row.subject==="old")!.text).toContain("last record 61 s old");
- expect(ids({...facts,workers:{offlineSeconds:600,rows:[workerRow("none","offline")]}})).toEqual(["worker-offline:warn:none"]);
+ expect(ids({...facts,workers:{offlineSeconds:600,rows:[workerRow("none","offline")]}})).toEqual(["worker-offline-down:warn:none","workers-missing:warn:fleet"]);
  expect(ids({...facts,memory:undefined})).toEqual([]);
  const lines=formatFleetReportV1("en",report);
  expect(lines).toContain("  calm macos: ready, stage tools (1/5), attempt 1, record 3 s, machine 2 s; memory free 7000 MB, swap 100 MB, compressed 900 MB, calm (enforce), interventions s/r/c 0/0/0");
@@ -494,6 +494,32 @@ test("the worker tree reader compares the views the replicas publish: equal view
   expect(found.get("g1-m03")).toBeNull();
   expect(found.has("g1-server")).toBe(false);
   expect(await readWorkerTreesV1(store,context("g1-unknown"))).toBeUndefined();
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("an offline worker is an alert from the alert age on, with the cause class and the action in both languages, and the fleet says how many workers it expects and who is missing",async()=>{
+ const gone=(origin:string,age:number,extra:Record<string,unknown>={})=>({...workerRow(origin,"offline"),recordAgeSeconds:age,heartbeatAgeSeconds:age,...extra}),danger={...memoryOf("g1-m16",stateOf({level:"danger",hold:true,lastAlarms:[],counters:{suspended:1,resumed:0,cancelled:0,ticks:9}},{availableMegabytes:900,pressure:"critical"}))};
+ const facts={...memoryFacts({"g1-m16":danger}),workers:{offlineSeconds:600,rows:[gone("g1-m01",21736,{access:"waiting-for-consent"}),gone("g1-m16",16454),gone("g1-m17",3),workerRow("g1-m03"),workerRow("g1-m04","working"),{...workerRow("g1-m09","ready"),liveness:"absent" as const,recorded:null,recordAgeSeconds:null,heartbeatAgeSeconds:null}]}} as unknown as FleetFactsV1;
+ const shown=(value:FleetFactsV1)=>ids(value).filter(id=>/^(worker-offline|workers-missing|worker-absent)/u.test(id));
+ expect(shown(facts)).toEqual(["worker-offline-consent:alert:g1-m01","worker-offline-memory:alert:g1-m16","workers-missing:alert:fleet","worker-offline-down:warn:g1-m17","worker-absent:info:g1-m09"]);
+ const english=summarizeFleetV1(facts,"en").findings,german=summarizeFleetV1(facts,"de").findings;
+ expect(english.find(row=>row.id==="workers-missing")!.text).toBe("the fleet expects 5 workers but only 2 are present; missing: g1-m01, g1-m16, g1-m17");
+ expect(german.find(row=>row.id==="workers-missing")!.text).toBe("die Flotte erwartet 5 Worker, aber nur 2 sind da; es fehlen: g1-m01, g1-m16, g1-m17");
+ expect(english.find(row=>row.id==="worker-offline-consent")!.text).toBe("worker g1-m01 showed no sign of life for 6.0 h (last record: running, stage tools); its replica cannot read the worktree: the operating system consent is missing or was denied. Action: log in on the machine and click Allow for the Documents folder, then run `repo preflight` there");
+ expect(german.find(row=>row.id==="worker-offline-memory")!.text).toContain("Maßnahme: andere Anwendungen");
+ expect(english.find(row=>row.id==="worker-offline-down")!.text).toContain("Action: check power, network and the login session");
+ expect(validateFleetReportV1(plain(summarizeFleetV1(facts,"en")))).toEqual([]);
+ expect(shown({...facts,workers:{offlineSeconds:600,rows:[gone("g1-m17",899)]}})).toEqual(["worker-offline-down:warn:g1-m17","workers-missing:warn:fleet"]);
+ expect(shown({...facts,workers:{offlineSeconds:600,rows:[gone("g1-m17",900)]}})).toEqual(["worker-offline-down:alert:g1-m17","workers-missing:alert:fleet"]);
+});
+
+test("the access reader names the workers whose replica waits for the operating system consent or was denied it, and nothing without records",async()=>{
+ const root=mkdtempSync(join(tmpdir(),"fleet-access-"));
+ try{
+  expect((await readWorkerAccessV1(root)).size).toBe(0);
+  const {writeAccessV1}=await import("../../../../🤝️shared-worktree/🔐️access/🟦️.ts");
+  for(const [originId,state] of [["g1-m01","waiting-for-consent"],["g1-m02","denied"]] as const)await writeAccessV1(root,{version:1,originId,state,wallMs:NOW,worktree:"/w",platform:"darwin",error:state==="denied"?"EPERM":"no answer"});
+  expect([...(await readWorkerAccessV1(root))].sort()).toEqual([["g1-m01","waiting-for-consent"],["g1-m02","denied"]]);
  }finally{rmSync(root,{recursive:true,force:true});}
 });
 

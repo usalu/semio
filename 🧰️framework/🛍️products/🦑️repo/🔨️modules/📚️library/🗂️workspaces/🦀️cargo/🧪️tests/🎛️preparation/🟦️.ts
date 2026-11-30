@@ -44,3 +44,18 @@ registerBuildTestLawV1("Cargo custody generator awaits program and all current o
  const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR!,"ca-"));mkdirSync(join(root,"p"));const observations=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR!,"co-"));writeFileSync(join(root,"Cargo.toml"),'[workspace]\nmembers=["p"]\n[workspace.metadata.semio.repository]\nschema-version=1\nowner-manifests=[]\nmember-manifests=["p/Cargo.toml"]\nexclude-patterns=[]\n');writeFileSync(join(root,"p/Cargo.toml"),'[package]\nname="observed"\nversion="0.1.0"\n[package.metadata.semio.preparation]\nscript="../📜️script.ts"\ncommand=["observed"]\n');writeFileSync(join(root,"📜️script.ts"),observedCargoPreparationV1(root,'import{writeFileSync}from"node:fs";writeFileSync('+JSON.stringify(join(root,"done"))+',"observed");'));
  const control=cargoPreparationControlV1(nativeCallerPhaseV1(original,process.cwd(),createIssuedResourceControlV1(original,"custody:generator-observed",0))),actual=await prepareCargoOwnersControlledV1(root,cargoWorkspaceForManifest(root,"Cargo.toml"),control,[],observations);expect(readFileSync(join(root,"done"),"utf8")).toBe("observed");expect(actual.recipes).toHaveLength(1);expect(actual.recipes[0]!.sources.some(input=>input.path===join(root,"📜️script.ts"))).toBe(true);expect(actual.recipes[0]!.resolutions.length).toBeGreaterThan(0);expect(actual.recipes[0]!.sourceRoot).toBe(process.cwd());
 });
+
+registerIsolatedBuildTestV1(import.meta.path,"Cargo custody reruns only the recipe whose program source a peer edited after its capture and never publishes the stale run",{bodyMilliseconds:60000,scope:{kind:"body"}},async checkpoint=>withBuildTestInvocationV1(async original=>{
+ const output=process.env.SEMIO_TEST_ARTIFACT_DIR!,root=mkdtempSync(join(output,"cc-")),observations=mkdtempSync(join(output,"co-")),helper=join(root,"helper.ts"),runs=join(root,"runs"),sha=(text:string)=>new Bun.CryptoHasher("sha256").update(text).digest("hex");
+ mkdirSync(join(root,"p"));writeFileSync(join(root,"Cargo.toml"),'[workspace]\nmembers=["p"]\n[workspace.metadata.semio.repository]\nschema-version=1\nowner-manifests=[]\nmember-manifests=["p/Cargo.toml"]\nexclude-patterns=[]\n');writeFileSync(join(root,"p/Cargo.toml"),'[package]\nname="churned"\nversion="0.1.0"\n[package.metadata.semio.preparation]\nscript="../📜️script.ts"\ncommand=["churned"]\n');
+ writeFileSync(helper,"export const generation=1;\n");writeFileSync(join(root,"📜️script.ts"),observedCargoPreparationV1(root,'import "./helper.ts";import{appendFileSync}from"node:fs";appendFileSync('+JSON.stringify(runs)+',"x");'));
+ const base=cargoPreparationControlV1(nativeCallerPhaseV1(original,process.cwd(),createIssuedResourceControlV1(original,"custody:churn",0)));let edited=false;
+ const control={...base,advance:async(event:import("../../🛠️preparation/🎛️control/🟦️.ts").CargoWorkspaceProgressV1)=>{await base.advance(event);if(!edited&&existsSync(runs)&&readFileSync(runs,"utf8")==="x"){edited=true;writeFileSync(helper,"export const generation=2;\n");}}};
+ const lines:string[]=[],report=console.error;console.error=(...parts:unknown[])=>{lines.push(parts.join(" "));};
+ let actual:Awaited<ReturnType<typeof prepareCargoOwnersControlledV1>>;
+ try{actual=await prepareCargoOwnersControlledV1(root,cargoWorkspaceForManifest(root,"Cargo.toml"),control,[],observations);}finally{console.error=report;}
+ expect(edited).toBe(true);expect(readFileSync(runs,"utf8")).toBe("xx");expect(actual.recipes).toHaveLength(1);
+ expect(actual.recipes[0]!.sources.find(input=>input.path===helper)?.sha256).toBe(sha("export const generation=2;\n"));
+ expect(lines.join("\n")).toContain(helper);
+ checkpoint();
+}));

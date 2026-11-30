@@ -1,0 +1,162 @@
+{
+ "version": 1,
+ "cases": [
+  {
+   "id": "declared-action-and-command-setters-are-clean",
+   "rule": "policyArgSetterBreaches",
+   "files": {
+    "✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔭️a/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️manifest/🦀️.rs": [
+     "fn m(b: AppBuilder) -> AppBuilder {",
+     "    b",
+     "        .mutation(\"add\", label)",
+     "        .view_action(\"zoom\", label)",
+     "        .action_with(semio_plugin::ActionDefinition::new(\"pan\", label, ActionKind::View, \"x\"))",
+     "        .mutation_command(\"save\", label, \"document\")",
+     "        .command(semio_plugin::CommandDefinition::new(\"export\", label, \"document\", \"x\", ActionKind::Mutation))",
+     "        .action_args(\"add\", vec![])",
+     "        .action_args(\"pan\", vec![])",
+     "        .command_args(\"save\", vec![])",
+     "        .command_args(\"export\", vec![])",
+     "}"
+    ]
+   },
+   "expect": []
+  },
+  {
+   "id": "setters-of-undeclared-ids-and-the-other-kind-are-breaches",
+   "rule": "policyArgSetterBreaches",
+   "files": {
+    "✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔭️a/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️manifest/🦀️.rs": [
+     "fn m(b: AppBuilder) -> AppBuilder {",
+     "    b",
+     "        .mutation(\"add\", label)",
+     "        .mutation_command(\"save\", label, \"document\")",
+     "        .action_args(\"ghost\", vec![])",
+     "        .command_args(\"add\", vec![])",
+     "        .action_args(\"save\", vec![])",
+     "        .command_args(\"phantom\", vec![])",
+     "}"
+    ]
+   },
+   "expect": [
+    [
+     "arg-setter-✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔭️a/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️manifest/🦀️.rs-5-ghost",
+     "app-plugin/arg-setter-declaration",
+     "high",
+     5
+    ],
+    [
+     "arg-setter-✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔭️a/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️manifest/🦀️.rs-6-add",
+     "app-plugin/arg-setter-declaration",
+     "high",
+     6
+    ],
+    [
+     "arg-setter-✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔭️a/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️manifest/🦀️.rs-7-save",
+     "app-plugin/arg-setter-declaration",
+     "high",
+     7
+    ],
+    [
+     "arg-setter-✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔭️a/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️manifest/🦀️.rs-8-phantom",
+     "app-plugin/arg-setter-declaration",
+     "high",
+     8
+    ]
+   ]
+  },
+  {
+   "id": "constants-resolve-and-unresolvable-ids-are-skipped-and-counted",
+   "rule": "policyArgSetterBreaches",
+   "files": {
+    "✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔭️a/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️manifest/🦀️.rs": [
+     "const SAVE: &str = \"save\";",
+     "const GONE: &str = \"gone\";",
+     "fn m(b: AppBuilder) -> AppBuilder {",
+     "    b",
+     "        .mutation_command(SAVE, label, \"document\")",
+     "        .command_args(SAVE, vec![])",
+     "        .command_args(crate::GONE, vec![])",
+     "        .command_args(unknown_id, vec![])",
+     "}"
+    ]
+   },
+   "expect": [
+    [
+     "arg-setter-✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔭️a/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️manifest/🦀️.rs-7-gone",
+     "app-plugin/arg-setter-declaration",
+     "high",
+     7
+    ]
+   ]
+  },
+  {
+   "id": "constants-resolve-and-unresolvable-ids-are-counted-as-skipped",
+   "rule": "policyArgSetterSkipped",
+   "files": {
+    "✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔭️a/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️manifest/🦀️.rs": [
+     "const SAVE: &str = \"save\";",
+     "fn m(b: AppBuilder) -> AppBuilder {",
+     "    b",
+     "        .mutation_command(SAVE, label, \"document\")",
+     "        .command_args(SAVE, vec![])",
+     "        .command_args(unknown_id, vec![])",
+     "}"
+    ]
+   },
+   "expect": [
+    [
+     "skipped",
+     "",
+     "",
+     1
+    ]
+   ]
+  },
+  {
+   "id": "an-opaque-declaration-scope-reports-only-wrong-kind",
+   "rule": "policyArgSetterBreaches",
+   "files": {
+    "✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔭️a/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️manifest/🦀️.rs": [
+     "fn m(b: AppBuilder) -> AppBuilder {",
+     "    b",
+     "        .command(shared::set_active_example_command())",
+     "        .mutation(\"add\", label)",
+     "        .command_args(\"setActiveExample\", vec![])",
+     "        .command_args(\"add\", vec![])",
+     "}"
+    ]
+   },
+   "expect": [
+    [
+     "arg-setter-✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔭️a/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️manifest/🦀️.rs-6-add",
+     "app-plugin/arg-setter-declaration",
+     "high",
+     6
+    ]
+   ]
+  },
+  {
+   "id": "menu-builder-calls-and-comments-and-other-scopes-are-ignored",
+   "rule": "policyArgSetterBreaches",
+   "files": {
+    "✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔭️a/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️manifest/🦀️.rs": [
+     "fn m(b: AppBuilder) -> AppBuilder {",
+     "    b",
+     "        .mutation(\"add\", label)",
+     "        // .action_args(\"ghost\", vec![])",
+     "        .action_args(\"add\", vec![])",
+     "}",
+     "fn menu(r: &R) { Menu::of(r, v).action_args(\"ghost\", DslValue::object([])); }"
+    ],
+    "✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔭️a/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs": [
+     "fn t(b: AppBuilder) { b.action_args(\"ghost\", vec![]); }"
+    ],
+    "✏️s/🔌️plugins/🔭️beta/🗿️artifacts/🔭️b/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs": [
+     "fn n(b: AppBuilder) { b.mutation(\"ghost\", label); }"
+    ]
+   },
+   "expect": []
+  }
+ ]
+}

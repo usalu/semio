@@ -10,7 +10,7 @@
       "node-native-core",
       "go",
       "uv",
-      "python-main",
+      "python",
       "python-oracle",
       "micromamba",
       "dotnet",
@@ -267,7 +267,7 @@
       }
     },
     {
-      "id": "python-main",
+      "id": "python",
       "summary": {
         "en": "Managed Python interpreter of the workspace and the styling package.",
         "de": "Verwalteter Python-Interpreter des Workspaces und des Styling-Pakets."

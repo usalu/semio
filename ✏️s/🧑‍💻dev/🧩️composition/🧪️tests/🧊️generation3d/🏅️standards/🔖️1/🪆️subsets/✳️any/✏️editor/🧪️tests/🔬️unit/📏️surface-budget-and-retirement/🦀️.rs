@@ -54,7 +54,7 @@ fn every_window_and_panel_surface_fits_the_resident_surface_bound() {
         let snapshot = semio_s_artifact_procedural_3d_io_text::snapshot::example_snapshot(&example_id).unwrap_or_else(|| panic!("{example_id}: missing projection"));
         for body_key in GENERATION3D_BODY_KEYS {
             let session = FlowEvalSession::new();
-            let tree = generation3d_render_body(body_key, &snapshot, &config, None, &view_state, &PreviewInteractionMarks::default(), &session, None).expect("render");
+            let tree = generation3d_render_body(body_key, &snapshot, &config, None, &view_state, &PreviewInteractionMarks::default(), &session, None, &mut None).expect("render");
             context::retire_flow_eval_session(session);
             let rendered = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(tree).expect("render json");
             println!("[STATS] surface example={example_id} body={body_key} bytes={} bound={bound}", rendered.len());
@@ -85,7 +85,7 @@ async fn the_first_turn_sequence_retires_every_flow_host_it_builds() {
     let cfg = ConfigView { snapshot: &config, window: None };
     let (_, preview_view) = context::preview_views("procedural-preview-test", "procedural-preview-test-other");
     let _ = (&doc, &cfg);
-    let effects = app.pending_effects(Some(&preview_view)).await;
+    let effects = context::pending_effects(&mut app, Some(&preview_view)).await;
     println!("[STATS] pending_effects effects={}", effects.len());
     snapshot.retire_cold();
 

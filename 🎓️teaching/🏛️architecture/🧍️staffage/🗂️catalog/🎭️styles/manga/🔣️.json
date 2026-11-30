@@ -1,0 +1,72 @@
+{
+  "$schema": "../../../🧬️schema/🎭️style/🔣️.json",
+  "version": "semio.staffage-style/v1",
+  "style": {
+    "id": "manga",
+    "title": {"en": "Manga", "de": "Manga"},
+    "summary": {"en": "Black-and-white Japanese comic ink: crisp silhouettes in a firm G-pen contour with thin inner lines, tapered pen strokes drawn as filled shapes, pure spot blacks on every shadow plane, two screentone densities and white paper; people have large eyes, a simplified nose and spiky hair masses, cloth folds are a few sharp lines, objects are simplified to hard light and shadow planes.", "de": "Schwarz-weiße japanische Comictusche: klare Silhouetten in fester G-Feder-Kontur mit dünnen Binnenlinien, an- und abschwellende Federstriche als gefüllte Formen, reines Schwarz auf jeder Schattenfläche, zwei Rasterfolien-Dichten und weißes Papier; Menschen haben große Augen, eine vereinfachte Nase und stachelige Haarmassen, Stofffalten sind wenige scharfe Linien, Gegenstände sind auf harte Licht- und Schattenflächen vereinfacht."},
+    "rendition": "file",
+    "envelope": {"tolerance": 0.05},
+    "pens": {
+      "50": {"body": 0.2, "detail": 0.09, "texture": 0.04, "glazing": 0.09, "ground": 0.2}
+    },
+    "hatches": [
+      {
+        "id": "kake",
+        "title": {"en": "Kake: parallel pen hatching", "de": "Kake: parallele Federschraffur"},
+        "pattern": "lines",
+        "angleDeg": 55,
+        "spacingMm": 0.3,
+        "penMm": 0.05
+      },
+      {
+        "id": "kakeami",
+        "title": {"en": "Kakeami: crossed pen hatching", "de": "Kakeami: gekreuzte Federschraffur"},
+        "pattern": "cross",
+        "angleDeg": 35,
+        "spacingMm": 0.34,
+        "penMm": 0.05
+      }
+    ],
+    "swatches": {
+      "black": {
+        "title": {"en": "Spot black (beta)", "de": "Flächenschwarz (Beta)"},
+        "light": "#0e0e0e",
+        "dark": "#f4f2ec",
+        "treated": true
+      },
+      "tone-dark": {
+        "title": {"en": "Screentone 50 %", "de": "Rasterfolie 50 %"},
+        "light": "#bcbcbc",
+        "dark": "#bcbcbc",
+        "treated": true
+      },
+      "tone-light": {
+        "title": {"en": "Screentone 20 %", "de": "Rasterfolie 20 %"},
+        "light": "#e7e7e7",
+        "dark": "#7c7c7c",
+        "treated": true
+      },
+      "white": {
+        "title": {"en": "Paper white", "de": "Papierweiß"},
+        "light": "#ffffff",
+        "dark": "#0e0e0e",
+        "treated": true
+      }
+    },
+    "ink": {"light": "#0e0e0e", "dark": "#f4f2ec"},
+    "paper": {"light": "#ffffff", "dark": "#0e0e0e"},
+    "paint": {
+      "fill": {"kind": "tone", "dotMm": 0.22, "spacingMm": 0.3, "angleDeg": 45},
+      "outline": {
+        "factor": 1,
+        "cap": "round",
+        "join": "miter",
+        "texture": "uniform",
+        "roles": ["body", "detail", "glazing", "ground"]
+      },
+      "light": {"azimuthDeg": 135}
+    },
+    "look": {"shading": "unlit", "roughness": 1, "metallic": 0, "outline": {"widthMm": 0.25}}
+  }
+}

@@ -268,6 +268,8 @@ pub struct PendingLatestWinsCommand<A: ArtifactApp> {
     pub children:ManuallyDrop<Option<semio_framework_value::retirement::arc_custody::original::SharedOriginalStorage<semio_plugin_decl_views::child_view::ChildContentView>>>,
     pub children_generation:u64,
     pub children_retirement:Option<Box<dyn semio_framework_value::ErasedSnapshotRetirement>>,
+    /// 🛑️ A user cancel that arrived before the pending command owned its cancellation lease; the lease is cancelled the moment it is issued.
+    pub cancel_requested:bool,
 }
 
 impl<A: ArtifactApp> PendingLatestWinsCommand<A> {
@@ -309,6 +311,7 @@ impl<A: ArtifactApp> PendingLatestWinsCommand<A> {
         if !self.source_identity.matches(cx){return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"mounted pending lease requires its original command caller").into())}
         let key=semio_plugin_operation::ToolOperationKey{app_instance_id:self.metadata()?.instance_id,document:semio_plugin_operation::ArtifactDocumentAuthority(self.metadata()?.instance_id),operation_id:self.operation.operation,base_revision:self.operation.base_revision,generation:self.operation.generation};
         self.lease=issuer.begin_keyed(&key,cx)?;
+        if self.cancel_requested{if let Some(lease)=self.lease.as_ref(){lease.cancel();}}
         Ok(self.lease.is_some())
     }
 

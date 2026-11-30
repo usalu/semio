@@ -1,6 +1,7 @@
 /** 🎚️ Canonical host adapter for persisted local OS UI preferences. */
 
 import { OsShellConfig, type StoragePort } from "@semio-tech/framework";
+import { useEffect, useState } from "../⚛️react-port/🟦️.ts";
 import { parseUiDriver, parseUiTheme, type ElementsSurfaceAppearance, type UiChromeLayout, type UiDriver, type UiLocale, type UiTheme } from "@semio-tech/ui-react";
 import { applyUiPreferencesConfigMutation, type UiPreferencesConfigMutation } from "@semio-tech/framework/config/mutations";
 import { parseUiPreferences, type UiDriver as CanonicalUiDriver, type UiPreferenceDataClass, type UiPreferenceKey, type UiPreferences, type UiTheme as CanonicalUiTheme, type UserNamedLayout } from "@semio-tech/framework/config/schema";
@@ -58,6 +59,7 @@ export const emptyUiPreferences = (): UiPreferences => ({
   customDrivers: {},
   locale: null,
   terminology: null,
+  operationRevealDelay: null,
   themeId: null,
   customThemes: {},
   keybindingOverrides: {},
@@ -321,3 +323,27 @@ export function resolveUiPreferences(
     namedLayouts: preferences.namedLayouts,
   };
 }
+
+//#region ⏳️OperationRevealDelay
+/** ⏳️ The bounds of the operation reveal delay preference, in milliseconds, as the product's UI-preferences schema declares them (`operationRevealDelay`: `default`, `minimum`, `maximum`, `multipleOf`) — injected by the composition root, so the shell holds no second copy of the default. */
+export type OperationRevealDelayBoundsV1 = Readonly<{ default: number; minimum: number; maximum: number; step: number }>;
+
+/** ⏳️ The delay the shell applies: the stored preference or, when none is stored, the schema default, snapped to the declared step and held inside the declared range (a value stored by another version never leaves it). Reduced motion does not enter: the delay prevents flicker, not motion. */
+export function resolveOperationRevealDelayV1(bounds: OperationRevealDelayBoundsV1, stored: number | null): number {
+  if (stored === null) return bounds.default;
+  const snapped = Math.round(stored / bounds.step) * bounds.step;
+  return Math.min(bounds.maximum, Math.max(bounds.minimum, snapped));
+}
+
+/** ⚛️ The live operation reveal delay of `storage`: follows every change of the persisted preference; `0` while the host supplied no bounds, so an unconfigured host reveals every operation at once. */
+export function useOperationRevealDelayV1(storage: StoragePort, bounds: OperationRevealDelayBoundsV1 | undefined): number {
+  const read = (): number => (bounds === undefined ? 0 : resolveOperationRevealDelayV1(bounds, readUiPreferences(storage).operationRevealDelay));
+  const [delay, setDelay] = useState(read);
+  useEffect(() => {
+    const sync = (preferences: UiPreferences): void => setDelay(bounds === undefined ? 0 : resolveOperationRevealDelayV1(bounds, preferences.operationRevealDelay));
+    sync(readUiPreferences(storage));
+    return subscribeUiPreferences(storage, sync);
+  }, [storage, bounds]);
+  return delay;
+}
+//#endregion ⏳️OperationRevealDelay

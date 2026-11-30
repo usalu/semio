@@ -121,31 +121,6 @@ function panelTabSubtreeIds(node: PanelTabNode): string[] {
   return children ? [node.id, ...children.flatMap(panelTabSubtreeIds)] : [node.id];
 }
 
-/** 🔎️ A branch tab has no trees — the body is the remembered (else first) descendant leaf. */
-export function resolvePanelBranchBodyLeaf(node: PanelTabNode, memory: Readonly<Record<string, string>>): Extract<PanelTabNode, { kind: "leaf" }> | undefined {
-  if (node.kind === "leaf") return node;
-  const seen = new Set<string>();
-  let branch: Extract<PanelTabNode, { kind: "branch" }> = node;
-  while (true) {
-    if (seen.has(branch.id)) return undefined;
-    seen.add(branch.id);
-    const remembered: string | undefined = memory[branch.id];
-    let next: PanelTabNode | undefined;
-    if (remembered !== undefined) {
-      for (const candidate of branch.children) {
-        if (candidate.id === remembered) {
-          next = candidate;
-          break;
-        }
-      }
-    }
-    if (next === undefined) next = branch.children[0];
-    if (next === undefined) return undefined;
-    if (next.kind === "leaf") return next;
-    branch = next;
-  }
-}
-
 /** 📋️ Result of interpreting one raw tab press: the next active path, the next per-branch drill-down memory, and whether the press should fold the hosting panel instead. */
 export interface PanelTabSelectionResult {
   readonly path: readonly string[];
@@ -156,8 +131,8 @@ export interface PanelTabSelectionResult {
 /**
  * ⏳️ Interprets a raw tab press for progressive reveal (see {@link PanelTabBar}): re-pressing the already-active
  * segment collapses it; a root re-press always folds the panel without changing its path or remembered state; a fresh pick adopts
- * the pressed path and extends it from `memory` — each branch remembers the last child drilled into, pruning stale
- * entries that no longer match the tree — recording a fresh hop for every step of the resulting path.
+ * the pressed path and extends it down to a leaf — each branch resumes its remembered child, else its first, pruning stale
+ * memory entries — recording a fresh hop for every step of the resulting path, so highlight and body appear together.
  **/
 export function progressPanelTabSelection(tabs: readonly PanelTabNode[], currentPath: readonly string[], selectedPath: readonly string[], memory: Readonly<Record<string, string>>): PanelTabSelectionResult {
   const validatedSelected = reconcileActivePath(tabs, selectedPath, panelTabChildren);
@@ -183,13 +158,13 @@ export function progressPanelTabSelection(tabs: readonly PanelTabNode[], current
   let tailNode = findPanelTabNode(tabs, path);
   while (tailNode && tailNode.kind === "branch") {
     const remembered = nextMemory[tailNode.id];
-    if (!remembered) break;
-    const child = tailNode.children.find((candidate) => candidate.id === remembered);
-    if (!child) {
+    let child = tailNode.children.find((candidate) => candidate.id === remembered);
+    if (remembered && !child) {
       const { [tailNode.id]: _stale, ...rest } = nextMemory;
       nextMemory = rest;
-      break;
     }
+    child ??= tailNode.children[0];
+    if (!child) break;
     path = [...path, child.id];
     tailNode = child;
   }
@@ -247,19 +222,11 @@ export function usePanelTabSelection({ tabs, visible, onVisibleChange, activeTab
   const handlePathChange = (raw: readonly string[]) => {
     if (!visible) {
       onVisibleChange?.(true);
-      const swallow = raw[raw.length - 1] === resolvedPath[raw.length - 1];
-      if (swallow) {
-        if (drillOnOpen && resolvedPath.length <= 1) {
-          const opened = progressPanelTabSelection(tabs, [], raw, memory);
-          applyPath(drillOnOpen(opened.path, opened.memory), opened.memory);
-        }
-        return;
-      }
-      if (drillOnOpen) {
-        const opened = progressPanelTabSelection(tabs, [], raw, memory);
-        applyPath(drillOnOpen(opened.path, opened.memory), opened.memory);
-        return;
-      }
+      const kept = raw[raw.length - 1] === resolvedPath[raw.length - 1] && findPanelTabNode(tabs, resolvedPath)?.kind === "leaf";
+      if (kept) return;
+      const opened = progressPanelTabSelection(tabs, [], raw, memory);
+      applyPath(drillOnOpen ? drillOnOpen(opened.path, opened.memory) : opened.path, opened.memory);
+      return;
     }
     const result = progressPanelTabSelection(tabs, resolvedPath, raw, memory);
     if (visible && result.fold) {

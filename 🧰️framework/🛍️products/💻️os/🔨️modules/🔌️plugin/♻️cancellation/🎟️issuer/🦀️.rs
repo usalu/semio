@@ -147,6 +147,17 @@ impl ToolCancellationIssuer{
   else{let bytes=size_of::<semio_framework_job::CancelToken>()+size_of::<PublicationClaimHandle>();if grant.maximum_copy_bytes<bytes{return Ok(false)}let canonical=self.issued.as_mut().unwrap();let token=std::mem::replace(&mut canonical.app_scope,self.renew_cancel.take().unwrap());let claim=std::mem::replace(&mut canonical.publication_scope,self.renew_claim.take().unwrap());*self.pending_close=Some(crate::CancellationLeaseParts::unpublished(None,[Some(token),None,None],[Some(claim),None,None,None],None));self.renew_swapped=true;progress=RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()};}
   cx.consume_retained(progress)?;cx.consume_fuel(1);Ok(false)
  }
+ /// 🔎️ Names what keeps a scope renewal from starting, so a document replacement waiting on it reports a typed wait instead of silent progress; `None` when no live owner blocks it.
+ pub fn renewal_blocker(&self)->Option<&'static str>{
+  if self.closing{return Some("the cancellation issuer is closing")}
+  let Some(canonical)=self.issued.as_ref()else{return Some("the cancellation issuer is not ready")};
+  if self.pending.is_some(){return Some("a cancellation lease birth is pending")}
+  if self.renew_swapped{return None}
+  if Arc::strong_count(&canonical.state)!=1||Arc::strong_count(&canonical.app_generation)!=1||Arc::strong_count(&canonical.active)!=1{return Some("a live tool lease still aliases the cancellation registry")}
+  let Ok(state)=canonical.state.try_lock()else{return None};
+  if state.occupied.iter().any(|word|*word!=0)||state.keyed_operations.occupied!=0||state.keyed_documents.occupied!=0{return Some("a live tool operation still occupies the cancellation registry")}
+  None
+ }
  /// 🧹️ A live slot or an already detached lease can require maintenance.
  pub fn has_cleanup_work(&self)->bool{self.pending_close.is_some()||self.active_operation_count()>0}
 

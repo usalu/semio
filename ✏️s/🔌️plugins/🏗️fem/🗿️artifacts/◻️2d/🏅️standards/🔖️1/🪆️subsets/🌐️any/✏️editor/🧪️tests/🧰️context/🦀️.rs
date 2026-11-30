@@ -139,6 +139,15 @@ pub async fn dispatch_refused(app: &mut Fem2dApp, command: Fem2dCommand) -> Stri
     dispatch_refused_in(app, command, view(model_window::WINDOW_KIND_ID)).await
 }
 
+/// 🧪️ Dispatches `command` from the model window and settles it: the refusal's debug text when the publication is refused, `Ok` when it settled.
+pub async fn dispatch_outcome(app: &mut Fem2dApp, command: Fem2dCommand) -> Result<(), String> {
+    let mut action = meta("local");
+    action.view_state = Some(view(model_window::WINDOW_KIND_ID).into());
+    let mut identity = fixture_identity();
+    dispatch_original_fixture_command(&mut app.0, &command, &action, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut identity, app.1.cx()).await.expect("dispatch");
+    settle_registered_typed_operation(&mut app.0, FEM2D_TEST_INSTANCE, fixture_mounted_policy(), &mut identity, app.1.cx()).await.map(|_| ()).map_err(|refusal| format!("{refusal:?}"))
+}
+
 /// 🚫️ [`dispatch_refused`] under an explicit view model.
 pub async fn dispatch_refused_in(app: &mut Fem2dApp, command: Fem2dCommand, view_state: ViewModel) -> String {
     let mut action = meta("local");

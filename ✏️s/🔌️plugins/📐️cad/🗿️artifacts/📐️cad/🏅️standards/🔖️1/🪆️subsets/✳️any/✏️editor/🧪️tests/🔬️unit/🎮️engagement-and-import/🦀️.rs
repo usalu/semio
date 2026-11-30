@@ -3,10 +3,6 @@
 use super::*;
 
 //#region 🔖️Engagement
-/// 🫧️ A window whose action line reads `line`.
-fn typed(line: &str) -> CadWorldWindowTransient {
-    CadWorldWindowTransient { engagement_input: line.into(), ..CadWorldWindowTransient::default() }
-}
 
 fn spatial_scene_import_args() -> Value {
     let file_text = json!({
@@ -181,7 +177,7 @@ async fn import_cad_file_action_imports_obj_by_extension() {
     let mut app = new_app().await;
     let parent = app.snapshot().expect("snapshot");
     let before = pane_objects(&app, CadPaneId::Shape).await.len();
-    semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &CadCommand::ImportCadFile(import_cad_file::ImportCadFile { name: "triangle.obj".into(), payload: obj_data_url }), &meta("local"), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("import dispatch");
+    dispatch_original_fixture_command(&mut app.0, &CadCommand::ImportCadFile(import_cad_file::ImportCadFile { name: "triangle.obj".into(), payload: obj_data_url }), &meta("local"), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("import dispatch");
     settle(&mut app).await;
     assert_eq!(pane_objects(&app, CadPaneId::Shape).await.len(), before + 1, "the imported object is one more element of the shape pane's model child");
     assert_eq!(app.snapshot().expect("snapshot"), parent, "an object import never moves the parent document");

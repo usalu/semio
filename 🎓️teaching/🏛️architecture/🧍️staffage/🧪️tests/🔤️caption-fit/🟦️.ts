@@ -72,7 +72,7 @@ describe("text widths in Anta", () => {
     const asset = assets.get("gas-hob")!;
     const selector = { kind: "scale", scale: { denominator: 100 } } as const;
     const state = evaluate(asset, { kind: "pose", pose: asset.presentation.defaultPose }, selector);
-    const scene = depict(state, { ...defaultDepictionOptions("dark-line", "en", 100, "plan"), representation: selector });
+    const scene = depict(state, { ...defaultDepictionOptions("realistic", "dark-line", "en", 100, "plan"), representation: selector });
     const families = new Set([...writeSvg(scene).matchAll(/<text [^>]*font-family="([^"]*)"/gu)].map((match) => match[1]!.split(",")[0]));
     expect([...families]).toEqual(["Anta"]);
     expect(textWidthMm("2000", 10)).toBeGreaterThan(textWidthMm("2000", 10, false, "helvetica"));
@@ -92,7 +92,7 @@ describe("scene text", () => {
           const state = evaluate(asset, { kind: "pose", pose: asset.presentation.defaultPose }, selector);
           const scene = (() => {
             try {
-              return depict(state, { ...defaultDepictionOptions("dark-line", language, denominator, viewpoint), representation: selector });
+              return depict(state, { ...defaultDepictionOptions("realistic", "dark-line", language, denominator, viewpoint), representation: selector });
             } catch (error) {
               if (error instanceof RepresentationError) return undefined;
               throw error;

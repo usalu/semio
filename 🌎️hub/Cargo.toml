@@ -105,6 +105,8 @@ members = [
     "🧩️compositions/📏️layout/📦️packages/🦀️rust",
     "🧩️compositions/📏️layout/🧩️component/📦️packages/🦀️rust",
     "🧩️compositions/📐️cad/📦️packages/🦀️rust",
+    "🧩️compositions/📐️cad/🗃️apps/✏️cad-editor/📦️packages/🦀️rust",
+    "🧩️compositions/📐️cad/🗃️apps/👁️cad-viewer/📦️packages/🦀️rust",
     "🧩️compositions/📐️cad/🧩️component/📦️packages/🦀️rust",
     "🧩️compositions/📕️norm/📦️packages/🦀️rust",
     "🧩️compositions/📕️norm/🗃️apps/🌬️din16798/✏️editor/📦️packages/🦀️rust",
@@ -271,6 +273,8 @@ semio-hub-demonstrator-sourcing-editor-app = { path = "🧩️compositions/🎪�
 semio-hub-demonstrator-sourcing-viewer-app = { path = "🧩️compositions/🎪️demonstrator/🗃️apps/👁️sourcing-viewer/📦️packages/🦀️rust" }
 semio-hub-demonstrator-process-editor-app = { path = "🧩️compositions/🎪️demonstrator/🗃️apps/✏️process-editor/📦️packages/🦀️rust" }
 semio-hub-demonstrator-process-viewer-app = { path = "🧩️compositions/🎪️demonstrator/🗃️apps/👁️process-viewer/📦️packages/🦀️rust" }
+semio-hub-cad-editor-app = { path = "🧩️compositions/📐️cad/🗃️apps/✏️cad-editor/📦️packages/🦀️rust" }
+semio-hub-cad-viewer-app = { path = "🧩️compositions/📐️cad/🗃️apps/👁️cad-viewer/📦️packages/🦀️rust" }
 semio-hub-process-editor-app = { path = "🧩️compositions/🏭️process/🗃️apps/✏️process-editor/📦️packages/🦀️rust" }
 semio-hub-process-viewer-app = { path = "🧩️compositions/🏭️process/🗃️apps/👁️process-viewer/📦️packages/🦀️rust" }
 semio-hub-norm-energy-din18599-editor = { path = "🧩️compositions/📕️norm/🧩️extensions/📒️energy/🗃️apps/⚡️din18599/✏️editor/📦️packages/🦀️rust" }

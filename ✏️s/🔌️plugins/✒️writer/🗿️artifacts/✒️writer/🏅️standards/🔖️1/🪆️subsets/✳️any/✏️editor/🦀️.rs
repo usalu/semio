@@ -97,11 +97,14 @@ pub use main::{WRITER_PLAY_BODY_MAIN, WRITER_PLAY_WINDOW_KIND};
 
 #[path = "🧵️command-admission-emission-and-retained-work/🦀️.rs"]
 mod command_admission_emission_and_retained_work;
-pub use command_admission_emission_and_retained_work::WriterArtifactPreparationFactory;
+pub use command_admission_emission_and_retained_work::{
+    writer_command_admitted, writer_command_emit, WriterArtifactPreparationFactory, MAX_WRITER_COMMAND_RAW_BYTES, MAX_WRITER_COMMAND_TEXT_BYTES, MAX_WRITER_COMMAND_URI_BYTES,
+    MAX_WRITER_EXAMPLE_ID_BYTES, WRITER_ARTIFACT_STORE_MAXIMUM_BYTES, WRITER_COMMAND_PAYLOAD_SCHEMA, WRITER_COMMAND_TOOL_IDS,
+};
 use command_admission_emission_and_retained_work::{
     writer_ast_topology, writer_context_menu_items, writer_hidden_command, writer_hidden_operation, writer_hidden_view,
     WriterCommandJobFactory, WriterRetainedCommandWork,
-    MAX_WRITER_COMMAND_RAW_BYTES, MAX_WRITER_COMMAND_WORK_ITEMS, WRITER_COMMAND_TOOL_IDS,
+    MAX_WRITER_COMMAND_WORK_ITEMS,
 };
 
 #[path = "🎛️writer-play-app-editor-and-constructor/🦀️.rs"]

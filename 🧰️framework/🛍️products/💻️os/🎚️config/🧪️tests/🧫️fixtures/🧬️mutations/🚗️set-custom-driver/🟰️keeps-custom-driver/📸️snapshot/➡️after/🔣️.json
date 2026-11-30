@@ -13,6 +13,7 @@
   },
   "locale": "de",
   "terminology": "reuse",
+  "operationRevealDelay": 300,
   "themeId": "contrast",
   "customThemes": {
     "contrast": {

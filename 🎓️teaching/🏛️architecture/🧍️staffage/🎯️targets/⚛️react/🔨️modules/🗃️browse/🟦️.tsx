@@ -7,8 +7,8 @@
  * @see ../🥞️levels/🟦️.tsx — the nested grid of a category
  */
 import { useId, useLayoutEffect, useMemo, useState, type ReactElement, type ReactNode } from "react";
-import { CATEGORIES, COMPLETION, formatNumber } from "@teaching/staffage";
-import type { CategoryId, Completion } from "@teaching/staffage";
+import { CATEGORIES, COMPLETION, STYLE_IDS, formatNumber } from "@teaching/staffage";
+import type { CategoryId, Completion, StyleId } from "@teaching/staffage";
 import { useArchive, useLocal, useRows } from "../🧭️context/🟦️.tsx";
 import { ArchiveCard, Bar, CardGrid, CardGridCell, Button, CheckField, Column, Group, Icon, Notice, NumberField, PageFrame, ProgressNotice, SelectField, SharedBorderRow, SharedBorderRowCell, StarIcon, Tag, TextField, cn } from "../🪟️chrome/🟦️.tsx";
 import { Level, rowMajorCells, tracks, useBreakpoint, type LevelPage, type PaneView } from "../🥞️levels/🟦️.tsx";
@@ -46,7 +46,24 @@ export function RowFacts(props: { readonly row: Row }): ReactElement {
       <Tag title={t("fact.height")}>{formatNumber(rowHeightM(props.row), 2, language)} m</Tag>
       {mass === null ? null : <Tag title={t("fact.mass")}>{formatNumber(mass, mass < 10 ? 1 : 0, language)} kg</Tag>}
       <Tag title={t("fact.power")}>{formatPowerW(rowPowerW(props.row), language)}</Tag>
+      <StyleChips styles={props.row.entry.styles} />
     </>
+  );
+}
+
+/** 🎭️ The styles an asset is drawn in besides realistic, as a list of small chips; nothing when it has none. */
+export function StyleChips(props: { readonly styles: readonly StyleId[] }): ReactElement | null {
+  const { t } = useArchive();
+  const own = props.styles.filter((style) => style !== "realistic");
+  if (own.length === 0) return null;
+  return (
+    <ul aria-label={t("style.chips")} data-staffage-style-chips="" className="m-0 flex list-none flex-wrap gap-single p-0">
+      {own.map((style) => (
+        <li key={style}>
+          <Tag title={t("style.chipTitle", { name: t(`style.${style}`) })}>{t(`style.${style}`)}</Tag>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -142,6 +159,11 @@ export function FilterToolbar(props: { readonly filters: Filters; readonly onCha
             ))}
             <CheckField label={t("filters.rootMotion")} checked={filters.rootMotion} onChange={(rootMotion) => patch({ rootMotion })} />
           </Group>
+          <Group legend={t("filters.styles")} below="tablet">
+            {STYLE_IDS.map((style) => (
+              <CheckField key={style} label={t(`style.${style}`)} checked={filters.styles.includes(style)} onChange={() => patch({ styles: toggle(filters.styles, style) })} />
+            ))}
+          </Group>
           <Group legend={t("filters.height")}>
             <NumberField label={t("filters.heightMin")} unit="m" min={0} step={0.1} value={filters.heightMinM} onChange={(heightMinM) => patch({ heightMinM })} />
             <NumberField label={t("filters.heightMax")} unit="m" min={0} step={0.1} value={filters.heightMaxM} onChange={(heightMaxM) => patch({ heightMaxM })} />
@@ -165,7 +187,7 @@ export function FilterToolbar(props: { readonly filters: Filters; readonly onCha
 export function useAddressFilters(route: Route, active: boolean, fixed?: CategoryId): { readonly filters: Filters; readonly set: (filters: Filters) => void } {
   const address = useAddress();
   const filters = active ? filtersFromParams(address.params) : NO_FILTERS;
-  const effective = useMemo(() => (fixed === undefined ? filters : { ...filters, categories: [fixed] }), [filters.q, filters.categories.join(), filters.analytics.join(), filters.heightMinM, filters.heightMaxM, filters.powerMinW, filters.powerMaxW, filters.rootMotion, filters.completion.join(), filters.sort, filters.descending, fixed]);
+  const effective = useMemo(() => (fixed === undefined ? filters : { ...filters, categories: [fixed] }), [filters.q, filters.categories.join(), filters.analytics.join(), filters.styles.join(), filters.heightMinM, filters.heightMaxM, filters.powerMinW, filters.powerMaxW, filters.rootMotion, filters.completion.join(), filters.sort, filters.descending, fixed]);
   return {
     filters: effective,
     set: (next) => {

@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { closeSync, constants, lstatSync, mkdirSync, openSync, readSync, rmSync, unlinkSync, writeSync } from "node:fs";
 import { join } from "node:path";
+import { linkSignalsV1 } from "../../../🧭️routing/📥️invocation/🏃️process/🪠️linked-signal/🟦️.ts";
 import { validateJsonSchemaSubset } from "../../../../🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with { type: "json" };
 import { runtimeSupportsV1 } from "../../../../../📦️packages/🟦️typescript/⚙️runtime/🏷️identity/🟦️.ts";
@@ -262,14 +263,14 @@ export async function createJobserverV1(value: unknown, directory: string): Prom
     if(!Number.isSafeInteger(count)||count<1||count>config.tokens||!Number.isSafeInteger(waitMilliseconds)||waitMilliseconds<0||waitMilliseconds>2**31-1)throw Error("Finite jobserver opportunity required");
     if(count===1||waitMilliseconds===0)return acquire(1,signal);
     const timeout=new AbortController(),elapsed=Error("Jobserver opportunity elapsed");
-    const combined=signal?AbortSignal.any([signal,timeout.signal]):timeout.signal;
+    const link=signal?linkSignalsV1([signal,timeout.signal]):undefined,combined=link?link.signal:timeout.signal;
     const timer=setTimeout(()=>timeout.abort(elapsed),waitMilliseconds);
     try{return await acquire(count,combined,opportunities);}
     catch(error){
       if(signal?.aborted)throw signal.reason;
       if(error!==elapsed)throw error;
       return acquire(1,signal);
-    }finally{clearTimeout(timer);}
+    }finally{clearTimeout(timer);link?.release();}
   };
   const server:JobserverV1=Object.freeze({
     config,

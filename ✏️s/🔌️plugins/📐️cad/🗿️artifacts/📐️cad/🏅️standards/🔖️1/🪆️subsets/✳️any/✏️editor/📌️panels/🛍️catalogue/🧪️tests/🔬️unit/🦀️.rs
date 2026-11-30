@@ -1,7 +1,5 @@
 extern crate semio_os_kernel as protocol;
 extern crate semio_os_kernel as store;
-#[path = "../../../../🧪️tests/🧰️support/🦀️.rs"]
-mod context;
 use semio_s_artifact_cad_cad_panels::catalogue::*;
 use semio_s_artifact_cad_cad_kit::{editor::cad::terminology::typology_label, editor::cad::terminology::CadLabels};
 use semio_s_artifact_cad_cad_kit::{cad_action, cad_tree_item, ui_label, ui_value_map, ui_value_text, TYPOLOGY_CATALOG};
@@ -25,6 +23,7 @@ use semio_plugin::ViewModel;
 
 #[semio_framework_async_macros::async_test]
 async fn cad_labels_translate_catalogue_typologies_in_german() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let app = CadPlayApp::default();
     let scene = default_document();
     let history = empty_history();

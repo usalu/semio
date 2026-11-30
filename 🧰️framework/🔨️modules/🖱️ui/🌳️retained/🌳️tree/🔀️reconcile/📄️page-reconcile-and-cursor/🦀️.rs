@@ -136,6 +136,7 @@ pub struct UiDocumentReconcileCursor {
     pub(super) stack: Vec<(UiNodeId, Option<usize>)>,
     pub(super) sweep: usize,
     pub(super) mount: usize,
+    pub reveal: super::UiRevealGrace,
 }
 
 impl UiDocumentReconcileCursor {
@@ -174,6 +175,12 @@ impl UiDocumentReconcileCursor {
         self.stack.clear();
         self.sweep = 0;
         self.mount = 0;
+    }
+
+    /// ♻️ Discards the finished pass so the next `rearm` replans the same document, for a reveal the document itself did not announce.
+    pub fn invalidate(&mut self) {
+        self.phase = UiDocumentReconcilePhase::Complete;
+        self.fault = None;
     }
 
     pub fn generation(&self) -> u64 {

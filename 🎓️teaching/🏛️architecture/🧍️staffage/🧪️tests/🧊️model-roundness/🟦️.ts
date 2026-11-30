@@ -183,7 +183,7 @@ describe("⭕️ the catalog shows round candles, valves, heads, limbs and wheel
   it.each(entries.map((e) => [e.folder, e] as const))("%s: every full revolve, ellipsoid and capsule larger than one feature has at least 24 meridians in every scene", { timeout: 900_000 }, async (_, entry) => {
     requireTool("uv");
     const { asset } = await readStreamedAsset(entry);
-    const document = await modelOfAsset(asset, { poses: [asset.presentation.defaultPose], clips: [] });
+    const document = await modelOfAsset(asset, { style: "realistic", poses: [asset.presentation.defaultPose], clips: [] });
     const meshes: Entry[] = [];
     const large: string[] = [];
     for (const scene of scenesOf(document)) {

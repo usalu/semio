@@ -177,7 +177,7 @@ async fn field_meta_covers_every_editable_leaf_of_default_snapshot() {
     let plateau = en1998_field_meta("site.sApR").expect("plateau meta");
     assert!(plateau.label.en.contains("S_aP,R") && plateau.label.de.contains("S_aP,R"));
     let combo = en1998_field_meta("site.deGroundCombo").expect("combo");
-    assert!(combo.choices.unwrap().iter().any(|c| c.value == "B-R" && (c.label_en.contains("rock") || c.label_de.contains("Fels") || c.label_en.contains("B-R"))));
+    assert!(combo.choices().unwrap().iter().any(|c| c.value == "B-R" && (c.label_en.contains("rock") || c.label_de.contains("Fels") || c.label_en.contains("B-R"))));
 }
 
 #[semio_framework_async_macros::async_test]
@@ -928,7 +928,7 @@ async fn the_spectrum_ground_follows_the_foundation_layers_before_the_site_input
 async fn simple_masonry_measures_the_wall_rows_per_direction_and_reports_the_unverified_limit() {
     let wall = |d: &En1998Snapshot, id: &str, length: f64, direction: f64| {
         let mut m = d.buildings[0].members[0].clone();
-        (m.id, m.material, m.role) = (id.into(), "masonry".into(), semio_s_artifact_norm_en1998_model::MemberKind::Wall);
+        (m.id, m.material, m.role) = (id.into(), semio_s_artifact_norm_en1998_model::StructuralMaterial::Masonry, semio_s_artifact_norm_en1998_model::MemberKind::Wall);
         (m.wall_length_m, m.wall_thickness_m, m.wall_direction_rad, m.wall_storey_id) = (length, 0.3, direction, String::new());
         m
     };
@@ -1026,7 +1026,7 @@ async fn torsion_le_is_the_plan_side_perpendicular_to_the_action() {
             b.systems.push(y);
         }
         for sys in &mut b.systems {
-            sys.direction = if sys.id == "sys-y" { "y".into() } else { "x".into() };
+            sys.direction = if sys.id == "sys-y" { semio_s_artifact_norm_en1998_model::AnalysisDirection::Y } else { semio_s_artifact_norm_en1998_model::AnalysisDirection::X };
         }
     }
     let report = inferences::evaluate(&snap);
@@ -1051,8 +1051,8 @@ async fn review_regressions_match_the_python_oracle() {
     assert!(t <= exact * (1.0 + 1e-12) && t >= exact * 0.95, "the Rayleigh frequency bounds the exact one from above, so its period lies just below T1: rayleigh={t} exact={exact}");
     assert!((t - 1.74).abs() > 0.3, "the Rayleigh period must follow the stiffness, got {t}");
     assert!(part_1::rayleigh_period_shear_building(&[4.0e5; 4], &[0.0; 4]).is_none());
-    close("psi_e_retail_storey", part_1::psi_e("retail", false, true));
-    close("psi_e_office_storey", part_1::psi_e("office", false, true));
+    close("psi_e_retail_storey", part_1::psi_e(semio_s_artifact_norm_en1998_model::ImposedCategory::D, false, true));
+    close("psi_e_office_storey", part_1::psi_e(semio_s_artifact_norm_en1998_model::ImposedCategory::B, false, true));
     close("kae_kh_0_2", active_coefficient(&Interface::vertical(30.0, 0.0), 0.2_f64.atan()).expect("limit equilibrium"));
     let wall = |permeable: bool| thrust(Side::Active, &Interface::vertical(32.0, 0.0), 18000.0, 4.0, Water { height_m: 3.0, saturated_unit_weight: 20000.0, permeable }, Acceleration { kh: 0.2, kv: 0.0 }).expect("wall thrust");
     close("wall_thrust_permeable", wall(true).total());
@@ -1070,7 +1070,7 @@ async fn review_regressions_match_the_python_oracle() {
 #[semio_framework_async_macros::async_test]
 async fn cancelled_evaluation_never_complies() {
     let snap = En1998Snapshot::compliant_de_office();
-    let report = inferences::check_full_seismic_scoped(&snap, inferences::Scope::All, &mut |_| false);
+    let report = inferences::check_full_seismic_scoped(&snap, semio_s_plugin_norm_compliance::incremental_evaluation::Scope::All, &mut |_| false);
     assert!(!report.complies());
     assert!(report.checks.iter().any(|c| c.id == "en1998.cancelled" && c.status == CheckStatus::Fail));
 }
@@ -1095,7 +1095,7 @@ async fn liquefaction_stress_ratio_matches_groundhog_cyclicstressratio_youd() {
 async fn part_detail_checks_report_failures_with_remedies_and_unverified_warnings() {
     let mut snap = En1998Snapshot::compliant_de_office();
     snap.towers.push(semio_s_artifact_norm_en1998_model::En1998Tower { id: "tw-x".into(), height_m: 45.0, m_rd_nm: 1.0e12, is_chimney: false, q_nominal: 2.5, permanent_gk_n: 5.0e6, correlated_occupancy: true, variables: Vec::new(), ei_nm2: 2.0e10, base_rotational_stiffness_nm: 0.0 });
-    snap.assessments.push(semio_s_artifact_norm_en1998_model::En1998Assessment { id: "as-x".into(), knowledge_level: semio_s_artifact_norm_en1998_model::KnowledgeLevel::Kl2, limit_state: semio_s_artifact_norm_en1998_model::LimitState::Nc, supported_building_id: "bldg-office".into(), r_k_n: 1.0e9, gamma_el: 1.0, chord_rotation_demand_rad: 0.05, chord_rotation_yield_rad: 0.005, chord_rotation_ultimate_rad: 0.02, section_depth_m: 0.0, section_width_m: 0.0, effective_depth_m: 0.0, shear_span_m: 0.0, axial_force_n: 0.0, tension_steel_area_m2: 0.0, compression_steel_area_m2: 0.0, bar_diameter_mm: 0.0, steel_yield_mpa: 0.0, concrete_strength_mpa: 0.0, stirrup_leg_area_m2: 0.0, stirrup_spacing_m: 0.0, stirrup_yield_mpa: 0.0, core_width_m: 0.0, core_depth_m: 0.0, restrained_bar_count: 0.0, restrained_bar_spacing_m: 0.0, diagonal_reinforcement_ratio: 0.0, shear_cracking_before_yield: 0.0, shear_force_demand_n: 0.0 });
+    snap.assessments.push(semio_s_artifact_norm_en1998_model::En1998Assessment { id: "as-x".into(), knowledge_level: semio_s_artifact_norm_en1998_model::KnowledgeLevel::Kl2, limit_state: semio_s_artifact_norm_en1998_model::LimitState::Nc, supported_building_id: "bldg-office".into(), r_k_n: 1.0e9, gamma_el: 1.0, chord_rotation_demand_rad: 0.05, chord_rotation_yield_rad: 0.005, chord_rotation_ultimate_rad: 0.02, section_depth_m: 0.0, section_width_m: 0.0, effective_depth_m: 0.0, shear_span_m: 0.0, axial_force_n: 0.0, tension_steel_area_m2: 0.0, compression_steel_area_m2: 0.0, bar_diameter_mm: 0.0, steel_yield_mpa: 0.0, concrete_strength_mpa: 0.0, stirrup_leg_area_m2: 0.0, stirrup_spacing_m: 0.0, stirrup_yield_mpa: 0.0, core_width_m: 0.0, core_depth_m: 0.0, restrained_bar_count: 0.0, restrained_bar_spacing_m: 0.0, diagonal_reinforcement_ratio: 0.0, shear_cracking_before_yield: 0.0, shear_force_demand_n: 0.0, intermediate_steel_area_m2: 0.0, analysis_method: semio_s_artifact_norm_en1998_model::AnalysisMethodChoice::Derived });
     snap.foundations.push(semio_s_artifact_norm_en1998_model::En1998Foundation { id: "fd-x".into(), supported_building_id: "bldg-office".into(), area_m2: 100.0, p_rd_pa: 1.0e9, passive_resistance_n: 1.0e9, k_foundation: 1.0e9, k_soil: 1.0e8, liq_n1_60: 3.0, liq_fines_percent: 10.0, liq_depth_m: 6.0, liq_water_depth_m: 2.0, liq_unit_weight_n_m3: 18000.0, liq_magnitude: 7.0, liq_layer_thickness_m: 0.0, footing_width_m: 0.0, bearing_axial_n: 0.0, pile_axial_load_n: 0.0, bearing_shear_n: 0.0, bearing_moment_nm: 0.0, bearing_n_max_n: 0.0, soil_friction_angle_deg: 0.0, pile_diameter_m: 0.0, pile_length_m: 0.0, pile_modulus_pa: 0.0, pile_subgrade_modulus_n_m3: 0.0, pile_head_shear_n: 0.0, pile_head_fixed: 0.0, pile_interface_depth_m: 0.0, pile_upper_vs_m_s: 0.0, pile_lower_vs_m_s: 0.0, pile_moment_rd_nm: 0.0, base_friction_angle_deg: 0.0, base_pore_pressure_pa: 0.0 });
     snap.bridges.push(semio_s_artifact_norm_en1998_model::En1998Bridge { id: "br-x".into(), period_ratio: 3.0, fundamental_period_s: 1.0, v_rd_n: 1.0e9, bearing_d_rd_m: 1.0, permanent_gk_n: 1.0e6, correlated_occupancy: true, variables: Vec::new(), pier_height_m: 8.0, pier_moment_rd_nm: 4.0e6, pier_shear_rd_n: 1.0e5, deck_length_m: 0.0, deck_ei_nm2: 0.0, importance_class: 2.0, vertical_period_s: 0.0, pier_cracked_inertia_ratio: 1.0 });
     let members = &mut snap.buildings[0].members;
@@ -1322,7 +1322,7 @@ fn annex_switch_reads_the_registry_and_changes_only_the_expected_values() {
     let de = AnnexParams::De { s_ap_r: 2.5, combo: na_de::GroundCombo::BT };
     assert_eq!(de.ground_params(), (1.0, 1.25, 0.10, 0.30, 2.0));
     assert_eq!(de.ndp_ids()[3], "ndp.en1998.na4.bt.td");
-    assert_eq!(part_1::psi2_de("office"), 0.3);
+    assert_eq!(part_1::psi2_de(semio_s_artifact_norm_en1998_model::ImposedCategory::B), 0.3);
 }
 
 #[test]
@@ -1635,12 +1635,12 @@ async fn the_full_showcase_alone_reaches_every_check_fragment_of_the_trace_but_t
     assert_reaches_all_but(&inferences::spec_trace::TABLE, &emitted, SHOWCASE_UNREACHED);
 }
 
-fn wall_rows(snap: &En1998Snapshot, material: &str) -> Vec<semio_s_artifact_norm_en1998_model::En1998Member> {
+fn wall_rows(snap: &En1998Snapshot, material: semio_s_artifact_norm_en1998_model::StructuralMaterial) -> Vec<semio_s_artifact_norm_en1998_model::En1998Member> {
     [("w-a", 1.0, 2.0, 6.0, 0.0), ("w-b", 9.0, 1.0, 5.0, std::f64::consts::FRAC_PI_2), ("w-c", 2.0, 10.0, 4.0, 0.0), ("w-d", 3.0, 3.0, 4.0, 0.5)]
         .into_iter()
         .map(|(id, x, y, length, direction)| {
             let mut m = snap.buildings[0].members[0].clone();
-            (m.id, m.material, m.role) = (id.into(), material.into(), semio_s_artifact_norm_en1998_model::MemberKind::Wall);
+            (m.id, m.material, m.role) = (id.into(), material, semio_s_artifact_norm_en1998_model::MemberKind::Wall);
             (m.wall_start_x_m, m.wall_start_y_m, m.wall_length_m, m.wall_thickness_m, m.wall_direction_rad, m.wall_storey_id) = (x, y, length, 0.3, direction, String::new());
             m
         })
@@ -1659,7 +1659,7 @@ async fn positioned_walls_give_the_stiffness_centre_and_radii_of_the_python_orac
     };
     let mut snap = En1998Snapshot::compliant_de_office();
     snap.buildings[0].storeys[0].height_m = 3.2;
-    let rows = wall_rows(&snap, "rc");
+    let rows = wall_rows(&snap, semio_s_artifact_norm_en1998_model::StructuralMaterial::Rc);
     let walls = wall_plan::placed_walls_of(&rows);
     close("wall_plan_k_l6", wall_plan::stiffness_per_modulus_m(6.0, 0.3, 3.2, wall_plan::shear_to_young_ratio(0.25)));
     close("wall_plan_k_l6_nu02", wall_plan::stiffness_per_modulus_m(6.0, 0.3, 3.2, wall_plan::shear_to_young_ratio(0.2)));
@@ -1774,7 +1774,7 @@ async fn cracked_stiffness_lengthens_the_period_by_the_inverse_root_of_the_facto
     close_value(rayleigh(semio_s_artifact_norm_en1998_model::StiffnessBasis::Simplified, 1.0) / rayleigh(semio_s_artifact_norm_en1998_model::StiffnessBasis::Declared, 1.0), 1.0 / 0.5_f64.sqrt(), "the Rayleigh period follows the same scaling");
 
     snap.buildings[0].storeys[0].height_m = 3.2;
-    let mut rows = wall_rows(&snap, "rc");
+    let mut rows = wall_rows(&snap, semio_s_artifact_norm_en1998_model::StructuralMaterial::Rc);
     let storey = &snap.buildings[0].storeys[0];
     let uniform = wall_plan::wall_plan_of_storey(&wall_plan::placed_walls_of(&rows), storey).expect("gross plan");
     rows.iter_mut().for_each(|m| m.effective_stiffness_basis = semio_s_artifact_norm_en1998_model::StiffnessBasis::Simplified);

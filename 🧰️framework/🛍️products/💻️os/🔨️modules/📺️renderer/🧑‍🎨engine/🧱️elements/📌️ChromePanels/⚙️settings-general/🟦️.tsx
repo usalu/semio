@@ -1,6 +1,7 @@
 /** ⚙️ Settings chrome panel, General tab: the settings host api, the merge policy options and the general settings tree. */
 import { Button, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, type ThemeAppearanceName, type ThemePaletteGroup, type TreeDataItem, type TreePanelConfig, type UiChromeLayout, type UiDriver, type UiLocale, type UiTheme, type UiTranslationKey } from "@semio-tech/ui-react";
 import { type MergePolicy } from "@semio-tech/framework";
+import { type OperationRevealDelayBoundsV1, resolveOperationRevealDelayV1 } from "../../🎚️UiPreferences/🟦️.ts";
 import { type ResolvedShellLocks } from "../../🐚️Shell/🔒️boot-and-locks/🟦️.ts";
 import { driverDisplayLabel } from "../../🛠️ShellHelpers/🎛️command-registry/🟦️.tsx";
 import { shellLabel, shellTerminologyLabel } from "../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
@@ -34,6 +35,8 @@ export type SettingsHostApi = {
   readonly terminology: string;
   readonly setTerminology: (id: string) => void;
   readonly terminologies: readonly string[];
+  /** ⏳️ The persisted operation reveal delay, in milliseconds, with the bounds its schema declares — `undefined` when the host supplies none, which omits the row. */
+  readonly operationRevealDelay?: Readonly<{ value: number; bounds: OperationRevealDelayBoundsV1; set: (value: number | null) => void }>;
   readonly theme: UiTheme;
   readonly themeId: string;
   readonly themeDirty: boolean;
@@ -202,6 +205,37 @@ export function buildSettingsGeneralTree(host: SettingsHostApi): TreePanelConfig
                   ),
                 },
               ]),
+          ...(host.operationRevealDelay
+            ? [
+                {
+                  id: "framework.settings.operationRevealDelay",
+                  label: shellLabel("ui.settings.tab.operationRevealDelay"),
+                  labelId: "framework.settings.operationRevealDelay.label",
+                  control: (
+                    <Input
+                      id="framework.settings.operationRevealDelay"
+                      type="number"
+                      inputMode="numeric"
+                      aria-labelledby="framework.settings.operationRevealDelay.label"
+                      min={host.operationRevealDelay.bounds.minimum}
+                      max={host.operationRevealDelay.bounds.maximum}
+                      step={host.operationRevealDelay.bounds.step}
+                      value={host.operationRevealDelay.value}
+                      lazy
+                      onLazyChange={(text) => {
+                        const entered = Number.parseFloat(text);
+                        host.operationRevealDelay?.set(Number.isFinite(entered) ? resolveOperationRevealDelayV1(host.operationRevealDelay.bounds, entered) : null);
+                      }}
+                      className="h-small w-32"
+                    />
+                  ),
+                },
+                {
+                  id: "framework.settings.operationRevealDelay.description",
+                  label: shellLabel("ui.settings.tab.operationRevealDelay.description"),
+                },
+              ]
+            : []),
           ...(host.mergePolicy && host.setMergePolicy
             ? [
                 {

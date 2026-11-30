@@ -63,10 +63,10 @@ describe("🧊️ every asset of the catalog has a valid 3D model set at every a
       const geometry = await auditGeometry(asset);
       const directory = DIRECTORY ?? mkdtempSync(join(tmpdir(), "staffage-models-"));
       try {
-        if (DIRECTORY === undefined) await exportModels({ out: directory, assets: [asset.id], views: FBX_VIEWS });
+        if (DIRECTORY === undefined) await exportModels({ style: "realistic", out: directory, assets: [asset.id], views: FBX_VIEWS });
         const manifest = JSON.parse(readFileSync(join(directory, "manifest.json"), "utf8")) as BatchManifest;
         const have = new Set(manifest.files.filter((f) => f.asset === asset.id && f.kind === "fbx").map((f) => f.view));
-        const files = await auditFiles(asset, manifest.files, (file) => new Uint8Array(readFileSync(join(directory, file))), plannedNames(asset, { views: DIRECTORY === undefined ? FBX_VIEWS : VIEWS.filter((v) => have.has(v)) }));
+        const files = await auditFiles(asset, manifest.files, (file) => new Uint8Array(readFileSync(join(directory, file))), plannedNames(asset, { style: "realistic", views: DIRECTORY === undefined ? FBX_VIEWS : VIEWS.filter((v) => have.has(v)) }));
         const findings = [...geometry.findings, ...files.findings].filter((f) => !excused(asset.id, f));
         expect(findings.map((f) => `${f.check} ${f.item}: ${f.message}`)).toEqual([]);
         expect(files.bounds.ok, `${asset.id} presentation pose ${files.bounds.pose}`).toBe(true);

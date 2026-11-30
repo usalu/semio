@@ -155,7 +155,7 @@ const results = [];
 /** 💾️ Evidence is published after EVERY row, so a battery timeout or a crash leaves the rows already measured instead of nothing; `complete` flips only when the whole matrix ran. */
 const publish = (complete) => writeFileSync(join(outRoot, "results.json"), JSON.stringify({ origin, lanes, examples, budgetSeconds, complete, results }, null, 2));
 publish(false);
-const browser = await chromium.launch({ headless: true, args: ["--enable-unsafe-webgpu", "--ignore-gpu-blocklist", "--use-angle=metal"] });
+const browser = await chromium.launch({ headless: true, args: ["--enable-unsafe-webgpu", "--ignore-gpu-blocklist", "--use-angle=metal", "--js-flags=--max-old-space-size=1024"] });
 
 for (const lane of lanes) {
   for (const example of examples) {

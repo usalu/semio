@@ -38,7 +38,7 @@ fn m60(c: &Case) -> R {
             ExposureClass::Mx2 => 1.0,
             _ => 2.0,
         };
-        out.push(Outcome::limit(QuantityKind::Dimensionless, "frost", "freeze/thaw class F ≥ requirement", "Frostwiderstand F ≥ Anforderung", need_f, f.max(1e-9), format!("F{f:.0} against F{need_f:.0}")).basis(&["ndp.en1996.m60.exposure"]).fix("frost_class", QuantityKind::Dimensionless, f, need_f, true));
+        out.push(Outcome::limit(QuantityKind::Dimensionless, "frost", "freeze/thaw class F ≥ requirement", "Frostwiderstand F ≥ Anforderung", need_f, f.max(1e-9), format!("F{f:.0} against F{need_f:.0}")).basis(&["ndp.en1996.m60.exposure"]).fix("frost_class", QuantityKind::Dimensionless, f, need_f, true).fix_note(format!("Select a freeze/thaw resistance class of at least F{need_f:.0}."), format!("Eine Frostwiderstandsklasse von mindestens F{need_f:.0} wählen.")));
     }
     if let Some(cover) = c.opt("cover_m") {
         let need_c = semio_s_plugin_norm_compliance::ndp_cell_common("ndp.en1996.m60.cover", &[match exposure {

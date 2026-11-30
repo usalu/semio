@@ -23,6 +23,12 @@ export type RemoteExecutionCheckoutTestsV1=Readonly<{properties:readonly RemoteE
 /** 🧱️ Builds the overlay of a changeset on the replica of this machine (its tree plus the delta, `read` returns the bytes of a written entry by its digest) and hands it back with its disposal. */
 export type CheckoutTestOverlayPortV1=(request:Readonly<{nonce:string;entries:readonly CheckoutTestOverlayEntryV1[];read:(after:string)=>Promise<Uint8Array>}>)=>Promise<Readonly<{directory:string;dispose:()=>void}>>;
 
+/** 🦀️ The command line of the cargo gate in the overlay `root`: the crates the manifest paths name, in the Cargo workspace they share, `repo cargo ... check ... [--manifest-path <workspace>] --jobs N -p crate...` with N from the memory this machine has free now (the memory cap of the Rust gate policy at most). */
+const cargoArgumentsV1=async(repo:string,root:string,manifests:readonly string[]):Promise<readonly string[]>=>{
+ const [{freemem},{rustArgumentsV1,rustJobsV1},{rustGroupOfManifestsV1}]=await Promise.all([import("node:os"),import("../../../../🦀️rust-change/🟦️.ts"),import("../../../../🦀️rust-change/🧭️ownership/🟦️.ts")]);
+ return [repo,...rustArgumentsV1({id:0,...rustGroupOfManifestsV1(root,manifests),jobs:rustJobsV1(Math.floor(freemem()/1048576))},"check")];
+};
+
 /** 🚨️ The typed fault of a test run that gave no verdict: its exit code, the signal that ended it (a status above 128 names it), the bounded tails of both streams and the message in both languages. Pure; nothing is thrown.
  * @see ../🧬️schema/🔣️.json */
 export function checkoutTestFaultV1(input:Readonly<{origin:string;cut:CheckoutTestFaultV1["cut"];reason:CheckoutTestFaultReasonV1;streams:Streams;tail?:number}>):CheckoutTestFaultV1{
@@ -64,17 +70,21 @@ export function createCheckoutTestsV1(input:Readonly<{root:string;replica:Checko
     let built:Awaited<ReturnType<CheckoutTestOverlayPortV1>>;
     try{built=await input.overlay!({nonce:request.nonce,entries:overlay.entries,read:after=>inputs!(checkoutTestOverlayInputV1(after))});}
     catch(error){return{kind:"refuse",reason:"not-ready",message:checkoutTestBothV1("refusal.overlay",{detail:String((error as Error)?.message??error).slice(0,200)})};}
-    const typecheck=overlay.gate.kind==="typecheck",environment={...Object.fromEntries(Object.entries(input.environment).filter((row):row is [string,string]=>row[1]!==undefined)),[policy.environment.mode]:policy.environment.workerMode,SEMIO_LANGUAGE:request.language,SEMIO_WORKSPACE_ROOT:built.directory,SEMIO_MACHINE_STATE_DIRECTORY:resolve(input.root,".cache"),...request.environment};
+    const typecheck=overlay.gate.kind==="typecheck",cargo=overlay.gate.kind==="cargo",environment={...Object.fromEntries(Object.entries(input.environment).filter((row):row is [string,string]=>row[1]!==undefined)),[policy.environment.mode]:policy.environment.workerMode,SEMIO_LANGUAGE:request.language,SEMIO_WORKSPACE_ROOT:built.directory,SEMIO_MACHINE_STATE_DIRECTORY:resolve(input.root,".cache"),...request.environment};
+    let command:readonly string[];
+    try{command=input.argv?.(input.repo,overlay.gate.paths[0]!)??(typecheck?[input.repo,"typecheck","--",...overlay.gate.paths]:cargo?await cargoArgumentsV1(input.repo,built.directory,overlay.gate.paths):[input.repo,"test-file","--json","--",...overlay.gate.paths]);}
+    catch(error){built.dispose();return fail(String((error as Error)?.message??error).slice(0,120));}
     let released=false;
     const release=():void=>{if(!released){released=true;built.dispose();}};
     return{
-     kind:"run",argv:input.argv?.(input.repo,overlay.gate.paths[0]!)??(typecheck?[input.repo,"typecheck","--",...overlay.gate.paths]:[input.repo,"test-file","--json","--",...overlay.gate.paths]),cwd:built.directory,nonce:request.nonce,origin:input.replica.origin,env:environment,
+     kind:"run",argv:command,cwd:built.directory,nonce:request.nonce,origin:input.replica.origin,env:environment,
      dispose:release,
      async finish(streams){
       release();
       const text=new TextDecoder(),tail=text.decode(streams.stdout)+text.decode(streams.stderr);
       let result:unknown;
       if(typecheck)result={kind:"typecheck",exitCode:streams.exitCode,tail:tail.slice(-policy.limits.maximumTailCharacters)};
+      else if(cargo){const {brokenParseCargoV1}=await import("../../../../💥️broken/🟦️.ts"),parsed=brokenParseCargoV1(text.decode(streams.stdout),[built.directory]);result={kind:"cargo",exitCode:streams.exitCode,errors:Object.fromEntries(parsed.errors),built:[...parsed.built],tail:text.decode(streams.stderr).slice(-policy.limits.maximumTailCharacters)};}
       else try{result=JSON.parse(text.decode(streams.stdout));}catch{return streams;}
       return{exitCode:streams.exitCode,stderr:streams.stderr,stdout:new TextEncoder().encode(JSON.stringify({version:1,origin:input.replica.origin,cut,result}))};
      },

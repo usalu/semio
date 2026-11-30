@@ -15,7 +15,7 @@ const refusal = async (pane: Pane, id: string, args: Record<string, string>) => 
   const r = await pane.act(id, complete(id, args));
   await wait(pane, 1500);
   const alerts = await pane.page.evaluate(() => [...document.querySelectorAll('[data-semio-transient-notice]')].map(e => `${e.getAttribute("role")}|${e.getAttribute("data-notice-code")}|${(e.firstChild?.textContent ?? "").trim()}`));
-  const reason = await pane.page.evaluate((suffix) => { const button = document.querySelector(`[id$="${suffix}"]`); const ids = (button?.getAttribute("aria-describedby") ?? "").split(" ").filter(Boolean); return ids.map(id => document.getElementById(id)?.textContent?.trim() ?? "").join(" ").slice(0, 160); }, `action.${id.replace(/-(\w)/gu, (_, letter: string) => letter.toUpperCase())}.execute`);
+  const reason = await pane.page.evaluate((selector) => { const button = document.querySelector(selector); const ids = (button?.getAttribute("aria-describedby") ?? "").split(" ").filter(Boolean); return ids.map(id => document.getElementById(id)?.textContent?.trim() ?? "").join(" ").slice(0, 160); }, await pane.executeSelector(id));
   return { alerts, notices: (await pane.notices()).slice(cursor), covered: r.covered, executeState: r.executeState, reason };
 };
 async function create(browser: Browser, language: "en" | "de" = "en") {

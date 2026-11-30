@@ -6,6 +6,11 @@ import { buildBudgetMs } from "../../../../../../🔨️modules/🏃️process/�
 /** 🧩️ Semantic activation preparation owner: a read-only verdict over the staged closure of one lane. Every component is built by its own cached `component` target before the lane prepares, so preparation compiles nothing and refuses a closure that is not staged.
  * @see ../../../🔌️plugin/🏗️build/🧩️driver-stages/📜️script.ts */
 
+import { missingEngineBindingsV1, missingFilesV1, missingProducedOutputV1, staleShardWorkerV1 } from "../../../🔌️plugin/🌐️browser-bundle/🏗️materialization/🧾️produced-outputs/🟦️.ts";
+import { frameworkOsEngineBindingsV1 } from "../../🏗️builder/🌐️vite/📥️artifacts/🕸️engines/🟦️.ts";
+import { GENERATED_PLAYGROUNDS_PROJECTION, runtimeCatalogProjectionRootV1 } from "../../../🔌️plugin/📇️registry/📖️catalog-view/🟦️.ts";
+import { fontAssetPublicationRootV1 } from "../../../../../../🔨️modules/🖼️canvas/📦️packages/🟦️typescript/🔤️fonts/📦️publication/🟦️.ts";
+import { repositoryCachePartitionRootDataV1 } from "../../../../../🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📂️paths/🟦️.ts";
 import { newestComponentSourceMtime, stagedModuleMtime } from "../../../🔌️plugin/📦️packages/🦀️rust/🏗️build/🔍️freshness/🟦️.ts";
 import { ACTIVATION_RECEIPT_FILE, PLAYGROUND_SESSION_OUTPUT_ROOT_ENV, developmentRuntimeRoot, healthyPreparedComponents, nextActivationReceipt, playgroundSessionOutputPath, builtPluginModulesRootIn, preparedComponentReportLines, preparedComponentVerdict, publishActivationReceipt, readActivationReceipt, stagedModuleReportLines, stagedModuleVerdict, type PreparedComponentFacts, type StagedModuleFacts, type StagedModuleVerdict } from "../🟦️.ts";
 
@@ -66,6 +71,8 @@ class PreparationScript extends BundleScript {
   async run(args: string[]): Promise<void> {
     const [variant, renderer, profile] = args;
     if (args.length !== 3 || typeof variant!=="string" || (renderer!=="react"&&renderer!=="wgpu") || (profile!=="prototype"&&profile!=="release") || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(variant)) throw new Error("prepare <variant> react|wgpu <prototype|release>");
+    const catalogRoot = runtimeCatalogProjectionRootV1();
+    if (catalogRoot === undefined || !existsSync(join(catalogRoot, GENERATED_PLAYGROUNDS_PROJECTION))) throw missingProducedOutputV1("catalog", catalogRoot === undefined ? "SEMIO_PLUGIN_CATALOG" : relative(repoRoot, join(catalogRoot, GENERATED_PLAYGROUNDS_PROJECTION)));
     const playground = playgroundCatalog().find((row) => row.variant === variant);
     if (!playground) throw new Error(`Missing generated playground ${variant}`);
     await withPlaygroundSessionV1(this.repoRoot,this.invocation,variant,async session=>{
@@ -75,8 +82,18 @@ class PreparationScript extends BundleScript {
     const healthy = healthyPreparedComponents(verdicts, playground.pluginId);
     for (const line of preparedComponentReportLines(healthy.excluded, `repo run @semio-tech/framework-os-dev:activate-${variant}-${renderer}-${profile}`)) console.warn(line);
     if (healthy.refusal) throw new Error(healthy.refusal);
-    for (const path of [join(PREVIEW2_VENDOR_RELATIVE, ".semio-artifact.json"), join(MODULE_SHARD_DIRECTORY, SHARD_WORKER_FILE)]) if (!existsSync(join(moduleRoot, path))) throw new Error(`Missing browser support ${path}`);
-    if (shardWorkerPublicationV1(readFileSync(join(moduleRoot, MODULE_SHARD_DIRECTORY, SHARD_WORKER_FILE), "utf8")) !== "current") throw new Error(`Stale browser support ${join(MODULE_SHARD_DIRECTORY, SHARD_WORKER_FILE)}: run \`repo run @semio-tech/framework-plugin-web:support\``);
+    const vendorMarker = join(moduleRoot, PREVIEW2_VENDOR_RELATIVE, ".semio-artifact.json"), shardWorker = join(moduleRoot, MODULE_SHARD_DIRECTORY, SHARD_WORKER_FILE);
+    if (!existsSync(vendorMarker)) throw missingProducedOutputV1("vendor-shims", relative(repoRoot, vendorMarker));
+    if (!existsSync(shardWorker)) throw missingProducedOutputV1("shard-worker", relative(repoRoot, shardWorker));
+    if (shardWorkerPublicationV1(readFileSync(shardWorker, "utf8")) !== "current") throw staleShardWorkerV1(relative(repoRoot, shardWorker));
+    for (const engine of playground.engines) {
+      const bindings = frameworkOsEngineBindingsV1(relative(repoRoot, resolve(repoRoot, engine)));
+      if (bindings === undefined) continue;
+      const absent = missingFilesV1(join(repoRoot, bindings.directory), bindings.files, path => existsSync(path));
+      if (absent.length > 0) throw missingEngineBindingsV1(bindings.directory, absent, `${JSON.parse(readFileSync(join(repoRoot, relative(repoRoot, resolve(repoRoot, engine)), "📋️project.json"), "utf8")).name}:wasm`);
+    }
+    const fontAsset = join(fontAssetPublicationRootV1(repositoryCachePartitionRootDataV1(repoRoot, "products"), profile), FONT_ASSET);
+    if (!existsSync(fontAsset)) throw missingProducedOutputV1("fonts", relative(repoRoot, fontAsset));
     const fonts = await withInfiniteFontArtifactV1(repoRoot,profile,this.invocation,scriptCompilerAdmissionControlV1(this.invocation,"activation:font-validation",60000),async artifact=>validateFontAsset(readFileSync(join(artifact.path,FONT_ASSET))));
     console.log(`Prepared ${variant} ${renderer} ${profile}: ${healthy.prepared.length} of ${session.plugins.length} components (${healthy.excluded.length} excluded), session, browser support and ${fonts} fonts`);
     });

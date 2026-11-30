@@ -239,3 +239,20 @@ Speed-ups on the note open:
 24. **Memory reservations per agent session.** The capacity service should give each active agent session a guaranteed minimum slot and preempt batch work of idle sessions, so a critical-path test never waits 37 min.
 25. **Benchmarks of the real open in CI.** A recorded host log replayed against the interpreter and host capture with fuel/s and per-turn wall floors, so regressions are caught without a full native probe.
 26. **Metering laws designed for incremental work.** Ledger laws that define zero-delta and span charges up front make caching and delta capture provable instead of blocked.
+
+## Update 2026-11-29 18:15
+
+- ✅ Descriptors are regenerated: every checked-in `🧩️component/🔣️.json` now carries the `label` terminology matrix. The 73 plugins are still skipped, but only because the published `semio-os-mcp` predates `LocalizedLabel`. The gateway of this session is building the owned native publication now.
+- ✅ Handshake on a quiet host: `initialize` at 1 s, `list_changed` and 28 tools at 17 s ([🐍️probe-handshake.py](🐍️probe-handshake.py)).
+- ❗ Under contention, a probe got no answer to `tools/list` for 240 s, although DiscoveryHold promises an answer within 20 s. A Claude Code session in that state shows no semio tools: this session's client has resources but no tools. An agent is fixing the gateway ([🔎️gateway-discovery-hold.md](🔎️gateway-discovery-hold.md)).
+- 🔧 Fresh note guest: the build failed on the compiler broker (an estimated 5411 MiB against a 4446 MiB parent grant). An agent is fixing the grant sizing ([🔎️fresh-note-guest.md](🔎️fresh-note-guest.md)).
+- 🔧 `semio-os-mcp-plugin-runtime`: one failing sqlite guest-input-slot test (`encoder retirement exceeds original physical grant`). An agent is on it ([🔎️sqlite-input-slot-retirement.md](🔎️sqlite-input-slot-retirement.md)).
+
+## Update 2026-11-29 18:45
+
+- ✅ The rebuilt publication swapped in behind the live Claude Code client. The semio tools appeared through `list_changed`, without a client restart.
+- ✅ The client sees all 28 tools. `context_resolve`, `capabilities_search` (note: 42 capabilities) and `inference_list` (76 declared inferences: gis, procedural, stdio glTF …) work, so the label-matrix descriptors load.
+- ✅ Gateway discovery bound fixed: every discovery answers within 20 s in every state, and list_changed follows a late real answer. 66/66 gateway journeys pass ([🔎️gateway-discovery-hold.md](🔎️gateway-discovery-hold.md)).
+- ✅ Compiler broker follows the live parent grant instead of the grant it saw at start ([🔎️fresh-note-guest.md](🔎️fresh-note-guest.md)). The note component rebuild is running.
+- 🔧 `artifact_create s.stdio.txt` answers `PLUGIN_UNAVAILABLE` (no component model yet), and the launcher is building the stdio model on demand.
+- 🔧 The remodel descriptor is the only stale one, and its describe is running ([🔎️descriptor-audit.md](🔎️descriptor-audit.md)).

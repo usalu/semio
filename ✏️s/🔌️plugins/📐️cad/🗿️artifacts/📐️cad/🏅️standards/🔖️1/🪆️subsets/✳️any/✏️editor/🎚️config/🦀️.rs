@@ -254,6 +254,7 @@ pub enum CadConfigMutation {
 /// 📦️ `Set` payload record — wire-identical to the former named variant.
 #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
 #[canonical_json(owner = semio_framework_pack_json)]
+#[dsl(keyword = "set")]
 pub struct SetEdit {
     #[dsl(block)]
     pub config: Box<CadConfig>,
@@ -262,6 +263,7 @@ pub struct SetEdit {
 /// 📦️ `SetContributions` payload record — wire-identical to the former named variant.
 #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
 #[canonical_json(owner = semio_framework_pack_json)]
+#[dsl(keyword = "contributions")]
 pub struct SetContributionsEdit {
     pub json: String,
 }

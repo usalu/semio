@@ -51,7 +51,7 @@ pub async fn dispatch(app: &mut NormApp, command: En1993Command) -> InvocationRe
             focused_window_id: Some(checks::WINDOW_CHECKS.into()),
             window_instances: vec![ViewWindowInstance { id: checks::WINDOW_CHECKS.into(), window_kind_id: checks::WINDOW_CHECKS.into() }],
             ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)
-        });
+        }.into());
     }
     let result = semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &command, &action_meta, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("dispatch");
     settle(app).await;

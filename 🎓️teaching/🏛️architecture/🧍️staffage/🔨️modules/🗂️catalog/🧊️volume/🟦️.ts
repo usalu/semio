@@ -118,8 +118,8 @@ export function exportIssues(asset: Asset): readonly Issue[] {
   return out;
 }
 
-/** 🧱️ Every semantic problem of the solids of an asset: per authored scale and per list (body, thermal, structure) the ids, bones, materials, weights, transforms, repeats and geometry, the `{ of }` references, the thermal regions and layers and the structural member bones; empty for a valid volume and for an asset without volumes. */
-export function volumeIssues(asset: Asset): readonly Issue[] {
+/** 🧱️ Every semantic problem of the solids of an asset (with `styled`, of the styled body of a rendition: the same rules, a `swatch` required instead of forbidden, `style-swatch-forbidden` otherwise): per authored scale and per list (body, thermal, structure) the ids, bones, materials, weights, transforms, repeats and geometry, the `{ of }` references, the thermal regions and layers and the structural member bones; empty for a valid volume and for an asset without volumes. */
+export function volumeIssues(asset: Asset, styled = false): readonly Issue[] {
   const out: Issue[] = [];
   const add = (path: string, code: string, en: string, de: string): void => void out.push({ path, code, message: text(en, de) });
   const bones = new Set(asset.rig.bones.map((bone) => bone.id));
@@ -141,7 +141,7 @@ export function volumeIssues(asset: Asset): readonly Issue[] {
         if (seen.has(solid.id)) add(`${p}.id`, "volume-duplicate-id", `${label} repeats an id already used in its list.`, `${bez} wiederholt eine in der Liste schon verwendete Id.`);
         seen.add(solid.id);
         if (!SLUG.test(solid.id)) add(`${p}.id`, "volume-id", `${label} has an id that is not a slug (lower-case words of letters and digits joined by single hyphens).`, `${bez} hat eine Id, die kein Slug ist (kleingeschriebene Wörter aus Buchstaben und Ziffern, durch einzelne Bindestriche verbunden).`);
-        fieldIssues(solid, list, p, label, bez, add);
+        fieldIssues(solid, list, p, label, bez, add, styled);
         if (solid.sectionFaces !== undefined && !(Array.isArray(solid.sectionFaces) && solid.sectionFaces.length > 0 && new Set(solid.sectionFaces).size === solid.sectionFaces.length && solid.sectionFaces.every((face) => SECTION_FACES.includes(face)))) add(`${p}.sectionFaces`, "volume-section-faces", `${label} has sectionFaces that are not a non-empty list of distinct faces of ${SECTION_FACES.join(", ")}; leave the member out for no section face.`, `${bez} hat sectionFaces, die keine nichtleere Liste verschiedener Flächen aus ${SECTION_FACES.join(", ")} sind; ohne Schnittfläche das Mitglied weglassen.`);
         if ((solid as { envelope?: boolean }).envelope === true && volume.denominator === finest) add(`${p}.envelope`, "volume-envelope", `${label} is an envelope prism, but 1:${volume.denominator} is the finest authored scale and has no finer lattice to stand for.`, `${bez} ist ein Hüllprisma, aber 1:${volume.denominator} ist der feinste erstellte Maßstab und hat kein feineres Gitter, für das es steht.`);
         if (isReference(solid)) {
@@ -219,18 +219,19 @@ const LIST_FIELDS: Readonly<Record<VolumeList, { readonly required: readonly str
 };
 
 /** 🛂️ The members of one solid: exactly those the schema defines for its list and kind (or, in `thermal` and `structure`, for a `{ of }` reference: `id`, `of`, `sectionFaces` and the binding of the list), none missing, none unknown, none `null`; a reference is never `slender` and takes its tags from the body solid it names. */
-function fieldIssues(solid: object, list: VolumeList, p: string, label: string, bez: string, add: Add): void {
+function fieldIssues(solid: object, list: VolumeList, p: string, label: string, bez: string, add: Add, styled: boolean): void {
   const entry = solid as Readonly<Record<string, unknown>>;
   const bound = LIST_FIELDS[list];
   const reference = list !== "body" && isReference(solid);
   const kind = reference ? undefined : KIND_FIELDS[entry.kind as VolumeSolidKind];
   if (!reference && kind === undefined) return add(`${p}.kind`, "volume-field", `${label} has the kind ${JSON.stringify(entry.kind)}, which is none of box, ellipsoid, capsule, revolve, extrude and loft.`, `${bez} hat die Art ${JSON.stringify(entry.kind)}, die keine von box, ellipsoid, capsule, revolve, extrude und loft ist.`);
-  const required = reference ? ["id", "of", ...bound.required] : [...SOLID_REQUIRED, ...kind!.required, ...bound.required];
+  const required = reference ? ["id", "of", ...bound.required] : [...SOLID_REQUIRED, ...(styled ? ["swatch"] : []), ...kind!.required, ...bound.required];
   const allowed = new Set(reference ? ["sectionFaces", ...required, ...bound.optional] : [...SOLID_OPTIONAL, ...required, ...kind!.optional, ...bound.optional]);
   const what = reference ? `a ${list} reference` : `a ${list} solid of kind ${entry.kind as string}`;
   const was = reference ? `eine ${list}-Referenz` : `ein ${list}-Körper der Art ${entry.kind as string}`;
   for (const key of Object.keys(entry)) {
-    if (!allowed.has(key)) add(`${p}.${key}`, "volume-field", `${label} has the member "${key}", which ${what} does not define.`, `${bez} hat das Mitglied "${key}", das ${was} nicht kennt.`);
+    if (key === "swatch" && !styled) add(`${p}.${key}`, "style-swatch-forbidden", `${label} names the swatch "${String(entry[key])}"; swatches belong to the styled bodies of a rendition, never to the volumes of an asset.`, `${bez} nennt die Farbfläche "${String(entry[key])}"; Farbflächen gehören zu den gestalteten Körpern einer Wiedergabe, nie zu den Volumen eines Assets.`);
+    else if (!allowed.has(key)) add(`${p}.${key}`, "volume-field", `${label} has the member "${key}", which ${what} does not define.`, `${bez} hat das Mitglied "${key}", das ${was} nicht kennt.`);
     else if (entry[key] === null) add(`${p}.${key}`, "volume-field", `${label} has the member "${key}" set to null; leave it out.`, `${bez} hat das Mitglied "${key}" auf null gesetzt; es ist wegzulassen.`);
   }
   for (const key of required) if (entry[key] === undefined) add(`${p}.${key}`, "volume-field", `${label} lacks the member "${key}", which ${what} requires.`, `${bez} fehlt das Mitglied "${key}", das ${was} verlangt.`);

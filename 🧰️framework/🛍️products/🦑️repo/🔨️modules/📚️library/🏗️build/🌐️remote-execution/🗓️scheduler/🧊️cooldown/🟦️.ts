@@ -22,11 +22,11 @@ export class RefusalCooldownsV1{
  private readonly counted=new Map<string,Map<RemoteExecutionRefusalV1,number>>();
  constructor(readonly policy:RefusalCooldownPolicyV1,private readonly clock:()=>number){}
 
- /** 🧊️ Records a refusal; returns the cool-down it started or extended, `undefined` for a cause that only names the request. */
- refuse(worker:string,cause:RemoteExecutionRefusalV1,peakMegabytes:number):RefusalCooldownRowV1|undefined{
+ /** 🧊️ Records a refusal; returns the cool-down it started or extended, `undefined` for a cause that only names the request and for a `momentary` refusal (a gate action refused for the momentary memory state of the machine: counted, never cooled down, its next report says whether the state is over). */
+ refuse(worker:string,cause:RemoteExecutionRefusalV1,peakMegabytes:number,momentary:boolean=false):RefusalCooldownRowV1|undefined{
   const scope=this.policy.scopes[cause],tally=this.counted.get(worker)??new Map<RemoteExecutionRefusalV1,number>();
   tally.set(cause,(tally.get(cause)??0)+1);this.counted.set(worker,tally);
-  if(scope==="request")return undefined;
+  if(scope==="request"||momentary)return undefined;
   const now=this.clock(),causes=this.rows.get(worker)??new Map<RemoteExecutionRefusalV1,Entry>(),before=causes.get(cause);
   const streak=before!==undefined&&now<before.untilMs+before.durationMs?before.streak+1:1,durationMs=refusalCooldownMillisecondsV1(this.policy,streak);
   const peak=scope==="class"?before!==undefined&&now<before.untilMs?Math.min(before.peakMegabytes,peakMegabytes):peakMegabytes:0;

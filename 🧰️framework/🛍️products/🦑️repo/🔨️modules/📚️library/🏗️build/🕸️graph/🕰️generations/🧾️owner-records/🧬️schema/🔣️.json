@@ -1,0 +1,67 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "title": "Owner records of the graph: per-owner publication",
+ "description": "A published owner record says: the edges of owner `name` were derived from the inference result `inference` (fragment `fragment`) by the implementation `implementation`, reading exactly the environment components `keys`, whose digests were `stamps` (the first `stampDigits` hex digits of the SHA-256 of each component digest, in key order) and together `readsDigest`. A record is valid for a reader that pinned one environment and one implementation iff its implementation equals the reader's and the components it read have the digest it saw (validity is a pure function of record and environment, nothing is stamped again). The id of a record is the SHA-256 of the canonical JSON of [name, inference, inputs, implementation, readsDigest]; `inputs` is the digest of the observation rows (facts) of the owner when the record was derived or null when they were not observed: under a pin that carries facts a record holds only when the pin observed the owner with the same digest; `seq` (a counter per owner), `at` (epoch milliseconds of the verification) and `by` (the verifier) are not part of the id. Records are immutable files `<root>/<h[0:2]>/<h[2:34]>/<seq, seqDigits digits>-<id[0:idDigits]>.json` with h the SHA-256 of the owner name, written once; the head of an owner is the newest file by (seq, id), never an overwritten pointer. The record `*` key (no recorded reads) reads the whole environment table. Deutsch: Ein Eintrag gilt für einen Leser, der genau eine Umgebung und eine Implementierung festhält, wenn seine Implementierung gleich ist und die gelesenen Komponenten denselben Digest haben wie beim Ableiten; nichts wird neu gestempelt.",
+ "definitions": {
+  "Policy": {
+   "const": {
+    "version": 1,
+    "headRecords": 3,
+    "retain": 4,
+    "minimumAgeMilliseconds": 3600000,
+    "maximumKeys": 4096,
+    "maximumRecordBytes": 262144,
+    "stampDigits": 12,
+    "idDigits": 12,
+    "seqDigits": 16,
+    "maximumSeq": 9007199254740991,
+    "readParallel": 16
+   }
+  },
+  "Messages": {
+   "const": {
+    "en": {
+     "verified": "graph: owner {name} verified (record {id})",
+     "usable": "graph: {usable} of {total} owners usable ({percent} %) under environment {environment}",
+     "stale": "graph: owner {name} is stale: {component} moved",
+     "failed": "graph: owner {name} could not be verified: {reason}",
+     "cancelled": "graph: owner verification cancelled after {done} of {total} owners, the verified owners stay published"
+    },
+    "de": {
+     "verified": "Graph: Owner {name} geprüft (Eintrag {id})",
+     "usable": "Graph: {usable} von {total} Ownern nutzbar ({percent} %) unter Umgebung {environment}",
+     "stale": "Graph: Owner {name} ist veraltet: {component} hat sich bewegt",
+     "failed": "Graph: Owner {name} konnte nicht geprüft werden: {reason}",
+     "cancelled": "Graph: Prüfung der Owner nach {done} von {total} Ownern abgebrochen, die geprüften Owner bleiben veröffentlicht"
+    }
+   }
+  },
+  "Hex": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+  "Record": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["version", "kind", "name", "id", "inference", "fragment", "implementation", "keys", "stamps", "readsDigest", "seq", "at", "by"],
+   "properties": {
+    "version": {"const": 1},
+    "kind": {"const": "edges"},
+    "name": {"type": "string", "minLength": 1},
+    "id": {"$ref": "#/definitions/Hex"},
+    "inference": {"$ref": "#/definitions/Hex"},
+    "fragment": {"type": "string", "minLength": 1},
+    "implementation": {"$ref": "#/definitions/Hex"},
+    "keys": {"type": "array", "minItems": 1, "maxItems": 4096, "items": {"type": "string", "minLength": 1}},
+    "stamps": {"type": "array", "items": {"type": "string", "pattern": "^[0-9a-f]{12}$"}},
+    "readsDigest": {"$ref": "#/definitions/Hex"},
+    "seq": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+    "at": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+    "by": {"type": "string", "minLength": 1, "maxLength": 200}
+   }
+  },
+  "Fixture": {
+   "type": "object",
+   "description": "Language-agnostic fixture written by the Python oracle: worlds with records and, per scenario (environment, implementation, names, wanted, closure), the expected view, queue, audit sample and closure answer.",
+   "required": ["worlds"],
+   "properties": {"worlds": {"type": "array"}}
+  }
+ }
+}

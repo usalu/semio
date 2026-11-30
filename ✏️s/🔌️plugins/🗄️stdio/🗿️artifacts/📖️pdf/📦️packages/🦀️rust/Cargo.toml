@@ -34,6 +34,7 @@ semio-s-artifact-stdio-pdf-mutations-2 = { path = "../../🏅️standards/4️�
 semio-s-artifact-stdio-pdf-schema-3 = { path = "../../🏅️standards/4️⃣1.4/🪆️subsets/🖨️x/🧬️schema/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-pdf-snapshot-2 = { path = "../../🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-pdf-inferences = { path = "../../🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/💡️inferences/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-pdf-viewer-view-modes = { path = "../../🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/👁️viewer/🎭️modes/👁️view/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-pdf-graph-projection = { path = "../../🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🔎️graph-projection/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-pdf-fonts = { path = "../../🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🔤️fonts/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-pdf-mut-base-2 = { path = "../../🏅️standards/📦️packages/🦀️rust" }

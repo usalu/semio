@@ -1,0 +1,33 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "title": "Owned volume of the host store / Eigenes Volume des Rechnerspeichers",
+ "$comment": "EN: On macOS the host store lives on a volume that the repository itself creates from a seeded disk image (the `.fseventsd/no_log` and `.metadata_never_index` markers are part of the seed, because macOS creates the service directory root-owned on the first mount and a marker written afterwards does not stop the event log until the next attach). With the marker the operating system keeps no change log for the volume, so the thousands of object writes per minute cost no event-service memory. The image sits next to the store root with the suffix imageSuffix and is created at capacityBytes (sparse: the host holds only what the store writes). A legacy store that already fills the root as a plain directory is never touched unless the operator asks for reset. Other platforms keep the plain directory. DE: Unter macOS liegt der Rechnerspeicher auf einem Volume, das das Repository selbst aus einem vorbefuellten Abbild anlegt (die Marken `.fseventsd/no_log` und `.metadata_never_index` gehoeren zum Abbild, weil macOS das Dienstverzeichnis beim ersten Einhaengen root-eigen anlegt und eine spaeter geschriebene Marke das Ereignisprotokoll erst beim naechsten Einhaengen stoppt). Mit der Marke fuehrt das Betriebssystem kein Aenderungsprotokoll fuer das Volume, sodass die tausenden Objektschreibvorgaenge je Minute keinen Speicher des Ereignisdienstes kosten. Das Abbild liegt neben der Wurzel des Speichers mit der Endung imageSuffix und wird mit capacityBytes angelegt (duenn besetzt: der Rechner haelt nur, was der Speicher schreibt). Ein alter Speicher, der die Wurzel als gewoehnliches Verzeichnis fuellt, wird nur auf ausdruecklichen Wunsch (reset) angefasst. Andere Plattformen behalten das gewoehnliche Verzeichnis.",
+ "definitions": {
+  "Protocol": {
+   "const": {"version": 1, "platform": "darwin", "capacityBytes": 137438953472, "imageSuffix": ".dmg", "marker": "v1", "commandMilliseconds": 600000}
+  },
+  "Facts": {
+   "type": "object", "additionalProperties": false, "required": ["platform", "image", "root", "reset"],
+   "properties": {
+    "platform": {"enum": ["darwin", "other"]},
+    "image": {"enum": ["absent", "file", "other"]},
+    "root": {"enum": ["absent", "empty", "populated", "mounted", "other"]},
+    "reset": {"type": "boolean"}
+   }
+  },
+  "Refusal": {"enum": ["foreign-mount", "unsafe-image", "unsafe-root", "legacy-store"]},
+  "Texts": {
+   "const": {
+    "creating": {"en": "Creating the volume of the host store at {image} ({gib} GiB, sparse).", "de": "Das Volume des Rechnerspeichers wird in {image} angelegt ({gib} GiB, duenn besetzt)."},
+    "attaching": {"en": "Attaching the volume of the host store at {root}.", "de": "Das Volume des Rechnerspeichers wird unter {root} eingehaengt."},
+    "resetting": {"en": "Removing the legacy host store at {root} before it moves onto its volume (a cache: its entries are recomputed).", "de": "Der alte Rechnerspeicher unter {root} wird entfernt, bevor er auf sein Volume zieht (ein Cache: seine Eintraege werden neu berechnet)."},
+    "ready": {"en": "The host store at {root} lives on its own volume without an event log.", "de": "Der Rechnerspeicher unter {root} liegt auf einem eigenen Volume ohne Ereignisprotokoll."},
+    "legacy-store": {"en": "The host store at {root} is a plain directory with entries; run `repo cache cas volume --reset` once, while no build runs, to move it onto its volume.", "de": "Der Rechnerspeicher unter {root} ist ein gewoehnliches Verzeichnis mit Eintraegen; einmal `repo cache cas volume --reset` ausfuehren, waehrend kein Bau laeuft, damit er auf sein Volume zieht."},
+    "foreign-mount": {"en": "{root} is mounted but not from {image}; it is left alone.", "de": "{root} ist eingehaengt, aber nicht aus {image}; es bleibt unberuehrt."},
+    "unsafe-image": {"en": "{image} must be a regular file; it is left alone.", "de": "{image} muss eine gewoehnliche Datei sein; es bleibt unberuehrt."},
+    "no-room": {"en": "The host has too little free space for the volume image {image}.", "de": "Der Rechner hat zu wenig freien Platz fuer das Volume-Abbild {image}."},
+    "unsafe-root": {"en": "{root} must be an empty directory or a host store; it is left alone.", "de": "{root} muss ein leeres Verzeichnis oder ein Rechnerspeicher sein; es bleibt unberuehrt."}
+   }
+  }
+ }
+}

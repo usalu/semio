@@ -1,0 +1,57 @@
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏯️tool-run/🎞️tick/🎮️operations/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏯️tool-run/🎞️tick/🎮️operations/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏯️tool-run/🎞️tick/🎮️operations/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏯️tool-run/🎞️tick/🎮️operations/🦀️.rs
+@@ -114,7 +114,7 @@
+   if self.phase==4{if self.close_active(store,cx)?{self.phase=0;self.index=output.len();}return Ok(false)}
+   if output.len()==self.rows.len(){return Ok(true)}
+   if !self.decode(store,cx)?{return Ok(false)}
+-  if output.len()==output.capacity(){let old=output.capacity()*size_of::<M>();let capacity=(output.len()+1).checked_mul(size_of::<M>()).ok_or_else(||invalid("native final operation vector extent overflow"))?;let d=RetirementDemand{capacity_bytes:capacity,release_bytes:old,..header::<Vec<M>>()};paid(cx,d,|_|{output.try_reserve_exact(1).map_err(|_|invalid("native final operation backing refused"))?;Ok(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,retained_capacity_bytes:output.capacity()*size_of::<M>(),released_bytes:old})})?;return Ok(false)}
++  if output.len()==output.capacity(){let old=output.capacity()*size_of::<M>();let slots=final_output_slots(output.len(),self.rows.len(),size_of::<M>(),cx.retained_grant().maximum_capacity_bytes);let capacity=(output.len()+slots).checked_mul(size_of::<M>()).ok_or_else(||invalid("native final operation vector extent overflow"))?;let d=RetirementDemand{capacity_bytes:capacity,release_bytes:old,..header::<Vec<M>>()};paid(cx,d,|_|{output.try_reserve_exact(slots).map_err(|_|invalid("native final operation backing refused"))?;Ok(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,retained_capacity_bytes:output.capacity()*size_of::<M>(),released_bytes:old})})?;return Ok(false)}
+   let d=header::<M>();paid(cx,d,|_|{output.push(self.mutation.take().unwrap());self.phase=4;Ok(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()})})?;Ok(false)
+  }
+  /// 📥️ Moves one original wire owner per funded event before the tick can acknowledge its producer.
+@@ -240,6 +240,17 @@
+  }
+ }
+ 
++/// 📐️ Selects how many output slots one final-operation reservation adds: every remaining operation at once, limited only by the capacity one grant carries, so the final vector grows in a count of reservations bounded by its grant and never once per operation.
++/// @see [`OriginalToolRunOperations::prepare_finalization`]
++#[doc(hidden)]
++pub fn final_output_slots(length:usize,total:usize,item_bytes:usize,grant_capacity_bytes:usize)->usize{
++ let carried=(grant_capacity_bytes/item_bytes.max(1)).saturating_sub(length).max(1);
++ total.saturating_sub(length).min(carried).max(1)
++}
++#[cfg(test)]
++#[path="🧪️tests/🦀️.rs"]
++mod tests;
++
+ #[path="🔁️fold/🦀️.rs"]mod original_fold;
+ pub use original_fold::OriginalToolOverlayFold;
+ 
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏯️tool-run/🎞️tick/🎮️operations/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏯️tool-run/🎞️tick/🎮️operations/🧪️tests/🦀️.rs
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏯️tool-run/🎞️tick/🎮️operations/🧪️tests/🦀️.rs
+@@ -0,0 +1,22 @@
++use super::final_output_slots;
++
++/// ✂️ LAW: the final operation vector reserves all remaining operations in one reservation whenever its grant carries them, so n operations cost one reservation and the vector never regrows once per operation; a grant that carries fewer advances one slot at a time and never quotes more than it carries.
++#[test]
++fn final_operation_output_reserves_the_remaining_count_once_when_the_grant_carries_it(){
++ let item=704usize;
++ for total in [1usize,2,7,200,1024,4096]{
++  let grant=total*item;
++  let(mut length,mut reservations)=(0usize,0usize);
++  while length<total{
++   let slots=final_output_slots(length,total,item,grant);
++   assert!(slots>=1&&length+slots<=total,"one reservation never overshoots the operation count");
++   assert!((length+slots)*item<=grant,"a reservation quotes at most the capacity its grant carries");
++   length+=slots;reservations+=1;
++  }
++  assert_eq!(reservations,1,"{total} operations under a grant that carries them took {reservations} reservations");
++ }
++ assert_eq!(final_output_slots(0,200,item,64*item),64,"a grant that carries fewer operations reserves what it carries");
++ assert_eq!(final_output_slots(64,200,item,64*item),1,"a full grant still advances one slot and is refused by its quote");
++ assert_eq!(final_output_slots(199,200,item,1<<20),1);
++ assert_eq!(final_output_slots(0,200,0,0),1,"an empty grant still advances one operation");
++}

@@ -2,6 +2,7 @@ import {expect,test} from "bun:test";
 import {existsSync,mkdirSync,mkdtempSync,readdirSync,rmSync,statSync,statfsSync} from "node:fs";
 import {hostname,tmpdir} from "node:os";
 import {dirname,join} from "node:path";
+import {guardScratchImageV1,purgeScratchImageV1,sweepScratchImagesV1} from "./scratch-image.ts";
 
 const GIB=2**30,CAP=32*GIB;
 const run=(program:string,args:string[],timeoutMs=900000)=>{const result=Bun.spawnSync([program,...args],{stdout:"pipe",stderr:"pipe",timeout:timeoutMs});return{status:result.exitCode,out:String(result.stdout),err:String(result.stderr)};};
@@ -41,12 +42,14 @@ test.skipIf(process.platform!=="darwin")("census (read only): every cache image 
 });
 
 test.skipIf(process.platform!=="darwin")("scratch images: how much of one gibibyte written and deleted returns to the host for a raw read/write image of 32, 33 and 40 GiB (the format of the cache images), with the sibling-volume kick of the product, and what moving data costs per gibibyte",async()=>{
+ sweepScratchImagesV1("h197-udrw-");
  const version=run("sw_vers",["-productVersion"]).out.trim(),rows:Record<string,unknown>[]=[];
  const host=statfsSync(tmpdir());
  expect(host.bavail*host.bsize,"scratch space for a 1 GiB fill and a 256 MiB canary").toBeGreaterThan(8*GIB);
  for(const size of[32,33,40]){
   const dir=mkdtempSync(join(tmpdir(),`h197-udrw-${size}-`)),image=join(dir,"i.dmg"),mount=join(dir,"m"),row:Record<string,unknown>={format:"UDIF raw",declaredGiB:size,macOS:version};
   let container="",kickVolume="";
+  const unguard=guardScratchImageV1(dir);
   try{
    mkdirSync(mount);
    const created=run("hdiutil",["create","-size",size+"g","-type","UDIF","-layout","GPTSPUD","-fs","Case-sensitive APFS","-volname","h197","-ov",image]);row.create=created.status;
@@ -80,7 +83,7 @@ test.skipIf(process.platform!=="darwin")("scratch images: how much of one gibiby
    row.copyAllocatedBytes=allocated(image+".copy");
   }finally{
    if(kickVolume!=="")run("diskutil",["apfs","deleteVolume",kickVolume]);
-   run("hdiutil",["detach","-force",mount]);rmSync(dir,{recursive:true,force:true});
+   purgeScratchImageV1(dir);unguard();
   }
   rows.push(row);
   const afterFill=row.afterFillBytes as number,returned=afterFill-(row.afterKickBytes as number);

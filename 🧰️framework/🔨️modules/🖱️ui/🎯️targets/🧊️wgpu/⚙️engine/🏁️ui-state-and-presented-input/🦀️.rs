@@ -25,6 +25,7 @@ pub struct Ui {
     pub theme_propagation: Option<ThemePropagationCursor>,
     pub(super) pending_theme: Option<Theme>,
     pub(super) theme_fault: bool,
+    pub(super) operation_reveal: Option<(u32, fn(&str) -> bool)>,
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -59,6 +60,7 @@ impl Ui {
             theme_propagation: None,
             pending_theme: None,
             theme_fault: false,
+            operation_reveal: None,
         }
     }
 
@@ -70,6 +72,18 @@ impl Ui {
                 if let Some(root) = window.tree.root {
                     window.tree.mark_dirty(root, NodeFlags::DIRTY_PAINT);
                 }
+            }
+        }
+    }
+
+    /// ⏳️ Installs the reveal grace every window's reconcile applies: records whose key `graced` names stay out of the arena for `delay_ms` after they first appear, so work that ends inside it never paints (`0` disables the grace). Windows already open take it at once; the deadline that releases a held record rides the window clock, never a poll.
+    pub fn set_operation_reveal_grace(&mut self, delay_ms: u32, graced: fn(&str) -> bool) {
+        self.operation_reveal = Some((delay_ms, graced));
+        let ids: Vec<String> = self.windows.ids().map(|id| id.as_ref().to_owned()).collect();
+        for window_id in ids {
+            let owed = self.windows.get_mut(&window_id).is_some_and(|window| window.closing.is_none() && window.document_reconcile.reveal.configure(delay_ms, graced));
+            if owed {
+                self.refresh_document_reconcile(&window_id);
             }
         }
     }

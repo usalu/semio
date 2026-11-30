@@ -218,11 +218,11 @@ export function landVerifyChangesetV1(root:string,directory:string,paths:readonl
  return Object.freeze({stage:{version:1,id:"verify",lane:meta.lane,title:meta.title,bases,deletes:[]},entries:Object.freeze(entries),bytes});
 }
 
-/** 🔬️ Compares every staged base with the live tree and names each path that moved. */
-export function landBaseProblemsV1(root:string,changeset:LandChangesetV1):readonly LandBaseProblemV1[]{
+/** 🔬️ Compares every staged base with the live tree and names each path that moved. `held` overlays the outputs of the stages that land before this one (path to the hash they leave, `null` when they delete it): a base is then compared with that output instead of the live file, so a chain of stages that build on each other is stale only where it truly conflicts. */
+export function landBaseProblemsV1(root:string,changeset:LandChangesetV1,held:ReadonlyMap<string,string|null>=new Map()):readonly LandBaseProblemV1[]{
  const rows:LandBaseProblemV1[]=[];
  for(const entry of changeset.entries){
-  const live=liveHash(root,entry.path);
+  const live:string|null=held.has(entry.path)?held.get(entry.path) as string|null:liveHash(root,entry.path);
   if(live===entry.base)continue;
   if(entry.op==="delete")rows.push({path:entry.path,kind:live===null?"gone":"deleted-changed",live});
   else if(entry.base===null)rows.push({path:entry.path,kind:"exists",live});

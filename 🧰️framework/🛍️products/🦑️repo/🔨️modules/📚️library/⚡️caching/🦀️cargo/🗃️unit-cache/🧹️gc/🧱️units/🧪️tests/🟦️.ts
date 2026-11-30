@@ -6,7 +6,7 @@ import {existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,realpathSync,r
 import {tmpdir} from "node:os";
 import {dirname,join,relative,resolve,sep} from "node:path";
 import {acquireResourceLease} from "../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
-import {collectGarbageSingleFlightV1,reclaimUnitStorageV1,unitBudgetBytesV1} from "../../🟦️.ts";
+import {collectGarbageSingleFlightV1,estimateUnitStorageV1,reclaimUnitStorageV1,unitBudgetBytesV1} from "../../🟦️.ts";
 import fixture from "./🧫️fixtures/🔣️.json";
 import componentSchema from "../🧬️schema/🔣️.json";
 import {UNIT_POLICY_V1 as policy,collectUnitsV1,leaseDirectoryOfStoreV1,measureUnitsV1,planUnitsV1,profileLeasePortV1,profileLeaseResourceV1,profileLivePortV1,unitProfilesV1,unitTextV1,unitsCoveredV1,planUnitsByImageV1,type UnitImagesV1,type BuildUnitV1,type ProfileLeasePortV1} from "../🟦️.ts";
@@ -229,6 +229,20 @@ test("the explicit reclaim retires lane units beyond the unit budget of the give
   mkdirSync(join(store,"u"),{recursive:true});const lane="u/l/d/b/debug",old=[unit(store,lane,"x","h8",65536,8),unit(store,lane,"x","h7",65536,7)],young=[unit(store,lane,"x","h6",65536,6),unit(store,lane,"x","h5",65536,5)];
   await reclaimUnitStorageV1(store,0,{});for(const path of[...old,...young])expect(existsSync(path)).toBe(true);
   await reclaimUnitStorageV1(store,0,{capacityBytes:Math.ceil(2.5*65536*2**20/unitBudgetBytesV1(2**20))});for(const path of old)expect(existsSync(path)).toBe(false);for(const path of young)expect(existsSync(path)).toBe(true);
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("the estimate of the reclaim answers what the same stages would retire beyond the unit budget of the given capacity, retires nothing, and is zero without a need or a capacity",async()=>{
+ const {root,store}=privateWorkspace("units-estimate-");
+ try{
+  mkdirSync(join(store,"u"),{recursive:true});const lane="u/l/d/b/debug",old=[unit(store,lane,"x","h8",65536,8),unit(store,lane,"x","h7",65536,7)],young=[unit(store,lane,"x","h6",65536,6),unit(store,lane,"x","h5",65536,5)],all=[...old,...young];
+  expect(await estimateUnitStorageV1(store,0,{})).toBe(0);
+  const capacity=Math.ceil(2.5*65536*2**20/unitBudgetBytesV1(2**20)),estimate=await estimateUnitStorageV1(store,0,{capacityBytes:capacity});
+  expect(estimate).toBeGreaterThanOrEqual(2*65536);expect(estimate).toBeLessThan(4*65536);
+  for(const path of all)expect(existsSync(path),"an estimate removes nothing").toBe(true);
+  expect(await estimateUnitStorageV1(store,0,{capacityBytes:capacity})).toBe(estimate);
+  await reclaimUnitStorageV1(store,0,{capacityBytes:capacity});for(const path of old)expect(existsSync(path)).toBe(false);for(const path of young)expect(existsSync(path)).toBe(true);
+  expect(await estimateUnitStorageV1(store,0,{capacityBytes:capacity})).toBe(0);
  }finally{rmSync(root,{recursive:true,force:true});}
 });
 

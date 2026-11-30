@@ -210,6 +210,14 @@
       "en": "{file} imports {specifier}, which does not exist",
       "de": "{file} importiert {specifier}, das nicht existiert"
     },
+    "tests.affected": {
+      "en": "{count} tests selected from the changed files by the import graph",
+      "de": "{count} Tests aus den geänderten Dateien über den Importgraphen gewählt"
+    },
+    "tests.affected-refused": {
+      "en": "Affected tests not selected, only the declared tests run: {reason}",
+      "de": "Betroffene Tests nicht gewählt, es laufen nur die deklarierten Tests: {reason}"
+    },
     "tests.truncated": {
       "en": "{count} declared tests found, running the first {maximum}",
       "de": "{count} deklarierte Tests gefunden, es laufen die ersten {maximum}"
@@ -487,8 +495,8 @@
       "de": "seine stage.json ist ungültig"
     },
     "batch.left.order": {
-      "en": "it needs a stage that is not listed before it",
-      "de": "es braucht einen Änderungssatz, der nicht vor ihm aufgeführt ist"
+      "en": "its after list forms a cycle",
+      "de": "seine after-Liste bildet einen Zyklus"
     },
     "batch.left.dependency": {
       "en": "a stage it needs is left out",
@@ -499,8 +507,8 @@
       "de": "die Prüfläufe zur Beurteilung des Stapels sind aufgebraucht"
     },
     "batch.detail.order": {
-      "en": "it needs {needs}, which is not listed before it",
-      "de": "es braucht {needs}, der nicht vor ihm aufgeführt ist"
+      "en": "it needs {needs}, which needs it back (a cycle of after)",
+      "de": "es braucht {needs}, der es wiederum braucht (ein Zyklus von after)"
     },
     "batch.detail.dependency": {
       "en": "it needs {needs}, which is left out",
@@ -513,6 +521,10 @@
     "batch.detail.red": {
       "en": "the gates of the cumulative run up to it ({count} stage(s)) failed: {gates}",
       "de": "die Prüfschritte des kumulativen Laufs bis zu ihm ({count} Änderungssatz/-sätze) schlugen fehl: {gates}"
+    },
+    "batch.detail.named": {
+      "en": "the failing gates ({gates}) of the cumulative run ({count} stage(s)) name its files: {files}",
+      "de": "die fehlgeschlagenen Prüfschritte ({gates}) des kumulativen Laufs ({count} Änderungssatz/-sätze) nennen seine Dateien: {files}"
     },
     "batch.detail.bound-tests": {
       "en": "tests bound to the live workspace: {files}",

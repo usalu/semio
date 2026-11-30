@@ -294,7 +294,7 @@ else
     cp "$source" "$work/s$index.go"
   done
   cp "$module/📦️main/🐹️.go" "$work/cmd/main.go"
-  (cd "$work" && GOWORK=off GOTOOLCHAIN=local CGO_ENABLED=0 "$GO" build -trimpath -ldflags "-s -w" -o "$work/repo" ./cmd) || fail "Building the launcher failed." "Das Bauen des Launchers ist fehlgeschlagen."
+  (cd "$work" && GOWORK=off GOTOOLCHAIN=local CGO_ENABLED=0 "$GO" build -buildvcs=false -trimpath -ldflags "-s -w" -o "$work/repo" ./cmd) || fail "Building the launcher failed." "Das Bauen des Launchers ist fehlgeschlagen."
   if [ "$(uname -s)" = Darwin ] && command -v codesign >/dev/null 2>&1; then
     codesign -s - --identifier tech.semio.repo --force "$work/repo" >/dev/null 2>&1 || true
   fi

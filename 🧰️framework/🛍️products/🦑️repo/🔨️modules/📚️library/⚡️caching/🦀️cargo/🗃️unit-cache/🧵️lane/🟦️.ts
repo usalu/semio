@@ -33,8 +33,14 @@ export function crateKeyV1(crates:readonly string[]):string{
  const names=[...new Set(crates)].sort();return names.length===0?"*":createHash("sha256").update(JSON.stringify(names)).digest("hex").slice(0,12);
 }
 
-/** 📖️ A lane's metadata file; `crateKey` is the affinity key of the crate set the lane's incremental state was last built for. */
-export type LaneRecordV1=Readonly<{version:1;id:string;createdMs:number;session?:string;agent?:string;crateKey?:string;crates?:readonly string[];holdUntilMs?:number;usedMs?:number;flavour?:string}>;
+/** 🗺️ The key of a Cargo workspace (its manifest root): the same directory always gives the same key, whatever its spelling. Incremental state of one workspace is never warm for another, so a lane's affinity is its workspace together with its crate set. */
+export function workspaceKeyV1(workspace:string):string{return createHash("sha256").update(resolve(workspace)).digest("hex").slice(0,12);}
+
+/** 🧲️ The affinity of a lane: its workspace key and its crate key joined, so incremental state of one workspace is never warm for another; without a workspace key it is the crate key alone, without a crate key a lane has none. */
+export function laneAffinityV1(workspace:string|undefined,crateKey:string|undefined):string|undefined{return crateKey===undefined?undefined:workspace===undefined||workspace===""?crateKey:workspace+"/"+crateKey;}
+
+/** 📖️ A lane's metadata file; `workspace` is the key of the Cargo workspace and `crateKey` the affinity key of the crate set the lane's incremental state was last built for. */
+export type LaneRecordV1=Readonly<{version:1;id:string;createdMs:number;session?:string;agent?:string;workspace?:string;crateKey?:string;crates?:readonly string[];holdUntilMs?:number;usedMs?:number;flavour?:string}>;
 
 /** 📚️ Reads a lane's metadata file. */
 export function readLaneV1(root:string,id:string):LaneRecordV1|undefined{try{return JSON.parse(readFileSync(lanePathsV1(root,id).metadata,"utf8"));}catch{return undefined;}}
@@ -52,9 +58,9 @@ export function removeInImageV1(body:()=>void):boolean{try{body();return true;}c
 const writeAtomicV1=(path:string,text:string):void=>{const temporary=path+"."+randomBytes(3).toString("hex");writeFileSync(temporary,text);renameSync(temporary,path);};
 
 /** 🧮️ Records the measured size of a lane and the part its incremental sessions hold next to its metadata (a file of its own, so a measurement never overwrites a concurrent acquisition's record). */
-export function recordLaneSizeV1(root:string,id:string,bytes:number,incrementalBytes:number,nowMs:number,temporariesBytes?:number):void{try{writeAtomicV1(lanePathsV1(root,id).size,JSON.stringify({bytes,incrementalBytes,measuredMs:nowMs,...temporariesBytes===undefined?{}:{temporariesBytes}}));}catch{}const key=readLaneV1(root,id)?.crateKey;if(key!==undefined)recordLanePeakV1(root,key,bytes);}
+export function recordLaneSizeV1(root:string,id:string,bytes:number,incrementalBytes:number,nowMs:number,temporariesBytes?:number):void{try{writeAtomicV1(lanePathsV1(root,id).size,JSON.stringify({bytes,incrementalBytes,measuredMs:nowMs,...temporariesBytes===undefined?{}:{temporariesBytes}}));}catch{}const record=readLaneV1(root,id),key=laneAffinityV1(record?.workspace,record?.crateKey);if(key!==undefined)recordLanePeakV1(root,key,bytes);}
 
-/** 📈️ The most bytes a lane of each crate set has held, by crate key (see `crateKeyV1`): evidence that outlives the lanes, so a lane born after its predecessor was retired is sized for what its crate set has needed instead of a flat guess. */
+/** 📈️ The most bytes a lane of each crate set has held, by lane affinity (see `laneAffinityV1`): evidence that outlives the lanes, so a lane born after its predecessor was retired is sized for what its crate set has needed instead of a flat guess. */
 export type LanePeaksV1=Readonly<Record<string,number>>;
 const peaksPath=(root:string):string=>join(root,layout.peaks);
 
@@ -64,8 +70,8 @@ export function readLanePeaksV1(root:string):LanePeaksV1{
 }
 
 /** ✍️ Raises the recorded peak of a crate set to `bytes` (never lowers it, a smaller observation changes nothing); best effort, a write that fails loses only the evidence. */
-export function recordLanePeakV1(root:string,crateKey:string,bytes:number):void{
- try{if(!Number.isSafeInteger(bytes)||bytes<=0)return;const peaks=readLanePeaksV1(root);if((peaks[crateKey]??0)>=bytes)return;writeAtomicV1(peaksPath(root),JSON.stringify({...peaks,[crateKey]:bytes}));}catch{}
+export function recordLanePeakV1(root:string,affinity:string,bytes:number):void{
+ try{if(!Number.isSafeInteger(bytes)||bytes<=0)return;const peaks=readLanePeaksV1(root);if((peaks[affinity]??0)>=bytes)return;writeAtomicV1(peaksPath(root),JSON.stringify({...peaks,[affinity]:bytes}));}catch{}
 }
 
 /** 🧾️ When the last builds of a lane started, newest first (`lane.builds`, schema `LaneBuilds`): evidence of which units a build since then used. Absent or unreadable evidence is empty. */
@@ -77,12 +83,12 @@ export function readLaneBuildsV1(root:string,id:string):readonly number[]{
 export function recordLaneBuildV1(root:string,id:string,startedMs:number):void{try{writeAtomicV1(lanePathsV1(root,id).builds,JSON.stringify({version:1,startedMs:[startedMs,...readLaneBuildsV1(root,id)].slice(0,policy.laneUnits.recordedBuilds)}));}catch{}}
 
 /** 🚪️ Registers one running command in its lane and records who uses it for which crate set. The marker is kept fresh by a heartbeat and removed on release (a lane image that failed under the command keeps its marker: the release never turns the command's own result into an internal error, a dead holder frees the lane anyway); garbage collection never touches a lane with a fresh marker. */
-export function enterLaneV1(root:string,id:string,owner?:LaneOwnerV1,crates?:readonly string[],flavour?:string):Readonly<{paths:ReturnType<typeof lanePathsV1>;release():void}>{
+export function enterLaneV1(root:string,id:string,owner?:LaneOwnerV1,crates?:readonly string[],flavour?:string,workspace?:string):Readonly<{paths:ReturnType<typeof lanePathsV1>;release():void}>{
  const paths=lanePathsV1(root,id);
  for(const directory of[paths.target,paths.build,paths.live,paths.stamps])mkdirSync(directory,{recursive:true});
  const before=readLaneV1(root,id),names=crates===undefined?before?.crates:[...new Set(crates)].sort(),who=owner??(before?.session===undefined?undefined:{session:before.session,agent:before.agent!});
- const kept=flavour??before?.flavour;
- writeAtomicV1(paths.metadata,JSON.stringify({version:1,id,createdMs:before?.createdMs??Date.now(),usedMs:Date.now(),...kept===undefined?{}:{flavour:kept},...who===undefined?{}:{session:who.session,agent:who.agent},...names===undefined?{}:{crateKey:crateKeyV1(names),crates:names.slice(0,policy.pool.listedCrates)}}));
+ const kept=flavour??before?.flavour,place=workspace===undefined?before?.workspace:workspaceKeyV1(workspace);
+ writeAtomicV1(paths.metadata,JSON.stringify({version:1,id,createdMs:before?.createdMs??Date.now(),usedMs:Date.now(),...kept===undefined?{}:{flavour:kept},...who===undefined?{}:{session:who.session,agent:who.agent},...place===undefined?{}:{workspace:place},...names===undefined?{}:{crateKey:crateKeyV1(names),crates:names.slice(0,policy.pool.listedCrates)}}));
  recordLaneBuildV1(root,id,Date.now());
  const touch=()=>{try{const now=new Date(),record=readLaneV1(root,id);if(record!==undefined)writeAtomicV1(paths.metadata,JSON.stringify({...record,usedMs:now.getTime()}));utimesSync(paths.metadata,now,now);}catch{}};
  const marker=join(paths.live,process.pid+"-"+randomBytes(3).toString("hex")),write=()=>writeAtomicV1(marker,JSON.stringify({...ownProcessIdentityV1(),startedMs:Date.now()}));write();

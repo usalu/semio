@@ -29,6 +29,15 @@ const cargo = join(dirname(rustc), process.platform === "win32" ? "cargo.exe" : 
 const version = spawnSync(rustc, ["-V"], { encoding: "utf8" });
 if (version.status !== 0) throw Error(version.stderr || String(version.error));
 
+if (!process.env.SEMIO_HOST_CAPACITY_GRANT && process.env.SEMIO_HOST_CAPACITY !== "off" && process.argv[2] !== "--plan") {
+  const admitted = Bun.spawnSync(["repo", "capacity", "run", `--memory=${process.env.SEMIO_NATIVE_BUILD_MEGABYTES ?? 4800}`, "--cpu=1", "--", process.execPath, import.meta.path, ...process.argv.slice(2)], { cwd: workspace, stdio: ["inherit", "inherit", "inherit"] });
+  process.exit(admitted.exitCode ?? 1);
+}
+
+/** 🔄️ Refreshes `Cargo.lock` offline right before `--locked`, so crates other agents added to the hub workspace are not drift; a refresh that fails is real drift and stops the build. */
+const refresh = sealed ? { exitCode: 0 } : Bun.spawnSync([cargo, "metadata", "--format-version=1", "--offline", "--manifest-path", owner], { cwd: sourceRoot, stdout: "ignore", stderr: "inherit", env: { ...process.env, RUSTC: rustc, RUSTC_WRAPPER: "", RUSTC_WORKSPACE_WRAPPER: "", CARGO_HOME: join(workspace, ".cache/b/r/m/cargo/home") } });
+if (refresh.exitCode !== 0) throw Error("The offline Cargo.lock refresh failed");
+
 const policy = renderCargoProfileConfigurationV1({ version: 1, mode, target, producer: "artifact", operation: "build", compositions: [packageName] }, owner, "repository");
 const build = appendCargoProfileSelectorsV1(["build", "-p", packageName, "--lib", "--offline", "--locked", jobs, "--manifest-path", owner, "--target", target, "--profile", mode, "--message-format=json"], policy);
 const args = process.argv[2] === "--plan" ? ["metadata", "--format-version=1", "--no-deps", "--offline", "--locked", "--manifest-path", owner] : graph ? [...build, "-Z", "unstable-options", "--unit-graph"] : build;

@@ -1,0 +1,39 @@
+{
+  "$schema": "../../../🧬️schema/🎭️style/🔣️.json",
+  "version": "semio.staffage-style/v1",
+  "style": {
+    "id": "futuristic",
+    "title": { "en": "Futuristic", "de": "Futuristisch" },
+    "summary": {
+      "en": "Sci-fi holographic hard-surface staffage: every form is cut from flat plates with 45° chamfers and open panel seams, filled with stepped navy bands, edged by thin glowing lines and lit by emissive cyan and magenta strips; faces are visors, wheels are light rings and one part of every asset hovers free.",
+      "de": "Holografische Sci-Fi-Staffage aus harten Flächen: jede Form ist aus ebenen Platten mit 45°-Fasen und offenen Plattenfugen geschnitten, mit gestuften Marinebändern gefüllt, von dünnen leuchtenden Linien gefasst und von cyanfarbenen und magentafarbenen Leuchtstreifen erhellt; Gesichter sind Visiere, Räder sind Lichtringe und ein Teil jedes Assets schwebt frei."
+    },
+    "rendition": "file",
+    "envelope": { "tolerance": 0.06 },
+    "pens": {
+      "50": { "body": 0.18, "detail": 0.13, "texture": 0.09, "glazing": 0.13, "ground": 0.18 }
+    },
+    "hatches": [
+      { "id": "scanline", "title": { "en": "Hologram scan lines", "de": "Hologramm-Abtastzeilen" }, "pattern": "lines", "angleDeg": 0, "spacingMm": 0.45, "penMm": 0.07 },
+      { "id": "lattice", "title": { "en": "Projection lattice", "de": "Projektionsgitter" }, "pattern": "cross", "angleDeg": 45, "spacingMm": 0.9, "penMm": 0.07 }
+    ],
+    "swatches": {
+      "hull-deep": { "title": { "en": "Void navy (frames, recesses)", "de": "Leeres Marineblau (Rahmen, Vertiefungen)" }, "light": "#1a2a63", "dark": "#0a1238", "treated": true },
+      "hull": { "title": { "en": "Hull navy (plates)", "de": "Rumpf-Marineblau (Platten)" }, "light": "#2c4a9a", "dark": "#13296b", "treated": true },
+      "hull-lift": { "title": { "en": "Lit plate blue (raised plates)", "de": "Belichtetes Plattenblau (erhabene Platten)" }, "light": "#4f76c6", "dark": "#21459a", "treated": true },
+      "visor": { "title": { "en": "Visor teal (glass, canopies)", "de": "Visier-Petrol (Glas, Kanzeln)" }, "light": "#3d8fb8", "dark": "#0d5378", "treated": true },
+      "holo": { "title": { "en": "Hologram teal (projected volumes)", "de": "Hologramm-Petrol (projizierte Körper)" }, "light": "#62b9cf", "dark": "#127f9c", "treated": true },
+      "cyan": { "title": { "en": "Emissive cyan", "de": "Leuchtendes Cyan" }, "light": "#00b4dc", "dark": "#35e6ff", "treated": true, "emissive": true },
+      "magenta": { "title": { "en": "Electric magenta", "de": "Elektrisches Magenta" }, "light": "#e0189a", "dark": "#ff3dc8", "treated": true, "emissive": true },
+      "glow": { "title": { "en": "White glow (hot cores)", "de": "Weißes Glühen (heiße Kerne)" }, "light": "#ffffff", "dark": "#eaffff", "treated": true, "emissive": true }
+    },
+    "ink": { "light": "#0a3d8f", "dark": "#5ff2ff" },
+    "paper": { "light": "#f1f5fc", "dark": "#050a1e" },
+    "paint": {
+      "fill": { "kind": "bands", "steps": 4, "direction": "darker" },
+      "outline": { "factor": 1, "cap": "butt", "join": "miter", "texture": "glow" },
+      "light": { "azimuthDeg": 135 }
+    },
+    "look": {"shading": "lit", "roughness": 0.3, "metallic": 0.85, "outline": {"widthMm": 0.18}}
+  }
+}

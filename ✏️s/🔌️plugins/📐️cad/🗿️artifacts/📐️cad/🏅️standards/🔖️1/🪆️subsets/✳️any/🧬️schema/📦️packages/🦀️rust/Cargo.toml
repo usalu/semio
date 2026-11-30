@@ -16,20 +16,8 @@ workspace = true
 path = "../../🦀️.rs"
 
 [[test]]
-name = "cad_model_document_contract"
-path = "../../🧪️tests/🪪️document/🦀️.rs"
-
-[[test]]
-name = "cad_io_sqlite_snapshot"
-path = "../../../🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs"
-
-[[test]]
-name = "cad_binary_snapshot"
-path = "../../../🚪️io/💾️binary/📸️snapshot/🧪️tests/🔬️unit/🦀️.rs"
-
-[[test]]
-name = "retirement_law"
-path = "../../📎️references/🧪️tests/⚖️retirement-law/🦀️.rs"
+name = "cad_model_laws"
+path = "../../🧪️tests/🔭️integration/🦀️.rs"
 
 [dependencies]
 semio-framework-composition-admission = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🧬️schema/🧩️composition/📥️admission/📦️packages/🦀️rust" }

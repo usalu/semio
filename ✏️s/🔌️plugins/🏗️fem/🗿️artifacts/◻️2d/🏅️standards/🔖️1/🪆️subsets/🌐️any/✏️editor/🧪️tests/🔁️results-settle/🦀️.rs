@@ -43,22 +43,17 @@ async fn pump_host(app: &mut Fem2dApp, drivers: &mut Drivers, rounds: usize, bla
         } else { effects };
         for effect in effects {
             match effect {
-                semio_plugin::Effect::SpawnJob { job, kind, input, .. } => { eprintln!("[DEBUG] spawn {job}"); if drivers.contains_key(&job) { continue; } let mut driver = RegistryJobDriver::generous(job); driver.start(&kind, input, None).expect("job admission"); drivers.insert(job, driver); }
-                semio_plugin::Effect::CancelJob { job } => { eprintln!("[DEBUG] cancel {job} known={}", drivers.contains_key(&job)); if let Some(driver) = drivers.get_mut(&job) { driver.cancel().expect("job cancel"); } }
+                semio_plugin::Effect::SpawnJob { job, kind, input, .. } => { if drivers.contains_key(&job) { continue; } let mut driver = RegistryJobDriver::generous(job); driver.start(&kind, input, None).expect("job admission"); drivers.insert(job, driver); }
+                semio_plugin::Effect::CancelJob { job } => { if let Some(driver) = drivers.get_mut(&job) { driver.cancel().expect("job cancel"); } }
                 _ => {}
             }
         }
         let mut ended = Vec::new();
-        for (job, driver) in drivers.iter_mut() { let step = driver.step().expect("job step"); if !matches!(step, semio_plugin::reactor::jobs::JobStep::Running(_)) { eprintln!("[DEBUG] ended {job} {}", match &step { semio_plugin::reactor::jobs::JobStep::Failed(detail) => String::from_utf8_lossy(detail).into_owned(), semio_plugin::reactor::jobs::JobStep::Done(_) => "done".into(), _ => "other".into() }); ended.push(*job); } else if refusals_probe() { eprintln!("[DEBUG] running {job} {:?}", matches!(step, semio_plugin::reactor::jobs::JobStep::Running(None))); } }
+        for (job, driver) in drivers.iter_mut() { if !matches!(driver.step().expect("job step"), semio_plugin::reactor::jobs::JobStep::Running(_)) { ended.push(*job); } }
         for job in ended { drivers.remove(&job); }
         let _ = semio_plugin::artifact_app_laws::settle_registered_typed_operation(&mut app.0, FEM2D_TEST_INSTANCE, semio_plugin::artifact_app_laws::fixture_mounted_policy(), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
     }
     render(app, results_window::BODY_KEY)
-}
-
-fn refusals_probe() -> bool {
-    thread_local! { static N: std::cell::Cell<u32> = const { std::cell::Cell::new(0) }; }
-    N.with(|n| { n.set(n.get() + 1); n.get() % 40 == 0 })
 }
 
 fn settled(json: &str) -> bool {
@@ -82,7 +77,6 @@ async fn assert_settles(app: &mut Fem2dApp, drivers: &mut Drivers, why: &str) {
     }
     let ok = settled(&json) && drivers.is_empty();
     let left = drivers.len();
-    eprintln!("[DEBUG] jobs left {:?}", drivers.keys().collect::<Vec<_>>());
     drain(drivers);
     assert!(ok, "{why}: results settle within {SETTLE_ROUNDS} rounds (jobs left {left}): {}", json.chars().take(600).collect::<String>());
 }
@@ -125,6 +119,34 @@ async fn edit_undo_redo_add_region_sequence_settles_2d() {
     history_verb(&mut app, "undo").await;
     history_verb(&mut app, "redo").await;
     assert_settles(&mut app, &mut drivers, "the edit, undo, redo and add region sequence").await;
+}
+
+/// 🔏️ LAW: through the host that spawns and steps the mounted visual job, a display-only edit (the deformation scale) of a settled model spawns no job and leaves the results settled on the new revision (no "Previous Results", no pending stage); a physics edit (the modal count) still spawns the re-solve and settles.
+#[semio_framework_async_macros::async_test]
+async fn a_display_only_edit_settles_the_results_without_a_new_job_2d() {
+    use semio_s_artifact_fem_2d_editor_commands::editor::fem2d::commands::set_analysis_settings::SetAnalysisSettings;
+    let settings = |modal_count: Option<u32>, deformation_scale: Option<f64>| Fem2dCommand::SetAnalysisSettings(SetAnalysisSettings { modal_count, buckling_count: None, deformation_scale, field: None, value: None, window_id: None });
+    let mut app = fem2d_app();
+    let mut drivers = HashMap::new();
+    assert_settles(&mut app, &mut drivers, "the initial solve").await;
+    let scale = app.snapshot_ref().analysis.deformation_scale;
+    dispatch(&mut app, settings(None, Some(scale * 8.0))).await;
+    let mut seen = Vec::new();
+    let json = pump_host(&mut app, &mut drivers, 60, false, &mut 0, &mut seen).await;
+    assert!(!seen.iter().any(|entry| entry.starts_with("spawn:")), "a display-only edit spawns no job: {seen:?}");
+    assert!(settled(&json) && drivers.is_empty(), "the results settle on the new revision: {}", json.chars().take(600).collect::<String>());
+    let modal = app.snapshot_ref().analysis.modal_count;
+    dispatch(&mut app, settings(Some(u32::try_from(modal).expect("count") + 1), None)).await;
+    let mut seen = Vec::new();
+    let mut json = String::new();
+    for _ in 0..SETTLE_ROUNDS / 25 {
+        json = pump_host(&mut app, &mut drivers, 25, false, &mut 0, &mut seen).await;
+        if settled(&json) && drivers.is_empty() { break; }
+    }
+    let ok = settled(&json) && drivers.is_empty();
+    drain(&mut drivers);
+    assert!(seen.iter().any(|entry| entry.starts_with("spawn:")), "a physics edit spawns the re-solve: {seen:?}");
+    assert!(ok, "the re-solve settles: {}", json.chars().take(600).collect::<String>());
 }
 
 /// 🎟️ LAW: a long session of edits, undos and redos, each superseding the solve in flight, never fills the document, config, draft or interaction Store's snapshot read issuer: the reads they hold stay below the pump pressure mark and a fresh read is still admitted at the end.
@@ -297,21 +319,28 @@ async fn a_refused_spawn_is_repeated_exactly_once_per_refusal_event_2d() {
         let mut app = fem2d_app();
         let mut drivers = HashMap::new();
         assert_settles(&mut app, &mut drivers, "the initial solve").await;
+        eprintln!("[RHDBG] phase 1");
         let base = count(&app);
         dispatch(&mut app, node(1.0)).await;
+        eprintln!("[RHDBG] phase 2");
         let _ = pump(&mut app, &mut drivers, 30).await;
+        eprintln!("[RHDBG] phase 3");
         history_verb(&mut app, "undo").await;
+        eprintln!("[RHDBG] phase 4");
         assert_eq!(count(&app), base, "undo");
         let (mut refusals, mut seen) = (refused, Vec::new());
         let _ = pump_host(&mut app, &mut drivers, 80, false, &mut refusals, &mut seen).await;
+        eprintln!("[RHDBG] phase 5");
         history_verb(&mut app, "redo").await;
+        eprintln!("[RHDBG] phase 6");
         assert_eq!(count(&app), base + 1, "redo");
         let _ = pump_host(&mut app, &mut drivers, 80, false, &mut refusals, &mut seen).await;
+        eprintln!("[RHDBG] phase 7");
         assert_eq!(refusals, 0, "every armed refusal was consumed by a spawn batch");
         let repeated = seen.iter().filter(|entry| entry.starts_with("spawn:")).map(|entry| seen.iter().filter(|other| *other == entry).count()).max().unwrap_or(0);
         assert_eq!(repeated, 1 + refused as usize, "one repeat per refusal event: {seen:?}");
         assert_settles(&mut app, &mut drivers, &format!("after {refused} refused spawns")).await;
-        eprintln!("[DEBUG] body-ok refused={refused}");
+        eprintln!("[RHDBG] phase 8");
     }
 }
 
@@ -332,5 +361,30 @@ async fn a_spawn_refused_past_the_bound_ends_in_the_coded_refusal_and_the_next_e
     drain(&mut drivers);
     dispatch(&mut app, node(2.0)).await;
     assert_settles(&mut app, &mut drivers, "the edit after the refused spawn").await;
-    eprintln!("[DEBUG] body-ok bound");
+}
+
+/// 🎯️ LAW: two consecutive element reference edits, each superseding the solve in flight, never starve the framework-owned selection: an `interactionSelect` of another entity still settles and the results still settle afterwards.
+#[semio_framework_async_macros::async_test]
+async fn a_selection_after_two_consecutive_element_edits_settles_2d() {
+    use semio_framework_value::DslValue;
+    use semio_s_artifact_fem_2d_editor::editor::fem2d::Fem2dCommand;
+    use semio_s_artifact_fem_2d_editor_commands::editor::fem2d::commands::patch_element::PatchElement;
+    use semio_s_artifact_fem_2d_editor_interaction::editor::fem2d::interaction::fem2d_entity_target_id;
+    use semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::structure::element_id;
+    let mut app = fem2d_app();
+    let mut drivers = HashMap::new();
+    assert_settles(&mut app, &mut drivers, "the initial solve").await;
+    let snapshot = app.snapshot_ref().clone();
+    let ids: Vec<String> = snapshot.elements.iter().map(|element| element_id(element).to_string()).collect();
+    let nodes: Vec<String> = snapshot.nodes.iter().map(|node| node.id.to_string()).collect();
+    let (edited, other) = (ids[0].clone(), ids[1].clone());
+    dispatch(&mut app, Fem2dCommand::PatchElement(PatchElement { id: edited.clone(), field: "start".into(), value: nodes[0].clone() })).await;
+    let _ = pump(&mut app, &mut drivers, 2).await;
+    dispatch(&mut app, Fem2dCommand::PatchElement(PatchElement { id: edited, field: "end".into(), value: nodes[1].clone() })).await;
+    let _ = pump(&mut app, &mut drivers, 1).await;
+    let target = fem2d_entity_target_id("element", &other).expect("element target");
+    let targets = format!("[{{\"granularity\":\"element\",\"id\":\"{target}\"}}]");
+    let args = DslValue::from(&serde_json::json!({ "domainId": "fem2d", "targets": targets, "merge": "replace", "method": "pick" }));
+    crate::context::dispatch_editor_action(&mut app, "interactionSelect", args).await;
+    assert_settles(&mut app, &mut drivers, "the selection after two element edits").await;
 }

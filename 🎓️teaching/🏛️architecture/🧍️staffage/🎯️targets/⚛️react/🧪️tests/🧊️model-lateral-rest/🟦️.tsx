@@ -57,7 +57,7 @@ const fitted: Asset = (() => {
   } as Asset;
 })();
 
-const request = { view: "light-solid", scale: vectors.scale, query: { kind: "pose", pose: consumers.pose }, language: "en" } as const;
+const request = { view: "light-solid", style: "realistic", scale: vectors.scale, query: { kind: "pose", pose: consumers.pose }, language: "en" } as const;
 const moving = { ...request, query: { kind: "clip", clip: consumers.clip.id, timeS: 0 } } as const;
 const half = consumers.instants.find((instant) => instant.timeS === 0.5)!;
 const point = (world: readonly number[], x: number, y: number, z: number): Triple => [world[0]! * x + world[4]! * y + world[8]! * z + world[12]!, world[1]! * x + world[5]! * y + world[9]! * z + world[13]!, world[2]! * x + world[6]! * y + world[10]! * z + world[14]!];

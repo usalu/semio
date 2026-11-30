@@ -26,16 +26,14 @@ storyGlobs = ["../../../✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐�
 path = "🦀️.rs"
 
 [dependencies]
+semio-hub-cad-editor-app = { workspace = true }
+semio-hub-cad-viewer-app = { workspace = true }
 semio-framework-pack = { path = "../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust" }
 semio-s-artifact-cad-cad = { workspace = true }
 semio-s-artifact-cad-cad-editor = { workspace = true }
 semio-s-artifact-cad-cad-io = { workspace = true }
 semio-s-artifact-cad-cad-model = { workspace = true }
-semio-s-artifact-stdio-dwg = { workspace = true }
-semio-s-artifact-stdio-obj = { workspace = true }
 semio-s-artifact-stdio-semio = { workspace = true }
-semio-s-artifact-stdio-step = { workspace = true }
-semio-s-artifact-stdio-stl = { workspace = true }
 semio-os-kernel = { path = "../../../../../🧰️framework/🛍️products/💻️os/📦️packages/🦀️rust" }
 semio-framework-schema = { path = "../../../../../🧰️framework/🔨️modules/🧬️schema/📦️packages/🦀️rust" }
 semio-framework-3d = { path = "../../../../../🧰️framework/🔨️modules/🧊️3d/📦️packages/🦀️rust" }

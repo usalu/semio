@@ -10,7 +10,7 @@ pub fn ledger_work_demand(ledger:&Option<Arc<JobPayloadOperationLedger>>)->u64{u
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
 pub enum LedgerCloseReceipt{Absent,Released{bytes:usize},HandedOff{bytes:usize}}
 /// 🧾️ Closes one holder of the ledger and returns the typed receipt beside the outcome; a handoff is also named to the payload crate's handoff total.
-pub fn close_ledger_receipted(ledger:&mut Option<Arc<JobPayloadOperationLedger>>,effect:&mut semio_framework_value_control_contract::RetainedAllocationEffect<'_>)->(RetainedWorkOutcome,LedgerCloseReceipt){let mut receipt=LedgerCloseReceipt::Absent;let outcome=close_ledger_inner(ledger,effect,&mut receipt);if let LedgerCloseReceipt::HandedOff{bytes}=receipt{crate::payload_pages_and_ledger::note_shared_ledger_handoff(bytes)}(outcome,receipt)}
+pub fn close_ledger_receipted(ledger:&mut Option<Arc<JobPayloadOperationLedger>>,effect:&mut semio_framework_value_control_contract::RetainedAllocationEffect<'_>)->(RetainedWorkOutcome,LedgerCloseReceipt){let mut receipt=LedgerCloseReceipt::Absent;let outcome=close_ledger_inner(ledger,effect,&mut receipt);if let LedgerCloseReceipt::HandedOff{bytes}=receipt{effect.note_handed_off(bytes)}(outcome,receipt)}
 pub fn close_ledger(ledger:&mut Option<Arc<JobPayloadOperationLedger>>,effect:&mut semio_framework_value_control_contract::RetainedAllocationEffect<'_>)->RetainedWorkOutcome{close_ledger_receipted(ledger,effect).0}
 fn close_ledger_inner(ledger:&mut Option<Arc<JobPayloadOperationLedger>>,effect:&mut semio_framework_value_control_contract::RetainedAllocationEffect<'_>,receipt:&mut LedgerCloseReceipt)->RetainedWorkOutcome{let grant=effect.grant();
  if ledger.is_none(){return RetainedWorkOutcome{result:Ok(RetainedCloneStep::Complete(Default::default())),work:0};}

@@ -1,0 +1,246 @@
+{
+ "version": 1,
+ "cases": [
+  {
+   "id": "no-ticket-in-sight",
+   "args": [
+    "test-file",
+    "a.ts"
+   ],
+   "environment": {},
+   "cwd": ".",
+   "tickets": [
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/ALPHA-TICKET"
+   ],
+   "folders": []
+  },
+  {
+   "id": "environment-variable-relative",
+   "args": [
+    "typecheck",
+    "a.ts"
+   ],
+   "environment": {
+    "SEMIO_TICKET_DIR": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/ALPHA-TICKET"
+   },
+   "cwd": ".",
+   "tickets": [
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/ALPHA-TICKET"
+   ],
+   "folders": [
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/ALPHA-TICKET"
+   ]
+  },
+  {
+   "id": "environment-variable-absolute",
+   "args": [
+    "typecheck"
+   ],
+   "environment": {
+    "SEMIO_TICKET_DIR": "{root}/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/ALPHA-TICKET"
+   },
+   "cwd": ".",
+   "tickets": [
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/ALPHA-TICKET"
+   ],
+   "folders": [
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/ALPHA-TICKET"
+   ]
+  },
+  {
+   "id": "argument-below-the-generated-folder",
+   "args": [
+    "test-file",
+    "--json",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/ALPHA-TICKET/🗑️generated/run.txt"
+   ],
+   "environment": {},
+   "cwd": ".",
+   "tickets": [
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/ALPHA-TICKET"
+   ],
+   "folders": [
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/ALPHA-TICKET"
+   ]
+  },
+  {
+   "id": "option-value",
+   "args": [
+    "land",
+    "--output=.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/ALPHA-TICKET/🗑️generated/o.json",
+    "stage"
+   ],
+   "environment": {},
+   "cwd": ".",
+   "tickets": [
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/ALPHA-TICKET"
+   ],
+   "folders": [
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/ALPHA-TICKET"
+   ]
+  },
+  {
+   "id": "two-tickets-sorted",
+   "args": [
+    "run",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/BETA-TICKET/🗑️generated/b.log",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/ALPHA-TICKET/x.md"
+   ],
+   "environment": {},
+   "cwd": ".",
+   "tickets": [
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/ALPHA-TICKET",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/BETA-TICKET"
+   ],
+   "folders": [
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/ALPHA-TICKET",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/BETA-TICKET"
+   ]
+  },
+  {
+   "id": "working-directory-inside-a-ticket",
+   "args": [
+    "fleet",
+    "status"
+   ],
+   "environment": {},
+   "cwd": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/ALPHA-TICKET/🧰️scripts",
+   "tickets": [
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/ALPHA-TICKET"
+   ],
+   "folders": [
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/ALPHA-TICKET"
+   ]
+  },
+  {
+   "id": "deep-path",
+   "args": [
+    "exec",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/ALPHA-TICKET/wave/x/y/z.md"
+   ],
+   "environment": {},
+   "cwd": ".",
+   "tickets": [
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/ALPHA-TICKET"
+   ],
+   "folders": [
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/ALPHA-TICKET"
+   ]
+  },
+  {
+   "id": "ticket-without-manifest",
+   "args": [
+    "test-file",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/ALPHA-TICKET/x.md"
+   ],
+   "environment": {},
+   "cwd": ".",
+   "tickets": [],
+   "folders": []
+  },
+  {
+   "id": "path-outside-the-tickets-root",
+   "args": [
+    "test-file",
+    ".🧬semio/🦑️repo/🎫️tickets/../other/x.md"
+   ],
+   "environment": {},
+   "cwd": ".",
+   "tickets": [
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/ALPHA-TICKET"
+   ],
+   "folders": []
+  },
+  {
+   "id": "dot-dot-escape-into-the-other-ticket",
+   "args": [
+    "test-file",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/ALPHA-TICKET/../BETA-TICKET/x"
+   ],
+   "environment": {},
+   "cwd": ".",
+   "tickets": [
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/ALPHA-TICKET",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/BETA-TICKET"
+   ],
+   "folders": [
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/BETA-TICKET"
+   ]
+  },
+  {
+   "id": "trailing-slash",
+   "args": [
+    "test-file",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/ALPHA-TICKET/"
+   ],
+   "environment": {},
+   "cwd": ".",
+   "tickets": [
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/ALPHA-TICKET"
+   ],
+   "folders": [
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/ALPHA-TICKET"
+   ]
+  },
+  {
+   "id": "the-tickets-root-itself",
+   "args": [
+    "test-file",
+    ".🧬semio/🦑️repo/🎫️tickets"
+   ],
+   "environment": {},
+   "cwd": ".",
+   "tickets": [
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/ALPHA-TICKET"
+   ],
+   "folders": []
+  },
+  {
+   "id": "only-the-day-folder",
+   "args": [
+    "test-file",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13"
+   ],
+   "environment": {},
+   "cwd": ".",
+   "tickets": [
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/ALPHA-TICKET"
+   ],
+   "folders": []
+  },
+  {
+   "id": "environment-and-argument-of-different-tickets",
+   "args": [
+    "test-file",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/BETA-TICKET/x"
+   ],
+   "environment": {
+    "SEMIO_TICKET_DIR": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/ALPHA-TICKET"
+   },
+   "cwd": ".",
+   "tickets": [
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/ALPHA-TICKET",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/BETA-TICKET"
+   ],
+   "folders": [
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/ALPHA-TICKET",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/BETA-TICKET"
+   ]
+  },
+  {
+   "id": "empty-and-option-without-value",
+   "args": [
+    "test-file",
+    "",
+    "--json",
+    "--output="
+   ],
+   "environment": {},
+   "cwd": ".",
+   "tickets": [
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/ALPHA-TICKET"
+   ],
+   "folders": []
+  }
+ ]
+}

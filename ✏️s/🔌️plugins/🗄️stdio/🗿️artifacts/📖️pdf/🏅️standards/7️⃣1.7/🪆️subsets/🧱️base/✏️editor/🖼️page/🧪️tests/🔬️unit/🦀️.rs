@@ -959,7 +959,7 @@ fn collect_inspector(node: &semio_ui_contract::BuiltNode, names: &mut Vec<String
 
 #[test]
 fn canvas_vector_paint_matches_document_paths() {
-    let fixture: Value = serde_json::from_str(include_str!("🧪️vector-paint.json")).unwrap();
+    let fixture: Value = serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../🧪️vector-paint.json")).unwrap();
     let stream = fixture["content"].as_array().unwrap().iter().map(|line| line.as_str().unwrap()).collect::<Vec<_>>().join("\n");
     let pdf = pdf_with_content(fixture["width"].as_u64().unwrap(), fixture["height"].as_u64().unwrap(), &stream);
     let snapshot = crate::standards::v1_7::subsets::base::io::import::decode_pdf(pdf.as_bytes()).unwrap();
@@ -1036,7 +1036,7 @@ fn inspector_can_clear_title_without_removing_author() {
 
 #[test]
 fn canvas_repaints_image_samples_after_replacement() {
-    let fixture: Value = serde_json::from_str(include_str!("🧪️image-paint.json")).unwrap();
+    let fixture: Value = serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../🧪️image-paint.json")).unwrap();
     let bytes = |state: &str| serde_json::from_value::<Vec<u8>>(fixture[state].clone()).unwrap();
     let width_points = fixture["page"][0].as_f64().unwrap();
     let height_points = fixture["page"][1].as_f64().unwrap();
@@ -1117,7 +1117,7 @@ fn canvas_repaints_image_samples_after_replacement() {
 
 #[test]
 fn canvas_paints_base14_glyph_outlines_at_the_pdf_baseline() {
-    let fixture: Value = serde_json::from_str(include_str!("🧪️text-paint.json")).unwrap();
+    let fixture: Value = serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../🧪️text-paint.json")).unwrap();
     let mut page = PdfPage::new(fixture["page"][0].as_f64().unwrap(), fixture["page"][1].as_f64().unwrap());
     let expected = &fixture["expected"];
     page.content = vec![
@@ -1177,7 +1177,7 @@ fn moving_resizing_and_deleting_an_annotation_preserves_its_note_until_removal()
 
 #[test]
 fn canvas_paints_nested_form_content_at_its_pdf_placement() {
-    let fixture: Value = serde_json::from_str(include_str!("🧪️form-paint.json")).unwrap();
+    let fixture: Value = serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../🧪️form-paint.json")).unwrap();
     let forms = fixture["forms"].as_array().unwrap();
     let stream = |dictionary: &str, data: &str| format!("<< {dictionary} /Length {} >>\nstream\n{data}\nendstream", data.len());
     let coordinates = |values: &Value| values.as_array().unwrap().iter().map(Value::to_string).collect::<Vec<_>>().join(" ");
@@ -1225,7 +1225,7 @@ fn pdf_objects_bytes(objects: &[String]) -> String {
 
 #[test]
 fn canvas_viewport_crops_page_paint_and_hit_testing() {
-    let fixture: Value = serde_json::from_str(include_str!("🧪️page-viewport.json")).unwrap();
+    let fixture: Value = serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../🧪️page-viewport.json")).unwrap();
     let content = fixture["rectangles"].as_array().unwrap().iter().flat_map(|rectangle| {
         let [r, g, b]: [f64; 3] = serde_json::from_value(rectangle["rgb"].clone()).unwrap();
         let [x, y, width, height]: [f64; 4] = serde_json::from_value(rectangle["bounds"].clone()).unwrap();
@@ -1278,7 +1278,7 @@ fn canvas_viewport_crops_page_paint_and_hit_testing() {
 
 #[test]
 fn deleting_a_path_retains_the_graphics_state_used_by_the_next_path() {
-    let case: Value = serde_json::from_str(include_str!("🧪️delete-path.json")).unwrap();
+    let case: Value = serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../🧪️delete-path.json")).unwrap();
     let pdf = pdf_with_content(50, 50, case["before"].as_str().unwrap());
     let mut snapshot = crate::standards::v1_7::subsets::base::io::import::decode_pdf(pdf.as_bytes()).unwrap();
     let removal = edit_from_action("delete", Some(&args(vec![
@@ -1311,7 +1311,7 @@ fn pdf_with_content(width: u64, height: u64, stream: &str) -> String {
 
 #[test]
 fn canvas_projects_axial_shading_with_unextended_ends() {
-    let fixture: Value = serde_json::from_str(include_str!("🧪️shading-paint.json")).unwrap();
+    let fixture: Value = serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../🧪️shading-paint.json")).unwrap();
     let words = |key: &str| fixture[key].as_array().unwrap().iter().map(Value::to_string).collect::<Vec<_>>().join(" ");
     let bbox = words("bbox");
     let coords = words("coords");
@@ -1354,7 +1354,7 @@ fn canvas_projects_axial_shading_with_unextended_ends() {
 
 #[test]
 fn restyling_one_path_preserves_its_neighbors() {
-    let case: Value = serde_json::from_str(include_str!("🧪️edit-paint.json")).unwrap();
+    let case: Value = serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../🧪️edit-paint.json")).unwrap();
     let pdf = pdf_with_content(50, 50, case["before"].as_str().unwrap());
     let mut doc = crate::standards::v1_7::subsets::base::io::import::decode_pdf(pdf.as_bytes()).unwrap();
     let original = objects(&doc);
@@ -1394,7 +1394,7 @@ fn restyling_one_path_preserves_its_neighbors() {
 
 #[test]
 fn canvas_clips_a_skewed_pdf_form_to_its_transformed_corners() {
-    let fixture: Value = serde_json::from_str(include_str!("🧪️oriented-form-clip.json")).unwrap();
+    let fixture: Value = serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../🧪️oriented-form-clip.json")).unwrap();
     let words = |key: &str| fixture[key].as_array().unwrap().iter().map(Value::to_string).collect::<Vec<_>>().join(" ");
     let content = fixture["formContent"].as_str().unwrap();
     let objects = [
@@ -1420,7 +1420,7 @@ fn canvas_clips_a_skewed_pdf_form_to_its_transformed_corners() {
 
 #[test]
 fn resizing_a_transformed_curve_moves_its_control_points() {
-    let case: Value = serde_json::from_str(include_str!("🧪️resize-curve.json")).unwrap();
+    let case: Value = serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../🧪️resize-curve.json")).unwrap();
     let file = |stream: &Value| pdf_with_content(240, 240, stream.as_str().unwrap());
     let open = |stream: &Value| crate::standards::v1_7::subsets::base::io::import::decode_pdf(file(stream).as_bytes()).unwrap();
     let mut doc = open(&case["before"]);
@@ -1438,7 +1438,7 @@ fn resizing_a_transformed_curve_moves_its_control_points() {
 #[test]
 fn moving_one_image_preserves_another_painted_in_the_same_transform() {
     let mut doc = sample();
-    let case: Value = serde_json::from_str(include_str!("🧪️image-move.json")).unwrap();
+    let case: Value = serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../🧪️image-move.json")).unwrap();
     let matrix: [f64; 6] = serde_json::from_value(case["ctm"].clone()).unwrap();
     doc.pages[0].content = vec![
         PdfOp::Transform { matrix },
@@ -1461,7 +1461,7 @@ fn moving_one_image_preserves_another_painted_in_the_same_transform() {
 
 #[test]
 fn font_edits_preserve_following_text_and_existing_resources() {
-    let case: Value = serde_json::from_str(include_str!("🧪️font-edit.json")).unwrap();
+    let case: Value = serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../🧪️font-edit.json")).unwrap();
     let mut doc = sample();
     let occupied = case["occupied"].as_str().unwrap();
     doc.fonts.push(PdfFont::standard(occupied, case["occupiedFont"].as_str().unwrap()));
@@ -1485,7 +1485,7 @@ fn font_edits_preserve_following_text_and_existing_resources() {
 
 #[test]
 fn moving_a_show_operator_preserves_the_following_text_position() {
-    let fixture: Value = serde_json::from_str(include_str!("🧪️move-text-run.json")).unwrap();
+    let fixture: Value = serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../🧪️move-text-run.json")).unwrap();
     let mut doc = sample();
     doc.pages[0].content = vec![
         PdfOp::BeginText,
@@ -1553,7 +1553,7 @@ fn moving_a_show_operator_preserves_the_following_text_position() {
 
 #[test]
 fn text_render_modes_select_fill_stroke_and_invisible_text() {
-    let fixture: Value = serde_json::from_str(include_str!("🧪️text-rendering.json")).unwrap();
+    let fixture: Value = serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../🧪️text-rendering.json")).unwrap();
     let mut doc = sample();
     let mut ops = vec![PdfOp::BeginText, PdfOp::SetFont { name: "F1".into(), size: 12.0 }];
     for mode in fixture["modes"].as_array().unwrap() {
@@ -1579,7 +1579,7 @@ fn text_render_modes_select_fill_stroke_and_invisible_text() {
 
 #[test]
 fn skewed_image_pointer_hits_follow_its_painted_quadrilateral() {
-    let fixture: Value = serde_json::from_str(include_str!("🧪️oriented-form-clip.json")).unwrap();
+    let fixture: Value = serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../🧪️oriented-form-clip.json")).unwrap();
     let mut page = PdfPage::new(100.0, 100.0);
     page.content = vec![PdfOp::Transform { matrix: [20.0, 10.0, 8.0, 16.0, 20.0, 20.0] }, PdfOp::PaintXObject { name: "Im1".into() }].into();
     let mut snapshot = PdfSnapshot::default();
@@ -1636,7 +1636,7 @@ fn replacing_a_text_run_keeps_the_following_run_at_its_original_baseline() {
 
 #[test]
 fn compound_pdf_clips_preserve_fill_rule_order_and_hit_testing() {
-    let fixture: Value = serde_json::from_str(include_str!("🧪️path-clips.json")).unwrap();
+    let fixture: Value = serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../🧪️path-clips.json")).unwrap();
     let mut page = PdfPage::new(fixture["width"].as_f64().unwrap(), fixture["height"].as_f64().unwrap());
     page.content = fixture["ops"].as_array().unwrap().iter().map(|op| {
         let num = |index: usize| op[index].as_f64().unwrap();
@@ -1678,7 +1678,7 @@ mod native_page_edit;
 
 #[test]
 fn authored_strokes_round_trip_from_pdf_to_scene_and_selection() {
-    let fixture: Value = serde_json::from_str(include_str!("🧪️stroke-style.json")).unwrap();
+    let fixture: Value = serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../🧪️stroke-style.json")).unwrap();
     let pdf = pdf_with_content(fixture["width"].as_u64().unwrap(), fixture["height"].as_u64().unwrap(), fixture["ops"].as_str().unwrap());
     let snapshot = crate::standards::v1_7::subsets::base::io::import::decode_pdf(pdf.as_bytes()).unwrap();
     let scene: Value = serde_json::from_str(&canvas_layers(&snapshot, None, semio_ui_locale::Locale::En)).unwrap();
@@ -1711,7 +1711,7 @@ fn authored_strokes_round_trip_from_pdf_to_scene_and_selection() {
 
 #[test]
 fn canvas_paints_selected_annotation_appearance_at_the_authored_rect() {
-    let fixture: Value = serde_json::from_str(include_str!("🧪️annotation-appearance.json")).unwrap();
+    let fixture: Value = serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../🧪️annotation-appearance.json")).unwrap();
     let words = |key: &str| fixture[key].as_array().unwrap().iter().map(Value::to_string).collect::<Vec<_>>().join(" ");
     let stream = |key: &str| {
         let content = fixture[key].as_str().unwrap();
@@ -1743,7 +1743,7 @@ fn canvas_paints_selected_annotation_appearance_at_the_authored_rect() {
 
 #[test]
 fn canvas_paints_authored_type3_glyphs_and_pdf_text_adjustments() {
-    let fixture: Value = serde_json::from_str(include_str!("🧪️type3-paint.json")).unwrap();
+    let fixture: Value = serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../🧪️type3-paint.json")).unwrap();
     let words = |entry: &Value| entry.as_array().unwrap().iter().map(Value::to_string).collect::<Vec<_>>().join(" ");
     let stream = |body: &str| format!("<< /Length {} >>\nstream\n{body}\nendstream", body.len());
     let font = &fixture["type3"];
@@ -1786,8 +1786,8 @@ fn canvas_paints_authored_type3_glyphs_and_pdf_text_adjustments() {
 #[test]
 fn canvas_paints_the_embedded_true_type_program_as_curved_outlines() {
     use std::fmt::Write;
-    let case: Value = serde_json::from_str(include_str!("🧪️truetype-outline.json")).unwrap();
-    let font = include_bytes!("../../../../../../../../../../../../../🧰️framework/🛍️products/📓️print/🖼️assets/🔤️font/🖥️share-tech-mono/💻️ShareTechMono-Regular.ttf");
+    let case: Value = serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../🧪️truetype-outline.json")).unwrap();
+    let font = semio_framework_test_fixtures::fixture_bytes!("../../../../../../../../../../../../../../../🧰️framework/🛍️products/📓️print/🖼️assets/🔤️font/🖥️share-tech-mono/💻️ShareTechMono-Regular.ttf");
     let widths = &case["widths"];
     let (first, last, advance) = (widths["first"].as_u64().unwrap(), widths["last"].as_u64().unwrap(), widths["advance"].as_u64().unwrap());
     let advances = (first..=last).map(|_| advance.to_string()).collect::<Vec<_>>().join(" ");
@@ -1847,7 +1847,7 @@ mod coded_image;
 mod paint_fidelity;
 
 fn navigation_fixture() -> (Value, PdfSnapshot) {
-    let fixture: Value = serde_json::from_str(include_str!("🧪️viewer-navigation.json")).unwrap();
+    let fixture: Value = serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../🧪️viewer-navigation.json")).unwrap();
     let mut snapshot = PdfSnapshot::default();
     for spec in fixture["pages"].as_array().unwrap() {
         let mut page = PdfPage::new(spec["width"].as_f64().unwrap(), spec["height"].as_f64().unwrap());

@@ -1,0 +1,21 @@
+not ready: stage built and unit-tested, but the Rust compile proof (`repo cargo check --tests` on the hosts) never ran. Stage: /private/tmp/claude-501/-Users-ueli--claude-spares-spare-VO2sOR/f3e01f96-aa68-4672-9770-6d78f95afaef/scratchpad/H334/stage (404 files, 365 bases).
+
+# H334 (F3): merge the bim unit-test binaries
+
+## Facts (live, measured by census scripts in MY/H334)
+- Workspace ✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model has 255 carved member crates; none declares test = false, so every one is a unit-test binary (plus 4 [[test]] integration binaries in viewer) = 259 binaries, each linking the same ~1100-unit closure (repo cargo source admission: 1097 units). Only 36 members reach any test (1050 tests). The "~165" of the worker report matches neither; H116 already found 255 → 36 by test = false (not landed, in H288/stage-observed).
+- The 12 "tests" crates are carved production crates; only their cfg(test) mounts are movable. There is no live generator that emits them (one-off carve scripts), so the change is a new generator module that converts a carved workspace.
+- Link size/time: not measured. A cold check of one crate needs ~1100 units and ran 18 min at load 35 (260 units done) before I stopped it; recorded grant peaks: window crates 1763 MB (H266), mut-any-56 predicted 1466 MB (H184), kit 1538 MB. Linking was never run.
+
+## Stage (generator + outputs produced by it, nothing by hand)
+- New module 🏗️authoring/📦️crate-tree/🏠️test-host (+ 🏗️workspace/convertToTestHosts): finds cfg(test) file mounts with the module-tree parser, removes them with emptied namespaces, packs mounts by path family into hosts at 80 % of the hard crate budget (25 files / 209 715 B / 3200 lines), writes host crate (manifest = union of owner deps, extern crates, nest with glob re-exports of the owner where a test names crate::/super::), rebases CARGO_MANIFEST_DIR/fixture paths of moved files, adds test = false to crates that reach no test, removes [[test]] targets (viewer) into the host, updates workspace members, Cargo.lock, and 📋️build-owners.json rows.
+- Result of the run on live: 13 hosts hold 957 of 1050 tests plus the 4 viewer integration files; 245 crates get test = false. Binaries 259 → 13 hosts + 11 crates that keep 89 tests (cfg(any(test, feature = "testkit")) mounts and tests mounted inside production component files with super::: v1, dispatch-context, gestures, sheets, ifc-2, model-graph families, plan-linework, ramp-runs, tests-5, components, snapshot). Not "no leftovers": those 11 need a visibility rewrite of their tests.
+- Tests (bun, on a symlink overlay of live + stage, 34/34 pass): corpus 🧪️tests/🔣️.json + schema, independent Python line-scanner oracle (same verdicts), tree-sitter Rust grammar cross-check of mounts and validity of the output nests, in-memory mini-workspace conversion.
+- Static checks on all outputs: 269 host mounts and every host path dependency resolve to existing files; 258 manifests parse (Bun.TOML).
+
+## Not done / open
+1. Compile proof: `repo cargo` refuses an overlay workspace with symlinks, then ("lacks authored member authority") any overlay outside the real owner registry; the real land overlay still needs H309 (not landed). Needs the train gate or a worker: `repo cargo --store=shared --configuration=prototype -- check --tests -p semio-s-artifact-bim-model-test-host-N` one at a time, N = 1..13, then the 11 residual crates. Expect fixes: tests that use private items of their owner through super:: would have to go into the pin list (option pinned).
+2. Addendum 02:05 (load 30 > 22) also forbade starting the heavy check locally; I removed my overlay (.cache/scratch/h334).
+3. Land order: before H288/stage-observed (that stage's 219 bim manifests would go stale; drop them there, this stage writes test = false itself). 📝️render carriesTests (H116) is not touched; a regenerated manifest would lose test = false until it lands.
+4. repo test-file for Rust modules: NOT done (policy/schema/route for .rs files, mapping file → host + libtest filter). Design: generator writes a table (file → package, module path); route mode "cargo" runs `repo cargo ... test -p <host> --lib -- <module>::`.
+5. Oracle registry 🔮️oracles still names the old test crates as subjects; unchanged.

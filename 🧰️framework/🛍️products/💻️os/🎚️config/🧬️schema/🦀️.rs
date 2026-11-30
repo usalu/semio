@@ -101,6 +101,7 @@ pub struct UiPreferences {
     pub custom_drivers: HashMap<String, UiDriver>,
     pub locale: Option<UiLocale>,
     pub terminology: Option<String>,
+    pub operation_reveal_delay: Option<u32>,
     pub theme_id: Option<String>,
     pub custom_themes: HashMap<String, UiTheme>,
     pub keybinding_overrides: HashMap<String, String>,
@@ -277,6 +278,8 @@ pub struct UiPreferencesDiff {
     #[value(skip_serializing_if = "Option::is_none")]
     pub terminology: Option<SettingEdit<String>>,
     #[value(skip_serializing_if = "Option::is_none")]
+    pub operation_reveal_delay: Option<SettingEdit<u32>>,
+    #[value(skip_serializing_if = "Option::is_none")]
     pub theme_id: Option<SettingEdit<String>>,
     #[value(skip_serializing_if = "Vec::is_empty")]
     pub custom_themes: Vec<KeyedEdit<UiTheme>>,
@@ -309,6 +312,9 @@ impl protocol::ColdMutationDiff<UiPreferences> for UiPreferencesDiff {
         if other.terminology.is_some() {
             self.terminology = other.terminology;
         }
+        if other.operation_reveal_delay.is_some() {
+            self.operation_reveal_delay = other.operation_reveal_delay;
+        }
         if other.theme_id.is_some() {
             self.theme_id = other.theme_id;
         }
@@ -338,6 +344,9 @@ impl protocol::ColdMutationDiff<UiPreferences> for UiPreferencesDiff {
         }
         if let Some(edit) = &self.terminology {
             next.terminology = edit.value.clone();
+        }
+        if let Some(edit) = &self.operation_reveal_delay {
+            next.operation_reveal_delay = edit.value;
         }
         if let Some(edit) = &self.theme_id {
             next.theme_id = edit.value.clone();
@@ -380,6 +389,7 @@ impl protocol::ColdDiffAlgebra<UiPreferences> for UiPreferencesDiff {
             custom_drivers: keyed_rows_inverse(&self.custom_drivers, &base.custom_drivers),
             locale: self.locale.as_ref().map(|_| SettingEdit::new(base.locale)),
             terminology: self.terminology.as_ref().map(|_| SettingEdit::new(base.terminology.clone())),
+            operation_reveal_delay: self.operation_reveal_delay.as_ref().map(|_| SettingEdit::new(base.operation_reveal_delay)),
             theme_id: self.theme_id.as_ref().map(|_| SettingEdit::new(base.theme_id.clone())),
             custom_themes: keyed_rows_inverse(&self.custom_themes, &base.custom_themes),
             keybinding_overrides: keyed_rows_inverse(&self.keybinding_overrides, &base.keybinding_overrides),

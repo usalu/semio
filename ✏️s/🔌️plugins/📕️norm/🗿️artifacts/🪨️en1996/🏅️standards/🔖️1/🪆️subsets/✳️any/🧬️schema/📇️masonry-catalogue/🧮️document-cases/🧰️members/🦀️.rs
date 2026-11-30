@@ -255,7 +255,6 @@ pub(super) fn member_cases(annex: AnnexChoice, default_situation: DesignSituatio
         FrostClass::Severe => 2.0,
     };
     let mut durability = wall_case(annex, wall, "frostClass", ".durability")
-        .with_path("frost_class", &wall_path(wall, "frostClass"))
         .with_path("fm_pa", &wall_path(wall, "mortarStrengthPa"))
         .with_n("fm_pa", f_m_mpa(wall) * 1e6)
         .with_s("exposure", &format!("{:?}", wall.exposure).to_ascii_lowercase())

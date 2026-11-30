@@ -219,7 +219,26 @@
       [
         "middle-middle-r-fill-p",
         "hand-r-middle-middle"
+      ],
+      [
+        "hand-r-thumb-distal",
+        "hand-r-thumb-distal",
+        "hand-r"
       ]
     ]
+  },
+  "notes": {
+    "50": {
+      "silhouette": {
+        "en": "Drawn as the body solids themselves, the same solid in the three views: the bag strap, the jacket with hem, zip and pockets, forearms and cuffs, hands, heels of the hand and thumbs, the fingers, the handle of the suitcase. Added as shapes of their own, because the body has them and no shape drew them: the bag flap, the jacket with hem, zip and pockets, hands, heels of the hand and thumbs, the scarf. Left out, because the shapes above take their place or their pen width covered a gap of the body: .",
+        "de": "Als die Körper selbst gezeichnet, derselbe Körper in den drei Ansichten: der Taschenriemen, die Jacke mit Saum, Reißverschluss und Taschen, Unterarme und Bündchen, Hände, Handballen und Daumen, die Finger, der Griff des Koffers. Als eigene Formen ergänzt, weil der Körper sie hat und keine Form sie zeichnete: die Taschenklappe, die Jacke mit Saum, Reißverschluss und Taschen, Hände, Handballen und Daumen, der Schal. Entfallen, weil die Formen oben an ihre Stelle treten oder ihre Strichbreite einen Spalt des Körpers überdeckte: ."
+      }
+    },
+    "100": {
+      "silhouette": {
+        "en": "Drawn as the body solids themselves, the same solid in the three views: hands, heels of the hand and thumbs. Added as shapes of their own, because the body has them and no shape drew them: hands, heels of the hand and thumbs, the fingers.",
+        "de": "Als die Körper selbst gezeichnet, derselbe Körper in den drei Ansichten: Hände, Handballen und Daumen. Als eigene Formen ergänzt, weil der Körper sie hat und keine Form sie zeichnete: Hände, Handballen und Daumen, die Finger."
+      }
+    }
   }
 }

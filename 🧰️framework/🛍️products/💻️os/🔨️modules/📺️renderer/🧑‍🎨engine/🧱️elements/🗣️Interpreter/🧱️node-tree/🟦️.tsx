@@ -6,6 +6,7 @@
 import { TreeStatusAnnouncement } from "./📢️status-announcement/🟦️.tsx";
 import {
   useCallback,
+  useContext,
   Fragment,
   useEffect,
   useMemo,
@@ -45,7 +46,7 @@ import { type Component, type UiNodeId, type UiNodeRecord, type UiValue } from "
 import { leftoverItemSelectedV1, leftoverSelectionOverlayV1, subscribeLeftoverSelectionV1 } from "../🗺️element-host-registry/🟦️.ts";
 import { type UiPresenceOverlayValue, usePresenceOverlayEntry, useUiPresenceOverlay } from "../👥️presence-overlay/🟦️.ts";
 import { TREE_ROW_REORDER_MIME, treeSectionsDragMime } from "../🌲️tree-panel-boundary/🟦️.ts";
-import { type UiInterpreterContext } from "../🧷️interpreter-context/🟦️.ts";
+import { OPERATION_PROGRESS_GROUP_KEY, OperationRevealDelayContext, type UiInterpreterContext } from "../🧷️interpreter-context/🟦️.ts";
 import { layoutSpecStyle } from "../📐️layout-accessibility/🟦️.tsx";
 import { dispatchTrigger, resolveControlIconNode } from "../⚡️action-dispatch/🟦️.tsx";
 import {
@@ -127,8 +128,22 @@ function hoverPreviewHandlers(context: UiInterpreterContext, record: UiNodeRecor
   return hoverPreviewEvents(record, input => dispatchTrigger(context, record, "hoverPreview", input));
 }
 
+/** ⏳️ Whether a node is still inside its reveal grace period: only an operation's progress group has one, counted from the moment it first mounts. */
+function useOperationRevealPending(key: string): boolean {
+  const delay = useContext(OperationRevealDelayContext);
+  const graced = OPERATION_PROGRESS_GROUP_KEY.test(key) && delay > 0;
+  const [revealed, setRevealed] = useState(false);
+  useEffect(() => {
+    if (!graced || revealed) return;
+    const timer = setTimeout(() => setRevealed(true), delay);
+    return () => clearTimeout(timer);
+  }, [graced, revealed, delay]);
+  return graced && !revealed;
+}
+
 function ContainerView({ store, record, context }: RecordViewProps) {
   const presence = usePresenceOverlayEntry(record.key);
+  const revealPending = useOperationRevealPending(record.key);
   const childIds = record.children ?? [];
   const state = store.getState();
   const row = containerIsRow(state, record);
@@ -141,6 +156,7 @@ function ContainerView({ store, record, context }: RecordViewProps) {
   if (record.component.type === "container" && record.component.role === "field" && childIds.length === 1) {
     return <SingleControlField store={store} context={context} frame={frame} field={record.component} childId={childIds[0]!} />;
   }
+  if (revealPending) return null;
   const keys = uiChildReactKeys(state, childIds);
   const children = childIds.map((id, index) => {
     const view = <UiNodeView key={keys[index]} store={store} id={id} context={context} />;
@@ -199,6 +215,7 @@ export function treeItemToTreeData(store: UiDocumentStore, state: UiDocumentStat
     loading: record.activity === "loading",
     waiting: record.activity === "waiting",
     isHidden: props.dimmed ?? undefined,
+    disabled: record.disabled || undefined,
     draggable: props.draggable ?? undefined,
     onDropData: record.bindings?.some(binding => binding.trigger === "drop") && !record.disabled ? data => { void dispatchTrigger(context, record, "drop", data); } : undefined,
     dragData: props.dragData ? (Object.fromEntries(Object.entries(props.dragData).filter((entry): entry is [string, string] => entry[1] !== undefined)) as Record<string, string>) : undefined,
@@ -206,7 +223,7 @@ export function treeItemToTreeData(store: UiDocumentStore, state: UiDocumentStat
     content: content && hover.onPointerEnter ? <div {...hover}>{content}</div> : content,
     windowContentRows: props.window && contentRecords.length > 0 ? contentRecords.length : undefined,
     items: childItems.length > 0 ? childItems.map((child) => treeItemToTreeData(store, state, child, context, overlay, leftoverIds, walk, windowPath ?? parentWindowPath, rowAdmission, blockContent)) : undefined,
-    onClick: activateBinding ? () => dispatchTrigger(context, record, "activate") : (pickClick ?? (activatableControl ? () => dispatchTrigger(context, activatableControl, "activate") : undefined)),
+    onClick: record.disabled ? undefined : activateBinding ? () => dispatchTrigger(context, record, "activate") : (pickClick ?? (activatableControl ? () => dispatchTrigger(context, activatableControl, "activate") : undefined)),
     ...hover,
     actions: rowTreeActions(record, props, context, rowAdmission),
   };

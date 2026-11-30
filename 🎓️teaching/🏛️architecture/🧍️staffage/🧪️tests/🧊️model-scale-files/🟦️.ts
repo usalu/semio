@@ -41,13 +41,13 @@ describe("🧊️ the file set of the four-scale sample figure passes every orac
     const catalog = catalogOf();
     const out = mkdtempSync(join(tmpdir(), "staffage-scale-out-"));
     made.push(out);
-    const { manifest } = await exportModels({ out, catalog, producer: "e".repeat(64), views: VIEWS });
-    const files = await auditFiles(asset, manifest.files, (file) => new Uint8Array(readFileSync(join(out, file))), plannedNames(asset));
+    const { manifest } = await exportModels({ style: "realistic", out, catalog, producer: "e".repeat(64), views: VIEWS });
+    const files = await auditFiles(asset, manifest.files, (file) => new Uint8Array(readFileSync(join(out, file))), plannedNames(asset, { style: "realistic" }));
     expect(files.findings.map((f) => `${f.check} ${f.item}: ${f.message}`)).toEqual([]);
     expect(files.bounds.ok).toBe(true);
     expect(files.poses).toHaveLength(asset.poses.filter((p) => p.key !== true).length);
     expect(files.clips).toHaveLength(authoredScales(asset.volumes).length * VIEWS.length);
-    const glb = glbFacts(new Uint8Array(readFileSync(join(out, asset.id, glbName(asset.id, asset.presentation.defaultPose)))));
+    const glb = glbFacts(new Uint8Array(readFileSync(join(out, asset.id, glbName(asset.id, asset.presentation.defaultPose, "realistic")))));
     expect(Object.keys(glb.scenes)).toEqual(expectedScenes(asset));
     expect(glb.scenes[sceneIdOf(50, "body")]!.triangles).toBeGreaterThan(glb.scenes[sceneIdOf(500, "body")]!.triangles);
   });

@@ -1,0 +1,8 @@
+ready to land: /private/tmp/claude-501/-Users-ueli--claude-spares-spare-fuDDx3/098f233d-9be4-4a1a-b4a8-48924f807f61/scratchpad/H290/stage-H98-platforms (after H218/stage-H98) and /private/tmp/claude-501/-Users-ueli--claude-spares-spare-fuDDx3/098f233d-9be4-4a1a-b4a8-48924f807f61/scratchpad/H290/stage-lease; plus in-place repair of /private/tmp/claude-501/-Users-ueli--claude-spares-spare-fuDDx3/098f233d-9be4-4a1a-b4a8-48924f807f61/scratchpad/H273/stage-claims (gate check pending (train))
+
+# H290 repairs of batch B3 (17:30-)
+1. stage-H98 suite law: python3-command evidence; stage-H98-platforms edits the build-preflight row (platforms darwin+linux, platformCauses python3-command). Proven by reading: the gate's own message lists exactly this verdict. Not run.
+2. Typecheck red = H273/stage-claims only (run 10 with stage-A green, run 11 adding claims red). 3 errors in file-claims test line 28; repaired in place; typecheck proven via real land typecheck overlay (make-cum-typecheck) on the coordinator, one process (workers busy/leaving), 'checked 2 scripts' passed; tests of the module 8/8.
+3. Lease test: root cause launcher exit code 143 under load; stage-lease; tests 9/9 local.
+4. 'not ready for gate work': need.admits is false when the worker drains, its rustc is gone, its disk refuses or its 1-min load per core >= 1.5 (loadPerCoreCeilingPermille 1500). The decline text does not say which. Names in the log carry changing pids (-19803, -95867, -17119 ...): workers restarting after code landings are draining. Not yet fixed (diagnostic fix pending).
+Note: at 17:47 I removed proof-slots/slot-1 after a mkdir had failed (it was another lane's); sorry.

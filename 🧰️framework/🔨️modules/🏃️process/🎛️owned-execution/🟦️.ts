@@ -11,7 +11,7 @@ import {prepareTestCommandV1,testProtocolMessageV1} from "../🧪️testing/🚦
 export {withOwnedCommandChannelV1,readOwnedCommandChannelLineV1,readOwnedCommandChannelTerminalV1,writeOwnedCommandChannelV1,closeOwnedCommandChannelV1,readOwnedCommandChannelDiagnosticsV1,type OwnedCommandChannelV1,type OwnedCommandTerminalV1,writeOwnedCommandOutputV1,type OwnedCommandOutputSinkV1,captureOwnedCommandResultV1,readOwnedCommandEncodingContextV1,readOwnedCommandCaptureV1,type OwnedCommandCaptureV1,type OwnedCommandCaptureOptionsV1,type OwnedCommandSpawnHookV1,type OwnedCommandInputV1} from "./📥️capture/🟦️.ts";
 import { ownedKillRecorderV1, terminateOwnedChildTreeGracefullyV1 } from "../🪓️termination/🟦️.ts";
 import { reapWithParentV1 } from "../🪓️termination/🧹️reaper/🟦️.ts";
-import { deathCauseV1, findCrashReportV1, ownedDeathNoteV1 } from "./🪦️death-note/🟦️.ts";
+import { deathCauseV1, findCrashReportV1, ownedDeathNoteV1, stopRequestSenderV1 } from "./🪦️death-note/🟦️.ts";
 import { checkResourceLeaseControl, watchResourceLeaseControlDeadlineV1, type ResourceLeaseControl } from "../🔒️leases/🟦️.ts";
 import { StringDecoder } from "node:string_decoder";
 import { spawn } from "node:child_process";
@@ -219,7 +219,7 @@ export async function runOwnedCommand(command: string, args: string[], cwd: stri
     if(auxiliary)requireIssuedResourceControlV1(options.control!);
     if (stopped&&stopped!=="output delivery refused") throw stopRefusal ?? new Error(`${label} stopped: ${stopped}`);
     if(stopped==="output delivery refused"&&status.signal!==null)throw deliveryFailure;
-    const death=deathCauseV1(status.signal,status.code);if(death!==undefined&&!stopped)try{const report=child.pid===undefined?undefined:await findCrashReportV1(child.pid);process.stderr.write(ownedDeathNoteV1({label,pid:child.pid,signal:death,status:status.code,stderrTail,...report===undefined?{}:{report}})+"\n");}catch{}
+    const death=deathCauseV1(status.signal,status.code);if(death!==undefined&&!stopped)try{const report=child.pid===undefined?undefined:await findCrashReportV1(child.pid);const sender=stopRequestSenderV1();process.stderr.write(ownedDeathNoteV1({label,pid:child.pid,signal:death,status:status.code,stderrTail,...report===undefined?{}:{report},...sender===undefined?{}:{sender}})+"\n");}catch{}
     if (status.signal !== null || status.code !== 0) throw new OwnedCommandFailure(label, { version: 1, status: status.code, signal: status.signal });
     if(deliveryFailed)throw deliveryFailure;
   } finally {

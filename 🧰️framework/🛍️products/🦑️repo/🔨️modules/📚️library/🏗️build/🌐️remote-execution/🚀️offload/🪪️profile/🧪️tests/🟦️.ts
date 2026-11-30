@@ -54,3 +54,16 @@ test("a stale peak of the former profile is no evidence for the lean profile, an
   expect(readFamilyPeakV1(root,unitProfileKeyV1(lean))).toBeUndefined();
  }finally{rmSync(root,{recursive:true,force:true});}
 });
+
+test("the test unit of a crate has its own peak evidence beside the library of the same crate",()=>{
+ const root=mkdtempSync(join(tmpdir(),"semio-profile-test-")),crate="utilities",lib=["--crate-name",crate,"-C","opt-level=1"],test=[...lib,"--test"];
+ try{
+  expect(unitPeakKeyV1(crate,lib)).not.toBe(unitPeakKeyV1(crate,test));
+  expect(unitPeakKeyV1(crate,test)).toBe(unitPeakKeyV1(crate,[...test,"-C","metadata=2"]));
+  writeUnitPeakV1(root,unitPeakKeyV1(crate,lib),594,1);
+  expect(readUnitPeakV1(root,unitPeakKeyV1(crate,test),1)).toBeUndefined();
+  writeUnitPeakV1(root,unitPeakKeyV1(crate,test),4251,1);
+  expect(readUnitPeakV1(root,unitPeakKeyV1(crate,lib),1)).toBe(594);
+  expect(readUnitPeakV1(root,unitPeakKeyV1(crate,test),1)).toBe(4251);
+ }finally{rmSync(root,{recursive:true,force:true});}
+});

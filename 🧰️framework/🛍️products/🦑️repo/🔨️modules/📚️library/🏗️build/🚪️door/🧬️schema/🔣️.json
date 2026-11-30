@@ -4,10 +4,11 @@
   "description": "Which commands the front door serves without loading the build implementation, which subcommand sets are closed, and the EN/DE texts of its refusals. Commands, subcommands, options and help come from the neutral operations catalogue.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["version", "passthrough", "fullTargetPrefixes", "environment", "light", "closedSubcommands", "refusedExitCode", "quiet", "liveness", "texts"],
+  "required": ["version", "passthrough", "aliases", "fullTargetPrefixes", "environment", "light", "closedSubcommands", "refusedExitCode", "quiet", "liveness", "texts"],
   "properties": {
     "version": { "const": 1 },
     "passthrough": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/definitions/Word" } },
+    "aliases": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/definitions/Alias" } },
     "fullTargetPrefixes": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1 } },
     "environment": {
       "type": "object",
@@ -54,6 +55,17 @@
         "command": { "$ref": "#/definitions/Word" },
         "subcommand": { "$ref": "#/definitions/Word" },
         "option": { "type": "string", "pattern": "^--[a-z][a-z0-9]*(-[a-z0-9]+)*$" }
+      }
+    },
+    "Alias": {
+      "description": "A command word that is served by another operation, with the flags that operation needs inserted ahead of the arguments the caller typed: `repo test <path>...` is `repo test-file --affected <path>...`, so the tests of the files an agent names are selected and run file by file; the whole-target route is `repo run <project>:test`.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["command", "operation", "insert"],
+      "properties": {
+        "command": { "$ref": "#/definitions/Word" },
+        "operation": { "$ref": "#/definitions/Word" },
+        "insert": { "type": "array", "uniqueItems": true, "items": { "type": "string", "pattern": "^--[a-z][a-z0-9-]*$" } }
       }
     },
     "Light": {

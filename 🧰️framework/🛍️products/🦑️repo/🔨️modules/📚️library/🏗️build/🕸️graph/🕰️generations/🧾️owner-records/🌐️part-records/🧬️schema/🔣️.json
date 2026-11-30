@@ -1,0 +1,25 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "title": "Part records of the graph: the global parts of an answer as records of their own",
+ "description": "The answer of a whole read is the owner rows plus three global parts: the global fragment (`global`: external nodes, edges of external sources, parse failures), the fact index (`facts`) and the membership frontier (`frontier`). Each part is a deterministic merge of the slices its contributors made (global and frontier: environment components and directories, facts: the observation rows of each owner). A part record is keyed by the environment pin `env`: `inputs` maps every contributor to the digest of its slice, `value` is the digest the generation store keeps the merged part under, `membership` the membership digest of the read (frontier only, else null). A record under a newer environment reuses every slice whose digest did not move and only derives the others, so a part is recomputed only when one of its contributors changed; the sealed manifest is a cache of the newest complete set of parts and no longer the source of truth. The id of a record is the SHA-256 of the canonical JSON of [part, env, inputs, value, membership]; seq, at and by are not part of the id. Records are immutable files `<root>/<part>/<seq, seqDigits digits>-<id[0:idDigits]>.json`, slices are content addressed files `<root>/slices/<h[0:2]>/<h>.json`. Deutsch: Die globalen Teile einer Antwort (Global-Fragment, Faktenindex, Mitgliedschaftsfront) sind Einträge eigener Art, je Umgebungs-Pin; nur Teile, deren Beiträger sich bewegt haben, werden neu berechnet, das versiegelte Manifest ist nur noch ein Zwischenspeicher des neuesten vollständigen Satzes.",
+ "definitions": {
+  "Policy": {"const": {"version": 1, "parts": ["frontier", "facts", "global"], "maximumRecordBytes": 8388608, "maximumSliceBytes": 33554432, "candidates": 4, "seqDigits": 16, "idDigits": 12}},
+  "Messages": {
+   "const": {
+    "en": {
+     "assembled": "graph: {part} part assembled for environment {environment}: {derived} of {total} contributors derived, {kept} reused",
+     "missing": "graph: {part} part of environment {environment} is not published",
+     "failed": "graph: {part} part could not be assembled: {reason}"
+    },
+    "de": {
+     "assembled": "Graph: Teil {part} für Umgebung {environment} zusammengesetzt: {derived} von {total} Beiträgern abgeleitet, {kept} wiederverwendet",
+     "missing": "Graph: Teil {part} der Umgebung {environment} ist nicht veröffentlicht",
+     "failed": "Graph: Teil {part} konnte nicht zusammengesetzt werden: {reason}"
+    }
+   }
+  },
+  "Hex": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+  "Record": {"type": "object", "additionalProperties": false, "required": ["version", "kind", "part", "env", "inputs", "value", "membership", "id", "seq", "at", "by"], "properties": {"version": {"const": 1}, "kind": {"const": "part"}, "part": {"enum": ["frontier", "facts", "global"]}, "env": {"$ref": "#/definitions/Hex"}, "inputs": {"type": "object", "additionalProperties": {"$ref": "#/definitions/Hex"}}, "value": {"type": "string", "minLength": 1}, "membership": {"type": ["string", "null"]}, "id": {"$ref": "#/definitions/Hex"}, "seq": {"type": "integer", "minimum": 0}, "at": {"type": "integer", "minimum": 0}, "by": {"type": "string", "minLength": 1, "maxLength": 200}}},
+  "Fixture": {"type": "object", "description": "Language-agnostic fixture written by the Python oracle: worlds with steps (contributor slices per step), per part and step the digest of the plain whole merge, the contributors to derive and the dropped ones.", "required": ["worlds"], "properties": {"worlds": {"type": "array"}}}
+ }
+}

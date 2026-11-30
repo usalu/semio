@@ -100,6 +100,8 @@ export interface TreeDataItem {
   onDoubleClick?: (event: React.MouseEvent, context: TreeDataActivationContext) => void;
   onPointerEnter?: () => void;
   onPointerLeave?: () => void;
+  /** 🚫️ The row cannot run: it publishes `aria-disabled="true"` and ignores activation. */
+  disabled?: boolean;
   /** 👁️ Muted row styling for hidden entities in scene outliners. */
   isHidden?: boolean;
   /** 🖱️ Right-click menu for the row (selection-aware actions are built by the host). */

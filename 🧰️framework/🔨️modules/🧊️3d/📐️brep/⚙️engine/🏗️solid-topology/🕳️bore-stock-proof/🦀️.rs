@@ -265,15 +265,15 @@ fn ring<const N: usize>(body: &Body, face: FaceId, id: LoopId) -> Option<[&Coedg
     (cursor == ring.first).then_some(output)
 }
 
-/// 🧭️ Compares the parameters of affine or full-turn conic boundary representations.
+/// 🧭️ Compares the parameters of affine or full-turn conic boundary representations; a full turn may run against the edge direction when the host plane is mirrored.
 fn trim_matches(body: &Body, surface: &Surface, coedge: &Coedge, edge: &Edge, curve: &Curve3, circular: bool) -> bool {
     let Some(pcurve) = coedge.pcurve.and_then(|id| body.curves2.get(id)) else { return false; };
     let (lo,hi) = edge.range;
     let (u0,u1) = coedge.prange;
-    if ![lo,hi,u0,u1].into_iter().all(f64::is_finite) || hi <= lo || u1 <= u0 { return false; }
+    if ![lo,hi,u0,u1].into_iter().all(f64::is_finite) || hi <= lo || u1 == u0 { return false; }
     match (pcurve, circular) {
         (Curve2::Line { .. }, false) => (),
-        (Curve2::Circle { .. } | Curve2::Ellipse { .. }, true) if close(u1-u0,TAU,ANGLE) => (),
+        (Curve2::Circle { .. } | Curve2::Ellipse { .. }, true) if close((u1-u0).abs(),TAU,ANGLE) => (),
         _ => return false,
     }
     [0.0,0.25,0.5,0.75,1.0].into_iter().all(|fraction| {

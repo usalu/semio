@@ -68,3 +68,24 @@ async fn focus_entity_from_a_panel_recentres_the_focused_pane() {
     assert_eq!(emit.window_config_mutations[0].window_id(), "w");
     assert_eq!(emit.window_config_mutations[0].window_kind_id(), model_window::WINDOW_KIND_ID);
 }
+
+/// 🎯️ LAW: a session nobody has touched has no focused pane (or only a stale kind id), so a panel's Focus falls back to the first Model window instead of doing nothing.
+#[semio_framework_async_macros::async_test]
+async fn focus_entity_without_a_touched_pane_frames_the_model_window() {
+    let doc = demo();
+    let history = HistoryView::empty();
+    let view = ArtifactView::new(&*doc, &history);
+    let config = NoConfig::default();
+    let cfg = ConfigView { snapshot: &config, window: None };
+    let instances = vec![
+        ViewWindowInstance { id: "r".into(), window_kind_id: results_window::WINDOW_KIND_ID.into() },
+        ViewWindowInstance { id: "m".into(), window_kind_id: model_window::WINDOW_KIND_ID.into() },
+    ];
+    for focused in [None, Some(model_window::WINDOW_KIND_ID.to_string())] {
+        let untouched = ViewModel { window_id: None, focused_window_id: focused, window_instances: instances.clone(), ..addressed(model_window::WINDOW_KIND_ID) };
+        let emit = handle_window(&FocusEntity { id: "scope:1:4:node5:ridge".into() }, &view, &cfg, &untouched).expect("fallback focus");
+        assert_eq!(emit.window_config_mutations[0].window_id(), "m");
+    }
+    let stale = ViewModel { window_id: Some("gone".into()), ..addressed(model_window::WINDOW_KIND_ID) };
+    assert!(handle_window(&FocusEntity { id: "scope:1:4:node5:ridge".into() }, &view, &cfg, &stale).is_err(), "an explicit stale window is still refused");
+}

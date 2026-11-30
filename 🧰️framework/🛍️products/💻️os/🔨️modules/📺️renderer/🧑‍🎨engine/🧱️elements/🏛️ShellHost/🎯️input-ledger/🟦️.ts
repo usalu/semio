@@ -566,6 +566,31 @@ export function createGestureSampleLaneV1<Sample, Extra>(ports: GestureSampleLan
     activeGesture: () => active,
   };
 }
+/** 🧭️ The canvas gesture lanes of this renderer realm, held weakly. Key-initiated commands that act on gesture state (Enter commits a draft, Escape cancels it, Delete deletes what a drag selected) must run in input order with the presses and releases the lane still owes, so they register a barrier here instead of racing the lane. */
+const gestureLanesV1: WeakRef<GestureSampleLaneV1<never, never>>[] = [];
+
+export function registerGestureLaneV1(lane: GestureSampleLaneV1<never, never>): void {
+  for (let index = gestureLanesV1.length - 1; index >= 0; index -= 1) if (gestureLanesV1[index]!.deref() === undefined) gestureLanesV1.splice(index, 1);
+  gestureLanesV1.push(new WeakRef(lane));
+}
+
+/** 🚧️ Runs `run` after every press, move and release a lane has already been given (the lane owes them or has one in flight), and returns its promise; with no busy lane it runs at once. The lane waits for `run` before it sends what comes after it, so the guest sees the key between the presses that preceded it and the ones that follow. */
+export function runAfterGestureLanesV1<T>(run: () => Promise<T>): Promise<T> {
+  const busy = gestureLanesV1.map((reference) => reference.deref()).filter((lane): lane is GestureSampleLaneV1<never, never> => lane !== undefined && (lane.inFlight() || lane.owed() > 0));
+  if (busy.length === 0) return run();
+  return new Promise<T>((resolve, reject) => {
+    let remaining = busy.length;
+    for (const lane of busy) {
+      lane.after(() => {
+        remaining -= 1;
+        if (remaining !== 0) return undefined;
+        const done = run();
+        done.then(resolve, reject);
+        return done;
+      });
+    }
+  });
+}
 //#endregion 🖱️GestureSampleLane
 
 //#region 🔐️IdentitySettle

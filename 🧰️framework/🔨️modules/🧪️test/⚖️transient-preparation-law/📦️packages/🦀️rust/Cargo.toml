@@ -27,8 +27,4 @@ semio-framework-job = { path = "../../../../🧵️job/📦️packages/🦀️ru
 semio-os-kernel = { path = "../../../../../🛍️products/💻️os/📦️packages/🦀️rust", features = ["protocol-laws", "mutation-testing"] }
 semio-plugin = { path = "../../../../../🛍️products/💻️os/🔨️modules/🔌️plugin/📦️packages/🦀️rust", features = ["artifact-app-testing"] }
 semio-framework-value = { workspace = true }
-
-[dev-dependencies]
 semio-os-store-test-support = { path = "../../../../../🛍️products/💻️os/🔨️modules/🏪️store/🧰️test-support/📦️packages/🦀️rust" }
-semio-framework-value-native-owned = { workspace = true }
-semio-framework-value = { path = "../../../../🌱️value/📦️packages/🦀️rust" }

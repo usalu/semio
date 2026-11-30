@@ -106,7 +106,7 @@ export async function executeOffloadV1(input:Readonly<{endpoint:string;token:str
   return{kind:"done",actionResult:result,cached,origin:cached?`${worker||"fleet"} (cache)`:worker||"fleet"};
  }catch(error){
   if(input.signal?.aborted)return declined("cancelled","");
-  if(expired){const running=phase==="execute"||phase==="requeue";return declined(running?"infrastructure":"queue-timeout",running&&deadlineAt!==undefined&&Date.now()>=deadlineAt-50?`deadline ${input.deadlineMilliseconds} ms`:phase);}
+  if(expired){const late=(phase==="execute"||phase==="requeue")&&deadlineAt!==undefined&&Date.now()>=deadlineAt-50;return declined(phase==="execute"||late?"infrastructure":"queue-timeout",late?`deadline ${input.deadlineMilliseconds} ms`:phase);}
   if(error instanceof GrpcErrorV1){
    if(error.code===GRPC_CODES_V1.NOT_FOUND)return declined("infrastructure","operation lost");
    const verdict=classifyOffloadStatusV1({code:error.code,message:error.message});return declined(verdict.reason,`${error.code} ${error.message}`,verdict.transient);

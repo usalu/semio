@@ -52,7 +52,7 @@ const near = (actual: readonly number[], expected: readonly number[], tolerance:
 function sceneOf(asset: Asset, denominator: number, viewpoint: Viewpoint, textless = false): DrawingScene {
   const selector = { kind: "scale", scale: { denominator } } as const;
   const state = evaluate(asset, { kind: "pose", pose: asset.presentation.defaultPose }, selector);
-  const options = textless ? textlessDepictionOptions("dark-line", denominator, viewpoint) : defaultDepictionOptions("dark-line", "en", denominator, viewpoint);
+  const options = textless ? textlessDepictionOptions("realistic", "dark-line", denominator, viewpoint) : defaultDepictionOptions("realistic", "dark-line", "en", denominator, viewpoint);
   return depict(state, { ...options, representation: selector });
 }
 
@@ -197,7 +197,7 @@ describe("section validation", () => {
     expect(issues[0]!.message.en).toContain("Longitudinal door section");
     expect(issues[0]!.message.de).toContain("Türlängsschnitt");
     expect(validateAsset(labelled({ en: "B-B", de: "B-B" })).filter((candidate) => candidate.code === "section-label-language")).toEqual([]);
-    const shapesOf = (target: Asset, language: "en" | "de"): string => JSON.stringify(depict(evaluate(target, { kind: "pose", pose: target.presentation.defaultPose }, { kind: "scale", scale: { denominator: 50 } }), { ...defaultDepictionOptions("light-line", language, 50, "elevation"), representation: { kind: "scale", scale: { denominator: 50 } } }).layers.flatMap((layer) => layer.items.flatMap((item) => (item.kind === "path" && item.id.startsWith("shape:") ? [[item.id, item.commands]] : []))));
+    const shapesOf = (target: Asset, language: "en" | "de"): string => JSON.stringify(depict(evaluate(target, { kind: "pose", pose: target.presentation.defaultPose }, { kind: "scale", scale: { denominator: 50 } }), { ...defaultDepictionOptions("realistic", "light-line", language, 50, "elevation"), representation: { kind: "scale", scale: { denominator: 50 } } }).layers.flatMap((layer) => layer.items.flatMap((item) => (item.kind === "path" && item.id.startsWith("shape:") ? [[item.id, item.commands]] : []))));
     expect(shapesOf(labelled({ en: "Longitudinal door section", de: "Türlängsschnitt" }), "en")).not.toBe(shapesOf(labelled({ en: "Longitudinal door section", de: "Türlängsschnitt" }), "de"));
     expect(shapesOf(labelled({ en: "B-B", de: "B-B" }), "en")).toBe(shapesOf(labelled({ en: "B-B", de: "B-B" }), "de"));
   });

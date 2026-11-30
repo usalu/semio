@@ -147,7 +147,7 @@ pub fn world_projection_template(id: &str) -> &'static WorldProjectionTemplate {
 /// 🔀️ Materializes React's nested Projection Tree for one exact window pane. Row ids follow
 /// `childElementId(paneId, template.id)` at every level. Nesting is structural; React deliberately
 /// keeps every row id directly qualified by the pane rather than encoding its ancestor path.
-fn world_projection_pane_rows(prefix: &str, window_id: &str, selected_id: &str, depth: u8, cursor: &mut usize) -> Vec<UiTreeItemNode> {
+fn world_projection_pane_rows(prefix: &str, window_id: &str, selected_id: &str, is_de: bool, depth: u8, cursor: &mut usize) -> Vec<UiTreeItemNode> {
     let mut rows = Vec::new();
     while let Some(template) = WORLD_PROJECTION_TEMPLATES.get(*cursor) {
         if template.depth < depth {
@@ -159,10 +159,10 @@ fn world_projection_pane_rows(prefix: &str, window_id: &str, selected_id: &str, 
         }
         let id = semio_framework::child_element_id(prefix, &[template.id]);
         *cursor += 1;
-        let children = world_projection_pane_rows(prefix, window_id, selected_id, depth + 1, cursor);
+        let children = world_projection_pane_rows(prefix, window_id, selected_id, is_de, depth + 1, cursor);
         rows.push(UiTreeItemNode {
             id,
-            label: Label::data(template.label),
+            label: Label::data(template.label(is_de)),
             icon_id: IconName::from_str(template.icon_id),
             presence: UiPresence { selected: template.id == selected_id, ..UiPresence::default() },
             default_open: Some(true),
@@ -240,11 +240,11 @@ impl WindowState {
     /// 🔀️ React's `WorldProjectionKindSwitch` as one retained Tree document. The generic Tree owns
     /// the full-width rows, icons, disclosure chevrons and AX hierarchy; Projection adds only the
     /// canonical taxonomy and exact per-window action payload.
-    pub fn build_window_projection_ui(&self, window_id: &str, surfaces: &SurfaceState) -> UiNode {
+    pub fn build_window_projection_ui(&self, window_id: &str, surfaces: &SurfaceState, is_de: bool) -> UiNode {
         let pane_id = format!("{WORLD_PROJECTION_PANE_PARENT}.{}", semio_framework::element_id_segment(window_id));
         let selected = self.world_projection_template_id(window_id, surfaces);
         let mut cursor = 0;
-        let items = world_projection_pane_rows(&pane_id, window_id, selected, 0, &mut cursor);
+        let items = world_projection_pane_rows(&pane_id, window_id, selected, is_de, 0, &mut cursor);
         UiNode::Stack(UiStackNode {
             direction: "column".into(),
             gap: None,
@@ -276,9 +276,9 @@ impl WindowState {
 
     /// 🔀️ Rebuilds one Projection document through the same revision-keyed shell ingress as Actions,
     /// Search and Measures. The prior lease retires before the replacement is admitted.
-    pub fn refresh_window_projection_document(&mut self, window_id: &str, surfaces: &SurfaceState, docs: &mut DocumentState) -> Result<(), String> {
+    pub fn refresh_window_projection_document(&mut self, window_id: &str, surfaces: &SurfaceState, docs: &mut DocumentState, is_de: bool) -> Result<(), String> {
         let surface = window_projection_surface_id(window_id);
-        let records = panel_ui_scroll_records(&surface, &self.build_window_projection_ui(window_id, surfaces))?;
+        let records = panel_ui_scroll_records(&surface, &self.build_window_projection_ui(window_id, surfaces, is_de))?;
         let previous = docs.window_projection_documents.remove(window_id);
         docs.retire_one_surface_document(previous)?;
         let document = self.publish_surface_records(&surface, records)?;

@@ -2,42 +2,45 @@
 
 ## Result
 
-| | baseline (`fb-k8`) | iteration 1 | iteration 2 | iteration 3 (now) |
-|---|---|---|---|---|
-| failed cases | 118 of 258 | 69 | 46 | 34 |
-| timeouts | 18 | 0 | 0 | 0 |
-| matrix wall time | 676 s (dev profile) | 20 s | 20 s | 18 s (opt-level 2) |
+| | baseline | it. 1 | it. 2 | it. 3 | it. 4 | it. 5 | iteration 6 (now) |
+|---|---|---|---|---|---|---|---|
+| failed cases | 118 of 258 | 69 | 46 | 34 | 20 | 10 | 0 |
+| timeouts | 18 | 0 | 0 | 0 | 0 | 0 | 0 |
+| matrix wall time | 676 s (dev) | 20 s | 20 s | 18 s | 26 s | 33 s | 42 s (opt-level 2, 4 threads) |
 
-Runner: `kernel2-run.sh` and `kernel2-daemon.sh` (one capacity grant, jobs dropped into `🗑️generated/k2-queue/*.job`). Separate target dir, `CARGO_PROFILE_DEV_OPT_LEVEL=2`, `-j 2`, from the `🧰️framework` workspace root.
+Suites on the final tree, all green: boolean lib 8 of 8 (the matrix, the repeated-subtraction oracle and three new laws included), boolean unit crate 23; the other crates (construction 20, curve 73, intersect 43, polynomial 18, representation 33, sweep 15, validation 30, analysis 24) are untouched by iteration 6 and stay as measured in iteration 5.
 
-Suites on the final tree, all green apart from the matrix: boolean unit crate 22, construction 20, curve 73, intersect 43, sweep 15, validation 30 (compiles again, see below), analysis `analysis-queries` 24, boolean lib laws 3 of 4. `semio-framework-3d-brep-representation` lib tests do not compile: its arena tests call `owner.step(effect)` while `♻️retirement/🎮️controlled/🦀️.rs` (modified at 13:01 on 29 Nov by another worker) now takes `step(body, effect)`; that is in-flight work outside this ticket and was left alone.
+## What iteration 6 changed (the matrix is fully green: 258 of 258)
 
-## The `observe_tessellation_system` break
+Each of the ten remaining cases was a root cause, none a tolerance:
 
-Cause: 19 test files imported `semio_os_store_test_support::observe_tessellation_system`, a function that exists only in `semio_framework_3d_testing_support` (`🧊️3d/🧪️tests/🧰️support`); the store crate never had it (git history confirms). The files were untouched for three days (mtime 26 Nov 17:28), so not in-flight work. Fixed at the root: all 19 imports now name `semio_framework_3d_testing_support`, and the two packages that lacked the dev-dependency (the 3d crate and the brep engine tests) gained it. Verified: the validation lib tests compile and pass (30). The mesh tessellation tests live in the large `semio-framework-3d` crate, which compiled in the same run.
+- Tangential touches were imprints (`cylinder-box-tangent`, 3): a circle that merely touches a face edge is inside the trim closure over the chord `2·sqrt(2·tol/κ)` and produced an edge of that length (1.4e-3) the stitch could not seal. A clip run is now dropped when it fails the trim test at `tol / 8` at both its quarter points (a tangent touch is `tol / 4` away there, a run along or across a face is far inside that); a run split by the periodic seam is tested as one. The tangent LINE contact was already imprinted; the stitch's wedge pairing around it tied (cylinder and plane wedges lie in the same direction), so equal-direction wedges are ordered by the side their material turns to.
+- Touches of a circle imprinted along one face's edge (`cylinder-box-stacked`, 3): `boundary_touch_parameters` returned nothing as soon as the circle ran along ANY boundary, so the circle inscribed in the box top (touching its four sides) reached the planar map with no node at the four contacts. A face whose boundary the circle runs along (two adjacent samples within tolerance) is now left out and the touches against the other face's boundary are kept. Their parameters are located by bisection on the sign change of the tangent turn instead of a golden-section search on the distance (which is flat to second order and pins them only to 1e-8, rotating the arc's tangent by that much against the edge it touches). A plane circle's p-curve is the exact conic over the circle's own parameter (`planar_conic_pcurve`), and the planar map orders halves that leave a node in the same direction by curvature (the one curving most to the left is the face on that side), so the circle's arcs and the edges tangent to them close the four corner faces and the disk.
+- Shallow clip crossings (`sphere-cone-offset`, 3): the endpoint snap onto a trim boundary alternated projections, contracting by `cos²` of the crossing angle per step; the sphere's section and the cone's base circle cross at 14 degrees, eight steps left 6e-4 of error, the vertex missed the base circle by 1.6e-4 and the arc stopped short as a spur. The snap is now Gauss-Newton on the two curve parameters (quadratic).
+- Apex loop through a negative chart direction (`cone-cylinder-stacked`, 1): the cone base circle re-fitted onto the cylinder's edge ran from `u = 0` to `-2π`, so the mass polygon's apex jump landed one period too far and the cone lateral integrated twice. A fitted full-period p-curve is lifted into the chart window `[0, 2π]` like every primitive's boundary.
+- `boundary_vertex_at` now finds the vertex and the host edge in every loop of the face (a bore rim is an inner loop), which the wider touches reached (`repeated-subtraction` cone/cylinder drills).
+- New laws (boolean lib): `a_plane_circle_has_an_exact_pcurve_over_its_own_parameter`, `a_circle_touching_a_line_is_located_to_the_last_digit`, `circles_crossing_at_a_shallow_angle_meet_to_rounding`. The matrix runner accepts a comma-separated `KB1_ONLY`.
 
-## Per class (baseline, now)
+## What iteration 5 changed
 
-| Class | baseline | now | Iteration 3 change |
-|---|---|---|---|
-| Timeouts, closed loops, shell count, cone classification, same-parameter, missing p-curve | 18, 12, 7, 24, 5, 2 | 0 | (iterations 1 and 2) |
-| Revolved family | 16 | 3 (`revolved-cones-box-half`) + 3 (`revolved-cones-sphere`) | `outer_boundary_curves` now includes hole loops, so a clip endpoint snaps onto the inner circle of an annulus (the clip had stopped 0.0165 short on the 16-gon hole polygon, so the planar annuli were never split); `revolved-box-half` and `revolved-box-slot` pass |
-| Non-manifold, unclosed, partial coplanar overlap | 28 | 14 | `loops_coincide` compared only vertex positions, so the crescent and the lens beside it (same two corners) were declared coincident; it now compares start vertices and edge midpoints both ways. `boundary_subedge` now picks, among edges spanning two endpoints, the one through the imprint's midpoint, and a run along a boundary is split at the boundary vertices it passes (a closed circle with its seam vertex inside the run had no single edge to reuse). Pcurves on a reused edge are refit when they do not land on the edge at the same fractional parameter. `cylinder-cylinder-parallel` and `cylinder-box-chord-flush-caps` pass |
-| Cone through apex | 3 | 3 (different error) | `plane_cone_through_apex`: a plane through the apex and steeper than the cone cuts two exact rulings (law `plane_through_the_cone_axis_cuts_two_rulings`); the boolean then stops at `a traced boundary does not close` because the clip's trim test flips a few hundredths short of the apex, which the new `snap_runs_to_vertices` only partly repairs |
-| Other classes | unchanged | unchanged | inner boundary in no region 9, missing entity 3, tessellation 3, volume 2 |
+- Sphere-cylinder skew volume (0.22 percent): systematic cause found and fixed, not a tolerance. `coedge_sample_count` gave every NURBS edge a fixed 32 polygon points, but a traced intersection curve is a chain of hundreds of Bezier spans, so the boundary polygon of the exact mass integration cut corners. It is now two points per control (at least 32). `sphere-cylinder-skew-intersect` passes with the original 0.2 percent tolerance.
+- Torus-cylinder tessellation: the test compared an inscribed mesh against the exact volume with a flat 3 percent. An inscribed mesh at chord deflection `d` can lose at most `d` of thickness over its area, so its volume differs by at most `d · area`; the bound is now `max(3 percent, d · area / volume)`, derived from the geometry and the deflection (a thin lens, area 17.7 for volume 1.14, loses 3.4 percent at d = 0.01).
+- Non-manifold or coplanar overlap: `separate_contact_lumps` also sews coincident closed edges (two stacked equal cylinders left their shared circle as two edges); a face that touches a solid at a single point (the sphere resting on a box face) is no longer classified `OnBoundary` from one sample, several spread points vote; an imprint along a periodic seam is cut by the seam's carrier curve instead of an edge id that later splits retire; the planar map's pending pieces are re-pointed when an existing boundary edge is cut in two (`EdgeSplit`, from `attach_to_boundary` and from `boundary_vertex_at`), which cured the stale edge reference of `torus-box-quarter`, `prism-sphere-reflex-corner` and the cone-cylinder cases; a closed circle that touches a face boundary is split at its touch points on the boundary edge it runs along.
+- Fixed: `cylinder-cylinder-stacked`, `sphere-box-touching-point`, `sphere-cylinder-skew`, `torus-cylinder-through-tube`, `torus-box-quarter`, `prism-sphere-reflex-corner`, `cone-cylinder-stacked`.
 
-Remaining 34 (ids without fuse/cut/intersect): inner boundary in no region: cylinder-box-tangent, cylinder-cylinder-cross-equal, revolved-cones-sphere; missing entity: cylinder-box-stacked; non-manifold, unclosed or empty-expected: cylinder-cylinder-stacked, prism-sphere-reflex-corner, revolved-cones-box-half, sphere-box-touching-point, sphere-cone-offset, torus-box-quarter; planar-map closure: cone-box-half-through-apex; tessellation: hexagon-sphere-bumps, torus-cylinder-through-tube; volume: cone-cylinder-stacked, sphere-cylinder-skew.
+## Remaining
+
+None in the matrix.
 
 ## Designs still open
 
-1. Overlapping collinear imprint pieces: before `split_face`, merge pending pieces of one face that lie on the same carrier with overlapping parameter ranges into their union (and split both at the union's ends), so the planar map sees each stretch once.
+1. Overlapping collinear imprint pieces: no remaining case needs it (the cone duplicates were the marching curves of a plane through the apex, now exact rulings); `split_crossing_pieces` already skips curves that run together, so a union-merge would go beside it if one appears.
 2. Imprint along a face boundary that two operands share only partly (`cylinder-cylinder-parallel`, `-stacked`, `chord-flush-caps`): coplanar partial overlap of caps needs a dedicated planar overlay of the two coplanar faces (arrangement of both boundaries in the common plane) instead of relying on each pair's curve imprint.
-3. Steinmetz and tangent crossings (`cross-equal`, `cylinder-box-tangent`, `revolved-cones-sphere`): split both ellipses at their mutual crossings before imprint so every node has even valence; for tangent contacts keep the contact point as a vertex without a curve.
-4. Stacked tangent (`cylinder-box-stacked`): a circle inscribed in a face touching its four edges at points; imprint the inscribed circle as a hole attached at the four contact vertices (split the circle there) rather than as a closed curve.
 5. Tessellation of trimmed spheres with several holes (`hexagon-sphere-bumps`): exact mass is right, so the fix belongs in the tessellator's treatment of sphere faces with many inner loops.
 
 ## Laws added (all iterations)
 
+- boolean lib: `cone_lateral_trim_accepts_every_interior_point_down_to_the_apex`.
 - intersect: `general_marching_traces_each_closed_loop_once_and_closes_it`, `plane_parallel_to_the_torus_axis_off_its_center_cuts_one_closed_oval`, `plane_through_the_cone_axis_cuts_two_rulings`.
 - boolean lib: `traced_sphere_cylinder_curve_agrees_with_both_supports_and_pcurves` (2e-8), `revolved_tube_is_valid_and_has_the_analytic_volume_and_area`.
 - curve: `bezier_chain_closest_parameter_matches_dense_sampling`.

@@ -57,3 +57,24 @@ async fn patch_section_edits_one_property_on_the_live_demo_3d() {
     assert!(emit(&snapshot, PatchSection { id: "hea200".into(), field: "width".into(), value: "1".into() }).is_err());
     assert!(emit(&snapshot, PatchSection { id: "ghost".into(), field: "area".into(), value: "1".into() }).is_err());
 }
+
+/// 🛡️ LAW: a section area of zero passes the command (it only parses the number) and the mounted commit refuses it on the diff's own `Fatal` message: typed refusal (`mutation.invariant`), no history row, no change to the document, EN and DE notices.
+#[semio_framework_async_macros::async_test]
+async fn a_section_patch_the_diff_guard_rejects_commits_nothing_3d() {
+    let mut app = fem3d_demo_app().await;
+    let id = app.snapshot().expect("snapshot").sections[0].id.as_str().to_string();
+    let rows = |patch: semio_framework::kernel::HistoryPatch| patch.upserts.into_iter().map(|row| (row.seq, row.action_id, row.applied)).collect::<Vec<_>>();
+    let history_before = rows(semio_plugin::PluginApp::history_snapshot(&mut app.0).await.expect("history"));
+    let document_before = format!("{:?}", app.snapshot().expect("snapshot").sections);
+    let outcome = crate::context::dispatch_outcome(&mut app, Fem3dCommand::PatchSection(PatchSection { id, field: "area".into(), value: "0".into() })).await;
+    let rows_after = rows(semio_plugin::PluginApp::history_snapshot(&mut app.0).await.expect("history"));
+    assert!(outcome.as_ref().is_err_and(|refusal| refusal.contains("mutation.invariant")), "typed refusal expected: {outcome:?}, history {history_before:?} -> {rows_after:?}, document {:?}", app.snapshot().expect("snapshot").sections);
+    assert_eq!(rows(semio_plugin::PluginApp::history_snapshot(&mut app.0).await.expect("history")), history_before, "a refused commit leaves no history row");
+    assert_eq!(format!("{:?}", app.snapshot().expect("snapshot").sections), document_before, "a refused commit leaves the document unchanged");
+    let table = semio_framework::fault_notice_definitions(<semio_s_artifact_fem_3d_editor::editor::fem3d::Fem3dPlayApp as semio_plugin::ArtifactEditor>::fault_notices());
+    assert!(semio_framework::validate_fault_notices(&table).is_empty());
+    for (locale, expected) in [(semio_ui_locale::Locale::En, "Nothing was changed"), (semio_ui_locale::Locale::De, "Nichts wurde geändert")] {
+        let shown = semio_framework::fault_notice_text(&table, "mutation.invariant", None, semio_ui_locale::Terminology::Native, locale).expect("notice");
+        assert!(shown.contains(expected), "{locale:?}: {shown}");
+    }
+}

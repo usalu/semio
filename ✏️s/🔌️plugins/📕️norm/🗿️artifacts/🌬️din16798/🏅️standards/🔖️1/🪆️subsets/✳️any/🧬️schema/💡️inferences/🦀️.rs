@@ -71,6 +71,10 @@ pub fn din16798_artifact_inference_descriptor() -> semio_framework_schema_regist
 #[path = "🧪️tests/🔬️compliance-report/🦀️.rs"]
 mod compliance_report_tests;
 
+#[cfg(test)]
+#[path = "🧪️tests/🔬️unit/🦀️.rs"]
+mod tests;
+
 //#region 🪢️Mounts
 #[path = "🧾outline/🦀️.rs"]
 pub mod outline;

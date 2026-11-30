@@ -11,6 +11,9 @@ export { SolidSweepError, evaluate, evaluateDrawing, flattenGeometry, flattenPat
 export { uncoveredDenominators, validateAsset, validateManifest, validateRanges, validateSymbols, viewExtent } from "../../🔨️modules/🗂️catalog/🟦️.ts";
 export type { AssetContext, Issue, RangeGap } from "../../🔨️modules/🗂️catalog/🟦️.ts";
 export { resolveThermalEnvironment } from "../../🔨️modules/🗂️catalog/🟦️.ts";
+export { RENDITION_STYLE_IDS, STYLE_SCHEMA_VERSION } from "../../🧬️schema/🎭️style/🟦️.ts";
+export type { AssetStyle, Color, Envelope, FileStyle, ModeColor, PaintFill, PaintLight, PaintOutline, Rendition, RenditionDecisions, RenditionDocument, RenditionProvenance, RenditionRepresentation, RenditionShape, RenditionStyleId, Style, StyleDocument, StylePaint, Swatch } from "../../🧬️schema/🎭️style/🟦️.ts";
+export { STYLES_FOLDER, STYLE_CODES, boxDeviation, manifestStylesIssues, validateRendition, validateStyle } from "../../🔨️modules/🗂️catalog/🎭️styles/🟦️.ts";
 export { exportIssues, modelFormats, volumeIssues, volumeTrapIssues } from "../../🔨️modules/🗂️catalog/🧊️volume/🟦️.ts";
 export { VOLUME_LIMITS, VOLUME_RULES, authoredVolumes, checkVolumes, compareSolidLists, expandedCount, featureOf, measureVolumes, solidsOf } from "../../🔨️modules/🗂️catalog/🧊️volumes/🟦️.ts";
 export type { SolidSimilarity, VolumeFinding, VolumeMeasurement, VolumeOptions, VolumeRule } from "../../🔨️modules/🗂️catalog/🧊️volumes/🟦️.ts";

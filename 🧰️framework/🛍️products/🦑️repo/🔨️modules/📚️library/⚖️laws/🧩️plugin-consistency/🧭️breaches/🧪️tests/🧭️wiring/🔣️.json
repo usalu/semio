@@ -61,6 +61,11 @@
      "loop": false
     },
     {
+     "name": "policyArgSetterBreaches",
+     "args": "repoRoot",
+     "loop": false
+    },
+    {
      "name": "policyTaxonomyDirsBreaches",
      "args": "repoRoot, crateDirs",
      "loop": false
@@ -343,6 +348,7 @@
     "policyJsonFixtureBreaches": "../🧱️app-coupling/🟦️.ts",
     "policyOpsGrammarBreaches": "../🧱️app-coupling/🟦️.ts",
     "policyArtifactPanelTreeBreaches": "../🌳️artifact-tree/🟦️.ts",
+    "policyArgSetterBreaches": "../🧷️arg-setters/🟦️.ts",
     "policyStdioArtifactsBreaches": "../🚪️artifact-io/🟦️.ts",
     "policyBudgetNullBreaches": "../🚧️authority-bans/🟦️.ts",
     "policyDbServerOnlyBreaches": "../🚧️authority-bans/🟦️.ts",

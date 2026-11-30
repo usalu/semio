@@ -266,9 +266,19 @@ struct Puzzle3dTurnCensus {
     delete_turns: usize,
     delete_units: u64,
     delete_census: semio_plugin::app::TypedOperationUnitCensus,
+    translate_turn_census: Vec<semio_plugin::app::TypedOperationUnitCensus>,
+    delete_turn_census: Vec<semio_plugin::app::TypedOperationUnitCensus>,
+    translate_turn_pending: Vec<String>,
+    delete_turn_pending: Vec<String>,
 }
 
 impl Puzzle3dTurnCensus {
+    /// 🔭️ The per host turn census deltas of both gestures, one line per turn.
+    fn turn_log(&self) -> String {
+        let lines = |label: &str, turns: &[semio_plugin::app::TypedOperationUnitCensus], pending: &[String]| turns.iter().enumerate().map(|(index, delta)| format!("{label} turn {}: {delta} | pending after: {}", index + 1, pending.get(index).map_or("", String::as_str))).collect::<Vec<_>>().join("\n");
+        format!("{}\n{}", lines("translate", &self.translate_turn_census, &self.translate_turn_pending), lines("delete", &self.delete_turn_census, &self.delete_turn_pending))
+    }
+
     /// ⏱️ Host turns the PUBLICATION ladder cost, with the native worker pool's wall-clock poll spin
     /// removed — see the law's own docstring for why that term can never be a gate.
     fn translate_ladder_turns(&self) -> usize {
@@ -311,6 +321,10 @@ async fn turn_census(app: &mut Puzzle3dApp, label: &'static str) -> Puzzle3dTurn
         delete_turns: deleted.turns,
         delete_units: deleted.census.units,
         delete_census: deleted.census,
+        translate_turn_census: translated.turn_census,
+        delete_turn_census: deleted.turn_census,
+        translate_turn_pending: translated.turn_pending,
+        delete_turn_pending: deleted.turn_pending,
     }
 }
 
@@ -358,13 +372,13 @@ async fn one_mutation_publishes_in_a_bounded_size_independent_number_of_host_tur
     for census in [&small, &large] {
         assert!(
             census.translate_ladder_turns() <= LADDER_TURN_CEILING,
-            "translate on {} objects exceeded {LADDER_TURN_CEILING} publication turns. Small fixture {small}. Large fixture {large}.",
-            census.objects
+            "translate on {} objects exceeded {LADDER_TURN_CEILING} publication turns. Small fixture {small}. Large fixture {large}.\nper-turn census of {}:\n{}",
+            census.objects, census.label, census.turn_log()
         );
         assert!(
             census.delete_ladder_turns() <= LADDER_TURN_CEILING,
-            "delete on {} objects exceeded {LADDER_TURN_CEILING} publication turns. Small fixture {small}. Large fixture {large}.",
-            census.objects
+            "delete on {} objects exceeded {LADDER_TURN_CEILING} publication turns. Small fixture {small}. Large fixture {large}.\nper-turn census of {}:\n{}",
+            census.objects, census.label, census.turn_log()
         );
         assert!(
             census.translate_census.store >= census.translate_ladder_turns() as u64,

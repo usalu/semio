@@ -51,6 +51,15 @@ test("The process tree sums a process and all descendants from a ps table and an
  for(const [pid,megabytes] of Object.entries(fixture.tree.expect))expect(treeMegabytesV1(rows,Number(pid)),pid).toBe(megabytes);
 });
 
+test("A process measured alone leaves its descendants out and is null once it has exited",async()=>{
+ const rows=parseProcessTableV1(fixture.tree.table),alone={attached:[],excluded:new Set<number>(),alone:true};
+ const own:Record<string,number|null>={"1":15,"102":19,"200":4,"999":null};
+ for(const[pid,megabytes]of Object.entries(own))expect(treeMegabytesV1(rows,Number(pid),alone),pid).toBe(megabytes);
+ expect(own["102"]!).toBeLessThan(fixture.tree.expect["102"]!);
+ expect(await observeTreeMegabytesV1(102,async()=>fixture.tree.table,"darwin",undefined,undefined,"resident",undefined,alone)).toBe(19);
+ expect(await observeTreeMegabytesV1(102,async()=>fixture.tree.table,"darwin",undefined,undefined,"resident")).toBe(22);
+});
+
 test("Every platform reads through injected ports, so Linux and Windows parse on any machine",async()=>{
  const files=new Map<string,string>([["/proc/meminfo",fixture.linux[0]!.meminfo],["/proc/vmstat",fixture.linux[0]!.vmstat],["/proc/pressure/memory",fixture.linux[0]!.pressure!],["/sys/fs/cgroup/memory.max",fixture.linux[0]!.cgroupMaximum!],["/sys/fs/cgroup/memory.current",fixture.linux[0]!.cgroupCurrent!],["/proc/sys/fs/file-nr",fixture.linux[0]!.fileNr!]]);
  const counters=await readHostCountersV1({platform:"linux",run:async()=>{throw Error("no command expected");},read:async path=>files.get(path)??null});

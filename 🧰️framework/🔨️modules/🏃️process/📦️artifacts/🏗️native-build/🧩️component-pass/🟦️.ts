@@ -578,20 +578,20 @@ export function runNativeBuildDriverV1(options: NativeBuildDriverOptionsV1): Pro
   const scheduler = options.scheduler!;
   const historyPath = unitHistoryPathV1(options.cacheRoot), history = await unitHistory(), historyOptions = { leaseDirectory: options.leaseDirectory, control: admission };
   let historyWrites: Promise<void> = recordUnitHistoryV1(historyPath, [], historyOptions).catch((error) => log(`[native-build] unit history compaction failed: ${error instanceof Error ? error.message : String(error)}`));
-  const ceilingAlarms = new Set<string>();
+  const ceilingAlarms = new Set<string>(), ceilingBreaches: string[] = [];
   const recordCompletedUnit = (unit: UnitRecordV1): void => {
     const directory = dirname(unit.artifact);
     if (unit.cache || !existsSync(directory)) return;
     const row = unitObservationV1(unit, Math.max(0, unit.endMs - unit.startMs), unitOutputBytesV1(unit.artifact, readdirSync(directory), (name) => statSync(join(directory, name)).size));
     const alarm = row && !ceilingAlarms.has(row.key) ? unitCeilingAlarmV1(ADMISSION_POLICY_V1.unitCeiling, row) : null;
-    if (row && alarm) { ceilingAlarms.add(row.key); log(`[native-build] ${alarm}`); }
+    if (row && alarm) { ceilingAlarms.add(row.key); if (ADMISSION_POLICY_V1.unitCeiling.enforcement === "fail") ceilingBreaches.push(alarm); log(`[native-build] ${alarm}`); }
     if (row) historyWrites = historyWrites.then(() => appendUnitHistoryV1(historyPath, [row], historyOptions)).catch((error) => log(`[native-build] unit history append failed: ${error instanceof Error ? error.message : String(error)}`));
   };
   const jobserver = await createJobserverV1({ version: 1, tokens, style: defaultJobserverStyleV1() }, generation.jobserver);
   let fleetServer: Awaited<ReturnType<typeof createJobserverV1>> | undefined;
   if (fleetRemote > 0) try { fleetServer = await createJobserverV1({ version: 1, tokens: tokens + fleetRemote, style: defaultJobserverStyleV1() }, join(generation.jobserver, "fleet")); } catch (primary) { try { jobserver.close(); } catch (secondary) { throw new AggregateError([primary, secondary], "Native fleet jobserver initialization and jobserver retirement failed"); } throw primary; }
   let broker:Awaited<ReturnType<typeof startAdmissionBrokerV1>>;
-  try{broker=await startAdmissionBrokerV1({physicalBytes:options.physicalBytes??admissionMemoryShareV1(admissionMemoryBytesV1(),tokens,availableParallelism()),...options.physicalBytes===undefined?{reserveBytes:admissionReserveBytesV1(admissionMemoryBytesV1())}:{},history,onCompleted:recordCompletedUnit,log,...parentMemoryAllowanceBytes===undefined?{}:{parentMemoryAllowanceBytes},growth:serialCompilerGrowth});}catch(primary){try{jobserver.close();fleetServer?.close();}catch(secondary){throw new AggregateError([primary,secondary],"Native broker initialization and jobserver retirement failed");}throw primary;}
+  try{broker=await startAdmissionBrokerV1({physicalBytes:options.physicalBytes??admissionMemoryShareV1(admissionMemoryBytesV1(),tokens,availableParallelism()),...options.physicalBytes===undefined?{reserveBytes:admissionReserveBytesV1(admissionMemoryBytesV1())}:{},history,onCompleted:recordCompletedUnit,log,...parentMemoryAllowanceBytes===undefined?{}:{parentMemoryAllowanceBytes,liveParentMemoryAllowanceBytes:()=>parentCompilerMemoryAllowanceBytesV1(inputEnvironment)},growth:serialCompilerGrowth});}catch(primary){try{jobserver.close();fleetServer?.close();}catch(secondary){throw new AggregateError([primary,secondary],"Native broker initialization and jobserver retirement failed");}throw primary;}
   if(parentMemoryAllowanceBytes!==undefined)broker.observe({nonRustcBytes:process.memoryUsage().rss,swapOutBytesPerSecond:null});
   let timeline:ReturnType<typeof startTimelineV1>;
   try{timeline=startTimelineV1({
@@ -1400,6 +1400,7 @@ export function runNativeBuildDriverV1(options: NativeBuildDriverOptionsV1): Pro
   }
   if(!outcome)throw Error("Actual completed Native driver report required");
   if (stallReason) throw Error(stallReason);
+  if (ceilingBreaches.length) throw Error(`Native build refused: ${ceilingBreaches.length} unit(s) above the compile-memory ceiling and not on the carving list\n${ceilingBreaches.join("\n")}`);
   if (failureEdit) throw failureEdit;
   if (unitKills.some((kill) => kill.transient) && !signal.aborted) {
     if (options.environment.SEMIO_UNIT_CACHE_ROOT) holdLaneOfBuildDirectoryV1(options.environment.SEMIO_UNIT_CACHE_ROOT, generation.build, Date.now());

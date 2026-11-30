@@ -12,8 +12,9 @@ const BLOCK_WIDTH: f64 = 1.0;
 const BLOCK_HEIGHT: f64 = 0.05;
 
 pub(crate) fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
+    let overlaid = overlaid(input.document);
     for wall in &input.document.walls {
-        if !out.wants(&wall.id) {
+        if !overlaid.contains(wall.id.as_str()) || !out.wants(&wall.id) {
             continue;
         }
         let Some(pose) = layout.pose(&wall.id) else { continue };

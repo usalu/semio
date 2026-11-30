@@ -1,5 +1,7 @@
 //! 🔌️ Plugin root contract — typestate `Plugin::builder` registration for this owner.
 
+use semio_hub_cad_editor_app::{CadEditorApp, CadEditorApps};
+use semio_hub_cad_viewer_app::{CadViewerApp, CadViewerApps};
 use semio_plugin::__semio_dispatch_PluginApp;
 use semio_plugin::kernel::{ActivationEvent, CapabilityId, CapabilityRequest};
 use semio_plugin::plugin_app_close_prelude::*;
@@ -10,8 +12,20 @@ use semio_plugin::PluginBuilder;
 semio_framework_dispatch_macros::dyn_enum_close! {
     /// 🗃️ Closed runtime app fleet for the CAD editor and viewer.
     pub enum CadApps: PluginApp {
-        Editor(VcsArtifactApp<EditorApp<semio_s_artifact_cad_cad_editor::CadPlayApp>, semio_s_artifact_stdio_semio::SemioMembers>),
-        Viewer(VcsArtifactApp<ViewerApp<semio_s_artifact_cad_cad_viewer::CadViewer>, semio_s_artifact_stdio_semio::SemioMembers>),
+        Editor(CadEditorApps),
+        Viewer(CadViewerApps),
+    }
+}
+
+impl From<CadEditorApp> for CadApps {
+    fn from(app: CadEditorApp) -> Self {
+        Self::Editor(app.into())
+    }
+}
+
+impl From<CadViewerApp> for CadApps {
+    fn from(app: CadViewerApp) -> Self {
+        Self::Viewer(app.into())
     }
 }
 //#endregion 🗃️Apps

@@ -27,3 +27,13 @@ test("cargo merges the bound after the authored flags",()=>{
  expect(threads(flags)).toEqual([0,...threads(extra.target["wasm32-wasip2"].rustflags)]);
  expect(flags.filter(flag=>flag.startsWith("link-arg="))).toEqual((authored.target["wasm32-wasip2"].rustflags as string[]).filter(flag=>flag.startsWith("link-arg=")));
 });
+
+test("an agent that unsets RUSTC_WRAPPER still gets the admission scheduler, a deliberate empty wrapper stays plain, and the authored rustflags are untouched (no fingerprint change)",async()=>{
+ const {repositoryCompilerWrapperV1}=await import(`${root}🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🚪️ingress/🟦️.ts`);
+ expect(repositoryCompilerWrapperV1({})).toBe("repo");
+ expect(repositoryCompilerWrapperV1({RUSTC_WRAPPER:undefined})).toBe("repo");
+ expect(repositoryCompilerWrapperV1({RUSTC_WRAPPER:""})).toBe("");
+ expect(repositoryCompilerWrapperV1({RUSTC_WRAPPER:"sccache"})).toBe("sccache");
+ expect(authored.build["rustc-wrapper"],"the wrapper of the environment equals the authored one, so nothing is fingerprinted anew").toBe("repo");
+ expect(threads(authored.build.rustflags)).toEqual([0]);
+});

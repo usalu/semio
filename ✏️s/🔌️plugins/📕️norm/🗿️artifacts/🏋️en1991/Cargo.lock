@@ -7854,6 +7854,7 @@ dependencies = [
  "semio-s-artifact-norm-en1991-io",
  "semio-s-artifact-norm-en1991-model",
  "semio-s-artifact-norm-en1991-mut-gravity",
+ "semio-s-artifact-norm-en1991-mut-gravity-floors",
  "semio-s-artifact-norm-en1991-mutations",
  "semio-s-artifact-norm-en1991-schema",
  "semio-s-plugin-norm-compliance",

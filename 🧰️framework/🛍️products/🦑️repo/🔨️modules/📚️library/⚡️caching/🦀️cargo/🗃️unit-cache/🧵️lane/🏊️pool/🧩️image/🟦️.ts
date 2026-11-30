@@ -8,7 +8,7 @@ import{measureNativeImageCommitmentV1,nativeImageCommitmentDeclarableBytesV1}fro
 import{NATIVE_IMAGE_RELIEF_V1,NativeImageWritesRefusedErrorV1,nativeImageClampV1,nativeImageReliefTextV1,nativeImageRightSizeV1,nativeImageShrinkV1,probeNativeImageWritesV1,type NativeImageWritesIoV1,type NativeImageWritesRefusedFactsV1}from"../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪫️relief/🟦️.ts";
 import{claimHeldV1,sleepV1,tryClaimV1}from"../../../🔒️lock/🟦️.ts";
 import{UNIT_CACHE_POLICY_V1}from"../../../🔏️key/🟦️.ts";
-import{laneIdsV1,laneLiveV1,lanePathsV1,readLaneSizeV1,readLaneV1,readLanePeaksV1}from"../../🟦️.ts";
+import{laneAffinityV1,laneIdsV1,laneLiveV1,lanePathsV1,readLaneSizeV1,readLaneV1,readLanePeaksV1}from"../../🟦️.ts";
 
 const layout=UNIT_CACHE_POLICY_V1.layout;
 /** 🧩️ What a lane image needs from its world: the partition directory of the image, the shard rule, the platform, the free bytes of the host volume, the free bytes it must keep (`hostFreeFloorBytes`, the machine budget's floor), the largest lane measured so far (`measuredNeedBytes`, what an existing image is stretched to), the sizes of the lanes measured so far (`laneSizes`: a new image is sized from their high percentile instead of the declared need, so a host with less room than the declared need still births one), what an image holds and its host has free (`measure`), the most the declared capacities of the lane images may add up to (`budgetBytes`, the compiler store's share of the machine budget under its host share), what all images of all roots declare in all against the host-wide ceiling (`hostCommitment`, the commitment budget every birth and growth is admitted against), the lifecycle of one shard and the lock that serialises births. */
@@ -151,14 +151,14 @@ export function laneImageLockV1(root:string,signal?:AbortSignal):LaneImagePortsV
   try{return await body();}finally{claim.release();}
  };
 }
-/** 📊️ The sizes a new lane image is sized from: the peak recorded for the crate set (it outlives the lanes that reached it) and the sizes the collector recorded for the lanes of that crate set; without any evidence for the crate set (or without a crate set) the sizes of all lanes of the cache root, a lane without a record counts nothing. */
-export function laneSizesV1(root:string,crateKey?:string):readonly number[]{
- const peak=crateKey===undefined?undefined:readLanePeaksV1(root)[crateKey],own=laneIdsV1(root).filter(id=>crateKey===undefined||readLaneV1(root,id)?.crateKey===crateKey).map(id=>readLaneSizeV1(root,id)?.bytes??0),evidence=[...peak===undefined?[]:[peak],...own].filter(bytes=>bytes>0);
- return evidence.length>0||crateKey===undefined?evidence:laneIdsV1(root).map(id=>readLaneSizeV1(root,id)?.bytes??0).filter(bytes=>bytes>0);
+/** 📊️ The sizes a new lane image is sized from: the peak recorded for the lane affinity (workspace and crate set) (it outlives the lanes that reached it) and the sizes the collector recorded for the lanes of that crate set; without any evidence for the crate set (or without a crate set) the sizes of all lanes of the cache root, a lane without a record counts nothing. */
+export function laneSizesV1(root:string,affinity?:string):readonly number[]{
+ const peak=affinity===undefined?undefined:readLanePeaksV1(root)[affinity],own=laneIdsV1(root).filter(id=>{const record=readLaneV1(root,id);return affinity===undefined||laneAffinityV1(record?.workspace,record?.crateKey)===affinity;}).map(id=>readLaneSizeV1(root,id)?.bytes??0),evidence=[...peak===undefined?[]:[peak],...own].filter(bytes=>bytes>0);
+ return evidence.length>0||affinity===undefined?evidence:laneIdsV1(root).map(id=>readLaneSizeV1(root,id)?.bytes??0).filter(bytes=>bytes>0);
 }
 /** 📏️ The most bytes one lane of a crate set has held (all lanes without a crate set or evidence for it), from the recorded peak and the sizes the collector recorded (`undefined` while none was measured): the measured need a lane image is sized for and stretched to. */
-export function laneMeasuredNeedBytesV1(root:string,crateKey?:string):number|undefined{
- const most=Math.max(0,...laneSizesV1(root,crateKey));
+export function laneMeasuredNeedBytesV1(root:string,affinity?:string):number|undefined{
+ const most=Math.max(0,...laneSizesV1(root,affinity));
  return most>0?most:undefined;
 }
 /** 🧮️ The declared bytes of idle lane images that nothing uses: of a lane shard that no process holds only what it really holds counts against the commitment budget of its root (it can only be written again once a build holds it, and its growth is admitted against the budget then), so a fleet of dead sessions' sparse images does not refuse the lane of a live one. The declared capacity less the larger of the bytes the image holds and the size recorded for its lane; a claimed or live lane counts in full. */
@@ -180,7 +180,7 @@ export function laneFullVerdictV1(platform:string,rule:Parameters<typeof nativeI
  return plan.action==="grow"||plan.action==="wait"?{kind:"grows",targetBytes:plan.targetBytes}:{kind:"capped",reason:plan.reason};
 }
 /** 🔌️ The real ports of a cache root, `undefined` when it has no image to shard (another platform, no home image, no budget, a rule that is off). The rule comes from the repository cache budget, read when needed so the lane module never depends on it statically. */
-export async function laneImagePortsV1(root:string,signal?:AbortSignal,commitmentBytes?:number,crateKey?:string):Promise<LaneImagePortsV1|undefined>{
+export async function laneImagePortsV1(root:string,signal?:AbortSignal,commitmentBytes?:number,affinity?:string):Promise<LaneImagePortsV1|undefined>{
  if(process.platform!=="darwin")return undefined;
  const directory=laneImageDirectoryV1(root);if(directory===undefined)return undefined;
  const marker=[".cache","b","r"].join(sep),at=directory.lastIndexOf(sep+marker);if(at<0||directory.slice(at+1)!==marker)return undefined;
@@ -188,6 +188,6 @@ export async function laneImagePortsV1(root:string,signal?:AbortSignal,commitmen
   const{repositoryCacheBudgetV1}=await import("../../../../../💾️storage/🔒️enforcement/📦️budget/🟦️.ts"),{machineHostFloorV1,machinePolicyV1}=await import("../../../../../💾️storage/🧾️ledger/🎚️machine/🟦️.ts"),floor=(total:number)=>machineHostFloorV1(machinePolicyV1(),total),rule=repositoryCacheBudgetV1(directory.slice(0,at)).partitions.rust.imageShards;
   if(rule===undefined||!rule.enabled)return undefined;
   const run=(program:string,args:readonly string[])=>new Promise<string>((done,fail)=>execFile(program,[...args],{encoding:"utf8",maxBuffer:8*1048576,timeout:NATIVE_IMAGE_SHARD_V1.commandMilliseconds,...signal===undefined?{}:{signal}},(error,stdout,stderr)=>error?fail(Error(`${program} ${args.join(" ")}: ${stderr||error.message}`)):done(stdout)));
-  return Object.freeze({directory,rule:rule as NativeImageShardRuleV1,platform:process.platform,hostFreeBytes:()=>{const row=statfsSync(dirname(directory));return Number(row.bavail)*row.bsize;},hostFreeFloorBytes:()=>{const row=statfsSync(dirname(directory));return floor(Number(row.blocks)*row.bsize);},...commitmentBytes===undefined?{}:{budgetBytes:()=>commitmentBytes+laneIdleSlackBytesV1(root,directory,Date.now())},hostCommitment:()=>{const row=measureNativeImageCommitmentV1(dirname(directory));return{committedBytes:row.committedBytes,ceilingBytes:row.ceilingBytes};},measuredNeedBytes:()=>laneMeasuredNeedBytesV1(root,crateKey),laneSizes:()=>laneSizesV1(root,crateKey),holders:async layout=>(await createNativeImageDetachPortV1({cwd:directory,run,sleep:async()=>{}}).holders(layout.mountPoint)).length,measure:layout=>{const row=measureNativeImageShardV1(layout);return row&&{usedBytes:row.usedBytes,hostFreeBytes:row.hostFreeBytes};},now:Date.now,lifecycle:createNativeImageShardDarwinLifecycleV1({run}),lock:laneImageLockV1(root,signal)});
+  return Object.freeze({directory,rule:rule as NativeImageShardRuleV1,platform:process.platform,hostFreeBytes:()=>{const row=statfsSync(dirname(directory));return Number(row.bavail)*row.bsize;},hostFreeFloorBytes:()=>{const row=statfsSync(dirname(directory));return floor(Number(row.blocks)*row.bsize);},...commitmentBytes===undefined?{}:{budgetBytes:()=>commitmentBytes+laneIdleSlackBytesV1(root,directory,Date.now())},hostCommitment:()=>{const row=measureNativeImageCommitmentV1(dirname(directory));return{committedBytes:row.committedBytes,ceilingBytes:row.ceilingBytes};},measuredNeedBytes:()=>laneMeasuredNeedBytesV1(root,affinity),laneSizes:()=>laneSizesV1(root,affinity),holders:async layout=>(await createNativeImageDetachPortV1({cwd:directory,run,sleep:async()=>{}}).holders(layout.mountPoint)).length,measure:layout=>{const row=measureNativeImageShardV1(layout);return row&&{usedBytes:row.usedBytes,hostFreeBytes:row.hostFreeBytes};},now:Date.now,lifecycle:createNativeImageShardDarwinLifecycleV1({run}),lock:laneImageLockV1(root,signal)});
  }catch{return undefined;}
 }

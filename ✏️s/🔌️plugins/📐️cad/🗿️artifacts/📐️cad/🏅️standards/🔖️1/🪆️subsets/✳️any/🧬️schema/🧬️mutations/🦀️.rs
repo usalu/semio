@@ -131,7 +131,7 @@ pub enum CadMutation {
     CreateBrep(create_brep::CreateBrep),
     DeleteBrep(delete_brep::DeleteBrep),
 }
-dsl::original_pack_value_operation_receiving!(CadMutation);
+dsl::original_decoded_operation_receiving!(CadMutation);
 dsl::artifact_persisted_binary_operation!(CadMutation);
 
 /// 🏷️ The kebab-case spelling of every [`CadMutation`] variant, in declaration order — the exact

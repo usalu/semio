@@ -245,8 +245,8 @@ async fn render_right_after_an_edit_shows_updated_checks_without_evaluate() {
     let mut app = context::app_with_registry().await;
     context::dispatch(&mut app, En1996Command::SetField(set_field::SetField { path: "storeys".into(), value_json: "7".into() })).await;
     let edited = app.snapshot().expect("projection");
-    let expected = semio_s_artifact_norm_en1996_inferences::evaluate(&edited);
-    assert_eq!(*<En1996Family as semio_s_plugin_norm_compliance::NormFamily>::live_report(&edited), expected, "the retained session equals the full fold");
+    let expected = semio_s_plugin_norm_compliance::incremental_evaluation::owned::<En1996Family>(&edited, semio_s_artifact_norm_en1996_inferences::evaluate(&edited));
+    assert_eq!(*<En1996Family as semio_s_plugin_norm_compliance::NormFamily>::live_report(&edited), expected, "the retained session equals the full fold filed under its owners");
     let worst = expected.checks.iter().max_by(|a, b| a.utilization.total_cmp(&b.utilization)).expect("the edited document still has checks");
     let rendered = context::render(&mut app, checks::BODY_CHECKS).await;
     assert!(!rendered.contains("No checks computed"), "no evaluate command was dispatched: {rendered}");

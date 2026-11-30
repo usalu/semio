@@ -104,14 +104,30 @@ pub struct EquationEdgePatch {
     pub target: Option<String>,
 }
 
+#[derive(Clone, Debug, PartialEq)]
+pub struct EquationNodesKeys;
+
+impl protocol::list_delta::KeyOf<EquationNode> for EquationNodesKeys {
+    type Key = String;
+    fn key_of(row: &EquationNode) -> String { row.id.clone() }
+}
+
 protocol::list_delta! {
     /// 🧩 Positional row delta of the graph nodes.
-    pub EquationNodesDelta { removal: EquationNodeRemoval, insertion: EquationNodeInsertion, relocation: EquationNodeRelocation, modification: EquationNodesModification, row: EquationNode, patch: EquationNodePatch, key: id, values_only }
+    pub EquationNodesDelta { removal: EquationNodeRemoval, insertion: EquationNodeInsertion, relocation: EquationNodeRelocation, modification: EquationNodesModification, row: EquationNode, patch: EquationNodePatch, list: Vec<EquationNode>, key: String = by EquationNodesKeys, values_only }
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct EquationEdgesKeys;
+
+impl protocol::list_delta::KeyOf<EquationEdge> for EquationEdgesKeys {
+    type Key = String;
+    fn key_of(row: &EquationEdge) -> String { row.id.clone() }
 }
 
 protocol::list_delta! {
     /// 🧩 Positional row delta of the graph edges.
-    pub EquationEdgesDelta { removal: EquationEdgeRemoval, insertion: EquationEdgeInsertion, relocation: EquationEdgeRelocation, modification: EquationEdgesModification, row: EquationEdge, patch: EquationEdgePatch, key: id, values_only }
+    pub EquationEdgesDelta { removal: EquationEdgeRemoval, insertion: EquationEdgeInsertion, relocation: EquationEdgeRelocation, modification: EquationEdgesModification, row: EquationEdge, patch: EquationEdgePatch, list: Vec<EquationEdge>, key: String = by EquationEdgesKeys, values_only }
 }
 
 /// ✏️ One positional edit of the point cloud (points carry no identity, only an index); edits apply in order.

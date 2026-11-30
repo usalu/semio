@@ -31,3 +31,39 @@ Verdict: **same convention, root cause still unknown**.
 - Different from ours (candidate, unverified): the framework quotes the child admission demand inside a parent whose depth already includes the frame; our law grants depth 2 with no parent. If `advance_returned_snapshot_read` now needs depth 3 under a direct caller, the pump would stall exactly as seen (Pending mapped to `(None, default)`). The `[returned-pump:*]` prints will show quote 2 versus the grant and a zero receipt if so.
 - Since HEAD (current `git diff HEAD`): `♻️retirement/🎮️controlled`: `step_original` is a reformat of the same `close_original_step(self, original, body, &mut effect.nested(grant))` call plus an explicit `step_original_into` forwarder: no semantic change, so my earlier suspicion of that edit is withdrawn. `✨️derive/🧬️retained-clone`: new `#[retire_owned(recursive)]` attribute with a thread-local depth guard (cold quote only, not the close step). `🧵️job/🏭️construction`: the constructor close quote now charges failure bytes only when a failure is untaken-and-taken (`take_failure_bytes`) and `close_items` was removed: this changes the quote of constructor close frames and is the only edit I could tie to job close accounting; I did not connect it to the returned-read drain.
 - Block/Writer pumps: I did not find their ported pump code in the tree under that name; no comparison made (unknown).
+
+## Guard walk and the mis-quote (read-only, 2026-11-30)
+
+Printed by the pump laws (w2): `active=false count=1 demand={copy 0, capacity 2736, depth 2} grant={copy 0, capacity 2736}`, receipt all zero, 200000 turns.
+
+`take_returned_snapshot_read_retirement` (`🏪️store/⚙️engine/🧱️store-components/📥️lifted/🏪️store/🏗️store-owners-retained-reads-and-retirements/🦀️.rs:~308`) -> `advance_returned_snapshot_read` (`🌱️value/📸️snapshot/👁️read/🦀️.rs:913`), guards in order with the values the pump presents:
+1. `has_returned()` (store method, line 308): true (count = 1).
+2. `effect.grant().maximum_items == 0` (line 919): items 1, passes.
+3. `active.is_some()` (line 920): false.
+4. `!registry.has_returned()` (line 921): false.
+5. `admit_returned_root` -> `try_admit_one_returned` -> `admit_one_returned`: lock acquired, returns the closure result; Busy would also answer `Progress(default)` (line 909), not seen in the prints (a non-busy lock is the normal case here).
+6. `ArcRootRetirement::admit` (`🌱️value/♻️retirement/🔗️arc-custody/🏭️factory/🌳️root/🦀️.rs:63`), line 68: `retained_clone_grant_admits(effect.grant(), Self::admission_demand())` with `admission_demand()` (line 55) = copy `size_of::<Option<Arc<P>>>() + size_of::<Option<RootIssuer<P>>>() + size_of::<Self>() + size_of::<Option<Retired>>()`, capacity `size_of::<Self>()`, depth 1. With `size_of::<Self>()` = 2736 (the quoted capacity) the copy requirement is about 2736 + 8 + 16 + 16 = 2776 (the three small terms are estimates; `Self` is exact from the quote). **This is the first refusal**: `grant.maximum_copy_bytes (0) >= demand.copy_bytes (about 2776)` is false, so the function returns `done(Ok(Progress(default)), 0)` silently.
+
+Arithmetic per axis (quote of `snapshot_read_retirement_demand`, store-owners file lines 299-302: `{capacity: constructor_capacity_bytes() = size_of::<Self>() = 2736, depth: 2, copy 0}`, versus the admission above):
+- items: grant 1, needs 1: fits. depth: grant 2, needs 1: fits. capacity: grant 2736, needs 2736: fits. release 0 / 0: fits. copy: **grant 0, needs about 2776: short by about 2776**.
+So the quote omits the copy currency of the root admission; any caller that funds exactly the quote can never admit a returned read, and the refusal is a silent `Progress(default)` that the caller cannot tell from "nothing to do".
+
+History: the quote's body dates from 8f91299152ce (10-19, copy-less); the copy term of `admission_demand()` came with 8fdb3e10b975 (11-10 01:12, the same commit that introduced `invoke_original(.., None, ..)` in the authoring wallet). `♻️retirement/🔗️arc-custody/🏭️factory/🌳️root/🦀️.rs` itself was last touched 3cde99d423d7 (11-18); the store-owners file 4f7062f9aee3 (11-28) without changing the quote. So the mismatch exists since 11-10, not from the last hours.
+
+Who else uses the same quote:
+- `🔌️plugin/🧵️instance/📄️docs/📥️staging/🚪️ingress/🦀️.rs:33` quotes `returned_snapshot_read_retirement_demand()` to check the turn's grant, then takes under the turn grant (copy ceiling 1,048,576 in the browser, `INTERACTIVE_COMPONENT`), so a copy-less quote passes the check and the admission gets enough copy from the grant.
+- `🔌️plugin/🪆️child/♻️child-retirement-and-return-pump/🦀️.rs:88-90` builds its own child grant (`grant.maximum_copy_bytes - parent_copy`, depth - 1) from the turn grant, not from the quote.
+- The maintenance ladder funds by `plugin_grant_funds(demand, grant)` where `grant` is the REMAINDER of the turn after earlier spends (`unfundable-demand-2026-11-24.md` section 1); a copy-less quote passes that check even when the remaining copy is below about 2776, and the admission then answers `Progress(default)` for the rest of the turn: a silent yield with no fault, which fits "fuel burns one per turn, nothing retires". This is the one production path where THIS quote could matter, and it is unverified.
+
+What would contradict it as the cause of Demo->Blank and PNG/importSvg: (1) the passing sibling laws and the mounted PDF/SVG/DXF exports retire their returned reads (they pump with wide grants or the real turn grant); (2) the production pumps above grant copy from the turn, not from the quote; (3) PNG and importSvg show `prod=false` at the Worker stage BEFORE any returned read exists (a read is returned only at close). So the mis-quote explains the four native laws exactly (they grant exactly the quote) and is a candidate for ladder starvation, but not for the PNG/importSvg first stall.
+
+## Smallest patch (not applied)
+Make the quote name the copy the admission requires, from the admission's own function (`🏪️store/…/🏗️store-owners-retained-reads-and-retirements/🦀️.rs:299-302`):
+
+```rust
+    pub fn snapshot_read_retirement_demand(&self) -> semio_framework_value::RetirementDemand {
+        let admission = ReturnedSnapshotReadRetirement::<P>::admission_demand();
+        semio_framework_value::RetirementDemand { depth: admission.depth.max(2), ..admission }
+    }
+```
+(`admission_demand` is `pub` on the root type; keep depth 2 because the lease frame sits one level above the root frame.) Law (framework store tests next to the pump, or the export pump itself): after `take_returned_snapshot_read_retirement` under `grant(quote)`, `assert!(receipt != Default::default() || issuer.returned_snapshot_read_count() == 0)` for the first turn, so a quote that cannot fund its own admission fails at turn 0 instead of after 200000 silent turns. The silent `Progress(default)` of line 68 should additionally become a typed refusal when the grant covers the QUOTE but not the admission (safety net, same idea as P1 of the unfundable-demand note).

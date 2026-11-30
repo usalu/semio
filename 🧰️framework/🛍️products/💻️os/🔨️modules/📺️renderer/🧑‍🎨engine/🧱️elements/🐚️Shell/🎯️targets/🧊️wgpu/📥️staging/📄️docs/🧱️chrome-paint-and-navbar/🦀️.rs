@@ -53,13 +53,12 @@ pub fn shell_example_rows(examples: &[semio_framework::manifest::ExampleDefiniti
 /// (Cabinet/Cavalier/Military)` and `Perspective > 1-Point/2-Point/3-Point/Curvilinear`, in that
 /// order, each carrying its own `projection-*` icon.
 ///
-/// 🌍️ The labels are FROZEN English on both renderers: React's templates hard-code them
-/// (`leaf("orthographic", "Orthographic", …)`) rather than resolving a `LocalizedLabel`, so
-/// translating them here would make the two shells read differently for the same row.
+/// 🌍️ The labels are the `ui.projection.*` keys of the shell vocabulary, en and de, the same keys React's
+/// templates resolve through `worldProjectionLabel`.
 #[derive(Clone, Copy)]
 pub struct WorldProjectionTemplate {
     pub id: &'static str,
-    pub label: &'static str,
+    pub label_key: &'static str,
     pub icon_id: &'static str,
     /// 🌲️ Depth in React's template tree — a branch is 0, its leaves are 1.
     pub depth: u8,
@@ -67,6 +66,11 @@ pub struct WorldProjectionTemplate {
 }
 
 impl WorldProjectionTemplate {
+    /// 🌐️ The row's label in the shell language, from the same `ui.projection.*` vocabulary React's templates read.
+    pub fn label(&self, is_de: bool) -> &'static str {
+        shell_chrome_string(self.label_key, is_de)
+    }
+
     /// 📐️ React's complete template spec for a newly opened pane.
     pub fn spec(self) -> Viewport3dProjectionSpec {
         let orientation = match self.mode {
@@ -82,21 +86,21 @@ impl WorldProjectionTemplate {
 
 /// 🔀️ React's projection taxonomy, depth-first, branch before its own leaves.
 pub const WORLD_PROJECTION_TEMPLATES: &[WorldProjectionTemplate] = &[
-    WorldProjectionTemplate { id: "parallel", label: "Parallel", icon_id: "projection-parallel", depth: 0, mode: Viewport3dProjectionMode::Orthographic {} },
-    WorldProjectionTemplate { id: "orthographic", label: "Orthographic", icon_id: "projection-orthographic", depth: 1, mode: Viewport3dProjectionMode::Orthographic {} },
-    WorldProjectionTemplate { id: "axonometric", label: "Axonometric", icon_id: "projection-axonometric", depth: 1, mode: Viewport3dProjectionMode::Axonometric { variant: Viewport3dAxonometricVariant::Isometric, angle_a: 30.0, angle_b: 30.0 } },
-    WorldProjectionTemplate { id: "axonometric-isometric", label: "Isometric", icon_id: "projection-isometric", depth: 2, mode: Viewport3dProjectionMode::Axonometric { variant: Viewport3dAxonometricVariant::Isometric, angle_a: 15.0, angle_b: 30.0 } },
-    WorldProjectionTemplate { id: "axonometric-dimetric", label: "Dimetric", icon_id: "projection-dimetric", depth: 2, mode: Viewport3dProjectionMode::Axonometric { variant: Viewport3dAxonometricVariant::Dimetric, angle_a: 15.0, angle_b: 15.0 } },
-    WorldProjectionTemplate { id: "axonometric-trimetric", label: "Trimetric", icon_id: "projection-trimetric", depth: 2, mode: Viewport3dProjectionMode::Axonometric { variant: Viewport3dAxonometricVariant::Trimetric, angle_a: 12.0, angle_b: 42.0 } },
-    WorldProjectionTemplate { id: "oblique", label: "Oblique", icon_id: "projection-oblique", depth: 1, mode: Viewport3dProjectionMode::Oblique { variant: Viewport3dObliqueVariant::Cavalier, angle: 45.0, depth_scale: 1.0 } },
-    WorldProjectionTemplate { id: "oblique-cabinet", label: "Cabinet", icon_id: "projection-oblique-cabinet", depth: 2, mode: Viewport3dProjectionMode::Oblique { variant: Viewport3dObliqueVariant::Cabinet, angle: 45.0, depth_scale: 0.5 } },
-    WorldProjectionTemplate { id: "oblique-cavalier", label: "Cavalier", icon_id: "projection-oblique-cavalier", depth: 2, mode: Viewport3dProjectionMode::Oblique { variant: Viewport3dObliqueVariant::Cavalier, angle: 45.0, depth_scale: 1.0 } },
-    WorldProjectionTemplate { id: "oblique-military", label: "Military", icon_id: "projection-oblique-military", depth: 2, mode: Viewport3dProjectionMode::Oblique { variant: Viewport3dObliqueVariant::Military, angle: 45.0, depth_scale: 1.0 } },
-    WorldProjectionTemplate { id: "perspective", label: "Perspective", icon_id: "projection-perspective", depth: 0, mode: Viewport3dProjectionMode::ThreePoint { fov: 50.0 } },
-    WorldProjectionTemplate { id: "one-point", label: "1-Point", icon_id: "projection-one-point", depth: 1, mode: Viewport3dProjectionMode::OnePoint { fov: 50.0 } },
-    WorldProjectionTemplate { id: "two-point", label: "2-Point", icon_id: "projection-two-point", depth: 1, mode: Viewport3dProjectionMode::TwoPoint { fov: 50.0, vertical_shift: 0.0 } },
-    WorldProjectionTemplate { id: "three-point", label: "3-Point", icon_id: "projection-three-point", depth: 1, mode: Viewport3dProjectionMode::ThreePoint { fov: 50.0 } },
-    WorldProjectionTemplate { id: "curvilinear", label: "Curvilinear", icon_id: "projection-curvilinear", depth: 1, mode: Viewport3dProjectionMode::Curvilinear { fov: 120.0, strength: 1.0, mapping: Viewport3dCurvilinearMapping::Fisheye } },
+    WorldProjectionTemplate { id: "parallel", label_key: "projection.parallel", icon_id: "projection-parallel", depth: 0, mode: Viewport3dProjectionMode::Orthographic {} },
+    WorldProjectionTemplate { id: "orthographic", label_key: "projection.orthographic", icon_id: "projection-orthographic", depth: 1, mode: Viewport3dProjectionMode::Orthographic {} },
+    WorldProjectionTemplate { id: "axonometric", label_key: "projection.axonometric", icon_id: "projection-axonometric", depth: 1, mode: Viewport3dProjectionMode::Axonometric { variant: Viewport3dAxonometricVariant::Isometric, angle_a: 30.0, angle_b: 30.0 } },
+    WorldProjectionTemplate { id: "axonometric-isometric", label_key: "projection.axonometricIsometric", icon_id: "projection-isometric", depth: 2, mode: Viewport3dProjectionMode::Axonometric { variant: Viewport3dAxonometricVariant::Isometric, angle_a: 15.0, angle_b: 30.0 } },
+    WorldProjectionTemplate { id: "axonometric-dimetric", label_key: "projection.axonometricDimetric", icon_id: "projection-dimetric", depth: 2, mode: Viewport3dProjectionMode::Axonometric { variant: Viewport3dAxonometricVariant::Dimetric, angle_a: 15.0, angle_b: 15.0 } },
+    WorldProjectionTemplate { id: "axonometric-trimetric", label_key: "projection.axonometricTrimetric", icon_id: "projection-trimetric", depth: 2, mode: Viewport3dProjectionMode::Axonometric { variant: Viewport3dAxonometricVariant::Trimetric, angle_a: 12.0, angle_b: 42.0 } },
+    WorldProjectionTemplate { id: "oblique", label_key: "projection.oblique", icon_id: "projection-oblique", depth: 1, mode: Viewport3dProjectionMode::Oblique { variant: Viewport3dObliqueVariant::Cavalier, angle: 45.0, depth_scale: 1.0 } },
+    WorldProjectionTemplate { id: "oblique-cabinet", label_key: "projection.obliqueCabinet", icon_id: "projection-oblique-cabinet", depth: 2, mode: Viewport3dProjectionMode::Oblique { variant: Viewport3dObliqueVariant::Cabinet, angle: 45.0, depth_scale: 0.5 } },
+    WorldProjectionTemplate { id: "oblique-cavalier", label_key: "projection.obliqueCavalier", icon_id: "projection-oblique-cavalier", depth: 2, mode: Viewport3dProjectionMode::Oblique { variant: Viewport3dObliqueVariant::Cavalier, angle: 45.0, depth_scale: 1.0 } },
+    WorldProjectionTemplate { id: "oblique-military", label_key: "projection.obliqueMilitary", icon_id: "projection-oblique-military", depth: 2, mode: Viewport3dProjectionMode::Oblique { variant: Viewport3dObliqueVariant::Military, angle: 45.0, depth_scale: 1.0 } },
+    WorldProjectionTemplate { id: "perspective", label_key: "projection.perspective", icon_id: "projection-perspective", depth: 0, mode: Viewport3dProjectionMode::ThreePoint { fov: 50.0 } },
+    WorldProjectionTemplate { id: "one-point", label_key: "projection.onePoint", icon_id: "projection-one-point", depth: 1, mode: Viewport3dProjectionMode::OnePoint { fov: 50.0 } },
+    WorldProjectionTemplate { id: "two-point", label_key: "projection.twoPoint", icon_id: "projection-two-point", depth: 1, mode: Viewport3dProjectionMode::TwoPoint { fov: 50.0, vertical_shift: 0.0 } },
+    WorldProjectionTemplate { id: "three-point", label_key: "projection.threePoint", icon_id: "projection-three-point", depth: 1, mode: Viewport3dProjectionMode::ThreePoint { fov: 50.0 } },
+    WorldProjectionTemplate { id: "curvilinear", label_key: "projection.curvilinear", icon_id: "projection-curvilinear", depth: 1, mode: Viewport3dProjectionMode::Curvilinear { fov: 120.0, strength: 1.0, mapping: Viewport3dCurvilinearMapping::Fisheye } },
 ];
 
 //#endregion 🪟️WindowPaneChrome

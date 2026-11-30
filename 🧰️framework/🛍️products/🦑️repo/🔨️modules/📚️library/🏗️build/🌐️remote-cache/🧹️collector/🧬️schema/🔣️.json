@@ -1,0 +1,28 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/schema/repo/remote-cache/keep-value.json",
+  "title": "Keep value of a cache entry: what the blob bound weighs before it takes the least recently read",
+  "description": "An entry that was read again after it was stored (a unit another machine restored) keeps reusedWeight, one never read again keeps unreusedWeight; the weight halves for every halfLifeSeconds the entry was not read (at most maximumHalvings times) and is divided by the bytes of the blobs it references. The value is the bit length of the integer quotient, so that entries of the same order of magnitude still leave least recently read first. / Der Erhaltungswert eines Cache-Eintrags: was die Blob-Grenze abwägt, bevor sie den am längsten ungelesenen nimmt.",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "reusedWeight": 8,
+        "unreusedWeight": 1,
+        "halfLifeSeconds": 21600,
+        "maximumHalvings": 40,
+        "scaleBits": 40,
+        "reuseSlackSeconds": 5
+      }
+    },
+    "Case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["reused", "idleMilliseconds", "bytes"],
+      "properties": {
+        "reused": {"type": "boolean"},
+        "idleMilliseconds": {"type": "integer", "minimum": 0},
+        "bytes": {"type": "integer", "minimum": 0}
+      }
+    }
+  }
+}

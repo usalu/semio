@@ -111,7 +111,7 @@ fn equation_integer_polynomial(equation: &EquationExprSnapshot) -> Option<crate:
 //#region 🔖️RootValue
 /// 🌱️ One isolated-then-refined real root, as a decimal `f64` approximation — the refined rational
 /// interval's midpoint, narrowed to `REFINE_WIDTH`.
-#[derive(Clone, Copy, Debug, Default, PartialEq, ToValueDerive, FromValueDerive)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, ToValueDerive, FromValueDerive, semio_framework_value::RetireOwned)]
 #[value(rename_all = "camelCase")]
 pub struct EquationRoot {
     pub approx: f64,

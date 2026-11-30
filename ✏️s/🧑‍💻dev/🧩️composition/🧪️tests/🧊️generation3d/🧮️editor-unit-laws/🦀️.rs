@@ -1,4 +1,4 @@
-//! 🧮️ Editor unit laws: the mesh-component, extension round-trip, engine-compute and hot-path law groups.
+//! 🧮️ Editor unit laws: the engine-compute and extension round-trip law groups.
 #![allow(dead_code, unused_imports)]
 
 include!("../🦀️.rs");

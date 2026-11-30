@@ -259,7 +259,9 @@ pub async fn render_registered_fixture_app<PA:semio_plugin_reactor_app::PluginAp
 fn release_fixture_render<PA:semio_plugin_reactor_app::PluginApp>(app:&mut PA,cx:&mut semio_framework_job::StepContext<'_>)->Result<(),semio_framework_job::OriginalTurnFailure>
 {
     fixture_end_turn(cx)?;
-    for _ in 0..OriginalFixtureCaller::maximum_turns(){
+    for turn in 0..OriginalFixtureCaller::maximum_turns(){
+        if turn<3||turn%1000==0{eprintln!("[PROBE-TURN] release {turn}")}
+        if turn==5000{eprintln!("[PROBE-RELEASE] grant={:?} ceiling={:?} {} claims={}",cx.retained_grant(),cx.original_turn_ceiling(),semio_framework_job::StepContext::silent_gate_text(),cx.silent_gate_claims());return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::WorkLimit,"probe").into())}
         if app.close_render_work_request(cx)?==Some(true){return Ok(())}
         if cx.should_yield(){break}
     }
@@ -272,7 +274,9 @@ pub async fn render_registered_fixture_app_over<PA:semio_plugin_reactor_app::Plu
 {
     let _arena = super::FixtureUiArena::admit();
     fixture_end_turn(cx)?;
-    for _ in 0..OriginalFixtureCaller::maximum_turns(){
+    for turn in 0..OriginalFixtureCaller::maximum_turns(){
+        if turn<3||turn%100==0{eprintln!("[PROBE-TURN] render {turn}")}
+        if turn==3000{eprintln!("[PROBE-RENDER] turn={turn} grant={:?} ceiling={:?} {} claims={}",cx.retained_grant(),cx.original_turn_ceiling(),semio_framework_job::StepContext::silent_gate_text(),cx.silent_gate_claims());return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::WorkLimit,"probe").into())}
         if cx.should_yield(){break}
         if Box::pin(app.render(body_key,snapshot_override_json,view,cx)).await?.is_some(){
             let source=app.original_render_tree_source(cx)?;

@@ -297,8 +297,8 @@ fn retire_unscheduled<T>(mut owner: T, empty: impl Fn(&T) -> bool, demands: impl
             let demand = demands(&owner, copy)?;
             let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: copy, maximum_capacity_bytes: demand.capacity_bytes, maximum_release_bytes: demand.release_bytes, maximum_depth: demand.depth.max(1) };
             let mut wallet = AuthoringWallet::new(grant, u128::from(ARTIFACT_STORE_UNSCHEDULED_CLOSE_STEP_WORK));
-            let Some((turn, _)) = wallet.run_settled(grant, ARTIFACT_STORE_UNSCHEDULED_CLOSE_STEP_WORK, |effect| step(&mut owner, effect))? else { continue };
-            let receipt = match turn.result { Ok(receipt) => receipt, Err(failure) => { let progress = failure.retained_progress(); drop(failure); return Err(ValueError::literal(ValueRefusalKind::InvariantViolated, "unscheduled replay retirement was refused").with_retained_progress(progress)); } };
+            let Some((turn, _)) = wallet.run_settled(grant, ARTIFACT_STORE_UNSCHEDULED_CLOSE_STEP_WORK, |effect| step(&mut owner, effect))? else { return Err(ValueError::literal(ValueRefusalKind::WorkLimit, "unscheduled replay retirement quote was not admitted")) };
+            let receipt = match turn.result { Ok(receipt) => receipt, Err(failure) => { let progress = failure.retained_progress(); let cause = failure.primary().or(failure.work_refusal()).or(failure.receipt_refusal()).map_or_else(|| "unspecified".to_owned(), |cause| cause.message.to_string()); drop(failure); return Err(ValueError::new(ValueRefusalKind::InvariantViolated, format!("unscheduled replay retirement was refused: {cause}")).with_retained_progress(progress)); } };
             semio_framework_value::retained_clone::admit_retained_clone_close(grant, receipt, empty(&owner), "unscheduled replay retirement")?;
         }
         Err(ValueError::literal(ValueRefusalKind::WorkLimit, "unscheduled replay retirement did not reach its terminal-empty witness"))

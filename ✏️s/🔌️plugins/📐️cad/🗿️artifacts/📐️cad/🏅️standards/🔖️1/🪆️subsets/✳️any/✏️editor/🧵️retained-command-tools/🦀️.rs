@@ -9,9 +9,18 @@ use semio_s_artifact_cad_cad_modes::windows::config::addressed;
 mod add_object_work;
 pub(super) use add_object_work::CadAddObjectWork;
 
+#[path = "🪆️child-edit/🦀️.rs"]
+mod child_edit_work;
+pub use child_edit_work::{CAD_CHILD_EDIT_AUTHORITY_REFUSED, CAD_CHILD_EDIT_CHILD_STALE, CAD_CHILD_EDIT_PANE_UNCOMPOSED, cad_child_edit_fault};
+pub(super) use child_edit_work::CadChildEditWork;
+
 #[path = "📥️import-file/🦀️.rs"]
 mod import_file_work;
 pub(super) use import_file_work::CadImportFileWork;
+
+#[path = "📂️import-picker/🦀️.rs"]
+mod import_picker_work;
+pub(super) use import_picker_work::CadImportPickerWork;
 
 //#region 🔖️PlayApp
 //#region 🧵️RetainedCommands
@@ -37,13 +46,16 @@ const CAD_RETAINED_CONFIG_TOOL_IDS: &[&str] = &[
     "importCadFile",
 ];
 
+/// 🪆️ The tools whose emit edits existing composed pane children: each runs the ONE retained child-edit work (`importCadFile` runs it after its own file admission).
+pub const CAD_RETAINED_CHILD_EDIT_TOOL_IDS: &[&str] = &["patchObject", "patchSelection", "deleteObject", "duplicateObject", "translateSelection", "rotateSelection", "scaleSelection", "engagementSubmit", "engagementPossibleSelect", "worldPointerDown", "applyTransformation"];
+
 /// 🫧️ The engagement steps that commit nothing: they publish only the addressed window's transient (design §17.4).
 const CAD_RETAINED_ENGAGEMENT_TOOL_IDS: &[&str] = &["engagementInput", "engagementRepeatLast", "engagementAbort", "worldPointerMove"];
 
 /// 📤️ The exports read the scene and hand the host a download; they touch no store.
 const CAD_RETAINED_EXPORT_TOOL_IDS: &[&str] = &["saveSelected", "saveInPlay", "saveCurrent"];
 
-pub(super) const CAD_RETAINED_TOOL_IDS: &[&str] = &[
+pub const CAD_RETAINED_TOOL_IDS: &[&str] = &[
     "addNode",
     "renameNode",
     "patchCadPlayReference",
@@ -85,17 +97,17 @@ pub(super) const CAD_RETAINED_TOOL_IDS: &[&str] = &[
     "saveCurrent",
 ];
 
-pub(super) const CAD_RETAINED_COMMAND_SCHEMA: &str = "cad.scene.tool-command.v1";
+pub const CAD_RETAINED_COMMAND_SCHEMA: &str = "cad.scene.tool-command.v1";
 
-pub(super) const CAD_RETAINED_RAW_BYTES: usize = 8_192;
+pub const CAD_RETAINED_RAW_BYTES: usize = 8_192;
 
 pub(super) const CAD_RETAINED_WORK_ITEMS: usize = 1;
 
-pub(super) const CAD_CONFIG_STORE_MAXIMUM_BYTES: usize = 65_536;
+pub const CAD_CONFIG_STORE_MAXIMUM_BYTES: usize = 65_536;
 
 pub(super) const CAD_CONFIG_STORE_MAXIMUM_ITEMS: usize = 256;
 
-pub(super) const CAD_RETAINED_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContract] = &[
+pub const CAD_RETAINED_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContract] = &[
     ArtifactToolPublicationContract { tool_id: "addNode", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Config] },
     ArtifactToolPublicationContract { tool_id: "renameNode", lanes: &[ArtifactToolPublicationLane::Artifact] },
     ArtifactToolPublicationContract { tool_id: "patchCadPlayReference", lanes: &[ArtifactToolPublicationLane::Artifact] },
@@ -187,12 +199,9 @@ fn cad_retained_reduce(input: &ArtifactCommandInputs<'_, EditorApp<CadPlayApp>>)
     } else if CAD_RETAINED_ENGAGEMENT_TOOL_IDS.contains(&command_id) {
         command.dispatch(&doc, &cfg, &mut ctx)?
     } else {
-        match command {
-            CadCommand::LoadRawRequest(payload) => load_raw_request::handle(payload, &doc, &cfg, &mut ctx)?,
-            _ => return Err(Fault::from("cad-retained-route-mismatch")),
-        }
+        return Err(Fault::from("cad-retained-route-mismatch"));
     };
-    Ok((emit, ctx.next_window_transient))
+    Ok((emit, ctx.next_window_transient.take()))
 }
 
 /// 🧵️ The ONE retained work every cad tool runs ([`cad_retained_reduce`]): it completes with the addressed window's
@@ -236,12 +245,12 @@ impl ArtifactCommandWork<EditorApp<CadPlayApp>> for CadRetainedCommandWork {
     }
 }
 
-pub(super) struct CadRetainedCommandJobFactory {
+pub struct CadRetainedCommandJobFactory {
     keys: Vec<ToolFactoryKey>,
 }
 
 impl CadRetainedCommandJobFactory {
-    pub(super) fn new(controller_id: &str) -> Self {
+    pub fn new(controller_id: &str) -> Self {
         Self { keys: CAD_RETAINED_TOOL_IDS.iter().map(|tool_id| ToolFactoryKey::new(controller_id, *tool_id)).collect() }
     }
 }

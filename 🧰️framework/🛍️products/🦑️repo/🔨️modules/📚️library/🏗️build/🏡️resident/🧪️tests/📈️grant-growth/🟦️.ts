@@ -10,11 +10,11 @@ const wait=(milliseconds:number)=>new Promise<void>(resolve=>setTimeout(resolve,
 type Fake={emit:(event:string,...values:unknown[])=>void;env:Record<string,string|undefined>;calls:string[]};
 type Ask={signal?:AbortSignal;megabytes:number;minimumMegabytes?:number;floorMegabytes?:number;queuedSinceMs?:number};
 
-const harness=(options:{hostMegabytes:number;footprint:(index:number)=>number;grant?:number;extra?:(ask:Ask,index:number)=>Promise<void>;refuseFull?:boolean;growth?:Record<string,number>;learned?:{read(scope?:string):number;write(megabytes:number,scope?:string):void}}) => {
+const harness=(options:{short?:boolean;hostMegabytes:number;footprint:(index:number)=>number;grant?:number;extra?:(ask:Ask,index:number)=>Promise<void>;refuseFull?:boolean;growth?:Record<string,number>;learned?:{read(scope?:string):number;write(megabytes:number,scope?:string):void}}) => {
  const workers:Fake[]=[],asks:Ask[]=[],released:number[]=[],claimed:{pid:number;grantMegabytes?:number;stopped:boolean;owner?:string}[]=[],freed:number[]=[];
  const pool=createSlicePoolV1({workerUrl:new URL("file:///unused.mjs"),maximum:1,graceMilliseconds:50,sampleMilliseconds:10,heartbeatMilliseconds:30,hostMegabytes:options.hostMegabytes,elasticity,unlearnedMegabytes:2048,
-  planGuard:{...guard,settleWaitMilliseconds:20},hostPressure:()=>"normal",report:()=>undefined,...options.learned===undefined?{}:{learned:options.learned},...options.growth===undefined?{}:{growth:options.growth},claims:{claim:(pid:number,facts:{grantMegabytes?:number;stopped:boolean;owner?:string})=>{claimed.push({pid,...facts});},release:(pid:number)=>{freed.push(pid);}},
-  headroom:()=>({limitBytes:Infinity,currentBytes:0,availableBytes:8000*MiB}),
+  planGuard:{...guard,settleWaitMilliseconds:20},hostPressure:()=>options.short?"warn":"normal",report:()=>undefined,...options.learned===undefined?{}:{learned:options.learned},...options.growth===undefined?{}:{growth:options.growth},claims:{claim:(pid:number,facts:{grantMegabytes?:number;stopped:boolean;owner?:string})=>{claimed.push({pid,...facts});},release:(pid:number)=>{freed.push(pid);}},
+  headroom:()=>({limitBytes:Infinity,currentBytes:0,availableBytes:(options.short?1000:8000)*MiB}),
   reserve:async(ask:Ask)=>{asks.push(ask);const index=asks.length;if(options.refuseFull&&index===1)throw new Error("the minimum never fits");return{megabytes:index===1&&options.grant!==undefined?options.grant:ask.megabytes,attach:()=>undefined,grow:async(more:Ask)=>{asks.push(more);await options.extra?.(more,asks.length);return more.megabytes;},release:()=>{released.push(index);}};},
   observe:async()=>options.footprint(workers.length),
   createWorker:(_url:unknown,_data:unknown,env:Record<string,string|undefined>)=>{const listeners:Record<string,(...values:unknown[])=>void>={},calls:string[]=[],fake:Fake={emit:(event,...values)=>listeners[event]?.(...values),env,calls};workers.push(fake);
@@ -70,7 +70,7 @@ test("a load cut twice asks the gate for its measured peak, not for the reduced 
 });
 
 test("a worker killed from outside names the grant it had instead of a limit of zero, and the next worker is admitted at its measured peak",async()=>{
- const{pool,workers,asks,next}=harness({hostMegabytes:65536,grant:2048,footprint:()=>1500}),cuts:{kind?:string;limit?:number}[]=[],run=pool.run({root:"/tmp/killed"},{onProgress:(_ms:number,detail:any)=>{if(["cut","killed"].includes(detail?.decision?.key))cuts.push(detail.decision);}}),first=await next(1);
+ const{pool,workers,asks,next}=harness({short:true,hostMegabytes:65536,grant:2048,footprint:()=>1500}),cuts:{kind?:string;limit?:number}[]=[],run=pool.run({root:"/tmp/killed"},{onProgress:(_ms:number,detail:any)=>{if(["cut","killed"].includes(detail?.decision?.key))cuts.push(detail.decision);}}),first=await next(1);
  await wait(100);first.emit("exit",null,"SIGKILL");
  const second=await next(2);second.emit("message",{type:"done",graph:{}});await run;await pool.close();
  expect(workers.length).toBe(2);expect(cuts.length).toBeGreaterThan(0);expect(cuts[0]!.limit).toBe(2048);expect(asks.length).toBeGreaterThanOrEqual(2);

@@ -282,7 +282,7 @@ async fn primitive_dimension_and_placement_leaves_are_editable_atomic_pairs() {
     let after = applied(&base, &semio_s_plugin_norm_app_surface::NormEdit::SetField { path: "geometry.objects.geom-valve-50.shape.parameters.width".into(), value: semio_framework_value::DslValue::float(0.3) });
     let mut expected = base.clone();
     if let Some(semio_s_artifact_norm_iso16757_model::part_2::GeometryNode::Primitive { parameters, .. }) = expected.geometry.objects.get_mut("geom-valve-50").and_then(|o| o.shape.as_mut()) {
-        parameters.insert("width".into(), 0.3);
+        parameters.cold_insert("width".into(), 0.3);
     }
     assert_eq!(after, expected);
 }

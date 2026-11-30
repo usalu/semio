@@ -1,4 +1,4 @@
-/** 📌️ Contract: a graph plan that was admitted below what it asked for (its learned peak) keeps the gap booked: while it grows toward `wantedMegabytes` nothing else is admitted into the memory it still needs, so planning, which every target waits on, is not starved by cargo grants that were admitted into the difference. A plan that reached its wanted size, a plan without a wanted size and every other operation are booked exactly as before. The spare memory is checked against an independent SQLite computation.
+/** 📌️ Contract: a graph plan that was admitted below what it asked for (its learned peak) keeps the gap booked: while it grows toward `wantedMegabytes` nothing else is admitted into the memory it still needs, so planning, which every target waits on, is not starved by cargo grants that were admitted into the difference. A plan that reached its wanted size, a plan past its peak (it holds less than `planPeakKeepBasisPoints` of the peak it measured, so it is not growing), a plan without a wanted size and every other operation are booked exactly as before. The spare memory is checked against an independent SQLite computation.
  * @see ../../📏️decision/🟦️.ts `evaluateHostCapacityV1`
  * @see ../../🎫️gate/🟦️.ts */
 import {expect,test} from "bun:test";
@@ -27,6 +27,13 @@ test("the booking ends when the plan holds what it wanted, and applies to graph 
  expect(evaluate([grant("plan","graph-plan",3400,7600,{wantedMegabytes:7500})],available,cargo).decisions[0]!.verdict).toBe("admit");
  expect(evaluate([grant("other","cargo",3400,4200,{wantedMegabytes:7500})],available,cargo).decisions[0]!.verdict).toBe("admit");
  expect(evaluate([grant("plan","graph-plan",3400,4200,{wantedMegabytes:3000})],available,cargo).decisions[0]!.verdict).toBe("admit");
+});
+
+test("a plan past its peak stops booking the gap: the live shape of a plan blocked on a hung network file that held 3042 of a 4136 MB peak and wanted 6552 MB", () => {
+ const past=grant("plan","graph-plan",4901,3042,{wantedMegabytes:6552,peakMegabytes:4136}),growing=grant("plan","graph-plan",4901,3042,{wantedMegabytes:6552,peakMegabytes:3042}),plain=grant("plan","graph-plan",4901,3042,{peakMegabytes:4136});
+ expect(evaluate([growing],5900,2048).decisions[0]!.verdict).toBe("wait");
+ expect(evaluate([past],5900,2048).decisions[0]!.verdict).toBe("admit");
+ expect(evaluate([past],5900,2048).headroomMegabytes).toBe(evaluate([plain],5900,2048).headroomMegabytes);
 });
 
 test("the headroom the evaluation reports equals available minus floor minus the unrealized part of the booked reservation (SQLite oracle)",()=>{

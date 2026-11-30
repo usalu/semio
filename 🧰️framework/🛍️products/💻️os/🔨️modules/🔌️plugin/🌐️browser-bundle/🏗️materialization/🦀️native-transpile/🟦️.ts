@@ -1,7 +1,8 @@
 import { accessSync, constants, statSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { join, relative, resolve, sep } from "node:path";
 import type { BuildMode } from "@semio-tech/process/build-mode";
 import { PLUGIN_HOST_IMPORT } from "../🧾️contract/🟦️.ts";
+import { missingProducedOutputV1 } from "../🧾️produced-outputs/🟦️.ts";
 
 /** 🦀️ Native executable name of the jco-identical component transpile for a platform. */
 export function nativeTranspileBinaryNameV1(platform: string = process.platform): string {
@@ -41,7 +42,7 @@ export function nativeTranspileRequiresBuildV1(repoRoot: string, mode: BuildMode
 /** 🔍️ Resolves the configured executable or the selected native transpile publication. */
 export function nativeTranspileBinaryV1(repoRoot: string, mode: BuildMode = "release", environment: Readonly<Record<string, string | undefined>> = process.env, platform: string = process.platform): string {
   const path = nativeTranspilePathV1(repoRoot, mode, environment.SEMIO_NATIVE_TRANSPILE_BIN, platform);
-  if (!nativeTranspileExecutableExistsV1(path)) throw Error(`Native transpile is not staged at ${path}`);
+  if (!nativeTranspileExecutableExistsV1(path)) throw missingProducedOutputV1("native-transpile", path.startsWith(repoRoot + sep) ? relative(repoRoot, path) : path);
   return path;
 }
 

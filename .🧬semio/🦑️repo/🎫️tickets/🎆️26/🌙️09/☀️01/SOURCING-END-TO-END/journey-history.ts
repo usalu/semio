@@ -253,14 +253,7 @@ async function journey(browser: Browser, language: "en" | "de") {
       const manifest = await page.evaluate(async () => (await fetch("/%F0%9F%94%8C%EF%B8%8Fplugin-modules/%F0%9F%AA%B5%EF%B8%8Fsourcing/%F0%9F%94%A3%EF%B8%8F.json")).json());
       const entries = manifest.contributions.ioEntries.map((entry: { direction: string; counterpart: { artifactKind: string; standard: string } }) => `${entry.direction} ${entry.counterpart.artifactKind}@${entry.counterpart.standard}`).sort();
       assert.deepEqual(entries, ["export framework.io.text@utf-8", "export s.stdio.json@rfc8259", "export s.stdio.zip@2.0", "import framework.io.text@utf-8", "import s.stdio.json@rfc8259", "import s.stdio.zip@2.0"]);
-      const category = async (name: string) => {
-        if (!(await page.locator(`[id="command.category.${name}"]`).first().isVisible().catch(() => false))) await page.locator('[id="framework.category.command"]').click();
-        await eventually(async () => assert.ok(await page.locator(`[id="command.category.${name}"]`).first().isVisible()));
-        await page.locator(`[id="command.category.${name}"]`).click();
-        await settle(700);
-        return page.evaluate(() => [...document.querySelectorAll('[id^="command."][role=treeitem]')].filter(element => !element.id.includes(".arg.")).map(element => element.id.replace(/^command\.app\..*#[a-z]+\./u, "")));
-      };
-      const offered = await category("transfer");
+      const offered = await commands.list("transfer");
       for (const id of ["exportArtifactDocument", "importArtifactDocument", "saveArtifactFile", "openArtifactFile"]) assert.ok(offered.includes(id), `the Transfer commands lack ${id}: ${offered}`);
       assert.deepEqual(offered.filter(id => /zip|txt|text|loadDocumentJson|catalog:out/iu.test(id)), []);
       assert.equal(await page.locator("[id*='catalog:out']").count(), 0);
@@ -441,7 +434,15 @@ async function journey(browser: Browser, language: "en" | "de") {
         await eventually(async () => assert.ok(await clicked(), "the replay never showed Cancel replay"), 30_000);
         await eventually(async () => assert.ok(await fault.count() > 0 || (await control("shell.time-travel.cancel-replay").count() === 0 && await finalize.isEnabled()), "the replay neither finished nor reported the cancel"), 90_000);
         landed = await fault.count() > 0;
-        if (!landed) { await arm(); await rerun.click(); }
+        if (!landed) {
+          await control("ui.timeTravel.exit").click();
+          await eventually(async () => assert.equal(await control("ui.timeTravel.exit").count(), 0, "the replay that finished before its cancel kept its session open"));
+          await beginEdit("beam-kvh-c24");
+          await eventually(async () => assert.ok((await rowIds()).some(id => id.includes("framework.history.editor")), "no editor rows after Edit"), 12_000);
+          await editorInputs().first().fill("3");
+          await arm();
+          await control("ui.timeTravel.accept").click();
+        }
       }
       assert.ok(landed, `the cancel never landed before the replay finished in ${attempts} attempts`);
       assert.match(await fault.innerText(), /cancel|abgebrochen/iu, "the cancelled replay shows no notice");

@@ -11793,6 +11793,7 @@ dependencies = [
  "semio-os-kernel",
  "semio-s-artifact-stdio-contract-assembly",
  "semio-s-artifact-stdio-contract-editing",
+ "semio-s-artifact-stdio-contract-editing-artifact-tree-view",
  "semio-s-artifact-stdio-contract-editing-details",
  "semio-s-artifact-stdio-contract-editing-patch",
  "semio-s-artifact-stdio-contract-list-delta",
@@ -11834,6 +11835,19 @@ dependencies = [
  "semio-os-kernel",
  "semio-plugin",
  "semio-s-artifact-stdio-contract-window-kit",
+ "semio-ui-locale",
+]
+
+[[package]]
+name = "semio-s-artifact-stdio-contract-editing-artifact-tree-view"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-pack",
+ "semio-framework-value",
+ "semio-plugin",
+ "semio-s-artifact-stdio-contract-editing",
+ "semio-s-artifact-stdio-contract-editing-details",
+ "semio-ui-contract",
  "semio-ui-locale",
 ]
 
@@ -13244,6 +13258,7 @@ dependencies = [
  "semio-s-artifact-stdio-pdf-schema-2",
  "semio-s-artifact-stdio-pdf-snapshot",
  "semio-s-artifact-stdio-pdf-snapshot-2",
+ "semio-s-artifact-stdio-pdf-viewer-view-modes",
  "semio-s-artifact-stdio-pdf-xref-stream",
  "semio-ui-contract",
  "semio-ui-locale",
@@ -14029,6 +14044,16 @@ dependencies = [
  "semio-ui-contract",
  "semio-ui-locale",
  "serde_json",
+]
+
+[[package]]
+name = "semio-s-artifact-stdio-pdf-viewer-view-modes"
+version = "0.1.0"
+dependencies = [
+ "semio-plugin",
+ "semio-s-artifact-stdio-pdf-snapshot-2",
+ "semio-ui-contract",
+ "semio-ui-locale",
 ]
 
 [[package]]

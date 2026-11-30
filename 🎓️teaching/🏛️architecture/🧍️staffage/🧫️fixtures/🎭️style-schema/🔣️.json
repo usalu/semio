@@ -1,0 +1,1147 @@
+{
+  "description": "Language-agnostic vectors of the style schema (semio.staffage-style/v1). Every case applies JSON-patch-like operations (`replace`, `add`, `remove`; path segments `id=<slug>` select the array element with that id) to a base document and states whether the JSON Schema accepts the result (`schemaValid`) and which codes the semantic validator reports (`expectCodes`, exactly, in any order; the validator is skipped when `validator` is false because it needs what the schema guarantees). A third-party JSON Schema validator and the owned validator must both agree with every case.",
+  "bases": {
+    "style": "../🎭️styles/style/🔣️.json",
+    "rendition": "../🎭️styles/rendition/🔣️.json",
+    "asset": "../👤️sample-figure/🔣️.json",
+    "manifest": "../✅️asset-validation/🔣️.json"
+  },
+  "style": [
+    {
+      "name": "the fixture style is valid",
+      "patch": [],
+      "schemaValid": true,
+      "expectCodes": []
+    },
+    {
+      "name": "an unknown style id",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/style/id",
+          "value": "cubist"
+        }
+      ],
+      "schemaValid": false,
+      "expectCodes": [
+        "style-unknown"
+      ]
+    },
+    {
+      "name": "realistic is the asset itself and has no file style",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/style/id",
+          "value": "realistic"
+        }
+      ],
+      "schemaValid": false,
+      "expectCodes": [
+        "style-unknown"
+      ]
+    },
+    {
+      "name": "a duplicate hatch id",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/style/hatches/-",
+          "value": {
+            "id": "cloth",
+            "title": {
+              "en": "Cloth again",
+              "de": "Stoff nochmal"
+            },
+            "pattern": "lines",
+            "angleDeg": 45,
+            "spacingMm": 1,
+            "penMm": 0.1
+          }
+        }
+      ],
+      "schemaValid": true,
+      "expectCodes": [
+        "duplicate-id"
+      ]
+    },
+    {
+      "name": "an empty German title",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/style/title/de",
+          "value": ""
+        }
+      ],
+      "schemaValid": false,
+      "expectCodes": [
+        "text-empty"
+      ]
+    },
+    {
+      "name": "a swatch colour in capitals",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/style/swatches/ink/light",
+          "value": "#1B1B1F"
+        }
+      ],
+      "schemaValid": false,
+      "expectCodes": []
+    },
+    {
+      "name": "a swatch colour in short form",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/style/ink/dark",
+          "value": "#fff"
+        }
+      ],
+      "schemaValid": false,
+      "expectCodes": []
+    },
+    {
+      "name": "a swatch slug that is no slug",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/style/swatches/Sky Blue",
+          "value": {
+            "title": {
+              "en": "Sky",
+              "de": "Himmel"
+            },
+            "light": "#87ceeb",
+            "dark": "#3a6ea5"
+          }
+        }
+      ],
+      "schemaValid": false,
+      "expectCodes": []
+    },
+    {
+      "name": "an empty palette",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/style/swatches",
+          "value": {}
+        }
+      ],
+      "schemaValid": false,
+      "expectCodes": []
+    },
+    {
+      "name": "no pens",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/style/pens",
+          "value": {}
+        }
+      ],
+      "schemaValid": false,
+      "expectCodes": []
+    },
+    {
+      "name": "pens of a denominator that is no preset",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/style/pens/75",
+          "value": {
+            "body": 0.3,
+            "detail": 0.2,
+            "texture": null,
+            "glazing": null,
+            "ground": 0.5
+          }
+        }
+      ],
+      "schemaValid": false,
+      "expectCodes": []
+    },
+    {
+      "name": "a zero envelope tolerance",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/style/envelope/tolerance",
+          "value": 0
+        }
+      ],
+      "schemaValid": false,
+      "expectCodes": []
+    },
+    {
+      "name": "no paint",
+      "patch": [
+        {
+          "op": "remove",
+          "path": "/style/paint"
+        }
+      ],
+      "schemaValid": false,
+      "expectCodes": [],
+      "validator": false
+    },
+    {
+      "name": "a fill that is no treatment",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/style/paint/fill",
+          "value": {
+            "kind": "gradient"
+          }
+        }
+      ],
+      "schemaValid": false,
+      "expectCodes": []
+    },
+    {
+      "name": "a wash fill with its parameters",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/style/paint/fill",
+          "value": {
+            "kind": "wash",
+            "layers": 3,
+            "opacity": 0.4,
+            "offsetMm": 0.2,
+            "edgeDarken": 0.3
+          }
+        }
+      ],
+      "schemaValid": true,
+      "expectCodes": []
+    },
+    {
+      "name": "a wash fill without layers",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/style/paint/fill",
+          "value": {
+            "kind": "wash",
+            "opacity": 0.4,
+            "offsetMm": 0.2,
+            "edgeDarken": 0.3
+          }
+        }
+      ],
+      "schemaValid": false,
+      "expectCodes": []
+    },
+    {
+      "name": "a tone fill with its parameters",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/style/paint/fill",
+          "value": {
+            "kind": "tone",
+            "dotMm": 0.2,
+            "spacingMm": 0.6,
+            "angleDeg": 45
+          }
+        }
+      ],
+      "schemaValid": true,
+      "expectCodes": []
+    },
+    {
+      "name": "a bands fill with its parameters",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/style/paint/fill",
+          "value": {
+            "kind": "bands",
+            "steps": 4,
+            "direction": "darker"
+          }
+        }
+      ],
+      "schemaValid": true,
+      "expectCodes": []
+    },
+    {
+      "name": "a bands fill with a direction that is none",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/style/paint/fill",
+          "value": {
+            "kind": "bands",
+            "steps": 4,
+            "direction": "sideways"
+          }
+        }
+      ],
+      "schemaValid": false,
+      "expectCodes": []
+    },
+    {
+      "name": "a halftone fill with its parameters",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/style/paint/fill",
+          "value": {
+            "kind": "halftone",
+            "spacingMm": 0.5,
+            "angleDeg": 45,
+            "misregisterMm": 0.3
+          }
+        }
+      ],
+      "schemaValid": true,
+      "expectCodes": []
+    },
+    {
+      "name": "an outline texture that is none",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/style/paint/outline/texture",
+          "value": "chalk"
+        }
+      ],
+      "schemaValid": false,
+      "expectCodes": []
+    },
+    {
+      "name": "an outline with a glow texture",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/style/paint/outline/texture",
+          "value": "glow"
+        }
+      ],
+      "schemaValid": true,
+      "expectCodes": []
+    },
+    {
+      "name": "a member the style does not define",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/style/filter",
+          "value": "blur"
+        }
+      ],
+      "schemaValid": false,
+      "expectCodes": []
+    },
+    {
+      "name": "a style without look",
+      "patch": [
+        {
+          "op": "remove",
+          "path": "/style/look"
+        }
+      ],
+      "schemaValid": false,
+      "expectCodes": [],
+      "validator": false
+    },
+    {
+      "name": "a look that is neither lit nor unlit",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/style/look/shading",
+          "value": "glossy"
+        }
+      ],
+      "schemaValid": false,
+      "expectCodes": []
+    },
+    {
+      "name": "a roughness above one",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/style/look/roughness",
+          "value": 1.5
+        }
+      ],
+      "schemaValid": false,
+      "expectCodes": []
+    },
+    {
+      "name": "a metallic factor below zero",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/style/look/metallic",
+          "value": -0.1
+        }
+      ],
+      "schemaValid": false,
+      "expectCodes": []
+    },
+    {
+      "name": "an unlit look without an outline",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/style/look",
+          "value": {
+            "shading": "unlit",
+            "roughness": 1,
+            "metallic": 0
+          }
+        }
+      ],
+      "schemaValid": true,
+      "expectCodes": []
+    },
+    {
+      "name": "an outline without a width",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/style/look/outline",
+          "value": {}
+        }
+      ],
+      "schemaValid": false,
+      "expectCodes": []
+    },
+    {
+      "name": "an outline of zero width",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/style/look/outline/widthMm",
+          "value": 0
+        }
+      ],
+      "schemaValid": false,
+      "expectCodes": []
+    },
+    {
+      "name": "an emissive swatch",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/style/swatches/ink/emissive",
+          "value": true
+        }
+      ],
+      "schemaValid": true,
+      "expectCodes": []
+    },
+    {
+      "name": "an emissive that is no boolean",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/style/swatches/ink/emissive",
+          "value": "yes"
+        }
+      ],
+      "schemaValid": false,
+      "expectCodes": []
+    },
+    {
+      "name": "a member the look does not define",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/style/look/shader",
+          "value": "toon"
+        }
+      ],
+      "schemaValid": false,
+      "expectCodes": []
+    }
+  ],
+  "rendition": [
+    {
+      "name": "the fixture rendition is valid",
+      "patch": [],
+      "schemaValid": true,
+      "expectCodes": []
+    },
+    {
+      "name": "a rendition of another asset",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/rendition/asset",
+          "value": "other-figure"
+        }
+      ],
+      "schemaValid": true,
+      "expectCodes": [
+        "style-asset-mismatch"
+      ]
+    },
+    {
+      "name": "a rendition of another style than its registry entry",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/rendition/style",
+          "value": "manga"
+        }
+      ],
+      "schemaValid": true,
+      "expectCodes": [
+        "style-unknown"
+      ]
+    },
+    {
+      "name": "a rendition of realistic",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/rendition/style",
+          "value": "realistic"
+        }
+      ],
+      "schemaValid": false,
+      "expectCodes": [
+        "style-unknown"
+      ]
+    },
+    {
+      "name": "a shape on a bone the rig does not have",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/rendition/representations/50/geometry/elevation/id=head/bone",
+          "value": "tail"
+        }
+      ],
+      "schemaValid": true,
+      "expectCodes": [
+        "style-bone-unknown"
+      ]
+    },
+    {
+      "name": "a shape whose swatch is not in the palette",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/rendition/representations/50/geometry/front/id=head/swatch",
+          "value": "mauve"
+        }
+      ],
+      "schemaValid": true,
+      "expectCodes": [
+        "style-swatch-unknown"
+      ]
+    },
+    {
+      "name": "a shape without a swatch",
+      "patch": [
+        {
+          "op": "remove",
+          "path": "/rendition/representations/50/geometry/plan/id=head/swatch"
+        }
+      ],
+      "schemaValid": false,
+      "expectCodes": [
+        "style-swatch-unknown"
+      ]
+    },
+    {
+      "name": "a swatch that is no slug",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/rendition/representations/50/geometry/plan/id=head/swatch",
+          "value": "Skin Tone"
+        }
+      ],
+      "schemaValid": false,
+      "expectCodes": [
+        "style-swatch-unknown"
+      ]
+    },
+    {
+      "name": "a shape whose hatch is not a hatch of the style",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/rendition/representations/50/geometry/elevation/id=torso/hatch",
+          "value": "weave"
+        }
+      ],
+      "schemaValid": true,
+      "expectCodes": [
+        "style-hatch-unknown"
+      ]
+    },
+    {
+      "name": "a head that leaves the realistic bounding box",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/rendition/representations/50/geometry/elevation/id=head/rx",
+          "value": 0.9
+        },
+        {
+          "op": "replace",
+          "path": "/rendition/representations/50/geometry/elevation/id=head/ry",
+          "value": 0.9
+        }
+      ],
+      "schemaValid": true,
+      "expectCodes": [
+        "style-envelope"
+      ]
+    },
+    {
+      "name": "a view without shapes",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/rendition/representations/50/geometry/plan",
+          "value": []
+        }
+      ],
+      "schemaValid": false,
+      "expectCodes": [
+        "style-view-empty"
+      ],
+      "validator": false
+    },
+    {
+      "name": "a valid range that excludes its denominator",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/rendition/representations/50/validRange/maxDenominator",
+          "value": 30
+        }
+      ],
+      "schemaValid": true,
+      "expectCodes": [
+        "style-range-invalid"
+      ]
+    },
+    {
+      "name": "a valid range that is inverted",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/rendition/representations/50/validRange",
+          "value": {
+            "minDenominator": 75,
+            "maxDenominator": 20
+          }
+        }
+      ],
+      "schemaValid": true,
+      "expectCodes": [
+        "style-range-invalid"
+      ]
+    },
+    {
+      "name": "a denominator that is not its key",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/rendition/representations/50/denominator",
+          "value": 100
+        }
+      ],
+      "schemaValid": true,
+      "expectCodes": [
+        "style-range-invalid"
+      ]
+    },
+    {
+      "name": "a denominator that is no preset",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/rendition/representations/50/denominator",
+          "value": 75
+        }
+      ],
+      "schemaValid": false,
+      "expectCodes": [
+        "style-range-invalid"
+      ]
+    },
+    {
+      "name": "a representation that is unavailable",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/rendition/representations/50/status",
+          "value": "unavailable"
+        }
+      ],
+      "schemaValid": false,
+      "expectCodes": []
+    },
+    {
+      "name": "a representation key that is no preset",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/rendition/representations/75",
+          "value": {}
+        }
+      ],
+      "schemaValid": false,
+      "expectCodes": [],
+      "validator": false
+    },
+    {
+      "name": "a method that is not handcrafted",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/rendition/provenance/method",
+          "value": "generated"
+        }
+      ],
+      "schemaValid": false,
+      "expectCodes": []
+    },
+    {
+      "name": "a creation date that is no date",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/rendition/provenance/created",
+          "value": "yesterday"
+        }
+      ],
+      "schemaValid": false,
+      "expectCodes": []
+    },
+    {
+      "name": "a decision without its German text",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/rendition/representations/50/decisions/essence/de",
+          "value": ""
+        }
+      ],
+      "schemaValid": false,
+      "expectCodes": [
+        "text-empty"
+      ]
+    },
+    {
+      "name": "a member a shape does not define",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/rendition/representations/50/geometry/elevation/id=head/sparkle",
+          "value": true
+        }
+      ],
+      "schemaValid": false,
+      "expectCodes": []
+    },
+    {
+      "name": "a styled body whose denominator is not its key",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/rendition/volumes/50/denominator",
+          "value": 100
+        }
+      ],
+      "schemaValid": true,
+      "expectCodes": [
+        "style-range-invalid"
+      ]
+    },
+    {
+      "name": "a rendition without styled bodies",
+      "patch": [
+        {
+          "op": "remove",
+          "path": "/rendition/volumes"
+        }
+      ],
+      "schemaValid": false,
+      "expectCodes": [
+        "style-volumes-mismatch"
+      ]
+    },
+    {
+      "name": "a styled body of a scale that has no drawing",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/rendition/volumes/200",
+          "value": {
+            "status": "authored",
+            "denominator": 200,
+            "body": [
+              {
+                "id": "block",
+                "kind": "box",
+                "bone": "pelvis",
+                "material": "skin",
+                "role": "body",
+                "tone": 0.5,
+                "swatch": "skin",
+                "size": [
+                  0.1,
+                  0.1,
+                  0.1
+                ]
+              }
+            ],
+            "decisions": {
+              "essence": {
+                "en": "x",
+                "de": "x"
+              },
+              "proportions": {
+                "en": "x",
+                "de": "x"
+              },
+              "simplified": {
+                "en": "x",
+                "de": "x"
+              },
+              "omitted": {
+                "en": "x",
+                "de": "x"
+              }
+            }
+          }
+        }
+      ],
+      "schemaValid": true,
+      "expectCodes": [
+        "style-envelope",
+        "style-volumes-mismatch"
+      ]
+    },
+    {
+      "name": "a solid on a bone the rig does not have",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/rendition/volumes/50/body/id=head/bone",
+          "value": "tail"
+        }
+      ],
+      "schemaValid": true,
+      "expectCodes": [
+        "style-bone-unknown"
+      ]
+    },
+    {
+      "name": "a solid with a material the asset does not have",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/rendition/volumes/50/body/id=head/material",
+          "value": "gold"
+        }
+      ],
+      "schemaValid": true,
+      "expectCodes": [
+        "style-material-unknown"
+      ]
+    },
+    {
+      "name": "a solid whose swatch is not in the palette",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/rendition/volumes/50/body/id=head/swatch",
+          "value": "mauve"
+        }
+      ],
+      "schemaValid": true,
+      "expectCodes": [
+        "style-swatch-unknown"
+      ]
+    },
+    {
+      "name": "a solid without a swatch",
+      "patch": [
+        {
+          "op": "remove",
+          "path": "/rendition/volumes/50/body/id=head/swatch"
+        }
+      ],
+      "schemaValid": false,
+      "expectCodes": [
+        "style-swatch-unknown",
+        "volume-field"
+      ]
+    },
+    {
+      "name": "a styled body without solids",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/rendition/volumes/50/body",
+          "value": []
+        }
+      ],
+      "schemaValid": false,
+      "expectCodes": [
+        "style-volume-empty"
+      ]
+    },
+    {
+      "name": "a solid with a radius of zero",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/rendition/volumes/50/body/id=head/radii",
+          "value": [
+            0,
+            0.095,
+            0.085
+          ]
+        }
+      ],
+      "schemaValid": false,
+      "expectCodes": [
+        "volume-size"
+      ]
+    },
+    {
+      "name": "a head that leaves the realistic body",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/rendition/volumes/50/body/id=head/radii",
+          "value": [
+            0.9,
+            0.9,
+            0.9
+          ]
+        }
+      ],
+      "schemaValid": true,
+      "expectCodes": [
+        "style-envelope"
+      ]
+    },
+    {
+      "name": "a styled body decision without its German text",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/rendition/volumes/50/decisions/essence/de",
+          "value": ""
+        }
+      ],
+      "schemaValid": false,
+      "expectCodes": [
+        "text-empty"
+      ]
+    },
+    {
+      "name": "a thermal list in a styled body",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/rendition/volumes/50/thermal",
+          "value": []
+        }
+      ],
+      "schemaValid": false,
+      "expectCodes": []
+    }
+  ],
+  "asset": [
+    {
+      "name": "a swatch on a shape of the asset itself",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/asset/representations/50/geometry/elevation/id=head/swatch",
+          "value": "skin"
+        }
+      ],
+      "schemaValid": true,
+      "expectCodes": [
+        "style-swatch-forbidden"
+      ]
+    },
+    {
+      "name": "a swatch on a solid of the asset's own volume",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/asset/volumes/50/body/id=head/swatch",
+          "value": "skin"
+        }
+      ],
+      "schemaValid": true,
+      "expectCodes": [
+        "style-swatch-forbidden"
+      ]
+    }
+  ],
+  "manifest": [
+    {
+      "name": "realistic only, no rendition files",
+      "patch": [],
+      "renditions": {},
+      "schemaValid": true,
+      "expectCodes": []
+    },
+    {
+      "name": "a style with its rendition file",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/manifest/entries/0/styles",
+          "value": [
+            "realistic",
+            "goofy"
+          ]
+        }
+      ],
+      "renditions": {
+        "sample-figure": [
+          "goofy"
+        ]
+      },
+      "schemaValid": true,
+      "expectCodes": []
+    },
+    {
+      "name": "a rendition file the row does not list",
+      "patch": [],
+      "renditions": {
+        "sample-figure": [
+          "goofy"
+        ]
+      },
+      "schemaValid": true,
+      "expectCodes": [
+        "manifest-styles-mismatch"
+      ]
+    },
+    {
+      "name": "a style the row lists without a rendition file",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/manifest/entries/0/styles",
+          "value": [
+            "realistic",
+            "retro"
+          ]
+        }
+      ],
+      "renditions": {},
+      "schemaValid": true,
+      "expectCodes": [
+        "manifest-styles-mismatch"
+      ]
+    },
+    {
+      "name": "a row without realistic",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/manifest/entries/0/styles",
+          "value": [
+            "goofy"
+          ]
+        }
+      ],
+      "renditions": {
+        "sample-figure": [
+          "goofy"
+        ]
+      },
+      "schemaValid": true,
+      "expectCodes": [
+        "manifest-styles-mismatch"
+      ]
+    },
+    {
+      "name": "a row that lists a style twice",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/manifest/entries/0/styles",
+          "value": [
+            "realistic",
+            "realistic"
+          ]
+        }
+      ],
+      "renditions": {},
+      "schemaValid": false,
+      "expectCodes": [
+        "manifest-styles-mismatch"
+      ]
+    },
+    {
+      "name": "a row that lists a style that is none",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/manifest/entries/0/styles",
+          "value": [
+            "realistic",
+            "cubist"
+          ]
+        }
+      ],
+      "renditions": {},
+      "schemaValid": false,
+      "expectCodes": [
+        "manifest-styles-mismatch"
+      ]
+    },
+    {
+      "name": "a row without styles",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/manifest/entries/0/styles",
+          "value": []
+        }
+      ],
+      "renditions": {},
+      "schemaValid": false,
+      "expectCodes": [
+        "manifest-styles-mismatch"
+      ]
+    },
+    {
+      "name": "a row in another order of the same styles",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/manifest/entries/0/styles",
+          "value": [
+            "goofy",
+            "realistic"
+          ]
+        }
+      ],
+      "renditions": {
+        "sample-figure": [
+          "goofy"
+        ]
+      },
+      "schemaValid": true,
+      "expectCodes": []
+    }
+  ]
+}

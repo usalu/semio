@@ -1,0 +1,643 @@
+{
+ "decisions": [
+  {
+   "name": "outside the declared roots is never touched",
+   "facts": {
+    "inside": false,
+    "declared": false,
+    "mounted": false,
+    "handles": 0,
+    "creator": "none",
+    "ageMs": 25200000
+   },
+   "expect": {
+    "action": "keep",
+    "reason": "outside-roots"
+   }
+  },
+  {
+   "name": "a declared cache image is never touched",
+   "facts": {
+    "inside": true,
+    "declared": true,
+    "mounted": false,
+    "handles": 0,
+    "creator": "gone",
+    "ageMs": 25200000
+   },
+   "expect": {
+    "action": "keep",
+    "reason": "declared-cache-image"
+   }
+  },
+  {
+   "name": "an unreadable attach table keeps everything",
+   "facts": {
+    "inside": true,
+    "declared": false,
+    "mounted": null,
+    "handles": 0,
+    "creator": "gone",
+    "ageMs": 25200000
+   },
+   "expect": {
+    "action": "keep",
+    "reason": "attach-unknown"
+   }
+  },
+  {
+   "name": "unreadable handles keep the image",
+   "facts": {
+    "inside": true,
+    "declared": false,
+    "mounted": false,
+    "handles": null,
+    "creator": "none",
+    "ageMs": 25200000
+   },
+   "expect": {
+    "action": "keep",
+    "reason": "handles-unknown"
+   }
+  },
+  {
+   "name": "an open handle keeps the image",
+   "facts": {
+    "inside": true,
+    "declared": false,
+    "mounted": false,
+    "handles": 2,
+    "creator": "gone",
+    "ageMs": 25200000
+   },
+   "expect": {
+    "action": "keep",
+    "reason": "open-handle"
+   }
+  },
+  {
+   "name": "a live creator keeps the image",
+   "facts": {
+    "inside": true,
+    "declared": false,
+    "mounted": false,
+    "handles": 0,
+    "creator": "alive",
+    "ageMs": 25200000
+   },
+   "expect": {
+    "action": "keep",
+    "reason": "creator-alive"
+   }
+  },
+  {
+   "name": "an open handle beats a live creator",
+   "facts": {
+    "inside": true,
+    "declared": false,
+    "mounted": false,
+    "handles": 1,
+    "creator": "alive",
+    "ageMs": 25200000
+   },
+   "expect": {
+    "action": "keep",
+    "reason": "open-handle"
+   }
+  },
+  {
+   "name": "foreign file one millisecond below six hours",
+   "facts": {
+    "inside": true,
+    "declared": false,
+    "mounted": false,
+    "handles": 0,
+    "creator": "none",
+    "ageMs": 21599999
+   },
+   "expect": {
+    "action": "keep",
+    "reason": "young"
+   }
+  },
+  {
+   "name": "foreign file at six hours",
+   "facts": {
+    "inside": true,
+    "declared": false,
+    "mounted": false,
+    "handles": 0,
+    "creator": "none",
+    "ageMs": 21600000
+   },
+   "expect": {
+    "action": "remove",
+    "reason": "foreign-aged"
+   }
+  },
+  {
+   "name": "foreign file far older",
+   "facts": {
+    "inside": true,
+    "declared": false,
+    "mounted": false,
+    "handles": 0,
+    "creator": "none",
+    "ageMs": 324000000
+   },
+   "expect": {
+    "action": "remove",
+    "reason": "foreign-aged"
+   }
+  },
+  {
+   "name": "creator gone one millisecond below ten minutes",
+   "facts": {
+    "inside": true,
+    "declared": false,
+    "mounted": false,
+    "handles": 0,
+    "creator": "gone",
+    "ageMs": 599999
+   },
+   "expect": {
+    "action": "keep",
+    "reason": "young"
+   }
+  },
+  {
+   "name": "creator gone at ten minutes",
+   "facts": {
+    "inside": true,
+    "declared": false,
+    "mounted": false,
+    "handles": 0,
+    "creator": "gone",
+    "ageMs": 600000
+   },
+   "expect": {
+    "action": "remove",
+    "reason": "creator-gone"
+   }
+  },
+  {
+   "name": "creator gone a day ago",
+   "facts": {
+    "inside": true,
+    "declared": false,
+    "mounted": false,
+    "handles": 0,
+    "creator": "gone",
+    "ageMs": 86400000
+   },
+   "expect": {
+    "action": "remove",
+    "reason": "creator-gone"
+   }
+  },
+  {
+   "name": "no creator record uses the foreign age, not the short one",
+   "facts": {
+    "inside": true,
+    "declared": false,
+    "mounted": false,
+    "handles": 0,
+    "creator": "none",
+    "ageMs": 700000
+   },
+   "expect": {
+    "action": "keep",
+    "reason": "young"
+   }
+  },
+  {
+   "name": "declared beats mounted",
+   "facts": {
+    "inside": true,
+    "declared": true,
+    "mounted": true,
+    "handles": 0,
+    "creator": "none",
+    "ageMs": 0
+   },
+   "expect": {
+    "action": "keep",
+    "reason": "declared-cache-image"
+   }
+  },
+  {
+   "name": "unreadable attach table beats unreadable handles",
+   "facts": {
+    "inside": true,
+    "declared": false,
+    "mounted": null,
+    "handles": null,
+    "creator": "none",
+    "ageMs": 25200000
+   },
+   "expect": {
+    "action": "keep",
+    "reason": "attach-unknown"
+   }
+  },
+  {
+   "name": "outside beats declared",
+   "facts": {
+    "inside": false,
+    "declared": true,
+    "mounted": false,
+    "handles": 0,
+    "creator": "none",
+    "ageMs": 0
+   },
+   "expect": {
+    "action": "keep",
+    "reason": "outside-roots"
+   }
+  },
+  {
+   "name": "an attached image of a gone creator that nothing else holds is detached and removed",
+   "facts": {
+    "inside": true,
+    "declared": false,
+    "mounted": true,
+    "handles": 0,
+    "creator": "gone",
+    "ageMs": 25200000
+   },
+   "expect": {
+    "action": "remove",
+    "reason": "attached-creator-gone"
+   }
+  },
+  {
+   "name": "an attached foreign image at six hours is detached and removed",
+   "facts": {
+    "inside": true,
+    "declared": false,
+    "mounted": true,
+    "handles": 0,
+    "creator": "none",
+    "ageMs": 21600000
+   },
+   "expect": {
+    "action": "remove",
+    "reason": "attached-foreign-aged"
+   }
+  },
+  {
+   "name": "an attached foreign image one millisecond below six hours stays",
+   "facts": {
+    "inside": true,
+    "declared": false,
+    "mounted": true,
+    "handles": 0,
+    "creator": "none",
+    "ageMs": 21599999
+   },
+   "expect": {
+    "action": "keep",
+    "reason": "young"
+   }
+  },
+  {
+   "name": "an attached image whose creator lives stays",
+   "facts": {
+    "inside": true,
+    "declared": false,
+    "mounted": true,
+    "handles": 0,
+    "creator": "alive",
+    "ageMs": 25200000
+   },
+   "expect": {
+    "action": "keep",
+    "reason": "creator-alive"
+   }
+  },
+  {
+   "name": "an attached image that another process holds stays",
+   "facts": {
+    "inside": true,
+    "declared": false,
+    "mounted": true,
+    "handles": 3,
+    "creator": "none",
+    "ageMs": 25200000
+   },
+   "expect": {
+    "action": "keep",
+    "reason": "open-handle"
+   }
+  },
+  {
+   "name": "an attached image with unreadable holders stays",
+   "facts": {
+    "inside": true,
+    "declared": false,
+    "mounted": true,
+    "handles": null,
+    "creator": "gone",
+    "ageMs": 25200000
+   },
+   "expect": {
+    "action": "keep",
+    "reason": "handles-unknown"
+   }
+  }
+ ],
+ "states": [
+  {
+   "name": "no answer before expiry",
+   "expiresAtMs": 1000000,
+   "nowMs": 999999,
+   "result": null,
+   "expect": "requested"
+  },
+  {
+   "name": "no answer at expiry",
+   "expiresAtMs": 1000000,
+   "nowMs": 1000000,
+   "result": null,
+   "expect": "expired"
+  },
+  {
+   "name": "picked up a moment ago",
+   "expiresAtMs": 1000000,
+   "nowMs": 500100,
+   "result": {
+    "state": "picked-up",
+    "updatedAtMs": 500000
+   },
+   "expect": "picked-up"
+  },
+  {
+   "name": "picked up and silent for the stall time",
+   "expiresAtMs": 1000000,
+   "nowMs": 800000,
+   "result": {
+    "state": "picked-up",
+    "updatedAtMs": 500000
+   },
+   "expect": "expired"
+  },
+  {
+   "name": "running and updated",
+   "expiresAtMs": 1000000,
+   "nowMs": 799999,
+   "result": {
+    "state": "running",
+    "updatedAtMs": 500000
+   },
+   "expect": "running"
+  },
+  {
+   "name": "running and silent for the stall time",
+   "expiresAtMs": 1000000,
+   "nowMs": 800000,
+   "result": {
+    "state": "running",
+    "updatedAtMs": 500000
+   },
+   "expect": "expired"
+  },
+  {
+   "name": "done wins even after the expiry",
+   "expiresAtMs": 1000000,
+   "nowMs": 9000000,
+   "result": {
+    "state": "done",
+    "updatedAtMs": 500000
+   },
+   "expect": "done"
+  },
+  {
+   "name": "refused wins even after the expiry",
+   "expiresAtMs": 1000000,
+   "nowMs": 9000000,
+   "result": {
+    "state": "refused",
+    "updatedAtMs": 500000
+   },
+   "expect": "refused"
+  },
+  {
+   "name": "cancelled is final",
+   "expiresAtMs": 1000000,
+   "nowMs": 500001,
+   "result": {
+    "state": "cancelled",
+    "updatedAtMs": 500000
+   },
+   "expect": "cancelled"
+  },
+  {
+   "name": "running past the expiry but fresh",
+   "expiresAtMs": 1000000,
+   "nowMs": 1200000,
+   "result": {
+    "state": "running",
+    "updatedAtMs": 1100000
+   },
+   "expect": "running"
+  }
+ ],
+ "transitions": [
+  {
+   "from": "none",
+   "to": "picked-up",
+   "legal": true
+  },
+  {
+   "from": "none",
+   "to": "running",
+   "legal": false
+  },
+  {
+   "from": "none",
+   "to": "done",
+   "legal": false
+  },
+  {
+   "from": "none",
+   "to": "refused",
+   "legal": true
+  },
+  {
+   "from": "none",
+   "to": "cancelled",
+   "legal": false
+  },
+  {
+   "from": "picked-up",
+   "to": "picked-up",
+   "legal": false
+  },
+  {
+   "from": "picked-up",
+   "to": "running",
+   "legal": true
+  },
+  {
+   "from": "picked-up",
+   "to": "done",
+   "legal": false
+  },
+  {
+   "from": "picked-up",
+   "to": "refused",
+   "legal": true
+  },
+  {
+   "from": "picked-up",
+   "to": "cancelled",
+   "legal": true
+  },
+  {
+   "from": "running",
+   "to": "picked-up",
+   "legal": false
+  },
+  {
+   "from": "running",
+   "to": "running",
+   "legal": true
+  },
+  {
+   "from": "running",
+   "to": "done",
+   "legal": true
+  },
+  {
+   "from": "running",
+   "to": "refused",
+   "legal": false
+  },
+  {
+   "from": "running",
+   "to": "cancelled",
+   "legal": true
+  },
+  {
+   "from": "done",
+   "to": "picked-up",
+   "legal": false
+  },
+  {
+   "from": "done",
+   "to": "running",
+   "legal": false
+  },
+  {
+   "from": "done",
+   "to": "done",
+   "legal": false
+  },
+  {
+   "from": "done",
+   "to": "refused",
+   "legal": false
+  },
+  {
+   "from": "done",
+   "to": "cancelled",
+   "legal": false
+  },
+  {
+   "from": "refused",
+   "to": "picked-up",
+   "legal": false
+  },
+  {
+   "from": "refused",
+   "to": "running",
+   "legal": false
+  },
+  {
+   "from": "refused",
+   "to": "done",
+   "legal": false
+  },
+  {
+   "from": "refused",
+   "to": "refused",
+   "legal": false
+  },
+  {
+   "from": "refused",
+   "to": "cancelled",
+   "legal": false
+  },
+  {
+   "from": "cancelled",
+   "to": "picked-up",
+   "legal": false
+  },
+  {
+   "from": "cancelled",
+   "to": "running",
+   "legal": false
+  },
+  {
+   "from": "cancelled",
+   "to": "done",
+   "legal": false
+  },
+  {
+   "from": "cancelled",
+   "to": "refused",
+   "legal": false
+  },
+  {
+   "from": "cancelled",
+   "to": "cancelled",
+   "legal": false
+  }
+ ],
+ "plists": [
+  {
+   "name": "three attached images as the machine prints them",
+   "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<dict>\n\t<key>framework</key>\n\t<string>710</string>\n\t<key>images</key>\n\t<array>\n\t\t<dict>\n\t\t\t<key>autodiskmount</key>\n\t\t\t<false/>\n\t\t\t<key>blockcount</key>\n\t\t\t<integer>129024</integer>\n\t\t\t<key>blocksize</key>\n\t\t\t<integer>512</integer>\n\t\t\t<key>diskimages2</key>\n\t\t\t<true/>\n\t\t\t<key>hdid-pid</key>\n\t\t\t<integer>21360</integer>\n\t\t\t<key>image-encrypted</key>\n\t\t\t<false/>\n\t\t\t<key>image-path</key>\n\t\t\t<string>/w/.cache/b/l/fixed.dmg</string>\n\t\t\t<key>image-type</key>\n\t\t\t<string>read/write disk image</string>\n\t\t\t<key>owner-mode</key>\n\t\t\t<integer>416</integer>\n\t\t\t<key>owner-uid</key>\n\t\t\t<integer>501</integer>\n\t\t\t<key>removable</key>\n\t\t\t<true/>\n\t\t\t<key>system-entities</key>\n\t\t\t<array>\n\t\t\t\t<dict>\n\t\t\t\t\t<key>content-hint</key>\n\t\t\t\t\t<string>GUID_partition_scheme</string>\n\t\t\t\t\t<key>dev-entry</key>\n\t\t\t\t\t<string>/dev/disk4</string>\n\t\t\t\t</dict>\n\t\t\t\t<dict>\n\t\t\t\t\t<key>content-hint</key>\n\t\t\t\t\t<string>7C3457EF-0000-11AA-AA11-00306543ECAC</string>\n\t\t\t\t\t<key>dev-entry</key>\n\t\t\t\t\t<string>/dev/disk4s1</string>\n\t\t\t\t</dict>\n\t\t\t\t<dict>\n\t\t\t\t\t<key>content-hint</key>\n\t\t\t\t\t<string>EF57347C-0000-11AA-AA11-00306543ECAC</string>\n\t\t\t\t\t<key>dev-entry</key>\n\t\t\t\t\t<string>/dev/disk5</string>\n\t\t\t\t</dict>\n\t\t\t\t<dict>\n\t\t\t\t\t<key>content-hint</key>\n\t\t\t\t\t<string>41504653-0000-11AA-AA11-00306543ECAC</string>\n\t\t\t\t\t<key>dev-entry</key>\n\t\t\t\t\t<string>/dev/disk5s1</string>\n\t\t\t\t\t<key>mount-point</key>\n\t\t\t\t\t<string>/w/.cache/b/l/m</string>\n\t\t\t\t</dict>\n\t\t\t</array>\n\t\t\t<key>writeable</key>\n\t\t\t<true/>\n\t\t</dict>\n\t\t<dict>\n\t\t\t<key>autodiskmount</key>\n\t\t\t<false/>\n\t\t\t<key>blockcount</key>\n\t\t\t<integer>16775248</integer>\n\t\t\t<key>blocksize</key>\n\t\t\t<integer>512</integer>\n\t\t\t<key>diskimages2</key>\n\t\t\t<true/>\n\t\t\t<key>hdid-pid</key>\n\t\t\t<integer>21401</integer>\n\t\t\t<key>image-encrypted</key>\n\t\t\t<false/>\n\t\t\t<key>image-path</key>\n\t\t\t<string>/w/.cache/b/t/fixed.dmg</string>\n\t\t\t<key>image-type</key>\n\t\t\t<string>read/write disk image</string>\n\t\t\t<key>owner-mode</key>\n\t\t\t<integer>416</integer>\n\t\t\t<key>owner-uid</key>\n\t\t\t<integer>501</integer>\n\t\t\t<key>removable</key>\n\t\t\t<true/>\n\t\t\t<key>system-entities</key>\n\t\t\t<array>\n\t\t\t\t<dict>\n\t\t\t\t\t<key>content-hint</key>\n\t\t\t\t\t<string>GUID_partition_scheme</string>\n\t\t\t\t\t<key>dev-entry</key>\n\t\t\t\t\t<string>/dev/disk8</string>\n\t\t\t\t</dict>\n\t\t\t\t<dict>\n\t\t\t\t\t<key>content-hint</key>\n\t\t\t\t\t<string>7C3457EF-0000-11AA-AA11-00306543ECAC</string>\n\t\t\t\t\t<key>dev-entry</key>\n\t\t\t\t\t<string>/dev/disk8s1</string>\n\t\t\t\t</dict>\n\t\t\t\t<dict>\n\t\t\t\t\t<key>content-hint</key>\n\t\t\t\t\t<string>EF57347C-0000-11AA-AA11-00306543ECAC</string>\n\t\t\t\t\t<key>dev-entry</key>\n\t\t\t\t\t<string>/dev/disk9</string>\n\t\t\t\t</dict>\n\t\t\t\t<dict>\n\t\t\t\t\t<key>content-hint</key>\n\t\t\t\t\t<string>41504653-0000-11AA-AA11-00306543ECAC</string>\n\t\t\t\t\t<key>dev-entry</key>\n\t\t\t\t\t<string>/dev/disk9s1</string>\n\t\t\t\t\t<key>mount-point</key>\n\t\t\t\t\t<string>/w/.cache/b/t/m</string>\n\t\t\t\t</dict>\n\t\t\t</array>\n\t\t\t<key>writeable</key>\n\t\t\t<true/>\n\t\t</dict>\n\t\t<dict>\n\t\t\t<key>autodiskmount</key>\n\t\t\t<false/>\n\t\t\t<key>blockcount</key>\n\t\t\t<integer>4192336</integer>\n\t\t\t<key>blocksize</key>\n\t\t\t<integer>512</integer>\n\t\t\t<key>diskimages2</key>\n\t\t\t<true/>\n\t\t\t<key>hdid-pid</key>\n\t\t\t<integer>21479</integer>\n\t\t\t<key>image-encrypted</key>\n\t\t\t<false/>\n\t\t\t<key>image-path</key>\n\t\t\t<string>/w/.cache/b/o/fixed.dmg</string>\n\t\t\t<key>image-type</key>\n\t\t\t<string>read/write disk image</string>\n\t\t\t<key>owner-mode</key>\n\t\t\t<integer>416</integer>\n\t\t\t<key>owner-uid</key>\n\t\t\t<integer>501</integer>\n\t\t\t<key>removable</key>\n\t\t\t<true/>\n\t\t\t<key>system-entities</key>\n\t\t\t<array>\n\t\t\t\t<dict>\n\t\t\t\t\t<key>content-hint</key>\n\t\t\t\t\t<string>GUID_partition_scheme</string>\n\t\t\t\t\t<key>dev-entry</key>\n\t\t\t\t\t<string>/dev/disk16</string>\n\t\t\t\t</dict>\n\t\t\t\t<dict>\n\t\t\t\t\t<key>content-hint</key>\n\t\t\t\t\t<string>7C3457EF-0000-11AA-AA11-00306543ECAC</string>\n\t\t\t\t\t<key>dev-entry</key>\n\t\t\t\t\t<string>/dev/disk16s1</string>\n\t\t\t\t</dict>\n\t\t\t\t<dict>\n\t\t\t\t\t<key>content-hint</key>\n\t\t\t\t\t<string>EF57347C-0000-11AA-AA11-00306543ECAC</string>\n\t\t\t\t\t<key>dev-entry</key>\n\t\t\t\t\t<string>/dev/disk17</string>\n\t\t\t\t</dict>\n\t\t\t\t<dict>\n\t\t\t\t\t<key>content-hint</key>\n\t\t\t\t\t<string>41504653-0000-11AA-AA11-00306543ECAC</string>\n\t\t\t\t\t<key>dev-entry</key>\n\t\t\t\t\t<string>/dev/disk17s1</string>\n\t\t\t\t\t<key>mount-point</key>\n\t\t\t\t\t<string>/w/.cache/b/o/m</string>\n\t\t\t\t</dict>\n\t\t\t</array>\n\t\t\t<key>writeable</key>\n\t\t\t<true/>\n\t\t</dict>\n\t</array>\n</dict>\n</plist>\n"
+  },
+  {
+   "name": "escaped path, no whole disk, slices before the whole disk",
+   "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<dict>\n\t<key>framework</key>\n\t<string>710</string>\n\t<key>images</key>\n\t<array>\n\t\t<dict>\n\t\t\t<key>image-path</key>\n\t\t\t<string>/tmp/h197-udrw-32-krZddG &amp; co/i.dmg</string>\n\t\t\t<key>image-type</key>\n\t\t\t<string>read/write disk image</string>\n\t\t\t<key>system-entities</key>\n\t\t\t<array>\n\t\t\t\t<dict>\n\t\t\t\t\t<key>content-hint</key>\n\t\t\t\t\t<string>GUID_partition_scheme</string>\n\t\t\t\t\t<key>dev-entry</key>\n\t\t\t\t\t<string>/dev/disk40</string>\n\t\t\t\t</dict>\n\t\t\t\t<dict>\n\t\t\t\t\t<key>content-hint</key>\n\t\t\t\t\t<string>x</string>\n\t\t\t\t\t<key>dev-entry</key>\n\t\t\t\t\t<string>/dev/disk40s1</string>\n\t\t\t\t\t<key>mount-point</key>\n\t\t\t\t\t<string>/tmp/h197-udrw-32-krZddG &amp; co/m</string>\n\t\t\t\t</dict>\n\t\t\t\t<dict>\n\t\t\t\t\t<key>content-hint</key>\n\t\t\t\t\t<string>y</string>\n\t\t\t\t\t<key>dev-entry</key>\n\t\t\t\t\t<string>/dev/disk41</string>\n\t\t\t\t</dict>\n\t\t\t</array>\n\t\t</dict>\n\t\t<dict>\n\t\t\t<key>image-path</key>\n\t\t\t<string>/tmp/nodisk.sparseimage</string>\n\t\t\t<key>image-type</key>\n\t\t\t<string>sparse disk image</string>\n\t\t\t<key>system-entities</key>\n\t\t\t<array>\n\t\t\t\t<dict>\n\t\t\t\t\t<key>content-hint</key>\n\t\t\t\t\t<string>z</string>\n\t\t\t\t</dict>\n\t\t\t</array>\n\t\t</dict>\n\t\t<dict>\n\t\t\t<key>image-path</key>\n\t\t\t<string>/tmp/slices-only.dmg</string>\n\t\t\t<key>image-type</key>\n\t\t\t<string>x</string>\n\t\t\t<key>system-entities</key>\n\t\t\t<array>\n\t\t\t\t<dict>\n\t\t\t\t\t<key>dev-entry</key>\n\t\t\t\t\t<string>/dev/disk50s2</string>\n\t\t\t\t</dict>\n\t\t\t\t<dict>\n\t\t\t\t\t<key>dev-entry</key>\n\t\t\t\t\t<string>/dev/disk50</string>\n\t\t\t\t</dict>\n\t\t\t</array>\n\t\t</dict>\n\t</array>\n</dict>\n</plist>\n"
+  },
+  {
+   "name": "no image attached",
+   "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<dict>\n\t<key>framework</key>\n\t<string>710</string>\n\t<key>images</key>\n\t<array/>\n</dict>\n</plist>\n"
+  }
+ ],
+ "losetups": [
+  {
+   "name": "two loop devices on one file, a path with spaces and a deleted file",
+   "text": "/dev/loop0 /srv/a.img\n/dev/loop1 /srv/a.img\n/dev/loop2 /srv/with space/b.img\n/dev/loop3 /srv/gone.img (deleted)\n\n"
+  },
+  {
+   "name": "nothing attached",
+   "text": ""
+  }
+ ],
+ "lsofs": [
+  {
+   "name": "the helper of an attached image is not a holder",
+   "self": 10,
+   "text": "p100\ncdiskimages-helper\np200\ncbun\n"
+  },
+  {
+   "name": "this process is not a holder",
+   "self": 200,
+   "text": "p200\ncbun\n"
+  },
+  {
+   "name": "two other processes",
+   "self": 1,
+   "text": "p5\ncvim\np6\ncbun\np7\ncdiskimages-help\n"
+  },
+  {
+   "name": "nothing",
+   "self": 1,
+   "text": ""
+  }
+ ]
+}

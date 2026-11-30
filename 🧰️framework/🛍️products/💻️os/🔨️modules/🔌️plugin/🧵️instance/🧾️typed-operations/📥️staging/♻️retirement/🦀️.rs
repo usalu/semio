@@ -34,7 +34,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         if self.tools.tool_operations.get(operation_id).is_some_and(|owner|owner.stream_abort_open()){let before=cx.retained_progress();cx.with_original_retirement(|cx|self.tools.tool_operations.get_mut(operation_id).unwrap().close_stream_abort(&mut self.stores.store,cx))?;return Ok(PluginLifecycleStep::Progress(semio_plugin_ownership::bounded_ownership::original_lifecycle_delta(before,cx.retained_progress())?))}
         if self.tools.tool_operations.get(operation_id).is_some_and(|owner|owner.terminal_is_empty()){
             let d=self.tools.tool_operations.get(operation_id).unwrap().original_frame_release_demands();if !plugin_grant_funds(d,grant){return Ok(PluginLifecycleStep::Progress(Default::default()))}
-            let original=self.tools.tool_operations.remove(operation_id).unwrap();self.tools.operation_progress_retired|=original.progress.is_some();drop(original);
+            let original=self.tools.tool_operations.remove(operation_id).unwrap();self.tools.operation_progress_retired|=(original.progress.is_some()||original.contract.is_some_and(|contract|matches!(contract.shape,semio_framework::ToolExecutionShape::Resumable)));drop(original);
             return Ok(PluginLifecycleStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,released_bytes:d.release_bytes,..Default::default()}))
         }
         self.as_render().request_gesture_cancellation(operation_id);
@@ -63,7 +63,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                 let frame = self.tools.tool_operations.get(operation_id).unwrap().original_frame_release_demands();
                 if plugin_grant_funds(frame, grant) {
                     let original = self.tools.tool_operations.remove(operation_id).unwrap();
-                    self.tools.operation_progress_retired |= original.progress.is_some();
+                    self.tools.operation_progress_retired |= (original.progress.is_some()||original.contract.is_some_and(|contract|matches!(contract.shape,semio_framework::ToolExecutionShape::Resumable)));
                     drop(original);
                     progress.copied_bytes = progress.copied_bytes.saturating_add(frame.copy_bytes);
                     progress.released_bytes = progress.released_bytes.saturating_add(frame.release_bytes);

@@ -1,0 +1,89 @@
+{
+  "schemaVersion": 1,
+  "accepted": [
+    {
+      "version": 1,
+      "directory": "/a",
+      "program": "/original/📜️script.ts",
+      "leaseDirectory": "/leases"
+    },
+    {
+      "version": 1,
+      "directory": "/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "program": "/original/📜️script.ts",
+      "leaseDirectory": "/leases"
+    },
+    {
+      "version": 1,
+      "directory": "C:\\a",
+      "program": "C:\\original\\📜️script.ts",
+      "leaseDirectory": "C:\\leases"
+    }
+  ],
+  "rejected": [
+    {
+      "version": 1
+    },
+    {
+      "directory": "a"
+    },
+    {
+      "version": 2,
+      "directory": "a"
+    },
+    {
+      "version": 1,
+      "directory": "",
+      "program": "/original/📜️script.ts"
+    },
+    {
+      "version": 1,
+      "directory": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "program": "/original/📜️script.ts"
+    },
+    {
+      "version": 1,
+      "directory": "a",
+      "unknown": true
+    },
+    {
+      "version": 1,
+      "directory": "relative",
+      "program": "/original/📜️script.ts"
+    },
+    {
+      "version": 1,
+      "directory": "/a",
+      "program": "relative/📜️script.ts"
+    },
+    {
+      "version": 1,
+      "directory": "/a"
+    },
+    {
+      "version": 1,
+      "directory": "/scratch",
+      "program": "/original/📜️script.ts"
+    },
+    {
+      "version": 1,
+      "directory": "/scratch",
+      "program": "/original/📜️script.ts",
+      "leaseDirectory": "relative"
+    }
+  ],
+  "scope": {
+    "phases": [
+      {
+        "phase": "open",
+        "admitted": true
+      },
+      {
+        "phase": "retired",
+        "admitted": false
+      }
+    ],
+    "retiredRefusal": "Original Cargo preparation scope retired",
+    "outsideScratch": "escaped-preparation"
+  }
+}

@@ -18,7 +18,7 @@ const asset = withUnavailableScale((JSON.parse(readFileSync(new URL("../../🧫�
 const resolve = (denominator: number) => resolveRepresentation(asset, { denominator }, UNCHECKED_PROFILE);
 const sceneAt = (denominator: number, zoom = 1) => {
   const state = evaluate(asset, { kind: "pose", pose: "stand" }, { kind: "scale", scale: { denominator } });
-  const scene = depict(state, unchecked(defaultDepictionOptions("light-line", "en", denominator)));
+  const scene = depict(state, unchecked(defaultDepictionOptions("realistic", "light-line", "en", denominator)));
   return { state, scene, screen: viewportMm(scene.widthMm, scene.heightMm, zoom) };
 };
 
@@ -92,7 +92,7 @@ describe("🧭️ representation resolution", () => {
     expect(r.supported).toEqual([500, 200, 100, 50]);
     expect(r.alternatives.some((a) => a.kind === "scale" && a.denominator !== 500)).toBe(true);
     expect(resolutionText(r, "en")).toMatch(/Not printable at 1:500/u);
-    expect(() => depict(evaluate(bad, { kind: "pose", pose: "stand" }, { kind: "scale", scale: { denominator: 500 } }), defaultDepictionOptions("light-line", "en", 500))).toThrow(RepresentationError);
+    expect(() => depict(evaluate(bad, { kind: "pose", pose: "stand" }, { kind: "scale", scale: { denominator: 500 } }), defaultDepictionOptions("realistic", "light-line", "en", 500))).toThrow(RepresentationError);
     expect(resolveRepresentation(bad, { denominator: 200 }, DEFAULT_PRINT_PROFILE).kind).toBe("authored");
   });
 

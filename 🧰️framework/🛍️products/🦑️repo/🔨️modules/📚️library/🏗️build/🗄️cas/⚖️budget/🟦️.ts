@@ -1,0 +1,49 @@
+import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+
+/** 🪙️ How a store admits a write that does not fit, when the usage figure is measured again, how close to its cap a store may sit before it is reported and when the unit cache retirement runs on its own (single source: the sibling schema document, definition `Admission`). */
+export type CasAdmissionV1=Readonly<{version:1;hardFloorShare:number;censusMaximumMilliseconds:number;usageMaximumMilliseconds:number;evictWaitMilliseconds:number;marginBasisPoints:number;retirement:Readonly<{intervalMilliseconds:number;cooldownMilliseconds:number;tickMilliseconds:number;highWatermarkBasisPoints:number}>}>;
+/** 🪙️ The declared admission policy of the schema. */
+export const CAS_ADMISSION_V1:CasAdmissionV1=Object.freeze(JSON.parse(JSON.stringify(schema.definitions.Admission.const)) as CasAdmissionV1);
+
+/** 🪙️ What a store knows when a write arrives: the partition (free bytes, the hard reserve), what the store holds against the cap in force, the bytes the write adds and the bytes a collection may take at once (unreferenced and expired objects of a census that is still believed, else 0). */
+export type CasAdmitInputV1=Readonly<{freeBytes:number;reserveBytes:number;usedBytes:number;capBytes:number;incomingBytes:number;evictableBytes:number}>;
+/** 🪙️ The verdict: the write fits, it is admitted while the collection makes room (`needBytes` to collect), or it is refused because the partition would fall below the hard floor or nothing collectable covers the shortfall. */
+export type CasAdmitVerdictV1=Readonly<{action:"admit"|"admit-evict"|"refuse";reason:"fits"|"evicting"|"hard-floor"|"nothing-evictable";needBytes:number}>;
+
+/** 🪙️ Evicts before it refuses: the shortfall is the larger of what the write takes from the reserve and what it adds over the cap; no shortfall admits, a shortfall the collectable bytes cover admits and starts the collection, and only a write that would leave the partition below `hardFloorShare` of its reserve, or whose shortfall nothing collectable covers, is refused. Pure and deterministic; the independent Python oracle in the tests judges the same cases. */
+export function casAdmitVerdictV1(input:CasAdmitInputV1,policy:Pick<CasAdmissionV1,"hardFloorShare">=CAS_ADMISSION_V1):CasAdmitVerdictV1{
+ const verdict=(action:CasAdmitVerdictV1["action"],reason:CasAdmitVerdictV1["reason"],needBytes:number):CasAdmitVerdictV1=>Object.freeze({action,reason,needBytes}),need=Math.max(0,input.reserveBytes+input.incomingBytes-input.freeBytes,input.usedBytes+input.incomingBytes-input.capBytes);
+ if(need===0)return verdict("admit","fits",0);
+ if(input.freeBytes-input.incomingBytes<Math.floor(input.reserveBytes*policy.hardFloorShare))return verdict("refuse","hard-floor",need);
+ return input.evictableBytes>=need?verdict("admit-evict","evicting",need):verdict("refuse","nothing-evictable",need);
+}
+
+/** 🧺️ The bytes a collection may take at once from a census: its unreferenced and expired objects, believed only while the census is younger than `censusMaximumMilliseconds` and newer than the last sweep that already took them; anything else is 0. */
+export function casEvictableBytesV1(census:Readonly<{atMs:number;classes:Readonly<Record<"unreferenced"|"expired",Readonly<{bytes:number}>>>}>|undefined,nowMs:number,sweptAtMs:number|undefined,policy:Pick<CasAdmissionV1,"censusMaximumMilliseconds">=CAS_ADMISSION_V1):number{
+ if(census===undefined||nowMs<census.atMs||nowMs-census.atMs>policy.censusMaximumMilliseconds||sweptAtMs!==undefined&&sweptAtMs>=census.atMs)return 0;
+ return census.classes.unreferenced.bytes+census.classes.expired.bytes;
+}
+
+/** 🕰️ Whether a usage figure measured at `atMs` is too old to judge a write by and the store has to be measured again. */
+export const casUsageStaleV1=(atMs:number|undefined,nowMs:number,policy:Pick<CasAdmissionV1,"usageMaximumMilliseconds">=CAS_ADMISSION_V1):boolean=>atMs===undefined||nowMs<atMs||nowMs-atMs>policy.usageMaximumMilliseconds;
+
+/** 🚏️ How close a store sits to its limits: `over` above its cap in force or with the partition below its reserve, `near` within `marginBasisPoints` of the cap or with the free bytes of the partition within that share of the cap above the reserve, else `ok`; the share is of the cap, so a large store tolerates a larger absolute margin. */
+export function casStoreMarginV1(input:Readonly<{usedBytes:number;capBytes:number;freeBytes:number;reserveBytes:number}>,policy:Pick<CasAdmissionV1,"marginBasisPoints">=CAS_ADMISSION_V1):"ok"|"near"|"over"{
+ const margin=Math.floor(input.capBytes*policy.marginBasisPoints/10000);
+ if(input.usedBytes>input.capBytes||input.freeBytes<input.reserveBytes)return "over";
+ return input.usedBytes>=input.capBytes-margin||input.freeBytes<input.reserveBytes+margin?"near":"ok";
+}
+
+/** 🗓️ Why the unit cache retirement runs now: its schedule came due, the store holds `highWatermarkBasisPoints` of its cap in force, or the partition is within the margin of its reserve. */
+export type UnitRetirementReasonV1="interval"|"high-watermark"|"reserve";
+/** 🗓️ The facts the schedule decides on. */
+export type UnitRetirementDueInputV1=Readonly<{nowMs:number;lastRunMs:number|undefined;running:boolean;usedBytes:number|undefined;capBytes:number;freeBytes:number|undefined;reserveBytes:number}>;
+
+/** 🗓️ Decides whether the retirement runs now: never while one runs or within the cooldown of the last run; then at once when the store is at its high watermark or the partition near its reserve, else when the interval is over (an unknown last run is due). The pressure rules read the measured store, never a guess: an unknown size or free space triggers nothing but the schedule. */
+export function unitRetirementDueV1(input:UnitRetirementDueInputV1,policy:Pick<CasAdmissionV1,"marginBasisPoints"|"retirement">=CAS_ADMISSION_V1):Readonly<{run:boolean;reason?:UnitRetirementReasonV1}>{
+ const none=Object.freeze({run:false}),due=(reason:UnitRetirementReasonV1)=>Object.freeze({run:true,reason}),since=input.lastRunMs===undefined?Infinity:input.nowMs-input.lastRunMs;
+ if(input.running||since<policy.retirement.cooldownMilliseconds)return none;
+ if(input.usedBytes!==undefined&&input.usedBytes*10000>=input.capBytes*policy.retirement.highWatermarkBasisPoints)return due("high-watermark");
+ if(input.freeBytes!==undefined&&input.freeBytes<input.reserveBytes+Math.floor(input.capBytes*policy.marginBasisPoints/10000))return due("reserve");
+ return since>=policy.retirement.intervalMilliseconds?due("interval"):none;
+}

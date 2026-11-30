@@ -98,12 +98,23 @@ test("the scheduler role publishes its endpoint, serves only signed requests on 
 test("an agent whose lease nobody renews leaves by itself, and one whose lease is renewed stays",async()=>{
  const directory=mkdtempSync(join(testScratchRootV1("rexec-sidecar"),"p-"));scratch.push(directory);
  const lease=join(directory,"agent.lease");let held="";const write=():void=>{if(held!=="")writeFileSync(held,JSON.stringify({version:1,pid:process.pid,wallMs:Date.now()}));};
- const agent=Bun.spawn([bun,sidecar,"agent"],{stdout:"ignore",stderr:"pipe",cwd:directory,env:{...process.env,SEMIO_SIDECAR_CHILD:"",SEMIO_FLEET_ROOT:directory,SEMIO_WORKSPACE_ROOT:directory,SEMIO_FLEET_SIDECAR_LEASE:lease,SEMIO_FLEET_SIDECAR_LEASE_MS:"4000"}});children.push(agent);
+ const agent=Bun.spawn([bun,sidecar,"agent"],{stdout:"ignore",stderr:"pipe",cwd:directory,env:{...process.env,SEMIO_SIDECAR_CHILD:"",SEMIO_FLEET_ROOT:directory,SEMIO_WORKSPACE_ROOT:directory,SEMIO_FLEET_SIDECAR_LEASE:lease,SEMIO_FLEET_SIDECAR_LEASE_MS:"5000"}});children.push(agent);
  held=join(directory,`agent.${agent.pid}.lease`);write();
- for(let round=0;round<6;round++){await Bun.sleep(1000);write();}
+ for(let round=0;round<8;round++){await Bun.sleep(500);write();}
  expect(agent.exitCode,"a renewed lease keeps the agent").toBeNull();
  const result=await Promise.race([agent.exited,Bun.sleep(30000).then(()=>"alive")]);
  expect(result,"the agent ends within seconds of the last renewal").toBe(0);
+});
+
+test("a launcher that is asked to stop leaves cleanly even when its child dies of that stop before it handles signals",async()=>{
+ const directory=mkdtempSync(join(testScratchRootV1("rexec-sidecar"),"s-"));scratch.push(directory);
+ const idle=join(directory,"idle.ts"),up=join(directory,"up"),launcher=join(directory,"launcher.ts");
+ writeFileSync(idle,`import {writeFileSync} from "node:fs";writeFileSync(${JSON.stringify(up)},"1");setInterval(()=>{},1000);`);
+ writeFileSync(launcher,`import {runRemoteExecutionSidecarLauncherV1} from ${JSON.stringify(sidecar)};await runRemoteExecutionSidecarLauncherV1("agent",${JSON.stringify(idle)},process.env);`);
+ const process_=Bun.spawn([bun,launcher],{stdout:"ignore",stderr:"ignore",cwd:directory,env:{...process.env,SEMIO_FLEET_ROOT:directory,SEMIO_WORKSPACE_ROOT:directory}});children.push(process_);
+ await eventuallyV1(()=>{try{return readFileSync(up,"utf8")==="1";}catch{return false;}},60000,"the child of the launcher must run");
+ process_.kill("SIGTERM");
+ expect(await Promise.race([process_.exited,Bun.sleep(30000).then(()=>"alive")]),"a stop that was asked for and carried out is a clean exit").toBe(0);
 });
 
 test("the cache role is a supervised server of the current code: it binds the fleet interface only, trusts the registered origins, is the only publisher of the facts and keeps its index in the local state",async()=>{
@@ -111,7 +122,7 @@ test("the cache role is a supervised server of the current code: it binds the fl
  const worktree=join(directory,"worktree"),member=join(directory,"member"),store=join(directory,"store");
  attachPartitions(worktree,["fleet-cache-index"]);
  for(const [root,origin] of[[worktree,"g1-server"],[member,"g1-m09"]] as const){mkdirSync(join(root,".cache","f"),{recursive:true});mkdirSync(join(store,"v1","origins",origin),{recursive:true});writeFileSync(join(root,".cache","f","machine.json"),JSON.stringify({version:1,originId:origin,groupId:"g1",storeRoot:store,key:"0".repeat(32)}));expect((await syncFleetIdentityV1({root})).error).toBeUndefined();}
- const port=await freePort(),environment={...process.env,SEMIO_FLEET_ROOT:worktree,SEMIO_WORKSPACE_ROOT:worktree,SEMIO_FLEET_NETWORK:"127.0.0.0/8",SEMIO_REMOTE_CACHE_FLEET_PORT:String(port)};
+ const port=await freePort(),environment={...process.env,SEMIO_FLEET_ROOT:worktree,SEMIO_WORKSPACE_ROOT:worktree,SEMIO_FLEET_NETWORK:"127.0.0.0/8",SEMIO_REMOTE_CACHE_FLEET_PORT:String(port),SEMIO_CAS_ROOT:join(directory,"cas"),SEMIO_UNIT_CACHE_ROOT:join(directory,"units")};
  const factsPath=join(store,"v1","fleet","cache.json"),child=Bun.spawn([bun,sidecar,"cache"],{stdout:"ignore",stderr:"ignore",cwd:directory,env:environment});children.push(child);
  await eventuallyV1(()=>{try{return JSON.parse(readFileSync(factsPath,"utf8")).publisher.port===port;}catch{return false;}},30000,"the cache sidecar must publish the facts");
  const facts=JSON.parse(readFileSync(factsPath,"utf8"));
@@ -138,7 +149,7 @@ test("the cache role takes its port from the topology row of its group, serves a
  const folder=join(worktree,"🧰️framework","🛍️products","🦑️repo","🔨️modules","🤝️shared-worktree","🗺️topology");mkdirSync(folder,{recursive:true});
  writeFileSync(join(folder,"🔣️.json"),JSON.stringify({...topology,groups:topology.groups.map(row)}));
  for(const [root,origin,group,where] of[[worktree,"g1-server","g1",store],[peerWorktree,"g2-m01","g2",peerStore]] as const){mkdirSync(join(root,".cache","f"),{recursive:true});mkdirSync(join(where,"v1","origins",origin),{recursive:true});writeFileSync(join(root,".cache","f","machine.json"),JSON.stringify({version:1,originId:origin,groupId:group,storeRoot:where,key:"0".repeat(32)}));expect((await syncFleetIdentityV1({root})).error).toBeUndefined();}
- const environment={...process.env,SEMIO_FLEET_ROOT:worktree,SEMIO_WORKSPACE_ROOT:worktree,SEMIO_FLEET_NETWORK:"127.0.0.0/8"};
+ const environment={...process.env,SEMIO_FLEET_ROOT:worktree,SEMIO_WORKSPACE_ROOT:worktree,SEMIO_FLEET_NETWORK:"127.0.0.0/8",SEMIO_CAS_ROOT:join(directory,"cas"),SEMIO_UNIT_CACHE_ROOT:join(directory,"units")};
  delete (environment as Record<string,string|undefined>).SEMIO_REMOTE_CACHE_FLEET_PORT;
  const factsPath=join(store,"v1","fleet","cache.json"),child=Bun.spawn([bun,sidecar,"cache"],{stdout:"ignore",stderr:"ignore",cwd:directory,env:environment});children.push(child);
  await eventuallyV1(()=>{try{return JSON.parse(readFileSync(factsPath,"utf8")).publisher.port===port;}catch{return false;}},30000,"the cache sidecar must publish the facts on the port of the topology");

@@ -39,8 +39,9 @@ impl<A: ArtifactApp> ToolOperations<A> {
         let mut result = Vec::new();
         self.tool_operations.each_id(|id| {
             let Some(operation) = self.tool_operations.get(id) else { return };
-            eprintln!("[DEBUG] progress verb={} progress={:?} terminal={} tool={} command={}", operation.verb, operation.progress, operation.terminal_seen, self.registry.get(&operation.verb).is_some(), self.registry.get_command(&operation.verb).is_some());
-            let Some(completed_units) = operation.progress.filter(|_| !operation.terminal_seen) else { return };
+            if operation.terminal_seen { return }
+            let resumable = operation.contract.is_some_and(|contract| matches!(contract.shape, semio_framework::ToolExecutionShape::Resumable));
+            let Some(completed_units) = operation.progress.or(resumable.then_some(0)) else { return };
             let Some(label) = self.registry.get(&operation.verb).map(|definition| definition.label.clone()).or_else(|| self.registry.get_command(&operation.verb).map(|definition| definition.label.clone())) else { return };
             result.push(ArtifactOperationProgress {
                 tool_id: operation.verb.clone(),
@@ -52,6 +53,24 @@ impl<A: ArtifactApp> ToolOperations<A> {
                 label,
                 completed_units,
                 cancelling: operation.cancellation_lease.as_ref().is_some_and(|lease| lease.cancel_token().is_cancelled_now()),
+            });
+        });
+        self.latest_wins_commands.each_id(|id| {
+            if self.tool_operations.get(id).is_some() { return }
+            let Some(pending) = self.latest_wins_commands.get(id) else { return };
+            let (Some(admission), Some(meta)) = (pending.admission.as_ref(), pending.meta.as_ref()) else { return };
+            if pending.closing || !matches!(admission.proof.contract().shape, semio_framework::ToolExecutionShape::Resumable) { return }
+            let Some(label) = self.registry.get(&admission.verb).map(|definition| definition.label.clone()).or_else(|| self.registry.get_command(&admission.verb).map(|definition| definition.label.clone())) else { return };
+            result.push(ArtifactOperationProgress {
+                tool_id: admission.verb.clone(),
+                actor: meta.actor.as_str().to_owned(),
+                app_instance_id: meta.instance_id,
+                window_id: meta.view_state.as_deref().and_then(|view| view.window_id.clone()),
+                operation_id: pending.operation.operation.0,
+                generation: pending.operation.generation.0,
+                label,
+                completed_units: 0,
+                cancelling: pending.cancel_requested || pending.lease.as_ref().is_some_and(|lease| lease.cancel_token().is_cancelled_now()),
             });
         });
         result
@@ -71,6 +90,20 @@ impl<A: ArtifactApp> ToolOperations<A> {
 
     pub async fn dispatch_operation_cancellation(&mut self, args: Option<&DslValue>, meta: &ActionMeta) -> Result<InvocationResult, Fault> {
         let (id, generation) = args.and_then(decode_operation_cancellation).ok_or_else(|| plugin_sdk_fault("operation cancellation requires exact operationId and generation"))?;
+        if self.tool_operations.get(id).is_none() {
+            let pending = self.latest_wins_commands.get_mut(id).ok_or_else(|| plugin_sdk_fault("operation cancellation target is no longer live"))?;
+            let Some(pending_meta) = pending.meta.as_ref() else { return Err(plugin_sdk_fault("operation cancellation target is no longer cancellable")) };
+            if pending_meta.instance_id != meta.instance_id || pending_meta.actor != meta.actor || pending.operation.generation.0 != generation {
+                return Err(plugin_sdk_fault("operation cancellation authority does not match"));
+            }
+            if !operation_cancellation_target_admitted(true, false, true) || pending.closing {
+                return Err(plugin_sdk_fault("operation cancellation target is no longer cancellable"));
+            }
+            pending.cancel_requested = true;
+            if let Some(lease) = pending.lease.as_ref() { lease.cancel(); }
+            self.operation_progress_retired = true;
+            return Ok(ToolOperations::<A>::empty_result(CANCEL_TYPED_OPERATION_ACTION_ID, meta, Vec::new(), Vec::new(), A::operation_progress_scope()).await);
+        }
         let operation = self.tool_operations.get_mut(id).ok_or_else(|| plugin_sdk_fault("operation cancellation target is no longer live"))?;
         if operation.meta.instance_id != meta.instance_id || operation.meta.actor != meta.actor || operation.operation.generation.0 != generation {
             return Err(plugin_sdk_fault("operation cancellation authority does not match"));

@@ -7,12 +7,13 @@
 T=${0:A:h}; R=/Users/ueli/Documents/semio
 BUN=$R/.cache/b/t/m/bun/90987a3a16d7db556d886ac3d551e7b6d3edf0a1cf43acaed622e8676be1d12f/bun
 O=$T/🗑️generated/acceptance; mkdir -p $O; touch $O/status.tsv
-STEPS=(gate-rs-check gate-rs-test gate-rs-sqlite gate-ts-check gate-ts-test contract journey-en journey-de features-en features-de)
+STEPS=(gate-rs-check gate-rs-test gate-rs-quick gate-rs-sqlite gate-ts-check gate-ts-test contract journey-en journey-de features-en features-de)
 guard() { MIN_DISK_GIB=${MIN_DISK_GIB:-15} ABORT_DISK_GIB=${ABORT_DISK_GIB:-10} $T/claude-resource-guard.sh "$@"; }
 command_of() {
   case $1 in
     gate-rs-check) print -r -- "repo run @semio-tech/stdio-xlsx-rs:check --lang=en" ;;
     gate-rs-test) print -r -- "repo run @semio-tech/stdio-xlsx-rs:test --lang=en" ;;
+    gate-rs-quick) print -r -- "SEMIO_TEST_LEVEL=quick repo run @semio-tech/stdio-xlsx-rs:test --lang=en" ;;
     gate-rs-sqlite) print -r -- "repo run @semio-tech/stdio-xlsx-rs:test-snapshot-sqlite --lang=en" ;;
     gate-ts-check) print -r -- "repo run @semio-tech/stdio-xlsx:check --lang=en" ;;
     gate-ts-test) print -r -- "repo run @semio-tech/stdio-xlsx:test --lang=en" ;;

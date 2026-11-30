@@ -77,8 +77,8 @@
   "timeoutMs": 120000
  },
  {
-  "name": "open Actions",
-  "js": "(async()=>{[...document.querySelectorAll('button,[role=tab]')].find(b=>(b.getAttribute('aria-label')||b.innerText).trim().startsWith('Actions')).click();return 'a'})()",
+  "name": "open History",
+  "js": "(async()=>{const b=document.querySelector('button[aria-label=\"History\"][data-slot=panel-tab-button]');if(!b)throw new Error('no History panel tab');if(b.getAttribute('aria-pressed')!=='true')b.click();const t0=Date.now();while(!document.getElementById('panel:framework.panel.history/framework.history.undo')&&Date.now()-t0<20000)await new Promise(r=>setTimeout(r,250));return 'h'})()",
   "settleMs": 6000
  },
  {
@@ -88,7 +88,7 @@
  },
  {
   "name": "undo",
-  "js": "(async()=>{[...document.querySelectorAll('button,[role=tab]')].find(b=>(b.getAttribute('aria-label')||b.innerText).trim().startsWith('Undo')).click();return 'u'})()",
+  "js": "(async()=>{const r=document.getElementById('panel:framework.panel.history/framework.history.undo');const b=r&&r.querySelector('button');if(!b)throw new Error('no Undo in History panel');b.click();return 'u'})()",
   "settleMs": 6000
  },
  {

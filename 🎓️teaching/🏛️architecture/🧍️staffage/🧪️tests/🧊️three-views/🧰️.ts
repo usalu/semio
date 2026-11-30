@@ -33,7 +33,7 @@ export function catalog(only?: readonly string[]): Asset[] {
   if (id !== undefined && RECENT.has(id)) return [RECENT.get(id)!];
   const root = join(STAFFAGE_ROOT, "🗂️catalog");
   const assets: Asset[] = [];
-  for (const group of readdirSync(root, { withFileTypes: true }).filter((entry) => entry.isDirectory()))
+  for (const group of readdirSync(root, { withFileTypes: true }).filter((entry) => entry.isDirectory() && entry.name !== "🎭️styles"))
     for (const folder of readdirSync(join(root, group.name), { withFileTypes: true }).filter((entry) => entry.isDirectory() && (only === undefined || only.includes(entry.name)))) {
       const file = join(root, group.name, folder.name, "🔣️.json");
       if (existsSync(file)) assets.push((JSON.parse(readFileSync(file, "utf8")) as { asset: Asset }).asset);
@@ -49,7 +49,7 @@ export function catalog(only?: readonly string[]): Asset[] {
 export function catalogIds(): string[] {
   const root = join(STAFFAGE_ROOT, "🗂️catalog");
   const ids: string[] = [];
-  for (const group of readdirSync(root, { withFileTypes: true }).filter((entry) => entry.isDirectory()))
+  for (const group of readdirSync(root, { withFileTypes: true }).filter((entry) => entry.isDirectory() && entry.name !== "🎭️styles"))
     for (const folder of readdirSync(join(root, group.name), { withFileTypes: true }).filter((entry) => entry.isDirectory())) if (existsSync(join(root, group.name, folder.name, "🔣️.json"))) ids.push(folder.name);
   return ids.sort((a, b) => a.localeCompare(b));
 }

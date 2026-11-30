@@ -24,6 +24,8 @@ pub struct ChromePrefsState {
     /// per frame.
     pub theme_document_resolved: Option<((String, bool, u64), Theme)>,
     pub worker_count: u32,
+    /// ⏳️ The stored operation reveal delay in milliseconds; `None` selects the schema default (persisted local-only, like the layout).
+    pub operation_reveal_delay: Option<u32>,
 }
 
 impl Default for ChromePrefsState {
@@ -38,6 +40,7 @@ impl Default for ChromePrefsState {
             theme_document_generation: 0,
             theme_document_resolved: None,
             worker_count: default_compute_worker_count(),
+            operation_reveal_delay: None,
         }
     }
 }
@@ -56,6 +59,7 @@ pub struct UiPrefsSnapshot {
     pub custom_themes: HashMap<String, String>,
     pub keybinding_overrides: HashMap<String, String>,
     pub worker_count: u32,
+    pub operation_reveal_delay: Option<u32>,
 }
 
 /// 🌓️ The persisted appearance this shell's OWN preference store answered, or `None` when it holds

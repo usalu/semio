@@ -67,7 +67,6 @@ fn folder_export_cancellation_and_retry_use_actual_note_bytes() {
             resume.send(()).unwrap();
             let worker_error = settled.recv_timeout(Duration::from_secs(240)).expect("worker settled").expect_err("no cancelled worker media");
             assert_eq!(worker_error.code, GatewayErrorCode::Cancelled, "{}", worker_error.message);
-            eprintln!("[DEBUG] {} returned request cancellation before worker settlement", row["id"]);
         } else {
             let (_, data, answered_port) = outcome.expect("genuine export succeeds after cancellation");
             settled.recv_timeout(Duration::from_secs(1)).expect("successful worker settles before output").unwrap();

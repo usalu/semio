@@ -39,10 +39,14 @@ const terminate = () => cancel("SIGTERM");
 process.once("SIGINT", interrupt);
 process.once("SIGTERM", terminate);
 const context = await browser.newContext({ locale: report.locale, viewport: { width: 1600, height: 1000 }, acceptDownloads: true });
+if (process.env.DUMP_CONSOLE) await context.addInitScript(() => { const parse = JSON.parse; JSON.parse = function (text, ...rest) { try { return parse.call(this, text, ...rest); } catch (error) { if (typeof text === "string" && text.length < 900) console.log("[JSONFAIL] len=" + text.length + " text=" + JSON.stringify(text)); throw error; } }; });
+if (process.env.SEMIO_PROBE_GUEST_DIAGNOSTICS === "1") await context.addInitScript(() => { try { localStorage.setItem("SEMIO_RUNTIME_DIAGNOSTICS", "1"); } catch {} });
 const page = await context.newPage();
 await page.routeWebSocket(address => address.host === url.host && address.searchParams.has("token"), () => undefined);
 report.documentLoads = 0;
+report.navigations = [];
 page.on("domcontentloaded", () => report.documentLoads++);
+page.on("framenavigated", frame => { if (frame === page.mainFrame()) report.navigations.push({ at: Date.now(), url: frame.url() }); });
 const errors = report.errors;
 const workerObservers = [];
 page.on("worker", worker => {
@@ -55,6 +59,7 @@ page.on("worker", worker => {
 page.on("pageerror", error => errors.push(String(error)));
 page.on("console", message => {
   const value = message.text();
+  if (process.env.DUMP_CONSOLE) console.log("[CONSOLE]", message.type(), Date.now() % 1000000, JSON.stringify(value).slice(0, 3000));
   if (value.startsWith("[DEBUG] ")) { console.log("[DEBUG] P", Date.now() % 1000000, value.slice(0, 4000)); return void report.debug.push(value); }
   if (message.type() === "error" || message.type() === "warning" && value.includes("refused: dispatch-failed")) errors.push(value);
 });
@@ -71,11 +76,11 @@ const state = () => page.evaluate(selector => {
 }, statusSelector);
 const waitStatus = async (field, expected, minimum = false, restoring = false) => {
   const started = Date.now();
-  let deadline = started + 30000;
+  let deadline = started + (process.env.IGNORE_ERRORS ? 120000 : 30000);
   let lastProgress = null;
   let observed = null;
   do {
-    assert.equal(errors.length, 0, errors.join("\n"));
+    if (!process.env.IGNORE_ERRORS) assert.equal(errors.length, 0, errors.join("\n"));
     await setEngagement(true);
     observed = (await state())[field];
     const progress = restoring ? await page.locator('[data-semio-history-reprojection="load"] [data-semio-history-reprojection-announcement]').allTextContents() : [];
@@ -219,8 +224,9 @@ try {
   const want = only.split(",");
   const layersPanel = want.includes("artifact") ? await openPanel("framework.panel.artifact", labels.artifact) : null;
   if (layersPanel) {
-    await layersPanel.getByText(labels.addPath, { exact: true }).first().waitFor({ state: "visible", timeout: 15000 });
-    if (want.includes("select")) { await layersPanel.locator(`[role="treeitem"][id="panel:framework.panel.artifact/${fixture.exampleLayer}"]`).click({ timeout: 15000 }); await waitSelected(1); }
+    const entityRow = layersPanel.locator(`[role="treeitem"][id^="panel:framework.panel.artifact/"][id$="${fixture.exampleLayer}"]`).first();
+    await entityRow.waitFor({ state: "visible", timeout: 15000 });
+    if (want.includes("select")) { await entityRow.click({ timeout: 15000 }); await waitSelected(1); }
   }
   if (want.includes("inspection")) { const p = await openPanel("framework.panel.inspection", labels.inspection); await p.locator(`[id*="/drawing-inspector."]`).first().waitFor({ state: "visible", timeout: 15000 }); }
   if (want.includes("catalogue")) { const p = await openPanel("framework.panel.catalogue", labels.catalogue); await p.getByText(labels.path, { exact: true }).first().waitFor({ state: "visible", timeout: 15000 }); }
@@ -232,7 +238,7 @@ try {
   console.log("[DEBUG] CLICKED", Date.now() % 1000000);
   await page.evaluate(() => globalThis.__msgs.push([Math.round(performance.now()), "mark", "switch"]));
   const t = Date.now(); report.switchAt = await page.evaluate(() => Math.round(performance.now() - 0)); 
-  try { await waitLayers(0); console.log("[DEBUG] OK blank", Date.now() - t);  } catch (e) { console.log("[DEBUG] STALL", String(e));
+  try { await waitLayers(0); console.log(report.documentLoads === 1 ? "[DEBUG] OK blank" : "[DEBUG] VOID reload loads=" + report.documentLoads, Date.now() - t);  } catch (e) { console.log("[DEBUG] STALL", String(e));
     if (false) {
       const cdp = await context.newCDPSession(page);
       const targets = []; const messages = [];

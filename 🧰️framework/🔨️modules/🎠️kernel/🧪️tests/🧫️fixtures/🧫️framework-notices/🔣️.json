@@ -67,6 +67,16 @@
       "de": "Die Änderung passt nicht zum aktuellen Zustand des Ziels."
     },
     {
+      "code": "mutation.target-referenced",
+      "en": "The item is still used by other items — change or remove those first.",
+      "de": "Das Element wird noch von anderen Elementen verwendet — diese zuerst ändern oder entfernen."
+    },
+    {
+      "code": "mutation.invariant",
+      "en": "Nothing was changed: this edit would make the document invalid.",
+      "de": "Nichts wurde geändert: Diese Bearbeitung würde das Dokument ungültig machen."
+    },
+    {
       "code": "mutation.too-large",
       "en": "This change is too large to record at once — split it into smaller steps.",
       "de": "Diese Änderung ist zu groß, um sie auf einmal aufzuzeichnen — in kleinere Schritte aufteilen."
@@ -500,6 +510,21 @@
       "code": "interaction.mode-undeclared",
       "en": "The selection domain does not offer the selection mode \"{mode}\".",
       "de": "Die Auswahldomäne bietet den Auswahlmodus \"{mode}\" nicht an."
+    },
+    {
+      "code": "file-import.envelope",
+      "en": "This file is too large to open here, or it arrived damaged. Pick it again.",
+      "de": "Diese Datei ist zu groß, um sie hier zu öffnen, oder sie ist beschädigt angekommen. Wähle sie erneut aus."
+    },
+    {
+      "code": "file-import.chunk",
+      "en": "One part of this file is too large to transfer. Pick the file again.",
+      "de": "Ein Teil dieser Datei ist zu groß für die Übertragung. Wähle die Datei erneut aus."
+    },
+    {
+      "code": "file-import.gap",
+      "en": "A part of this file arrived out of order. Pick the file again.",
+      "de": "Ein Teil dieser Datei ist in falscher Reihenfolge angekommen. Wähle die Datei erneut aus."
     }
   ]
 }

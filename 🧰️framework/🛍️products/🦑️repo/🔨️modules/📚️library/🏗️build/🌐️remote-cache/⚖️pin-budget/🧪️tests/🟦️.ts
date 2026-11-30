@@ -1,0 +1,80 @@
+import {expect,test} from "bun:test";
+import {join} from "node:path";
+import {testPythonV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
+import {planRemoteCachePinsV1,remoteCacheBoundV1,remoteCacheOwnHolderV1,type RemoteCacheBoundFactsV1,type RemoteCachePinSourceV1} from "../🟦️.ts";
+import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+
+const python=testPythonV1(),oracle=join(import.meta.dir,"🐍️.py"),policy=schema.definitions.Policy.const,GIB=2**30;
+const seeded=(seed:number)=>()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
+const hash=(index:number)=>index.toString(16).padStart(64,"0");
+
+type PinCaseV1=Readonly<{sources:Partial<Record<RemoteCachePinSourceV1,string[]>>;sizes:Record<string,number>;ceiling:number|null;previous:string[]}>;
+
+const pinCases=(seed:number):PinCaseV1[]=>{
+ const random=seeded(seed);
+ return Array.from({length:60},()=>{
+  const sizes:Record<string,number>={};for(let blob=0;blob<40;blob++)sizes[hash(blob)]=random()<0.2?0:1+Math.floor(random()*1000);
+  const sources:Partial<Record<RemoteCachePinSourceV1,string[]>>={};
+  for(const source of policy.order as RemoteCachePinSourceV1[])if(random()<0.8)sources[source]=Array.from({length:Math.floor(random()*15)},()=>hash(Math.floor(random()*40)));
+  return {sources,sizes,ceiling:random()<0.2?null:Math.floor(random()*8000),previous:Array.from({length:Math.floor(random()*20)},()=>hash(Math.floor(random()*40)))};
+ });
+};
+
+const boundCases=(seed:number):RemoteCacheBoundFactsV1[]=>{
+ const random=seeded(seed),pick=(limit:number)=>Math.floor(random()*limit);
+ return Array.from({length:80},()=>{
+  const capBytes=pick(200)*GIB+pick(GIB),pinnedBytes=pick(120)*GIB;
+  return {capBytes,sharePercent:50+pick(51),needBytes:random()<0.3?pick(100)*GIB:0,...random()<0.8?{room:{headroomPercent:pick(20),floorPercent:pick(40)},census:{pinnedBytes,ownPinnedBytes:random()<0.5?pinnedBytes:pick(130)*GIB,heldBytes:pick(10)*GIB,leasedBytes:pick(3)*GIB,linkedBytes:pick(3)*GIB}}:{}};
+ });
+};
+
+test("the incident: the pins of the server itself do not lower the bound they are counted against",()=>{
+ const base={capBytes:74.5*GIB,sharePercent:80,needBytes:0,room:{headroomPercent:5,floorPercent:25}};
+ const census={pinnedBytes:76*GIB,ownPinnedBytes:76*GIB,heldBytes:3.8*GIB,leasedBytes:0,linkedBytes:0};
+ expect(remoteCacheBoundV1({...base,census})).toBe(Math.floor(base.capBytes*80/100));
+ expect(remoteCacheBoundV1({...base,census:{...census,ownPinnedBytes:0}})).toBe(Math.floor(base.capBytes*25/100));
+ expect(remoteCacheBoundV1({...base,census:{...census,ownPinnedBytes:99*GIB}})).toBeLessThanOrEqual(Math.floor(base.capBytes*80/100));
+ expect(remoteCacheBoundV1({capBytes:base.capBytes,sharePercent:80,needBytes:0})).toBe(Math.floor(base.capBytes*80/100));
+});
+
+test("the pin pass admits the sources in policy order within the ceiling and hands back what it no longer pins",()=>{
+ const sizes:Record<string,number>={[hash(1)]:40,[hash(2)]:40,[hash(3)]:40,[hash(4)]:10,[hash(5)]:0,[hash(6)]:0};
+ const plan=planRemoteCachePinsV1({adopted:[hash(1),hash(4)],live:[hash(2),hash(3)],fresh:[hash(5)],superseded:[hash(6)]},hash=>sizes[hash]!,100,new Set([hash(1),hash(3),hash(4)]));
+ expect(plan.pinned).toEqual([hash(5),hash(2),hash(3),hash(4)]);
+ expect(plan.bytes).toBe(90);
+ expect(plan.dropped).toEqual({fresh:0,graph:0,live:0,superseded:0,adopted:1});
+ expect(plan.absent).toBe(1);
+ expect(plan.released).toEqual([hash(1)]);
+ expect(plan.bytes).toBeLessThanOrEqual(100);
+});
+
+test("without a ceiling every blob the host store holds is pinned and a ceiling of zero pins nothing but fresh absent blobs",()=>{
+ const sizes={[hash(1)]:5,[hash(2)]:0};
+ expect(planRemoteCachePinsV1({live:[hash(1),hash(2)]},hash=>sizes[hash]!,undefined).pinned).toEqual([hash(1)]);
+ expect(planRemoteCachePinsV1({live:[hash(1)],fresh:[hash(2)]},hash=>sizes[hash]!,0).pinned).toEqual([hash(2)]);
+});
+
+test("a pass never pins more than its ceiling, whatever the sources hold",()=>{
+ for(const [index,input] of pinCases(7).entries()){
+  const plan=planRemoteCachePinsV1(input.sources,blob=>input.sizes[blob]!,input.ceiling??undefined,new Set(input.previous));
+  if(input.ceiling!==null)expect(plan.bytes,String(index)).toBeLessThanOrEqual(input.ceiling);
+  expect(new Set(plan.pinned).size).toBe(plan.pinned.length);
+ }
+});
+
+test("a cache server holder is recognised by its prefix",()=>{
+ expect(remoteCacheOwnHolderV1("remote-cache-live-123")).toBe(true);
+ expect(remoteCacheOwnHolderV1("unit-cache-abc")).toBe(false);
+});
+
+test.skipIf(!python)("the pin pass and the bound equal an independent Python model on 240 seeded passes and 320 seeded bounds",()=>{
+ const passes=[1,2,3,4].flatMap(pinCases),bounds=[1,2,3,4].flatMap(boundCases),
+  run=Bun.spawnSync([python!,"-I",oracle],{stdin:new TextEncoder().encode(JSON.stringify({policy,pins:passes,bounds})),stdout:"pipe",stderr:"pipe"});
+ expect(run.exitCode,new TextDecoder().decode(run.stderr)).toBe(0);
+ const answer=JSON.parse(new TextDecoder().decode(run.stdout)) as {pins:ReturnType<typeof planRemoteCachePinsV1>[];bounds:number[]};
+ passes.forEach((input,index)=>{
+  const plan=planRemoteCachePinsV1(input.sources,blob=>input.sizes[blob]!,input.ceiling??undefined,new Set(input.previous));
+  expect({pinned:plan.pinned,bytes:plan.bytes,dropped:plan.dropped,absent:plan.absent,released:plan.released}).toEqual(answer.pins[index]!);
+ });
+ expect(bounds.map(remoteCacheBoundV1)).toEqual(answer.bounds);
+});

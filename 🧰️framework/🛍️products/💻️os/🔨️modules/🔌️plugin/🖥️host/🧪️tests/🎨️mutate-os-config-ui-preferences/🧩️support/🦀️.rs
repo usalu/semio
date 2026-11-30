@@ -14,6 +14,8 @@ pub(super) const VECTORS: &[&str] = &[
     "keeps-locale",
     "sets-terminology",
     "keeps-terminology",
+    "sets-operation-reveal-delay",
+    "keeps-operation-reveal-delay",
     "sets-theme",
     "keeps-theme",
     "sets-custom-theme",
@@ -97,6 +99,18 @@ pub(super) fn fixture_text(scenario: &str) -> (&'static str, &'static str, &'sta
             include_str!("../../../../../../🎚️config/🧪️tests/🧫️fixtures/🧬️mutations/📖️set-terminology/🟰️keeps-terminology/🦠️mutation/🔣️.json"),
             include_str!("../../../../../../🎚️config/🧪️tests/🧫️fixtures/🧬️mutations/📖️set-terminology/🟰️keeps-terminology/📸️snapshot/➡️after/🔣️.json"),
             include_str!("../../../../../../🎚️config/🧪️tests/🧫️fixtures/🧬️mutations/📖️set-terminology/🟰️keeps-terminology/🎯️outcome/🔣️.json"),
+        ),
+        "sets-operation-reveal-delay" => (
+            include_str!("../../../../../../🎚️config/🧪️tests/🧫️fixtures/🧬️mutations/⏳️set-operation-reveal-delay/✏️sets-operation-reveal-delay/📸️snapshot/⬅️before/🔣️.json"),
+            include_str!("../../../../../../🎚️config/🧪️tests/🧫️fixtures/🧬️mutations/⏳️set-operation-reveal-delay/✏️sets-operation-reveal-delay/🦠️mutation/🔣️.json"),
+            include_str!("../../../../../../🎚️config/🧪️tests/🧫️fixtures/🧬️mutations/⏳️set-operation-reveal-delay/✏️sets-operation-reveal-delay/📸️snapshot/➡️after/🔣️.json"),
+            include_str!("../../../../../../🎚️config/🧪️tests/🧫️fixtures/🧬️mutations/⏳️set-operation-reveal-delay/✏️sets-operation-reveal-delay/🎯️outcome/🔣️.json"),
+        ),
+        "keeps-operation-reveal-delay" => (
+            include_str!("../../../../../../🎚️config/🧪️tests/🧫️fixtures/🧬️mutations/⏳️set-operation-reveal-delay/🟰️keeps-operation-reveal-delay/📸️snapshot/⬅️before/🔣️.json"),
+            include_str!("../../../../../../🎚️config/🧪️tests/🧫️fixtures/🧬️mutations/⏳️set-operation-reveal-delay/🟰️keeps-operation-reveal-delay/🦠️mutation/🔣️.json"),
+            include_str!("../../../../../../🎚️config/🧪️tests/🧫️fixtures/🧬️mutations/⏳️set-operation-reveal-delay/🟰️keeps-operation-reveal-delay/📸️snapshot/➡️after/🔣️.json"),
+            include_str!("../../../../../../🎚️config/🧪️tests/🧫️fixtures/🧬️mutations/⏳️set-operation-reveal-delay/🟰️keeps-operation-reveal-delay/🎯️outcome/🔣️.json"),
         ),
         "sets-theme" => (
             include_str!("../../../../../../🎚️config/🧪️tests/🧫️fixtures/🧬️mutations/🖼️set-theme/✏️sets-theme/📸️snapshot/⬅️before/🔣️.json"),

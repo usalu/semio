@@ -82,3 +82,9 @@ test("a nested body rethrowing an owned reason or a caller budget leaves the Ori
   expect(failure).toBeInstanceOf(Error);expect(live).toBe(kind!=="plain");
  }
 });
+
+test("a cancellation listener that throws cannot keep the process from ending: the end of the process runs after the abort whatever the listeners do",async()=>{
+ const source=await Bun.file(new URL("../../🟦️.ts",import.meta.url)).text();
+ expect(source).toContain('try{controller.abort(interruption);}finally{endProcess("SIGINT",SCRIPT_INTERRUPTED_EXIT_CODE_V1);}');
+ expect(source).toContain('endProcess("SIGTERM",143);}}');
+});

@@ -34,17 +34,17 @@ pub const fn cause_of(refusal: Compact) -> SaveCause {
 pub(crate) const MEDIA_TYPE: MediaType = MediaType { class: MediaClass::Data, form: MediaForm::Document };
 
 /// 📜️ The graph planner binds the authoritative source and proves coverage, total extent and the ordinary-object bound.
-pub(crate) enum PlanDecision { Pending, Ready, ReferenceRequired(SaveCause) }
+pub enum PlanDecision { Pending, Ready, ReferenceRequired(SaveCause) }
 
-pub(crate) trait PdfNativeSaveProgram<S> {
+pub trait PdfNativeSaveProgram<S> {
     fn prepare_original(&mut self, snapshot: &S, revision: [u8; 32], cx: &mut StepContext<'_>) -> Result<PlanDecision, OriginalTurnFailure>;
     fn emit_original(&mut self, snapshot: &S, sink: &mut dyn Write, grant: usize) -> PdfEmissionTurn;
 }
 
-pub(crate) struct PdfEmissionTurn {
-    pub(crate) result: Result<bool, ValueError>,
-    pub(crate) read: usize,
-    pub(crate) work: usize,
+pub struct PdfEmissionTurn {
+    pub result: Result<bool, ValueError>,
+    pub read: usize,
+    pub work: usize,
 }
 
 #[derive(Default)]

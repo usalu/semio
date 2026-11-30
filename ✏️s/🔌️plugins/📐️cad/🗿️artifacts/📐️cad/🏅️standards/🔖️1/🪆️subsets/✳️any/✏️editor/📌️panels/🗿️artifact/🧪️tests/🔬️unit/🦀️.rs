@@ -1,7 +1,5 @@
 extern crate semio_os_kernel as protocol;
 extern crate semio_os_kernel as store;
-#[path = "../../../../🧪️tests/🧰️support/🦀️.rs"]
-mod context;
 use semio_s_artifact_cad_cad_panels::document::*;
 use semio_s_artifact_cad_cad_modes as edit;
 use semio_s_artifact_cad_cad_kit::{editor::cad::terminology::object_name, editor::cad::terminology::typology_label, editor::cad::terminology::CadLabels};
@@ -98,6 +96,7 @@ fn oversized_scene(extra: usize) -> CadSnapshot {
 
 #[semio_framework_async_macros::async_test]
 async fn document_lists_nodes() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let app = CadPlayApp::default();
     let scene = forest_play_scene();
     let history = empty_history();
@@ -111,6 +110,7 @@ async fn document_lists_nodes() {
 /// 🎯️ LAW: a node row names its entity and selects through one `setNodeSelection` activation carrying its id — no bound action.
 #[semio_framework_async_macros::async_test]
 async fn a_node_row_names_its_selection_verb_over_one_target() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let scene = forest_play_scene();
     let node = scene.nodes.first().expect("a forest node").clone();
     let row = node_tree_item(&node).expect("the node row is admitted");
@@ -125,6 +125,7 @@ async fn a_node_row_names_its_selection_verb_over_one_target() {
 /// 🌳️ LAW: the artifact panel is the entity tree only — no action-bound row constructors, buttons or controls.
 #[test]
 fn the_artifact_panel_source_holds_no_action_bound_constructors() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let source = include_str!("../../🦀️.rs");
     for forbidden in ["tree_item_with_action", "activation_target(", "cad_tree_item(", "cad_action(", "button(", "toggle(", "checkbox("] {
         assert!(!source.contains(forbidden), "the artifact panel must not use {forbidden}");
@@ -137,6 +138,7 @@ fn the_artifact_panel_source_holds_no_action_bound_constructors() {
 /// document even when only the visible slice was materialised.
 #[semio_framework_async_macros::async_test]
 async fn document_lists_every_pane_object_bound_to_the_cad_domain() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let working = forest_working_scene();
     let view_state = wide_view_state(Locale::En);
     let tree = tree_of(forest_play_scene(), &view_state);
@@ -165,6 +167,7 @@ async fn document_lists_every_pane_object_bound_to_the_cad_domain() {
 /// most the slice the window names — never a `+N` row, never a truncation the host cannot see past.
 #[semio_framework_async_macros::async_test]
 async fn an_oversized_document_stamps_the_full_total_and_materialises_only_its_slice() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let scene = oversized_scene(300);
     let nodes = scene.nodes.len();
     assert!(nodes > ui::UI_BUILT_CHILDREN_MAX, "this law needs a container past one built page, found {nodes}");
@@ -183,6 +186,7 @@ async fn an_oversized_document_stamps_the_full_total_and_materialises_only_its_s
 /// row is expandable, its children simply were never built.
 #[semio_framework_async_macros::async_test]
 async fn a_closed_container_stamps_its_total_without_children() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let working = forest_working_scene();
     let view_state = windowed(vec![request("cad-play-document.shape", Some(false), 0, 32)]);
     let tree = tree_of(forest_play_scene(), &view_state);
@@ -197,6 +201,7 @@ async fn a_closed_container_stamps_its_total_without_children() {
 /// rows)`, keyed by the raw domain id.
 #[semio_framework_async_macros::async_test]
 async fn a_window_request_materialises_exactly_its_slice_keyed_by_the_raw_id() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let working = forest_working_scene();
     let objects = &working.structure_classic_objects;
     assert!(objects.len() >= 4, "this law needs a pane with a few objects, found {}", objects.len());
@@ -216,6 +221,7 @@ async fn a_window_request_materialises_exactly_its_slice_keyed_by_the_raw_id() {
 /// `interactionSelect` lives on the tree root, so a pane of objects costs a single argument map.
 #[semio_framework_async_macros::async_test]
 async fn object_rows_are_domain_picks_without_a_row_binding() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let view_state = wide_view_state(Locale::En);
     let tree = tree_of(forest_play_scene(), &view_state);
     let activates = tree.bindings.iter().filter(|binding| binding.action.name.as_str() == INTERACTION_SELECT_ACTION_ID).count();
@@ -251,6 +257,7 @@ fn node_keys(node: &BuiltNode, keys: &mut Vec<String>) {
 /// closed off with a `+N`.
 #[semio_framework_async_macros::async_test]
 async fn a_whole_open_document_stamps_every_total_and_stays_inside_the_body_node_ceiling() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let working = forest_working_scene();
     let scene = oversized_scene(300);
     let nodes = scene.nodes.len();
@@ -290,6 +297,7 @@ async fn a_whole_open_document_stamps_every_total_and_stays_inside_the_body_node
 
 #[semio_framework_async_macros::async_test]
 async fn generated_object_names_resolve_per_viewer_language() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let axes = |locale| Some((semio_ui_locale::Terminology::Native, locale));
     let mut object = make_object_for_typology("building.building.beam", 1, CadPaneId::Shape);
     assert_eq!(object_name(&object, axes(semio_ui_locale::Locale::En)), "Beam 2");
@@ -304,6 +312,7 @@ async fn generated_object_names_resolve_per_viewer_language() {
 
 #[semio_framework_async_macros::async_test]
 async fn object_tree_item_shows_name_with_kind_as_secondary_label() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let mut object = make_object_for_typology("building.building.beam", 0, CadPaneId::Shape);
     object.label = semio_s_artifact_cad_cad_model::geometry::CadObjectName::literal("U2");
     let windows = TreeWindows::unhosted();
@@ -329,6 +338,7 @@ async fn object_tree_item_shows_name_with_kind_as_secondary_label() {
 /// holds, and it builds them only once the host opens it — law (b) at item level.
 #[semio_framework_async_macros::async_test]
 async fn object_tree_item_streams_its_primitive_children_on_expand() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let mut object = make_object_for_typology("spatial.shape.primitive.box", 0, CadPaneId::Shape);
     object.primitives = vec![CadPrimitiveSlot { slot: "solid".into(), primitive_id: "solid-1".into(), kind: "solid".into() }];
     let labels = cad_labels(&ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native));
@@ -346,6 +356,7 @@ async fn object_tree_item_streams_its_primitive_children_on_expand() {
 
 #[semio_framework_async_macros::async_test]
 async fn document_tree_selected_and_highlighted_ids_are_none_without_a_reference_selection() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let scene = default_document();
     let runtime = CadPlayRuntime::default();
     assert_eq!(document_tree_selected_ids(&scene, &runtime).expect("selection assembly"), None);
@@ -354,6 +365,7 @@ async fn document_tree_selected_and_highlighted_ids_are_none_without_a_reference
 
 #[semio_framework_async_macros::async_test]
 async fn document_tree_selected_ids_resolves_reference_selection() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let scene = forest_play_scene();
     let runtime = CadPlayRuntime { selected_reference_model_definition_id: Some(CAD_MODEL_DEFINITION_SHAPE.into()), selected_reference_id: Some("ref-concrete-forest".into()), ..CadPlayRuntime::default() };
     let selected = document_tree_selected_ids(&scene, &runtime).expect("selection assembly").expect("selected");
@@ -362,6 +374,7 @@ async fn document_tree_selected_ids_resolves_reference_selection() {
 
 #[semio_framework_async_macros::async_test]
 async fn cad_labels_translate_document_tree_panes_in_german() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let app = CadPlayApp::default();
     let scene = default_document();
     let history = empty_history();

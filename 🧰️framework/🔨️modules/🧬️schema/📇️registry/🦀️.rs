@@ -273,25 +273,37 @@ impl SchemaLeafReader for PackageAssetSchemaLeaves {
 
 /// 🔨️ Installs the reader the build target of this process needs, so every artifact that serves schema documents makes the
 /// same choice: a `wasm32` guest reads the documents its host delivered as package assets (`package_asset` is the guest's
-/// lookup, `semio_plugin::reactor::package_asset`), any other process reads them from the checkout that holds
-/// `manifest_directory` (found by [`workspace_root_above`]). Returns false when a reader is already installed or, off `wasm32`,
-/// when no checkout is found.
-pub fn install_default_schema_leaf_reader(package_asset: fn(&str) -> Option<&'static [u8]>, manifest_directory: &str) -> bool {
+/// lookup, `semio_plugin::reactor::package_asset`), any other process reads them from the checkout it runs in, found at run
+/// time by [`runtime_workspace_root`], so no absolute path of the machine that compiled the crate is baked into the unit.
+/// Returns false when a reader is already installed or, off `wasm32`, when no checkout is found.
+pub fn install_default_schema_leaf_reader(package_asset: fn(&str) -> Option<&'static [u8]>) -> bool {
     #[cfg(target_arch = "wasm32")]
     {
         static LEAVES: OnceLock<PackageAssetSchemaLeaves> = OnceLock::new();
-        let _ = manifest_directory;
         install_schema_leaf_reader(LEAVES.get_or_init(|| PackageAssetSchemaLeaves::new(package_asset)))
     }
     #[cfg(not(target_arch = "wasm32"))]
     {
         static LEAVES: OnceLock<FileSystemSchemaLeaves> = OnceLock::new();
         let _ = package_asset;
-        match workspace_root_above(std::path::Path::new(manifest_directory)) {
+        match runtime_workspace_root() {
             Some(root) => install_schema_leaf_reader(LEAVES.get_or_init(|| FileSystemSchemaLeaves::new(root))),
             None => false,
         }
     }
+}
+
+/// 🧭️ The checkout the running process belongs to: the first of `SEMIO_REPO_ROOT`, `CARGO_MANIFEST_DIR` (cargo sets it when it runs a binary or a test), the current directory and the directory of the executable that has a [`workspace_root_above`] it.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn runtime_workspace_root() -> Option<std::path::PathBuf> {
+    let variables = ["SEMIO_REPO_ROOT", "CARGO_MANIFEST_DIR"].into_iter().filter_map(std::env::var_os).map(std::path::PathBuf::from);
+    let executable = std::env::current_exe().ok().and_then(|path| path.parent().map(std::path::Path::to_path_buf));
+    workspace_root_among(variables.chain(std::env::current_dir().ok()).chain(executable))
+}
+
+/// 🔍️ The first checkout [`workspace_root_above`] finds above any of `starts`, tried in order.
+pub fn workspace_root_among(starts: impl IntoIterator<Item = std::path::PathBuf>) -> Option<std::path::PathBuf> {
+    starts.into_iter().find_map(|start| workspace_root_above(&start))
 }
 //#endregion 🔖️SchemaLeafDocuments
 

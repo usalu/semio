@@ -370,14 +370,14 @@ fn combinations_follow_en1990() {
     m.use_fem = false;
     m.span = 6.0;
     m.support = SupportCondition::SimplySupported;
-    let act = |id: &str, kind: semio_s_artifact_norm_en1992_model::ActionKind, cat: &str, g: f64, q: f64, mk: f64| LoadCaseActions { id: id.into(), kind, category: cat.into(), source: if kind == semio_s_artifact_norm_en1992_model::ActionKind::Prestress { semio_s_artifact_norm_en1992_model::ActionSource::External } else { semio_s_artifact_norm_en1992_model::ActionSource::Udl }, g_k_line: g, q_k_line: q, point_force: 0.0, m_k: mk, n_k: 0.0, v_k: 0.0, t_k: 0.0, v_k_punch: 0.0 };
-    m.actions = vec![act("G", semio_s_artifact_norm_en1992_model::ActionKind::Permanent, "self", 10.0e3, 0.0, 0.0), act("P", semio_s_artifact_norm_en1992_model::ActionKind::Prestress, "self", 0.0, 0.0, -20.0e3)];
+    let act = |id: &str, kind: semio_s_artifact_norm_en1992_model::ActionKind, cat: semio_s_artifact_norm_en1992_model::PsiCategory, g: f64, q: f64, mk: f64| LoadCaseActions { id: id.into(), kind, category: cat, source: if kind == semio_s_artifact_norm_en1992_model::ActionKind::Prestress { semio_s_artifact_norm_en1992_model::ActionSource::External } else { semio_s_artifact_norm_en1992_model::ActionSource::Udl }, g_k_line: g, q_k_line: q, point_force: 0.0, m_k: mk, n_k: 0.0, v_k: 0.0, t_k: 0.0, v_k_punch: 0.0 };
+    m.actions = vec![act("G", semio_s_artifact_norm_en1992_model::ActionKind::Permanent, semio_s_artifact_norm_en1992_model::PsiCategory::SelfWeight, 10.0e3, 0.0, 0.0), act("P", semio_s_artifact_norm_en1992_model::ActionKind::Prestress, semio_s_artifact_norm_en1992_model::PsiCategory::SelfWeight, 0.0, 0.0, -20.0e3)];
     let effects = combine_member_actions(&m, &factors);
     let find = |id: &str| effects.iter().find(|e| e.combination_id == id).unwrap_or_else(|| panic!("{id}")).m_ed;
     near(find("ULS-6.10-G"), 1.35 * 45.0e3 - 20.0e3, 1e-9, "γ_G G + γ_P P with γ_P = 1");
     near(find("ULS-6.10-G-fav"), 45.0e3 - 20.0e3, 1e-9, "favourable γ_G,inf = 1");
     m.udl = 5.0e3;
-    m.actions = vec![act("G1", semio_s_artifact_norm_en1992_model::ActionKind::Permanent, "self", 10.0e3, 0.0, 0.0), act("G2", semio_s_artifact_norm_en1992_model::ActionKind::Permanent, "self", 4.0e3, 0.0, 0.0)];
+    m.actions = vec![act("G1", semio_s_artifact_norm_en1992_model::ActionKind::Permanent, semio_s_artifact_norm_en1992_model::PsiCategory::SelfWeight, 10.0e3, 0.0, 0.0), act("G2", semio_s_artifact_norm_en1992_model::ActionKind::Permanent, semio_s_artifact_norm_en1992_model::PsiCategory::SelfWeight, 4.0e3, 0.0, 0.0)];
     near(combine_member_actions(&m, &factors).iter().find(|e| e.combination_id == "SLS-char").unwrap().m_ed, 19.0e3 * 36.0 / 8.0, 1e-9, "member udl counted once");
     assert_eq!(psi_factors(&factors, semio_s_artifact_norm_en1992_model::PsiCategory::Storage), (1.0, 0.9, 0.8));
     assert_eq!(psi_factors(&factors, semio_s_artifact_norm_en1992_model::PsiCategory::SnowHigh), (0.7, 0.5, 0.2));

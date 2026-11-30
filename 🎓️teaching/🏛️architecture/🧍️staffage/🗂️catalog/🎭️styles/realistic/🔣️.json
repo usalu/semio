@@ -1,0 +1,13 @@
+{
+  "$schema": "../../../🧬️schema/🎭️style/🔣️.json",
+  "version": "semio.staffage-style/v1",
+  "style": {
+    "id": "realistic",
+    "title": { "en": "Realistic", "de": "Realistisch" },
+    "summary": {
+      "en": "Measured architectural staffage: the asset itself, drawn with the hierarchy of pens, the hatches and the geometry of its authored representations.",
+      "de": "Gemessene architektonische Staffage: das Asset selbst, gezeichnet mit der Stifthierarchie, den Schraffuren und der Geometrie seiner gezeichneten Darstellungen."
+    },
+    "rendition": "asset"
+  }
+}

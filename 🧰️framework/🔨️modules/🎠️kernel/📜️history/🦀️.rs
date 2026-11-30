@@ -428,7 +428,7 @@ pub struct FaultNotice {
 /// 🏢️ Framework-owned EN/DE notices of the refusal codes any app raises under a framework namespace (`app.command.*`,
 /// `mutation.*`, design §20.12) and of the host's guest admission (`plugin.channel-mismatch`, `{guest}`/`{host}`) — a shell tells them with the fault's own severity, before the app's own table. Fixture
 /// `🧫️fixtures/🧫️framework-notices/🔣️.json`; TS twin `FRAMEWORK_FAULT_NOTICE_LABELS`.
-pub const FRAMEWORK_FAULT_NOTICE_LABELS: [(&str, &str, &str); 100] = [
+pub const FRAMEWORK_FAULT_NOTICE_LABELS: [(&str, &str, &str); 105] = [
     ("app.command.unsupported", "This action is not available here.", "Diese Aktion ist hier nicht verfügbar."),
     ("app.command.invalid", "This action is not valid.", "Diese Aktion ist ungültig."),
     ("app.command.invalid-args", "The action's input is not valid.", "Die Eingabe der Aktion ist ungültig."),
@@ -442,6 +442,8 @@ pub const FRAMEWORK_FAULT_NOTICE_LABELS: [(&str, &str, &str); 100] = [
     ("toolTransaction.slot-poisoned", "The tool could not continue this gesture — release and try again.", "Das Werkzeug konnte diese Geste nicht fortsetzen — loslassen und erneut versuchen."),
     ("mutation.target-missing", "The target no longer exists.", "Das Ziel existiert nicht mehr."),
     ("mutation.target-mismatch", "The change does not fit the target's current state.", "Die Änderung passt nicht zum aktuellen Zustand des Ziels."),
+    ("mutation.target-referenced", "The item is still used by other items — change or remove those first.", "Das Element wird noch von anderen Elementen verwendet — diese zuerst ändern oder entfernen."),
+    ("mutation.invariant", "Nothing was changed: this edit would make the document invalid.", "Nichts wurde geändert: Diese Bearbeitung würde das Dokument ungültig machen."),
     ("mutation.too-large", "This change is too large to record at once — split it into smaller steps.", "Diese Änderung ist zu groß, um sie auf einmal aufzuzeichnen — in kleinere Schritte aufteilen."),
     ("plugin.media.schema-mismatch", "This input is a {found} document, but only {expected} documents can be loaded here.", "Diese Eingabe ist ein {found}-Dokument, hier lassen sich aber nur {expected}-Dokumente laden."),
     ("plugin.channel-mismatch", "This plugin was built for app channel {guest}, but this app speaks app channel {host} — rebuild the plugin.", "Dieses Plugin wurde für App-Kanal {guest} gebaut, diese App spricht aber App-Kanal {host} — Plugin neu bauen."),
@@ -529,6 +531,9 @@ pub const FRAMEWORK_FAULT_NOTICE_LABELS: [(&str, &str, &str); 100] = [
     ("interaction.domain-undeclared", "This window does not offer the selection domain \"{domain}\".", "Dieses Fenster bietet die Auswahldomäne \"{domain}\" nicht an."),
     ("interaction.granularity-undeclared", "The selection domain does not offer the granularity \"{granularity}\".", "Die Auswahldomäne bietet die Granularität \"{granularity}\" nicht an."),
     ("interaction.mode-undeclared", "The selection domain does not offer the selection mode \"{mode}\".", "Die Auswahldomäne bietet den Auswahlmodus \"{mode}\" nicht an."),
+    ("file-import.envelope", "This file is too large to open here, or it arrived damaged. Pick it again.", "Diese Datei ist zu groß, um sie hier zu öffnen, oder sie ist beschädigt angekommen. Wähle sie erneut aus."),
+    ("file-import.chunk", "One part of this file is too large to transfer. Pick the file again.", "Ein Teil dieser Datei ist zu groß für die Übertragung. Wähle die Datei erneut aus."),
+    ("file-import.gap", "A part of this file arrived out of order. Pick the file again.", "Ein Teil dieser Datei ist in falscher Reihenfolge angekommen. Wähle die Datei erneut aus."),
 ];
 
 /// 🪧️ The `(en, de)` notice of a framework-namespace refusal `code` ([`FRAMEWORK_FAULT_NOTICE_LABELS`]); `None` for any other code.

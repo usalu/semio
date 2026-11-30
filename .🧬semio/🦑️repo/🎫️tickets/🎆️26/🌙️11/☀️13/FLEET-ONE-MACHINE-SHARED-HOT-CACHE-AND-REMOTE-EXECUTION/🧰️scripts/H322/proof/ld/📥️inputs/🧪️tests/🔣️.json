@@ -1,0 +1,168 @@
+{
+ "version": 1,
+ "cases": [
+  {
+   "name": "file below a cloned root",
+   "overlay": {
+    "roots": [
+     "fw",
+     ".storybook"
+    ],
+    "rootFiles": [
+     "*"
+    ],
+    "inputs": []
+   },
+   "path": "fw/a/b.json",
+   "held": true
+  },
+  {
+   "name": "the root itself",
+   "overlay": {
+    "roots": [
+     "fw"
+    ],
+    "rootFiles": [
+     "*"
+    ],
+    "inputs": []
+   },
+   "path": "fw",
+   "held": true
+  },
+  {
+   "name": "a sibling that only shares the prefix",
+   "overlay": {
+    "roots": [
+     "fw"
+    ],
+    "rootFiles": [
+     "*"
+    ],
+    "inputs": []
+   },
+   "path": "fw2/a.json",
+   "held": false
+  },
+  {
+   "name": "a top file is carried by the star",
+   "overlay": {
+    "roots": [
+     "fw"
+    ],
+    "rootFiles": [
+     "*"
+    ],
+    "inputs": []
+   },
+   "path": "rust-toolchain.toml",
+   "held": true
+  },
+  {
+   "name": "a top file is not carried without the star",
+   "overlay": {
+    "roots": [
+     "fw"
+    ],
+    "rootFiles": [
+     "a.toml"
+    ],
+    "inputs": []
+   },
+   "path": "b.toml",
+   "held": false
+  },
+  {
+   "name": "a listed top file",
+   "overlay": {
+    "roots": [
+     "fw"
+    ],
+    "rootFiles": [
+     "a.toml"
+    ],
+    "inputs": []
+   },
+   "path": "a.toml",
+   "held": true
+  },
+  {
+   "name": "a nested file outside every root",
+   "overlay": {
+    "roots": [
+     "fw"
+    ],
+    "rootFiles": [
+     "*"
+    ],
+    "inputs": []
+   },
+   "path": "top/deep/pin.json",
+   "held": false
+  },
+  {
+   "name": "a declared nested file input",
+   "overlay": {
+    "roots": [
+     "fw"
+    ],
+    "rootFiles": [
+     "*"
+    ],
+    "inputs": [
+     "top/deep/pin.json"
+    ]
+   },
+   "path": "top/deep/pin.json",
+   "held": true
+  },
+  {
+   "name": "a sibling of a declared file input",
+   "overlay": {
+    "roots": [
+     "fw"
+    ],
+    "rootFiles": [
+     "*"
+    ],
+    "inputs": [
+     "top/deep/pin.json"
+    ]
+   },
+   "path": "top/deep/other.json",
+   "held": false
+  },
+  {
+   "name": "a file below a declared folder input",
+   "overlay": {
+    "roots": [
+     "fw"
+    ],
+    "rootFiles": [
+     "*"
+    ],
+    "inputs": [
+     ".devcontainer"
+    ]
+   },
+   "path": ".devcontainer/Dockerfile",
+   "held": true
+  },
+  {
+   "name": "a folder that only shares the prefix of an input",
+   "overlay": {
+    "roots": [
+     "fw"
+    ],
+    "rootFiles": [
+     "*"
+    ],
+    "inputs": [
+     ".devcontainer"
+    ]
+   },
+   "path": ".devcontainer-x/Dockerfile",
+   "held": false
+  }
+ ]
+}

@@ -7,7 +7,10 @@
 import { access, readFile, readdir, rename, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { Asset, AssetDocument, EnvironmentDocument, Manifest, PrintProfileDocument, Slug } from "../../../🧬️schema/🟦️.ts";
+import { STYLE_IDS } from "../../../🧬️schema/🟦️.ts";
+import type { Asset, AssetDocument, EnvironmentDocument, Manifest, PrintProfileDocument, Slug, StyleId } from "../../../🧬️schema/🟦️.ts";
+import type { RenditionDocument, Style, StyleDocument } from "../../../🧬️schema/🎭️style/🟦️.ts";
+import { STYLES_FOLDER } from "../🎭️styles/🟦️.ts";
 
 /** 🗂️ One asset as read from disk with the folder it came from. */
 export type LoadedAsset = { readonly asset: Asset; readonly document: AssetDocument; readonly folder: string; readonly categoryFolder: string; readonly path: string };
@@ -118,4 +121,52 @@ export async function readStreamedAsset(entry: { readonly categoryFolder: string
 /** 🌊️ Every asset of {@link assetPathsFromFiles}, one at a time and in the same order: the previous document is garbage by the time the next one is parsed, so a pass over the whole catalog (774 MB of JSON, 23 MB for the largest asset) holds one asset instead of all of them. */
 export async function* streamAssetsFromFiles(root: string = DEFAULT_CATALOG_ROOT, signal?: AbortSignal): AsyncGenerator<StreamedAsset, void, undefined> {
   for (const entry of await assetPathsFromFiles(root, signal)) yield await readStreamedAsset(entry, signal);
+}
+
+/** 🎭️ One style of the registry as read from disk with the folder it came from. */
+export type LoadedStyle = { readonly style: Style; readonly document: StyleDocument; readonly folder: string; readonly path: string };
+
+/** 📚️ Reads the style registry `<root>/🎭️styles/<style>/🔣️.json`, one document per style folder in the order of the style ids (realistic first); folders that are no style id are skipped, a missing registry is empty. */
+export async function loadStyles(root: string = DEFAULT_CATALOG_ROOT, signal?: AbortSignal): Promise<readonly LoadedStyle[]> {
+  let folders: string[];
+  try {
+    folders = (await readdir(resolve(root, STYLES_FOLDER), { withFileTypes: true })).filter((entry) => entry.isDirectory()).map((entry) => entry.name);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
+    throw error;
+  }
+  const loaded: LoadedStyle[] = [];
+  for (const folder of [...folders].sort((a, b) => STYLE_IDS.indexOf(a as StyleId) - STYLE_IDS.indexOf(b as StyleId))) {
+    const path = resolve(root, STYLES_FOLDER, folder, "🔣️.json");
+    const document = await readOptional<StyleDocument>(path, signal);
+    if (document !== null) loaded.push({ style: document.style, document, folder, path });
+  }
+  return loaded;
+}
+
+/** 🖼️ The rendition of an asset in a style: `<root>/<category folder>/<asset>/🎭️styles/<style>/🔣️.json`, `null` when the asset has none in that style (realistic is the asset itself and has no rendition file). */
+export function readRendition(categoryFolder: string, slug: Slug, style: StyleId, root: string = DEFAULT_CATALOG_ROOT, signal?: AbortSignal): Promise<RenditionDocument | null> {
+  return readOptional<RenditionDocument>(resolve(root, categoryFolder, slug, STYLES_FOLDER, style, "🔣️.json"), signal);
+}
+
+/** 🎨️ The styles an asset is offered in, in the order of the style ids: realistic and every style whose rendition file exists in the asset folder. */
+export async function availableStyles(categoryFolder: string, slug: Slug, root: string = DEFAULT_CATALOG_ROOT, signal?: AbortSignal): Promise<readonly StyleId[]> {
+  const found: StyleId[] = ["realistic"];
+  for (const style of STYLE_IDS.slice(1)) {
+    signal?.throwIfAborted();
+    try {
+      await access(resolve(root, categoryFolder, slug, STYLES_FOLDER, style, "🔣️.json"));
+      found.push(style);
+    } catch {
+      continue;
+    }
+  }
+  return found;
+}
+
+/** 🗺️ The styles of every asset folder of the catalog (`available` of the manifest check): asset id to its styles, realistic included, for every asset folder of every category of the manifest. */
+export async function availableStylesByAsset(root: string = DEFAULT_CATALOG_ROOT, signal?: AbortSignal): Promise<ReadonlyMap<Slug, readonly StyleId[]>> {
+  const out = new Map<Slug, readonly StyleId[]>();
+  for (const entry of await assetPathsFromFiles(root, signal)) out.set(entry.folder, await availableStyles(entry.categoryFolder, entry.folder, root, signal));
+  return out;
 }

@@ -29,10 +29,10 @@ pub(crate) fn quoted_loan(cx:&mut StepContext<'_>,ceiling:u64,mut step:impl FnMu
  loop{
   let(progress,fuel)=(cx.retained_progress(),cx.original_total_fuel_remaining());
   let(attempt,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||cx.with_original_work_loan(loan,deadline,|cx|step(cx)));attempt?;
-  if cx.retained_progress()==progress&&fuel==cx.original_total_fuel_remaining()&&(heap.requested_bytes!=0||heap.released_bytes!=0){eprintln!("[DEBUG] refused loan={loan} heap=({},{})",heap.requested_bytes,heap.released_bytes);}
+  if cx.retained_progress()==progress&&fuel==cx.original_total_fuel_remaining()&&(heap.requested_bytes!=0||heap.released_bytes!=0){}
   let spent=fuel.saturating_sub(cx.original_total_fuel_remaining());
   if cx.retained_progress()!=progress||spent!=0{assert!(spent<=loan,"a step funded by a loan of {loan} performed {spent} work");return Ok(loan)}
-  if loan>=ceiling{eprintln!("[DEBUG] ladder exhausted ceiling={ceiling} progress={:?}",cx.retained_progress());return Ok(0)}
+  if loan>=ceiling{return Ok(0)}
   loan=loan.saturating_mul(2).min(ceiling);
  }
 }

@@ -28,7 +28,7 @@ const poses = asset.poses.filter((p) => p.key !== true).map((p) => p.id);
 const schema = JSON.parse(readFileSync(new URL("../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🧬️schema/🔣️.json", import.meta.url), "utf8"));
 const validate = new Ajv({ strict: false, allErrors: true }).compile(schema);
 const decode = (bytes: Uint8Array): string => new TextDecoder().decode(bytes);
-const BASE = ["--asset", asset.id, "--scale", "50", "--lang", "en", "--out", "out"];
+const BASE = ["--asset", asset.id, "--style", "realistic", "--scale", "50", "--lang", "en", "--out", "out"];
 
 const refused = (args: readonly string[]): ModelRequestError => {
   try {
@@ -42,7 +42,7 @@ const refused = (args: readonly string[]): ModelRequestError => {
 
 describe("🧊️ GLB, FBX and JSON exports of the 3D model", () => {
   it.each(poses)("writes the GLB of pose %s: Khronos-valid, loadable by three, seven variants, feature edges, joints and tags in the extras", async (pose) => {
-    const bytes = await writeGlb(asset, { pose });
+    const bytes = await writeGlb(asset, { style: "realistic", pose });
     const report = await validateGlb(bytes, `${pose}.glb`);
     expect(report.messages, JSON.stringify(report.messages)).toEqual([]);
     expect(report.errors).toBe(0);
@@ -65,17 +65,17 @@ describe("🧊️ GLB, FBX and JSON exports of the 3D model", () => {
   });
 
   it("writes identical bytes for identical input", async () => {
-    const a = await writeGlb(asset, { pose: "stand" });
-    const b = await writeGlb(asset, { pose: "stand" });
+    const a = await writeGlb(asset, { style: "realistic", pose: "stand" });
+    const b = await writeGlb(asset, { style: "realistic", pose: "stand" });
     expect(Buffer.from(a).equals(Buffer.from(b))).toBe(true);
-    const fa = await writeFbx(asset, { clip: "walk", scale: SCALE });
-    const fb = await writeFbx(asset, { clip: "walk", scale: SCALE });
+    const fa = await writeFbx(asset, { style: "realistic", clip: "walk", scale: SCALE });
+    const fb = await writeFbx(asset, { style: "realistic", clip: "walk", scale: SCALE });
     expect(Buffer.from(fa).equals(Buffer.from(fb))).toBe(true);
   });
 
   it.each(asset.clips.map((c) => c.id))("writes the FBX of clip %s in every one of the seven views and three's FBXLoader loads each", async (clip) => {
     for (const view of ["light-solid", "dark-line", "thermal", "forces", "moments"] as const) {
-      const { bytes } = await writeFbxDetailed(asset, { clip, view, scale: SCALE });
+      const { bytes } = await writeFbxDetailed(asset, { style: "realistic", clip, view, scale: SCALE });
       const scene = loadFbx(bytes);
       expect(scene.animations, `${clip} ${view}`).toHaveLength(1);
       expect(scene.animations[0]!.name).toBe(clip);
@@ -84,7 +84,7 @@ describe("🧊️ GLB, FBX and JSON exports of the 3D model", () => {
   });
 
   it("writes the model document of a pose and of a clip: valid against the kernel schema and the kernel rules, procedural or resolved", async () => {
-    const pose = JSON.parse(await writeModel(asset, { pose: "stand" })) as ModelDocument;
+    const pose = JSON.parse(await writeModel(asset, { style: "realistic", pose: "stand" })) as ModelDocument;
     expect(validate(pose), JSON.stringify(validate.errors?.slice(0, 3))).toBe(true);
     expect(validateModel(pose)).toEqual([]);
     expect(pose.solids.length).toBeGreaterThan(17);
@@ -92,34 +92,34 @@ describe("🧊️ GLB, FBX and JSON exports of the 3D model", () => {
     expect(pose.meshes).toEqual([]);
     expect(pose.poses.map((p) => p.id)).toEqual(["stand"]);
     expect(pose.animations).toEqual([]);
-    const clip = JSON.parse(await writeModel(asset, { clip: "walk" })) as ModelDocument;
+    const clip = JSON.parse(await writeModel(asset, { style: "realistic", clip: "walk" })) as ModelDocument;
     expect(validate(clip)).toBe(true);
     expect(clip.animations.map((a) => a.id)).toEqual(["walk"]);
-    const resolved = JSON.parse(await writeModel(asset, { pose: "stand", resolved: true })) as ModelDocument;
+    const resolved = JSON.parse(await writeModel(asset, { style: "realistic", pose: "stand", resolved: true })) as ModelDocument;
     expect(validate(resolved), JSON.stringify(validate.errors?.slice(0, 3))).toBe(true);
     expect(resolved.solids).toEqual([]);
     expect(resolved.meshes.flatMap((m) => m.primitives).some((p) => p.mode === "lines")).toBe(true);
-    expect(await writeModel(asset, { pose: "stand" })).toBe(await writeModel(asset, { pose: "stand" }));
+    expect(await writeModel(asset, { style: "realistic", pose: "stand" })).toBe(await writeModel(asset, { style: "realistic", pose: "stand" }));
   });
 
   it("holds an individually authored model per scale: the nose and the buttons are solids of the 1:50 body scene only, and a restricted scale list restricts the scenes", async () => {
-    const all = JSON.parse(await writeModel(asset, { pose: "stand" })) as ModelDocument;
+    const all = JSON.parse(await writeModel(asset, { style: "realistic", pose: "stand" })) as ModelDocument;
     const own = (scene: string): string[] => all.solids.filter((s) => s.id.startsWith(`${scene}-`)).map((s) => s.id.slice(scene.length + 1));
     for (const id of ["nose", "buttons"]) {
       expect(own("s50-body"), id).toContain(id);
       expect(own("s100-body"), id).not.toContain(id);
     }
-    const only = JSON.parse(await writeModel(asset, { pose: "stand", scales: [100] })) as ModelDocument;
+    const only = JSON.parse(await writeModel(asset, { style: "realistic", pose: "stand", scales: [100] })) as ModelDocument;
     expect(only.scenes!.map((s) => s.id)).toEqual(["s100-body", "s100-thermal", "s100-structure"]);
   });
 
   it("reports monotonic progress from 0 to the end and stops on cancellation without producing bytes", async () => {
     const seen: number[] = [];
-    await writeGlb(asset, { pose: "stand" }, { progress: (done, total) => seen.push(done / total) });
+    await writeGlb(asset, { style: "realistic", pose: "stand" }, { progress: (done, total) => seen.push(done / total) });
     expect(seen.length).toBeGreaterThan(4);
     seen.forEach((v, i) => i > 0 && expect(v).toBeGreaterThanOrEqual(seen[i - 1]! - 1e-9));
     expect(seen[seen.length - 1]).toBe(1);
-    for (const run of [() => writeGlb(asset, { pose: "stand" }, control()), () => writeFbx(asset, { clip: "walk", scale: SCALE }, control()), () => writeModel(asset, { pose: "stand", resolved: true }, control()), () => writeModelBundle(asset, { scales: [SCALE], views: ["light-solid"] }, control())]) {
+    for (const run of [() => writeGlb(asset, { style: "realistic", pose: "stand" }, control()), () => writeFbx(asset, { style: "realistic", clip: "walk", scale: SCALE }, control()), () => writeModel(asset, { style: "realistic", pose: "stand", resolved: true }, control()), () => writeModelBundle(asset, { style: "realistic", scales: [SCALE], views: ["light-solid"] }, control())]) {
       await expect(run()).rejects.toMatchObject({ name: "AbortError" });
     }
     function control() {
@@ -130,15 +130,15 @@ describe("🧊️ GLB, FBX and JSON exports of the 3D model", () => {
   });
 
   it("packs every pose and clip into the bundle: names, members that validate, load and parse", async () => {
-    const zip = unzipSync(await writeModelBundle(asset, { scales: [SCALE, 500], views: ["light-solid", "thermal"] }));
+    const zip = unzipSync(await writeModelBundle(asset, { style: "realistic", scales: [SCALE, 500], views: ["light-solid", "thermal"] }));
     const names = Object.keys(zip).sort();
     expect(names).toEqual([
-      ...asset.clips.flatMap((c) => [SCALE, 500].flatMap((scale) => (["light-solid", "thermal"] as const).map((view) => `fbx/${fbxName(asset.id, c.id, scale, view)}`))),
-      ...poses.map((p) => `glb/${glbName(asset.id, p)}`),
-      ...poses.map((p) => `model/${modelName(asset.id, "pose", p)}`),
-      ...asset.clips.map((c) => `model/${modelName(asset.id, "clip", c.id)}`),
+      ...asset.clips.flatMap((c) => [SCALE, 500].flatMap((scale) => (["light-solid", "thermal"] as const).map((view) => `fbx/${fbxName(asset.id, c.id, scale, view, "realistic")}`))),
+      ...poses.map((p) => `glb/${glbName(asset.id, p, "realistic")}`),
+      ...poses.map((p) => `model/${modelName(asset.id, "pose", p, "realistic")}`),
+      ...asset.clips.map((c) => `model/${modelName(asset.id, "clip", c.id, "realistic")}`),
     ].sort());
-    expect(names).toEqual(plannedFiles(asset, { scales: [SCALE, 500], views: ["light-solid", "thermal"] }).filter((f) => f.kind !== "zip").map((f) => `${f.kind}/${f.name}`).sort());
+    expect(names).toEqual(plannedFiles(asset, { style: "realistic", scales: [SCALE, 500], views: ["light-solid", "thermal"] }).filter((f) => f.kind !== "zip").map((f) => `${f.kind}/${f.name}`).sort());
     for (const name of names) {
       if (name.endsWith(".glb")) expect((await validateGlb(zip[name]!, name)).errors, name).toBe(0);
       else if (name.endsWith(".fbx")) expect(loadFbx(zip[name]!).animations, name).toHaveLength(1);
@@ -148,14 +148,14 @@ describe("🧊️ GLB, FBX and JSON exports of the 3D model", () => {
 
   it("refuses an asset without volume, an unknown pose and an unknown clip by name, in both languages", async () => {
     const bare = { ...asset, volumes: Object.fromEntries([50, 100, 200, 500].map((s) => [`${s}`, { status: "unavailable", denominator: s }])) } as unknown as typeof asset;
-    await expect(writeGlb(bare, { pose: "stand" })).rejects.toMatchObject({ name: "ModelRequestError", code: "model-no-authored-scale" });
-    await expect(writeGlb(asset, { pose: "no-such-pose" })).rejects.toMatchObject({ code: "model-unknown-pose" });
-    await expect(writeFbx(asset, { clip: "no-such-clip", scale: SCALE })).rejects.toMatchObject({ code: "model-unknown-clip" });
-    await expect(writeFbx(asset, { clip: "walk", scale: 77 })).rejects.toMatchObject({ code: "model-scale-unknown" });
-    await expect(writeFbx(bare, { clip: "walk", scale: 100 })).rejects.toMatchObject({ code: "model-scale-unavailable" });
-    await expect(writeGlb(bare, { pose: "stand", scales: [100] })).rejects.toMatchObject({ code: "model-scale-unavailable" });
-    await expect(writeModel(asset, {})).rejects.toMatchObject({ code: "model-needs-one" });
-    const error = await writeModelBundle(bare).catch((e: ModelRequestError) => e);
+    await expect(writeGlb(bare, { style: "realistic", pose: "stand" })).rejects.toMatchObject({ name: "ModelRequestError", code: "model-no-authored-scale" });
+    await expect(writeGlb(asset, { style: "realistic", pose: "no-such-pose" })).rejects.toMatchObject({ code: "model-unknown-pose" });
+    await expect(writeFbx(asset, { style: "realistic", clip: "no-such-clip", scale: SCALE })).rejects.toMatchObject({ code: "model-unknown-clip" });
+    await expect(writeFbx(asset, { style: "realistic", clip: "walk", scale: 77 })).rejects.toMatchObject({ code: "model-scale-unknown" });
+    await expect(writeFbx(bare, { style: "realistic", clip: "walk", scale: 100 })).rejects.toMatchObject({ code: "model-scale-unavailable" });
+    await expect(writeGlb(bare, { style: "realistic", pose: "stand", scales: [100] })).rejects.toMatchObject({ code: "model-scale-unavailable" });
+    await expect(writeModel(asset, { style: "realistic" })).rejects.toMatchObject({ code: "model-needs-one" });
+    const error = await writeModelBundle(bare, { style: "realistic" }).catch((e: ModelRequestError) => e);
     expect((error as ModelRequestError).reason.en.length).toBeGreaterThan(10);
     expect((error as ModelRequestError).reason.de.length).toBeGreaterThan(10);
     expect((error as Error).message).toContain((error as ModelRequestError).reason.en);
@@ -197,16 +197,16 @@ describe("🧊️ GLB, FBX and JSON exports of the 3D model", () => {
     try {
       const run = async (args: readonly string[]): Promise<string[]> => {
         const options = parseArguments([...BASE.slice(0, -1), out, ...args, "--catalog", DEFAULT_CATALOG_ROOT]);
-        return [...(await runModelExport(options, options.format as never, asset))];
+        return [...(await runModelExport(options, options.format as never, asset, undefined))];
       };
       const [glb] = await run(["--format", "glb", "--pose", "stand"]);
       const [fbx] = await run(["--format", "fbx", "--clip", "walk"]);
       const [json] = await run(["--format", "model", "--pose", "stand"]);
       const [zip] = await run(["--format", "model-zip", "--scale", "100"]);
-      expect(glb).toBe(join(out, glbName(asset.id, "stand")));
-      expect(fbx).toBe(join(out, fbxName(asset.id, "walk", 50, "light-solid")));
-      expect(json).toBe(join(out, modelName(asset.id, "pose", "stand")));
-      expect(zip).toBe(join(out, zipName(asset.id)));
+      expect(glb).toBe(join(out, glbName(asset.id, "stand", "realistic")));
+      expect(fbx).toBe(join(out, fbxName(asset.id, "walk", 50, "light-solid", "realistic")));
+      expect(json).toBe(join(out, modelName(asset.id, "pose", "stand", "realistic")));
+      expect(zip).toBe(join(out, zipName(asset.id, "realistic")));
       expect((await validateGlb(new Uint8Array(readFileSync(glb!)))).errors).toBe(0);
       expect(loadFbx(new Uint8Array(readFileSync(fbx!))).animations).toHaveLength(1);
       expect(validate(JSON.parse(readFileSync(json!, "utf8")))).toBe(true);

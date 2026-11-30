@@ -4,11 +4,19 @@
 
 use semio_os_kernel::{ColdMutation, self as store, os_spr::Mutation as _};
 use semio_plugin::{WindowTransientOwner, WindowTransientOwnerBundle};
-use semio_framework_value::retained_clone::RetainedCloneGrant;
+use semio_framework_value::{retained_clone::RetainedCloneGrant, AuthoringWallet, OriginalRetirementFailure, RetainedAllocationEffect, RetainedWorkPoll, ValueError};
 use std::{fmt::Debug, sync::Arc};
 
 fn grant() -> store::os_store::one_item::ArtifactStoreOneItemGrant {
     store::os_store::one_item::ArtifactStoreOneItemGrant { maximum_items: 1, maximum_copy_bytes: 1 << 16, maximum_capacity_bytes: 1 << 20, maximum_release_bytes: 1 << 20, maximum_depth: 4096 }
+}
+
+const CLOSE_WORK: u64 = 1 << 16;
+
+fn settle<T>(grant: RetainedCloneGrant, operation: impl FnOnce(&mut RetainedAllocationEffect<'_>) -> RetainedWorkPoll<T, OriginalRetirementFailure>) -> Result<T, ValueError> {
+    let mut wallet = AuthoringWallet::new(grant, CLOSE_WORK.into());
+    let Some((turn, _)) = wallet.run_settled(grant, CLOSE_WORK, operation)? else { return Err(ValueError::invariant("the quoted turn was not admitted")) };
+    turn.result.map_err(OriginalRetirementFailure::into_value_error)
 }
 
 fn prepare<P: Send + Sync + 'static, M: Send + 'static>(label: &str, bundle: &WindowTransientOwnerBundle<P, M>, base: &Arc<P>, mutation: M) -> Arc<P> {
@@ -24,7 +32,7 @@ fn prepare<P: Send + Sync + 'static, M: Send + 'static>(label: &str, bundle: &Wi
     };
     let mut prepared = false;
     let mut admitted = |_| true;
-    let mut control = semio_framework_value_native_owned::native_decoding::NativeDecodeControl::new(1 << 20, &mut admitted);
+    let mut control = semio_framework_value::NativeDecodeControl::new(1 << 20, &mut admitted);
     for _ in 0..1usize << 16 {
         match preparation.advance(grant(), &mut control).unwrap_or_else(|error| panic!("{label}: a granted turn prepares: {error}")) {
             store::os_store::one_item::ArtifactStoreOneItemPreparationStep::Prepared(..) => { prepared = true; break; }
@@ -44,7 +52,9 @@ fn prepare<P: Send + Sync + 'static, M: Send + 'static>(label: &str, bundle: &Wi
             maximum_release_bytes: preparation.next_close_release_byte_demand().unwrap_or_else(|error| panic!("{label}: close release demand: {error}")),
             maximum_depth: preparation.next_close_depth_demand().unwrap_or_else(|error| panic!("{label}: close depth demand: {error}")).max(1),
         };
-        preparation.close_step(turn).unwrap_or_else(|error| panic!("{label}: a quoted close turn closes: {error}"));
+        let grant = turn.retained_grant();
+        let body = grant.maximum_copy_bytes;
+        settle(grant, |effect| preparation.close_step(body, effect)).unwrap_or_else(|error| panic!("{label}: a quoted close turn closes: {error}"));
     }
     assert!(preparation.terminal_is_empty(), "{label}: the preparation closes to its terminal-empty witness");
     root
@@ -53,10 +63,8 @@ fn prepare<P: Send + Sync + 'static, M: Send + 'static>(label: &str, bundle: &Wi
 fn retire<T: Send + 'static>(label: &str, factory: &Arc<dyn store::ArtifactOwnedValueRetirementFactory<T>>, value: T) {
     let capacity = factory.retirement_birth_bytes(&value);
     let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 1 << 16, maximum_capacity_bytes: capacity, maximum_release_bytes: 1 << 20, maximum_depth: 4096 };
-    let (mut owner, _) = match factory.retire_owned(value, grant) {
-        Ok(admitted) => admitted,
-        Err((error, _)) => panic!("{label}: the bundle's controlled retirement admits the owner: {error}"),
-    };
+    let mut slot = Some(value);
+    let (mut owner, _) = settle(grant, |effect| semio_framework_value::factory_retire_owned(&**factory, &mut slot, effect)).unwrap_or_else(|error| panic!("{label}: the bundle's controlled retirement admits the owner: {error}"));
     semio_os_store_test_support::drive_retirement(owner.as_mut()).unwrap_or_else(|error| panic!("{label}: the owner retires to its terminal-empty witness: {error}"));
 }
 

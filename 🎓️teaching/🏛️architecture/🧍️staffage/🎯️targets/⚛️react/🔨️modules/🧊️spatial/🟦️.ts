@@ -7,7 +7,7 @@
  * @see ../../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🖥️viewer/🟦️.ts — the owned WebGL2 viewer
  */
 import { VIEWS, authoredScales, modeOf, sceneIdOf } from "@teaching/staffage";
-import type { Asset, DisplayRange, Environment, EvaluationQuery, FlowLayer, ForceQuantity, Language, ThermalQuantity, View } from "@teaching/staffage";
+import type { Asset, DisplayRange, Environment, EvaluationQuery, FlowLayer, ForceQuantity, Language, StyleId, Styling, ThermalQuantity, View } from "@teaching/staffage";
 import { formatNumber } from "@teaching/staffage";
 import { translator, type Key } from "../🌐️i18n/🟦️.ts";
 import { VIEW_NAMES } from "../🗣️labels/🟦️.ts";
@@ -33,6 +33,10 @@ export const MODEL_VIEWS: readonly View[] = VIEWS;
 /** 🧾️ What a model is built from. The `query` is a named pose or one clip (its time is the clock's, not part of the model); `scales` (default every authored scale) limits the model to those scales, as the 3D playground needs one scale for many assets. */
 export type SpatialRequest = {
   readonly view: View;
+  /** 🎭️ The style the model is made in, never defaulted: `realistic` is the asset itself, every other style is built from the `volumes` of its rendition (the measured views stay realistic inside the same model). */
+  readonly style: StyleId;
+  /** 🧩️ The registry entry and loaded rendition of `style`; absent for realistic. */
+  readonly styling?: Styling;
   readonly scale: number;
   readonly query: EvaluationQuery;
   readonly language: Language;
@@ -69,11 +73,11 @@ export function scaleChoices(asset: Asset, language: Language): readonly ScaleCh
   });
 }
 
-/** 🔑️ What, when it changes, makes the model a new one: the pose or clip, and the analytic settings of the thermal and structural looks. The scale, the view and the camera are not part of it: they select a scene and a variant of the one model. */
+/** 🔑️ What, when it changes, makes the model a new one: the pose or clip, the style, and the analytic settings of the thermal and structural looks. The scale, the view and the camera are not part of it: they select a scene and a variant of the one model. */
 export function modelKey(asset: Asset, request: SpatialRequest): string {
   const { query } = request;
   const what = query.kind === "pose" ? ["pose", query.pose] : query.kind === "clip" ? ["clip", query.clip] : [query.kind];
-  return JSON.stringify([asset.id, what, request.environment ?? null, request.thermalQuantity ?? null, request.forceQuantity ?? null, request.range?.mode === "span" ? request.range.spanK : null, request.theme ?? null, request.scales ?? null]);
+  return JSON.stringify([asset.id, request.style, what, request.environment ?? null, request.thermalQuantity ?? null, request.forceQuantity ?? null, request.range?.mode === "span" ? request.range.spanK : null, request.theme ?? null, request.scales ?? null]);
 }
 
 /** 🗣️ The spoken description of the model state in a language: the asset, pose or clip with its time, the representation, the scale and the camera. */

@@ -25,6 +25,11 @@ members = [
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗂️catalog/🗺️shape-surfaces/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗂️catalog/🧊️shape-solids/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/📦️packages/🦀️rust",
+    "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧰️fixture/🎮️dispatch/📦️packages/🦀️rust",
+    "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧰️fixture/⌨️actions/📦️packages/🦀️rust",
+    "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧰️fixture/⏪️history/📦️packages/🦀️rust",
+    "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧰️fixture/📥️media/📦️packages/🦀️rust",
+    "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧰️fixture/👁️view/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🎬️demo/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📦️packages/🦀️rust",
@@ -340,6 +345,21 @@ path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️p
 
 [workspace.dependencies.semio-s-artifact-cad-cad-editor]
 path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-cad-cad-editor-fixture-dispatch]
+path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧰️fixture/🎮️dispatch/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-cad-cad-editor-fixture-actions]
+path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧰️fixture/⌨️actions/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-cad-cad-editor-fixture-history]
+path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧰️fixture/⏪️history/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-cad-cad-editor-fixture-media]
+path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧰️fixture/📥️media/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-cad-cad-editor-fixture-view]
+path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧰️fixture/👁️view/📦️packages/🦀️rust"
 
 [workspace.dependencies.semio-s-artifact-cad-cad-viewer]
 path = "🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/📦️packages/🦀️rust"

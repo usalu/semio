@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { createWgpuPageHostIo } from "../../🎯️targets/🧊️wgpu/🚪️host-io/🟦️.ts";
+import { DOCUMENT_TRANSFER_NOTICE_LABELS_V1 } from "../../🧱️elements/🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
 import { createWgpuPickedFiles, WGPU_PICKED_FILE_CAPACITY, WGPU_PICKED_FILE_RANGE_MAX_BYTES } from "../../🎯️targets/🧊️wgpu/🛬️picked-files/🟦️.ts";
 
 const file = (name: string, text: string, type = ""): File => new File([text], name, { type });
@@ -76,5 +77,12 @@ describe("the file-open door's bounded pick", () => {
 
   it("answers a file within the bound as the picked files", async () => {
     expect(JSON.parse(await pickWith([file("ok.step", "x".repeat(10))], 10))).toEqual([{ name: "ok.step", contents: "x".repeat(10) }]);
+  });
+
+  it("tells a refused file to the person in English and German, naming the file, on every shell", () => {
+    const label = DOCUMENT_TRANSFER_NOTICE_LABELS_V1["import-size-limit"];
+    expect(label.en).toContain("{file}");
+    expect(label.de).toContain("{file}");
+    expect(label.en).not.toBe(label.de);
   });
 });

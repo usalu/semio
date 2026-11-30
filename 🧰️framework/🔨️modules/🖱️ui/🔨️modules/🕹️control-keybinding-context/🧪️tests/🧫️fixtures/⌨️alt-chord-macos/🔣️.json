@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "platform": "macOs",
+  "cases": [
+    { "id": "option-v-symbol", "chord": "mod+alt+v", "event": { "key": "√", "code": "KeyV", "meta": true, "alt": true }, "matches": true },
+    { "id": "option-digit-symbol", "chord": "mod+alt+1", "event": { "key": "¡", "code": "Digit1", "meta": true, "alt": true }, "matches": true },
+    { "id": "option-wrong-physical-key", "chord": "mod+alt+v", "event": { "key": "∫", "code": "KeyB", "meta": true, "alt": true }, "matches": false },
+    { "id": "option-missing-modifier", "chord": "mod+alt+v", "event": { "key": "v", "code": "KeyV", "meta": true, "alt": false }, "matches": false },
+    { "id": "option-named-key-fallback", "chord": "alt+arrowleft", "event": { "key": "ArrowLeft", "code": "ArrowLeft", "alt": true }, "matches": true },
+    { "id": "option-no-code-fallback", "chord": "alt+v", "event": { "key": "v", "code": "", "alt": true }, "matches": true }
+  ]
+}

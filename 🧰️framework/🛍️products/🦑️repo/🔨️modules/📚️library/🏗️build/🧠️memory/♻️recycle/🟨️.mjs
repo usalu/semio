@@ -6,9 +6,15 @@ export const SLICE_RECYCLE_POLICY_V1=Object.freeze(structuredClone(schema.defini
 
 const MESSAGES_V1=Object.freeze(structuredClone(schema.definitions.Messages.const)),count=value=>Number.isSafeInteger(value)&&value>=0?value:0;
 
-/** 🌱 The environment of a worker: the heap threshold, and the counters of the read when it continues a recycled one. */
-export function sliceRecycleEnvironmentV1(state,policy=SLICE_RECYCLE_POLICY_V1){
- return Object.freeze({[policy.heapEnvironment]:String(policy.heapMegabytes),...state===undefined?{}:{[policy.stateEnvironment]:JSON.stringify(state)}});
+/** 📏 The live heap above which a worker recycles on a host of `hostMegabytes`: the declared share of the physical memory, within the declared minimum and the maximum (`heapMegabytes`); the maximum where the host size is unknown.
+ * @see ./🧬️schema/🔣️.json */
+export function sliceRecycleHeapMegabytesV1(hostMegabytes,policy=SLICE_RECYCLE_POLICY_V1){
+ return Number.isFinite(hostMegabytes)&&hostMegabytes>0?Math.min(policy.heapMegabytes,Math.max(policy.minimumHeapMegabytes,Math.floor(hostMegabytes*policy.heapShareBasisPoints/10000))):policy.heapMegabytes;
+}
+
+/** 🌱 The environment of a worker: the heap threshold scaled to the host, and the counters of the read when it continues a recycled one. */
+export function sliceRecycleEnvironmentV1(state,policy=SLICE_RECYCLE_POLICY_V1,hostMegabytes=undefined){
+ return Object.freeze({[policy.heapEnvironment]:String(sliceRecycleHeapMegabytesV1(hostMegabytes,policy)),...state===undefined?{}:{[policy.stateEnvironment]:JSON.stringify(state)}});
 }
 
 /** 📦 The counters a worker continues from; zeros for a read that was never recycled or whose state is unreadable. */

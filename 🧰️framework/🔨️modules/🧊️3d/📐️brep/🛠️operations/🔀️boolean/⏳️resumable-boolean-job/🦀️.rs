@@ -345,7 +345,9 @@ impl BooleanJob {
                     } else {
                         match self.pending_a.remove(&fa) {
                             Some(list) => {
-                                let pieces = arrangement::split_face(body, fa, &list, self.tol, rec)?;
+                                let mut splits = Vec::new();
+                                let pieces = arrangement::split_face(body, fa, &list, self.tol, rec, &mut splits)?;
+                                imprint_face_pairs::repoint_pending(&mut self.pending_a, &mut self.pending_b, &splits);
                                 self.pieces_a.extend(pieces);
                             }
                             None => self.pieces_a.push(fa),
@@ -361,7 +363,9 @@ impl BooleanJob {
                     let fb = self.faces_b[self.apply_b];
                     match self.pending_b.remove(&fb) {
                         Some(list) => {
-                            let pieces = arrangement::split_face(body, fb, &list, self.tol, rec)?;
+                            let mut splits = Vec::new();
+                            let pieces = arrangement::split_face(body, fb, &list, self.tol, rec, &mut splits)?;
+                            imprint_face_pairs::repoint_pending(&mut self.pending_a, &mut self.pending_b, &splits);
                             self.pieces_b.extend(pieces);
                         }
                         None => self.pieces_b.push(fb),
@@ -430,6 +434,13 @@ impl BooleanJob {
                     remove_solid_and_orphans(body, self.a, &selected_set, rec);
                     remove_solid_and_orphans(body, self.b, &selected_set, rec);
                     gc_orphan_edges_and_vertices(body, (&self.protected_edges, &self.protected_vertices), rec);
+                    let result = match merge_coplanar_planar_faces(body, result, self.tol, rec)? {
+                        Some(merged) => {
+                            remove_solid_and_orphans(body, result, &HashSet::new(), rec);
+                            merged
+                        }
+                        None => result,
+                    };
                     self.result = Some(result);
                     let validation = BodyValidationJob::new(body);
                     self.units_total = self.units_done + 1 + validation.progress().units_total;
@@ -499,3 +510,4 @@ pub fn boolean_job(body: &mut Body, a: SolidId, b: SolidId, op: BooleanOp, tol: 
     Ok(BooleanAdmission::Job(BooleanJob::new(body, a, b, op, tol, rec)?))
 }
 // #endregion ⏱️ResumableBoolean
+

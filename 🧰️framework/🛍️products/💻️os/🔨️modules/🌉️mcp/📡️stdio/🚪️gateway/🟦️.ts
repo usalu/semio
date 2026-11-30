@@ -54,7 +54,7 @@ const REFRESH: Readonly<{ failedPrefix: string; droppedFrame: string; replacedEx
 
 const SUPERVISION: Readonly<{ maximumRestarts: number; windowMilliseconds: number; restartingPrefix: string; exhaustedPrefix: string; recoveredLine: string; message: string; cause: string; summary: { en: string; de: string } }> = policy.definitions.Supervision.const;
 
-const MODELS: Readonly<{ preparingPrefix: string; readyPrefix: string; unchangedPrefix: string; failedPrefix: string; failedCause: string; maximumReasonCharacters: number; failedSummary: { en: string; de: string } }> = policy.definitions.Models.const;
+const MODELS: Readonly<{ preparingPrefix: string; readyPrefix: string; unchangedPrefix: string; failedPrefix: string; failedCause: string; maximumReasonCharacters: number; unchangedReason: string; invisibleReason: string; failedSummary: { en: string; de: string } }> = policy.definitions.Models.const;
 
 const HANDSHAKE: Readonly<{ candidateMilliseconds: number }> = policy.definitions.Handshake.const;
 
@@ -63,6 +63,17 @@ const DISCOVERY_HOLD: Readonly<{ maximumMilliseconds: number }> = policy.definit
 const REPLAY_PREFIX = "semio-gateway-replay-";
 
 const FORWARD_PREFIX = "semio-gateway-request-";
+
+/** 🧬️ Names a failure with its whole cause chain (bounded, the tail of each message without progress rows), so a generic outer message never hides the refusal that caused it. */
+export const describeMcpFailureV1 = (error: unknown, depth = 6): string => {
+  const parts: string[] = [];
+  for (let current = error; current !== undefined && current !== null && parts.length < depth; current = (current as { cause?: unknown }).cause) {
+    const text = current instanceof Error ? current.message : String(current);
+    const flat = text.split("\n").map((line) => line.trim()).filter((line) => line !== "" && !line.startsWith("[script] {")).join(" | ").slice(-1500);
+    if (parts[parts.length - 1] !== flat) parts.push(flat);
+  }
+  return parts.join(" <- ");
+};
 
 const isResponse = (frame: WarmMcpFrame): frame is WarmMcpFrame & { id: number | string } => frame.method === undefined && frame.id !== undefined && frame.id !== null;
 
@@ -77,6 +88,7 @@ export class WarmMcpGateway {
   private restarting = false;
   private restarts: number[] = [];
   private readonly models = new Set<string>();
+  private readonly published = new Map<string, number>();
   private readonly failures = new Map<string, string>();
   private modelQueue: Promise<void> = Promise.resolve();
   private readonly stopping = new AbortController();
@@ -97,6 +109,8 @@ export class WarmMcpGateway {
   private cancelHandshake: () => void = () => {};
   private failure = "";
   private readonly queue: WarmMcpFrame[] = [];
+  private readonly deadlines = new Map<number | string, () => void>();
+  private readonly late = new Set<number | string>();
 
   private readonly ports: WarmMcpPorts;
 
@@ -118,9 +132,11 @@ export class WarmMcpGateway {
   fromClient(frame: WarmMcpFrame): void {
     if (this.closed) return;
     this.observe(frame);
+    this.forgetCancelled(frame);
+    if (this.state === "failed") return this.refuse(frame);
+    if (this.state === "ready") this.bound(frame);
     if (this.state === "ready" && this.restarting) return this.hold(frame);
     if (this.state === "ready") return this.dispatch(frame);
-    if (this.state === "failed") return this.refuse(frame);
     if (frame.method === "notifications/cancelled" && frame.id === undefined) {
       const requestId = (frame.params as { requestId?: unknown } | null | undefined)?.requestId;
       if (typeof requestId === "number" || typeof requestId === "string") {
@@ -138,8 +154,46 @@ export class WarmMcpGateway {
     const reply = this.modern || held ? null : warmMcpReply(frame);
     if (reply !== null) this.ports.toClient(reply);
     else if (frame.method !== "notifications/initialized") this.queue.push(frame);
-    if (held) this.ports.schedule?.(DISCOVERY_HOLD.maximumMilliseconds, () => this.answerEmpty(frame));
+    if (held || this.modern) this.bound(frame);
     this.begin();
+  }
+
+  private discovery(frame: WarmMcpFrame): frame is WarmMcpFrame & { id: number | string } {
+    return frame.id !== undefined && frame.id !== null && frame.method !== undefined && Object.hasOwn(WARM_DISCOVERY, frame.method);
+  }
+
+  /** ⏱️ Arms the discovery bound for a request wherever it is: queued, held by a restart or already forwarded to a native server. Past the bound the empty lists answer it and the real answer, when it comes, is dropped in favour of list_changed. */
+  private bound(frame: WarmMcpFrame): void {
+    if (!this.discovery(frame) || this.deadlines.has(frame.id) || this.ports.schedule === undefined) return;
+    const id = frame.id;
+    const cancel = this.ports.schedule(DISCOVERY_HOLD.maximumMilliseconds, () => this.expire(frame, id));
+    this.deadlines.set(id, cancel);
+  }
+
+  private expire(frame: WarmMcpFrame, id: number | string): void {
+    if (this.closed || !this.deadlines.delete(id)) return;
+    const index = this.queue.indexOf(frame);
+    if (index !== -1) this.queue.splice(index, 1);
+    else this.late.add(id);
+    const reply = warmMcpReply(frame);
+    if (reply !== null) this.ports.toClient(reply);
+  }
+
+  private answered(id: number | string): boolean {
+    this.deadlines.get(id)?.();
+    this.deadlines.delete(id);
+    if (!this.late.delete(id)) return false;
+    this.announce();
+    return true;
+  }
+
+  private forgetCancelled(frame: WarmMcpFrame): void {
+    if (frame.method !== "notifications/cancelled" || frame.id !== undefined) return;
+    const requestId = (frame.params as { requestId?: unknown } | null | undefined)?.requestId;
+    if (typeof requestId !== "number" && typeof requestId !== "string") return;
+    this.deadlines.get(requestId)?.();
+    this.deadlines.delete(requestId);
+    this.late.delete(requestId);
   }
 
   private holdsDiscovery(frame: WarmMcpFrame): boolean {
@@ -157,6 +211,7 @@ export class WarmMcpGateway {
     const index = this.queue.indexOf(frame);
     if (index === -1 || this.closed) return;
     this.queue.splice(index, 1);
+    if (this.discovery(frame)) this.answered(frame.id);
     const reply = warmMcpReply(frame);
     if (reply !== null) this.ports.toClient(reply);
   }
@@ -188,9 +243,17 @@ export class WarmMcpGateway {
       if (!isResponse(frame)) return this.relayInitiated(child, frame);
       if (typeof frame.id === "string" && frame.id.startsWith(REPLAY_PREFIX)) return;
       child.pending.delete(frame.id);
+      if (this.answered(frame.id)) return;
       const missing = readMissingMcpModelV1(frame);
-      this.ports.toClient(missing === undefined ? frame : this.truthful(frame, missing));
-      return missing === undefined ? undefined : this.noteMissingModel(missing);
+      if (missing === undefined) return this.ports.toClient(frame);
+      const publishedAt = this.published.get(missing.pluginId);
+      if (publishedAt !== undefined && child.generation < publishedAt) return this.ports.toClient(frame);
+      if (publishedAt !== undefined) {
+        this.published.delete(missing.pluginId);
+        this.failures.set(missing.pluginId, MODELS.invisibleReason);
+      }
+      this.ports.toClient(this.truthful(frame, missing));
+      return this.noteMissingModel(missing);
     }
     if (this.state !== "handshaking" || frame.id !== WARM_MCP_HANDSHAKE_ID) return this.ports.log(`[semio-os-mcp] dropped a frame received before the handshake finished`);
     if (frame.error !== undefined) return this.fail(`the server refused the handshake: ${JSON.stringify(frame.error)}`);
@@ -210,7 +273,7 @@ export class WarmMcpGateway {
     const retired = from === undefined ? undefined : this.retiring.find(child => child.port === from);
     if (retired !== undefined) {
       this.retiring.splice(this.retiring.indexOf(retired), 1);
-      for (const id of retired.pending) this.ports.toClient({ jsonrpc: "2.0", id, error: { code: -32603, message: `${REFRESH.replacedExit} ${code}` } });
+      for (const id of retired.pending) if (!this.late.delete(id)) this.ports.toClient({ jsonrpc: "2.0", id, error: { code: -32603, message: `${REFRESH.replacedExit} ${code}` } });
       retired.pending.clear();
       this.forget(retired);
       return false;
@@ -236,7 +299,7 @@ export class WarmMcpGateway {
     }
     const text = (template: string): string => template.replace("{exit}", exit);
     const error = { code: -32603, message: text(SUPERVISION.message), data: { cause: SUPERVISION.cause, retryable: true, exit: { code, signal }, summary: { en: text(SUPERVISION.summary.en), de: text(SUPERVISION.summary.de) } } };
-    for (const id of child.pending) this.ports.toClient({ jsonrpc: "2.0", id, error });
+    for (const id of child.pending) if (!this.late.delete(id)) this.ports.toClient({ jsonrpc: "2.0", id, error });
     child.pending.clear();
     child.asked.clear();
     this.forget(child);
@@ -282,6 +345,8 @@ export class WarmMcpGateway {
     this.closed = true;
     this.stopping.abort();
     this.queue.length = 0;
+    for (const cancel of this.deadlines.values()) cancel();
+    this.deadlines.clear();
     for (const child of [this.server, this.candidate, ...this.retiring]) child?.port.stop();
   }
 
@@ -335,14 +400,18 @@ export class WarmMcpGateway {
         changed = await build(missing, this.stopping.signal);
       } catch (error) {
         this.models.delete(missing.pluginId);
-        this.failures.set(missing.pluginId, error instanceof Error ? error.message : String(error));
-        if (!this.closed) this.ports.log(`${MODELS.failedPrefix} ${missing.pluginId}: ${error instanceof Error ? error.message : String(error)}`);
+        const reason = describeMcpFailureV1(error);
+        this.failures.set(missing.pluginId, reason);
+        if (!this.closed) this.ports.log(`${MODELS.failedPrefix} ${missing.pluginId}: ${reason}`);
         return;
       }
-      this.failures.delete(missing.pluginId);
+      this.models.delete(missing.pluginId);
       if (this.closed) return;
       this.ports.log(`${changed ? MODELS.readyPrefix : MODELS.unchangedPrefix} ${missing.pluginId}`);
-      if (changed) this.swap(true);
+      if (!changed) return void this.failures.set(missing.pluginId, MODELS.unchangedReason);
+      this.failures.delete(missing.pluginId);
+      this.published.set(missing.pluginId, this.generations);
+      this.swap(true);
     });
   }
 
@@ -449,7 +518,7 @@ export class WarmMcpGateway {
   private retiringFrame(child: WarmChild, frame: WarmMcpFrame): void {
     if (!isResponse(frame)) return this.relayInitiated(child, frame);
     if (!child.pending.delete(frame.id)) return this.ports.log(REFRESH.droppedFrame);
-    this.ports.toClient(frame);
+    if (!this.answered(frame.id)) this.ports.toClient(frame);
     this.release(child);
   }
 
@@ -493,6 +562,8 @@ export class WarmMcpGateway {
   private fail(reason: string): void {
     this.failure = reason;
     this.state = "failed";
+    for (const cancel of this.deadlines.values()) cancel();
+    this.deadlines.clear();
     this.ports.log(`[semio-os-mcp] unavailable: ${reason}`);
     for (const queued of this.queue.splice(0)) this.refuse(queued);
   }
@@ -620,7 +691,7 @@ export function serveWarmMcpGateway(launch: WarmMcpLaunch): Promise<number> {
     void launch.stage(log, staging.signal, () => gateway.markUsable()).then(
       (status) => { if (!finished) gateway.stagingFinished(status, status === 0 ? launch.changed?.() ?? true : true); },
       (error: unknown) => {
-        if (!staging.signal.aborted) { log(`[semio-os-mcp] ${String(error)}`); gateway.stagingFinished(1); }
+        if (!staging.signal.aborted) { log(`[semio-os-mcp] ${describeMcpFailureV1(error)}`); gateway.stagingFinished(1); }
       },
     );
   });

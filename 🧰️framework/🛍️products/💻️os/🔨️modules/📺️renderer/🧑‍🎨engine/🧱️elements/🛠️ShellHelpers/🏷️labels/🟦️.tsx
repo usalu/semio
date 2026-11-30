@@ -202,6 +202,15 @@ export function openArtifactWithText(locale: string): string {
   return frozenLabelText(OPEN_ARTIFACT_WITH_LABEL, locale);
 }
 
+const OPEN_ARTIFACT_WITH_ROLE_LABEL: Readonly<Record<AppRole, FrozenLabel>> = {
+  viewer: { en: "View with…", de: "Ansehen mit…" },
+  editor: { en: "Edit with…", de: "Bearbeiten mit…" },
+};
+/** 🔀️ The palette label of the role-focused "Open with…" commands — distinct per role so the Artifact category lists two different entries. */
+export function openArtifactWithRoleText(role: AppRole, locale: string): string {
+  return frozenLabelText(OPEN_ARTIFACT_WITH_ROLE_LABEL[role], locale);
+}
+
 const SET_AS_DEFAULT_LABEL: FrozenLabel = { en: "Set as default", de: "Als Standard festlegen" };
 export function setAsDefaultText(locale: string): string {
   return frozenLabelText(SET_AS_DEFAULT_LABEL, locale);

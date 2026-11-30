@@ -1,3 +1,4 @@
+use semio_s_artifact_procedural_3d_mutations::central_apply::apply_generation3d_mutation;
 
 /// 🪄️ Mesh component laws: the mesh gumball, component edits and quick actions.
 
@@ -9,12 +10,12 @@ fn mesh_gumball_splices_typed_transforms_and_preserves_analysis_consumers() {
         let snapshot = semio_s_artifact_procedural_3d_io_text::snapshot::example_snapshot(semio_s_artifact_procedural_3d_model::PROCEDURAL_EXAMPLE_MESH_WORKBENCH).unwrap();
         semio_s_artifact_procedural_3d_model::with_host(&snapshot.host_snapshot, |host| {
             let operation = case["operation"].as_str().unwrap();
-            let id = semio_s_artifact_procedural_3d_transforms::ensure_gumball_node(host, "extrude@meshOut#0", operation).unwrap();
+            let id = semio_s_artifact_procedural_3d_transforms::ensure_gumball_node(&mut GraphEditor::new(host), "extrude@meshOut#0", operation).unwrap();
             let transform = host.host_snapshot.widgets.iter().find(|widget| semio_s_artifact_procedural_3d_model::widget_id(widget) == id).unwrap();
             assert!(matches!(transform, semio_framework_artifact_flow_flow::Widget::Neuron { neuron_kind, preview: true, .. } if neuron_kind == case["operator"].as_str().unwrap()));
             assert!(host.host_snapshot.synapses.iter().any(|wire| wire.from == "extrude" && wire.from_port == "meshOut" && wire.to == id && wire.to_port == case["input"].as_str().unwrap()));
             assert!(host.host_snapshot.synapses.iter().any(|wire| wire.from == id && wire.from_port == case["output"].as_str().unwrap() && wire.to == "analysis"));
-            assert_eq!(semio_s_artifact_procedural_3d_transforms::ensure_gumball_node(host, &id, operation).unwrap(), id);
+            assert_eq!(semio_s_artifact_procedural_3d_transforms::ensure_gumball_node(&mut GraphEditor::new(host), &id, operation).unwrap(), id);
         }).expect("the evaluation host binds its snapshot");
         snapshot.retire_cold();
     }
@@ -96,7 +97,7 @@ fn mesh_component_gumball_pins_the_complete_component_set() {
         let pinned = vec!["extrude@meshOut#0.face.0".into(), "extrude@meshOut#0.face.1".into()];
         let mut selected = pinned.clone();
         for operation in ["translate", "rotate", "scale"] {
-            let (id, mode, components) = transform_commands::ensure_component_node(host, &selected, operation).unwrap();
+            let (id, mode, components) = transform_commands::ensure_component_node(&mut GraphEditor::new(host), &selected, operation).unwrap();
             land_component_inputs(host, &id, &mode, &components, operation);
             selected = components.iter().map(|component| format!("{id}@meshOut#0.{mode}.{component}")).collect();
             assert!(transform_commands::validate_component_gesture(&host.host_snapshot, &pinned, &selected).is_ok());
@@ -109,7 +110,7 @@ fn mesh_component_gumball_pins_the_complete_component_set() {
 /// the gesture's appended `change-widget-input` leaves do (design §19.4).
 fn land_component_inputs(host: &mut semio_os_flow::FlowHost, id: &str, mode: &str, components: &[u32], operation: &str) {
     for (channel, value) in transform_commands::component_gesture_inputs(mode, components, operation) {
-        let patch = semio_framework_value::DslValue::object([(channel.to_string(), value.literal())]);
+        let patch = semio_framework_value::DslValue::object([(channel.to_string(), semio_framework_value::ToValue::to_value(&value.neural_value()))]);
         host.set_neuron_params(id, &semio_framework_pack_json::to_json_string(&patch)).expect("the inserted record declares the channel");
     }
 }
@@ -121,22 +122,22 @@ fn mesh_component_gumball_reuses_only_the_same_selection_and_operation() {
     semio_s_artifact_procedural_3d_model::with_host(&snapshot.host_snapshot, |host| {
         for operation in ["translate", "rotate", "scale"] {
             let ids = ["extrude@meshOut#0.face.0".into(), "extrude@meshOut#0.face.0".into()];
-            let (id, mode, components) = transform_commands::ensure_component_node(host, &ids, operation).unwrap();
+            let (id, mode, components) = transform_commands::ensure_component_node(&mut GraphEditor::new(host), &ids, operation).unwrap();
             assert_eq!(mode, "face");
             assert_eq!(components, vec![0]);
             land_component_inputs(host, &id, &mode, &components, operation);
             let selected = [format!("{id}@meshOut#0.face.0")];
-            assert_eq!(transform_commands::ensure_component_node(host, &selected, operation).unwrap().0, id);
+            assert_eq!(transform_commands::ensure_component_node(&mut GraphEditor::new(host), &selected, operation).unwrap().0, id);
             assert!(transform_commands::validate_component_gesture(&host.host_snapshot, &["extrude@meshOut#0.face.0".into()], &selected).is_ok());
             assert!(transform_commands::validate_component_gesture(&host.host_snapshot, &["other@meshOut#0.face.0".into()], &selected).is_err());
             assert!(host.host_snapshot.synapses.iter().any(|wire| wire.to == id && wire.to_port == "mesh" && wire.from_port == "meshOut"));
             let changed = [format!("{id}@meshOut#0.face.1")];
             assert!(transform_commands::validate_component_gesture(&host.host_snapshot, &["extrude@meshOut#0.face.0".into()], &changed).is_err());
-            let (next, next_mode, next_components) = transform_commands::ensure_component_node(host, &changed, operation).unwrap();
+            let (next, next_mode, next_components) = transform_commands::ensure_component_node(&mut GraphEditor::new(host), &changed, operation).unwrap();
             land_component_inputs(host, &next, &next_mode, &next_components, operation);
             assert_ne!(next, id);
             assert!(host.host_snapshot.synapses.iter().any(|wire| wire.to == next && wire.from == id));
-            assert!(transform_commands::ensure_component_node(host, &["extrude@meshOut#1.face.0".into()], operation).is_err());
+            assert!(transform_commands::ensure_component_node(&mut GraphEditor::new(host), &["extrude@meshOut#1.face.0".into()], operation).is_err());
         }
     }).expect("the evaluation host binds its snapshot");
     snapshot.retire_cold();
@@ -156,7 +157,7 @@ fn a_first_component_grab_inserts_defaults_then_one_input_per_chosen_channel() {
     let (rows, targets, _) = transform_commands::gumball_splice(&committed.host_snapshot, &["extrude@meshOut#0.face.1".into()], "translate").expect("the first grab splices");
     let operator = targets[0].clone();
     let literal = |widget: &semio_framework_artifact_flow_flow::Widget, key: &str| match widget {
-        semio_framework_artifact_flow_flow::Widget::Neuron { params, .. } => params.get(key).and_then(|value| WidgetInputValue::of_literal(&semio_framework_value::ToValue::to_value(value))),
+        semio_framework_artifact_flow_flow::Widget::Neuron { params, .. } => params.get(key).and_then(|value| WidgetInputValue::of_neural_value(value)),
         _ => None,
     };
     let inserted = rows.iter().find_map(|row| match row { Generation3dMutation::CreateWidget(create) if semio_s_artifact_procedural_3d_model::widget_id(&create.widget) == operator => Some(create.widget.clone()), _ => None }).expect("the operator is inserted");
@@ -294,7 +295,7 @@ async fn mesh_quick_actions_execute_through_the_registered_preview_app() {
         context::drain_flow_eval_ticks(&mut app).await;
         let args: semio_framework_value::DslValue = serde_json::json!({"domainId":selection::DOMAIN,"granularityId":granularity}).into();
         let admitted = semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, "setInteractionGranularity", Some(args.clone()), &semio_plugin::artifact_app_laws::meta("local"), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.unwrap();
-        semio_plugin::app::settle_framework_reserved_admission(&mut app.0, admitted).await.unwrap();
+        semio_plugin::app::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx()).await.unwrap();
         let ids: Vec<String> = serde_json::from_value(case["ids"].clone()).unwrap();
         let before = context::snapshot(&app).host_snapshot.widgets.len();
         for locale in [semio_ui_locale::Locale::En, semio_ui_locale::Locale::De] {
@@ -370,7 +371,7 @@ async fn mesh_component_gumball_rejects_changed_selection_before_and_during_drag
         let view = context::preview_views("procedural-preview-test", "procedural-preview-test-other").0;
         let args: semio_framework_value::DslValue = serde_json::json!({"domainId":selection::DOMAIN,"granularityId":"face"}).into();
         let admitted = semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, "setInteractionGranularity", Some(args.clone()), &semio_plugin::artifact_app_laws::meta("local"), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.unwrap();
-        semio_plugin::app::settle_framework_reserved_admission(&mut app.0, admitted).await.unwrap();
+        semio_plugin::app::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx()).await.unwrap();
         context::select_domain(&mut app, selection::DOMAIN, "face", &["extrude@meshOut#0.face.1"]).await;
         let before = semio_framework_pack_json::to_json_string(&context::snapshot(&app).host_snapshot);
         assert!(context::dispatch_with_view(&mut app, command(), view.clone()).await.is_err());
@@ -397,7 +398,7 @@ async fn mesh_component_gumball_retains_selection_coalesces_drags_and_round_trip
         context::drain_flow_eval_ticks(&mut app).await;
         let args: semio_framework_value::DslValue = serde_json::json!({"domainId":selection::DOMAIN,"granularityId":"face"}).into();
         let admitted = semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, "setInteractionGranularity", Some(args.clone()), &meta("local"), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.unwrap();
-        semio_plugin::app::settle_framework_reserved_admission(&mut app.0, admitted).await.unwrap();
+        semio_plugin::app::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx()).await.unwrap();
         context::select_domain(&mut app, selection::DOMAIN, "face", &["extrude@meshOut#0.face.0"]).await;
         let probe = |app: &context::Generation3dApp| {
             let snapshot = context::snapshot(app);

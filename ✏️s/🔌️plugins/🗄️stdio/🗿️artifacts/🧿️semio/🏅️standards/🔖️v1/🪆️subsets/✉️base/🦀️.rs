@@ -217,6 +217,30 @@ macro_rules! semio_member_owner {
 }
 
 
+/// 🧩️ Like [`semio_member_owner!`] for a member that is EDITED as a composed child (cad model, brep, document): its store owns the cold mutation-apply preparation, so one-item publication of a child leaf finds its exact retained typed preparation next to the retirement factories, the way the graph and drawing members do.
+#[macro_export]
+macro_rules! semio_prepared_member_owner {
+    ($snapshot:ty, $mutation:ty) => {
+        impl ::semio_os_kernel::os_store::document_store_owners::MemberStoreProducer<$snapshot,$mutation> for $crate::SemioMemberStoreProducer<$snapshot,$mutation> {
+            type SnapshotOpen = ::semio_os_kernel::os_store::OriginalRecordMemberSnapshotOpen<$snapshot>;
+
+            fn member_store_owners_copy_byte_demand(&self) -> Result<usize, ::semio_framework_value::ValueError> {
+                Ok(::semio_os_kernel::os_store::document_store_owners::bounded_artifact_store_owners_shared_semantic_source_demands::<$snapshot, $mutation, ::semio_os_kernel::os_store::ColdMutationApplyFactory<$snapshot, $mutation>>(::semio_framework_value::retained_clone::RetainedCloneBirthDemand { capacity_bytes: 0, depth: 0 }, 0)?.copy_bytes)
+            }
+
+            fn member_store_owners_birth_demand(&self) -> Result<::semio_framework_value::retained_clone::RetainedCloneBirthDemand, ::semio_framework_value::ValueError> {
+                let demand = ::semio_os_kernel::os_store::document_store_owners::bounded_artifact_store_owners_shared_semantic_source_demands::<$snapshot, $mutation, ::semio_os_kernel::os_store::ColdMutationApplyFactory<$snapshot, $mutation>>(::semio_framework_value::retained_clone::RetainedCloneBirthDemand { capacity_bytes: 0, depth: 0 }, 0)?;
+                Ok(::semio_framework_value::retained_clone::RetainedCloneBirthDemand { capacity_bytes: demand.capacity_bytes, depth: demand.depth })
+            }
+
+            fn member_store_owners(&self, grant: ::semio_framework_value::retained_clone::RetainedCloneGrant) -> Result<(::semio_os_kernel::os_store::document_store_owners::DocumentStoreOwners<$snapshot, $mutation>, ::semio_framework_value::retained_clone::RetainedCloneProgress), ::semio_os_kernel::os_store::document_store_owners::DocumentStoreOwnersAdmissionError<$snapshot, $mutation>> {
+                ::semio_os_kernel::os_store::document_store_owners::bounded_artifact_store_owners_with_shared_semantic_preparation::<$snapshot, $mutation, ::semio_os_kernel::os_store::ColdMutationApplyFactory<$snapshot, $mutation>>(grant, ::semio_framework_value::retained_clone::RetainedCloneBirthDemand { capacity_bytes: 0, depth: 0 }, 0, ::std::default::Default::default)
+            }
+        }
+    };
+}
+
+
 static NATURAL_MOUNTS: std::sync::Mutex<std::collections::BTreeMap<&'static str, Result<(), String>>> = std::sync::Mutex::new(std::collections::BTreeMap::new());
 
 /// 🧭️ Mounts one subset's pack envelope on the natural-file dispatcher exactly once and remembers why a refusal happened; mounting again returns the first outcome.

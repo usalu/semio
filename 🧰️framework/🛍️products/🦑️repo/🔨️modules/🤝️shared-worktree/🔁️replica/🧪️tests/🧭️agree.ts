@@ -79,7 +79,7 @@ posixTest("four replicas under continuous edits on every machine agree at common
  expect(agreed.length).toBeGreaterThanOrEqual(3);
 });
 
-posixTest("a working-tree file changed on disk behind the daemon is reported as diverged in the view at a common checkpoint while the edits continue",async()=>{
+posixTest("a working-tree file changed on disk behind the daemon is named by a view warning at a common checkpoint and never makes a verdict diverged while the edits continue",async()=>{
  const churn=await churning(4,777);
  const victim=2;
  try{
@@ -88,15 +88,14 @@ posixTest("a working-tree file changed on disk behind the daemon is reported as 
   expect(before).toEqual([]);
   const who=churn.fleet.machines[victim]!;
   expect(await performV1(churn.fleet,{op:"stale",m:victim,path:"a.txt",text:"ALPHA"})).toBe("ok");
-  const named:string[]=[];
+  const named:string[]=[],wrong:string[]=[];
   await drive(churn,24,(report)=>{
-   const row=report.rows.find(item=>item.originId===who.name)!;
-   if(row.verdict==="diverged")named.push(row.differs.join(","));
-   for(const other of report.rows)if(other.originId!==who.name&&other.verdict==="diverged"){named.push(`wrong:${other.originId}`);console.log("[DEBUG]",JSON.stringify(report.differing),JSON.stringify(report.rows.map(r=>[r.originId,r.verdict])));}
+   for(const row of report.rows)if(row.verdict==="diverged")wrong.push(`${row.originId} ${row.differs.join(",")}`);
+   for(const item of report.warnings)if(item.kind==="view")named.push(item.originId);
   },[victim],16);
   expect(named.length).toBeGreaterThan(0);
-  expect(named.filter(item=>item.startsWith("wrong:"))).toEqual([]);
-  expect(new Set(named)).toEqual(new Set(["view.digest"]));
+  expect(new Set(named)).toEqual(new Set([who.name]));
+  expect(wrong).toEqual([]);
  }finally{await disposeFleetV1(churn.fleet);}
 });
 
@@ -113,7 +112,7 @@ posixTest("one event dropped from the shared files of a replica is reported as d
   await drive(churn,24,(report)=>{
    const row=report.rows.find(item=>item.originId===who.name)!;
    if(row.verdict==="diverged")named.push(row.differs.join(","));
-   for(const other of report.rows)if(other.originId!==who.name&&other.verdict==="diverged"){named.push(`wrong:${other.originId}`);if(!(globalThis as any).__dbg){(globalThis as any).__dbg=1;for(const m of churn.fleet.machines){const r=m.replica!;const inb=[...r.files.entries()].filter(([path])=>bucketOfV1(path)===35).map(([path,e])=>`${path}:${(e as any).sha256?.slice(0,6)}:${(e as any).hlc}`);console.log("[DEBUG]",m.name,r.files.manifestHex().slice(0,8),JSON.stringify(inb),JSON.stringify(r.cursors),r.queue.size);}}}
+   for(const other of report.rows)if(other.originId!==who.name&&other.verdict==="diverged"){named.push(`wrong:${other.originId}`);}
   },[victim],16);
   expect(named.length).toBeGreaterThan(0);
   expect(named.filter(item=>item.startsWith("wrong:"))).toEqual([]);

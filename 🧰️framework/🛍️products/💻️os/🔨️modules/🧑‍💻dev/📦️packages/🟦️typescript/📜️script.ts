@@ -2,7 +2,7 @@
 import { typecheckAdmittedProjectV1 } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🟦️typescript/🟦️.ts";
 import { createIssuedResourceControlV1 } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 
-import { receiveScriptProcessInvocation } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import { receiveOrOpenScriptProcessInvocationV1 } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 /** 🧭️ Routes OS development commands to their semantic owners. */
 import { BundleScript, ScriptRouter } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { runScriptMain } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
@@ -175,7 +175,7 @@ const router = new ScriptRouter(import.meta.dirname)
     }
   });
 
-if (isMainModuleV1(import.meta.url)) await receiveScriptProcessInvocation(process.env, original => {
+if (isMainModuleV1(import.meta.url)) await receiveOrOpenScriptProcessInvocationV1(process.env, "os-dev", original => {
   const argv=process.argv.slice(2),at=argv.indexOf("--catalog");
   if(at>=0){const path=argv[at+1];if(!path||argv.indexOf("--catalog",at+1)>=0)throw new Error("One explicit catalog root required");process.env.SEMIO_PLUGIN_CATALOG=path;argv.splice(at,2);}
   return runScriptMain(router,{invocation:original,argv,defaultCommand:"dev"});

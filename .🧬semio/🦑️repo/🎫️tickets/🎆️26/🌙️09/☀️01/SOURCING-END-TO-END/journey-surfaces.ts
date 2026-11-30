@@ -541,13 +541,7 @@ async function journey(browser: Browser, language: Language) {
       const listed = (await page.evaluate(() => [...document.querySelectorAll('[id^="action."]')].map(element => element.id))).filter(id => !id.startsWith("action.category"));
       for (const required of ["action.setGridInstanceDisplay", "action.copy", "action.cut", "action.paste"]) assert.ok(listed.includes(required), `${required} missing in ${listed}`);
       await closeActions("sourcingCurated");
-      const commandRows = async (category: string) => {
-        if (!(await button(`command.category.${category}`).first().isVisible().catch(() => false))) await button("framework.category.command").click();
-        await eventually(async () => assert.ok(await button(`command.category.${category}`).first().isVisible()));
-        await button(`command.category.${category}`).click();
-        await settle(700);
-        return page.evaluate(() => [...document.querySelectorAll('[id^="command.app"][role=treeitem], [id^="command-app"][id$="-execute"]')].map(element => element.id.replace(/^command[.-]app\..*#[a-z]+\./u, "").replace(/-execute$/u, "")));
-      };
+      const commandRows = commands.list;
       const document_ = await commandRows("document");
       for (const required of ["setActiveExample", "stockFromCatalogue", "curationSetCount"]) assert.ok(document_.includes(required), `Command panel Document lacks ${required}: ${document_}`);
       const transfer = await commandRows("transfer");
@@ -632,9 +626,7 @@ async function journey(browser: Browser, language: Language) {
         await page.keyboard.press("Escape");
         await eventually(async () => assert.equal(await page.locator('[id$="ui.search.input"]').count(), 0));
       }
-      if (!(await button("command.category.document").first().isVisible().catch(() => false))) await button("framework.category.command").click();
-      await button("command.category.document").click();
-      await settle(700);
+      await commands.list("document");
       for (const id of ["stockFromCatalogue", "setActiveExample"] as const) {
         const row = commands.row(id);
         if (!(await row.isVisible())) await commands.open(id === "setActiveExample" ? "curationSetCount" : "setActiveExample");

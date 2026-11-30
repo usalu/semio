@@ -1200,6 +1200,9 @@
       {
         "id": "sample-figure",
         "category": "humans",
+        "styles": [
+          "realistic"
+        ],
         "title": {
           "en": "Sample figure",
           "de": "Beispielfigur"
@@ -1323,6 +1326,9 @@
           "value": {
             "id": "ghost",
             "category": "humans",
+            "styles": [
+              "realistic"
+            ],
             "title": {
               "en": "Sample figure",
               "de": "Beispielfigur"
@@ -1393,6 +1399,9 @@
           "value": {
             "id": "sample-figure",
             "category": "humans",
+            "styles": [
+              "realistic"
+            ],
             "title": {
               "en": "Sample figure",
               "de": "Beispielfigur"

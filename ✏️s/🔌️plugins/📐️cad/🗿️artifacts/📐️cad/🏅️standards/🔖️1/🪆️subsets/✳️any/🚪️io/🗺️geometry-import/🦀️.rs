@@ -153,7 +153,7 @@ impl CadComposedPane {
 #[derive(Clone, Debug, Default)]
 pub struct CadComposedPanes([CadComposedPane; 4]);
 impl CadComposedPanes {
-    /// 🧲️ Composes `snapshot`'s pane handles with their live child content.
+    /// 🧲️ Composes `snapshot`'s pane handles with their live child content; the genesis geometry is cloned only for a pane that binds a brep child.
     pub fn compose(snapshot: &CadSnapshot, children: &semio_plugin::ChildContentView) -> Self {
         use semio_s_artifact_cad_cad_model::geometry::objects_from_model_snapshot;
         Self(CadPaneId::all().map(|pane| {
@@ -165,17 +165,20 @@ impl CadComposedPanes {
                 Some(content) => objects_from_model_snapshot(&content),
                 None => genesis.as_deref().map(|scene| cad_scene_pane_objects(scene, pane).to_vec()).unwrap_or_default(),
             };
-            let mut geometry = genesis.as_deref().and_then(|scene| cad_scene_pane_geometry(scene, pane)).cloned().unwrap_or_default();
-            for child in snapshot.breps.iter().filter(|child| objects.iter().any(|object| object.solid_handle.as_ref() == Some(&child.child_id))) {
-                geometry.owned_meshes.insert(child.child_id.clone(), semio_framework_value::retirement::arc_custody::ArcLease::new(std::sync::Arc::new(semio_plugin::MeshData::default())));
-                if let Ok(content) = children.typed_read::<semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot>("breps", &child.child_id) {
-                    geometry.owned_breps.insert(child.child_id.clone(), semio_framework_value::retirement::arc_custody::ArcLease::new(std::sync::Arc::new((*content).clone())));
-                    if let Ok(mesh) = semio_s_artifact_cad_cad_model::geometry::mesh_from_owned_brep(&content) {
-                        geometry.owned_meshes.insert(child.child_id.clone(), semio_framework_value::retirement::arc_custody::ArcLease::new(std::sync::Arc::new(mesh)));
+            let bound: Vec<_> = snapshot.breps.iter().filter(|child| objects.iter().any(|object| object.solid_handle.as_ref() == Some(&child.child_id))).collect();
+            let owned_geometry = (!bound.is_empty()).then(|| {
+                let mut geometry = genesis.as_deref().and_then(|scene| cad_scene_pane_geometry(scene, pane)).cloned().unwrap_or_default();
+                for child in bound {
+                    geometry.owned_meshes.insert(child.child_id.clone(), semio_framework_value::retirement::arc_custody::ArcLease::new(std::sync::Arc::new(semio_plugin::MeshData::default())));
+                    if let Ok(content) = children.typed_read::<semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot>("breps", &child.child_id) {
+                        geometry.owned_breps.insert(child.child_id.clone(), semio_framework_value::retirement::arc_custody::ArcLease::new(std::sync::Arc::new((*content).clone())));
+                        if let Ok(mesh) = semio_s_artifact_cad_cad_model::geometry::mesh_from_owned_brep(&content) {
+                            geometry.owned_meshes.insert(child.child_id.clone(), semio_framework_value::retirement::arc_custody::ArcLease::new(std::sync::Arc::new(mesh)));
+                        }
                     }
                 }
-            }
-            let owned_geometry = (!geometry.owned_meshes.is_empty()).then_some(geometry);
+                geometry
+            });
             CadComposedPane { objects, genesis, owned_geometry }
         }))
     }

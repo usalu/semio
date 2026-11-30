@@ -123,10 +123,12 @@ pub(super) trait SnapshotAdmission:Sized{
  fn charge(&mut self,bytes:usize)->Result<(),ValueError>;
  fn take_retirement_owner(&mut self)->Option<Box<dyn ErasedSnapshotRetirement>>;
  fn restore_retirement_owner(&mut self,owner:Option<Box<dyn ErasedSnapshotRetirement>>);
+ fn park_retirement_owner(&mut self,owner:Box<dyn ErasedSnapshotRetirement>)->Result<(),Box<dyn ErasedSnapshotRetirement>>;
+ fn unpark_retirement_owner(&mut self)->Option<Box<dyn ErasedSnapshotRetirement>>;
  fn with_retirement_owner<T,E:From<ValueError>>(&mut self,bytes:usize,operation:impl FnOnce(&mut Self)->(Result<T,E>,Option<Box<dyn ErasedSnapshotRetirement>>))->Result<T,E>; fn retire_effect(&mut self,driver:&mut NativeSnapshotBodyWallet,performed:&mut RetainedCloneProgress,demand:RetirementDemand,maximum_work:u64,operation:&mut dyn FnMut(&mut RetainedAllocationEffect<'_>)->(OriginalRetirementPoll,usize))->(RetainedWorkOutcome<RetainedCloneStep,NativeSnapshotFailure>,RetainedCloneProgress);
 }
 macro_rules! snapshot_admission{
- ($native:ty,$quote:expr,$submit:expr,$retire:path,$transitions:expr)=>{impl SnapshotAdmission for $native{
+ ($native:ty,$quote:expr,$submit:expr,$retire:path,$transitions:expr,$park:expr,$unpark:expr)=>{impl SnapshotAdmission for $native{
   fn transitions(&self)->u64{($transitions)()}
   fn quote_frame(&mut self,demand:semio_framework_value::RetirementDemand)->Result<Option<RetainedCloneGrant>,ValueError>{($quote)(self,demand)}
   fn submit_frame(&mut self,grant:RetainedCloneGrant,progress:RetainedCloneProgress)->Result<(),ValueError>{($submit)(self,grant,progress)}
@@ -137,12 +139,14 @@ macro_rules! snapshot_admission{
   fn charge(&mut self,bytes:usize)->Result<(),ValueError>{<$native>::charge(self,bytes)}
   fn take_retirement_owner(&mut self)->Option<Box<dyn ErasedSnapshotRetirement>>{<$native>::take_retirement_owner(self)}
   fn restore_retirement_owner(&mut self,owner:Option<Box<dyn ErasedSnapshotRetirement>>){<$native>::restore_retirement_owner(self,owner)}
+  fn park_retirement_owner(&mut self,owner:Box<dyn ErasedSnapshotRetirement>)->Result<(),Box<dyn ErasedSnapshotRetirement>>{($park)(self,owner)}
+  fn unpark_retirement_owner(&mut self)->Option<Box<dyn ErasedSnapshotRetirement>>{($unpark)(self)}
   fn with_retirement_owner<T,E:From<ValueError>>(&mut self,bytes:usize,operation:impl FnOnce(&mut Self)->(Result<T,E>,Option<Box<dyn ErasedSnapshotRetirement>>))->Result<T,E>{<$native>::with_retirement_owner(self,bytes,operation)}
   fn retire_effect(&mut self,driver:&mut NativeSnapshotBodyWallet,performed:&mut RetainedCloneProgress,demand:RetirementDemand,maximum_work:u64,operation:&mut dyn FnMut(&mut RetainedAllocationEffect<'_>)->(OriginalRetirementPoll,usize))->(RetainedWorkOutcome<RetainedCloneStep,NativeSnapshotFailure>,RetainedCloneProgress){$retire(self,driver,performed,demand,maximum_work,operation)}
  }};
 }
-snapshot_admission!(NativeEncodeControl<'_>,|native:&mut NativeEncodeControl<'_>,demand:semio_framework_value::RetirementDemand|native.construction_grant(demand).map(Some),|native:&mut NativeEncodeControl<'_>,grant:RetainedCloneGrant,progress:RetainedCloneProgress|native.submit_constructed_progress(grant,progress),retire_encode,||0);
-snapshot_admission!(semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>,|native:&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>,demand:semio_framework_value::RetirementDemand|{let (grant,mut action)=super::hold_construction(native,demand)?;native.cancel_constructed_action(&mut action)?;Ok(Some(grant))},|native:&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>,grant:RetainedCloneGrant,progress:RetainedCloneProgress|{if !progress.fits(grant){return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit,"constructed progress exceeds its original grant"))}let demand=RetirementDemand{copy_bytes:progress.copied_bytes,capacity_bytes:progress.retained_capacity_bytes,release_bytes:progress.released_bytes,depth:usize::from(grant.maximum_depth>0)};let (_,mut action)=super::hold_construction(native,demand)?;native.settle_constructed_progress(&mut action,progress)},retire_decode,semio_framework_value_native_owned::native_decoding::NativeDecodeControl::transitions);
+snapshot_admission!(NativeEncodeControl<'_>,|native:&mut NativeEncodeControl<'_>,demand:semio_framework_value::RetirementDemand|native.construction_grant(demand).map(Some),|native:&mut NativeEncodeControl<'_>,grant:RetainedCloneGrant,progress:RetainedCloneProgress|native.submit_constructed_progress(grant,progress),retire_encode,||0,|_:&mut NativeEncodeControl<'_>,owner:Box<dyn ErasedSnapshotRetirement>|Err(owner),|_:&mut NativeEncodeControl<'_>|None);
+snapshot_admission!(semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>,|native:&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>,demand:semio_framework_value::RetirementDemand|{let (grant,mut action)=super::hold_construction(native,demand)?;native.cancel_constructed_action(&mut action)?;Ok(Some(grant))},|native:&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>,grant:RetainedCloneGrant,progress:RetainedCloneProgress|{if !progress.fits(grant){return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit,"constructed progress exceeds its original grant"))}let demand=RetirementDemand{copy_bytes:progress.copied_bytes,capacity_bytes:progress.retained_capacity_bytes,release_bytes:progress.released_bytes,depth:usize::from(grant.maximum_depth>0)};let (_,mut action)=super::hold_construction(native,demand)?;native.settle_constructed_progress(&mut action,progress)},retire_decode,semio_framework_value_native_owned::native_decoding::NativeDecodeControl::transitions,|native:&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>,owner:Box<dyn ErasedSnapshotRetirement>|native.park_retirement_owner(owner),|native:&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>|native.unpark_retirement_owner());
 #[cfg(test)]
 #[path="🧪️tests/🦀️.rs"]
 mod tests;
@@ -300,10 +304,14 @@ fn retire_decode(native:&mut semio_framework_value_native_owned::native_decoding
  }
 }
 enum FrameExit{Output,Unwind(Box<dyn std::any::Any+Send>)}
-pub(super) fn receive<T:RetireOwned,O:RetireOwned,N:SnapshotAdmission,E:Into<super::NativeSnapshotFailure>>(native:&mut N,original_grant:RetainedCloneGrant,performed:&mut RetainedCloneProgress,mut parent:Option<&mut Option<Box<dyn ErasedSnapshotRetirement>>>,output:&mut Option<O>,operation:&mut impl FnMut(&mut Option<T>,&mut Option<O>,&mut super::NativeSnapshotEffectProgress,&mut Option<NativeSnapshotFailure>,&mut N,&mut NativeSnapshotBodyWallet,&mut Option<Box<dyn ErasedSnapshotRetirement>>)->RetainedWorkOutcome<(),E>)->RetainedWorkOutcome<(),super::NativeSnapshotFailure>{
+pub(super) fn receive<T:RetireOwned,O:RetireOwned,N:SnapshotAdmission,E:Into<super::NativeSnapshotFailure>>(native:&mut N,original_grant:RetainedCloneGrant,performed:&mut RetainedCloneProgress,parent:Option<&mut Option<Box<dyn ErasedSnapshotRetirement>>>,output:&mut Option<O>,operation:&mut impl FnMut(&mut Option<T>,&mut Option<O>,&mut super::NativeSnapshotEffectProgress,&mut Option<NativeSnapshotFailure>,&mut N,&mut NativeSnapshotBodyWallet,&mut Option<Box<dyn ErasedSnapshotRetirement>>)->RetainedWorkOutcome<(),E>)->RetainedWorkOutcome<(),super::NativeSnapshotFailure>{receive_with(native,original_grant,performed,parent,false,output,operation)}
+/// ⏸️ Runs the receiving frame over any number of turns: a suspended frame is parked beside the return slot with its partial slot, and the next call with the same owner resumes that very frame.
+pub(super) fn receive_with<T:RetireOwned,O:RetireOwned,N:SnapshotAdmission,E:Into<super::NativeSnapshotFailure>>(native:&mut N,original_grant:RetainedCloneGrant,performed:&mut RetainedCloneProgress,mut parent:Option<&mut Option<Box<dyn ErasedSnapshotRetirement>>>,resumable:bool,output:&mut Option<O>,operation:&mut impl FnMut(&mut Option<T>,&mut Option<O>,&mut super::NativeSnapshotEffectProgress,&mut Option<NativeSnapshotFailure>,&mut N,&mut NativeSnapshotBodyWallet,&mut Option<Box<dyn ErasedSnapshotRetirement>>)->RetainedWorkOutcome<(),E>)->RetainedWorkOutcome<(),super::NativeSnapshotFailure>{
+ let resumable=resumable&&parent.is_none();
  let mut work=0_u128;let mut driver=NativeSnapshotBodyWallet{grant:original_grant,progress:*performed};
  let result=(||{
   if output.is_some(){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"snapshot caller output slot must be empty").into())}
+  if resumable{if let Some(parked)=native.unpark_retirement_owner(){return resume_frame::<T,O,N,E>(native,parked,&mut driver,performed,&mut work,output,operation)}}
   if let Some(pending)=parent.as_deref_mut(){release_empty_pending(native,pending,&mut driver,performed,&mut work)?;}
   let frame_bytes=admission::<T,O>(driver.remaining_grant(),parent.as_deref())?;
   let local=driver.remaining_grant();let demand=semio_framework_value::RetirementDemand{capacity_bytes:frame_bytes,depth:1,..Default::default()};
@@ -316,24 +324,87 @@ pub(super) fn receive<T:RetireOwned,O:RetireOwned,N:SnapshotAdmission,E:Into<sup
    born=true;work=work.saturating_add(1);
    let result:Result<FrameExit,super::NativeSnapshotFailure>=(||{
     post_frame_birth(native,&mut driver,performed,frame_grant,frame_bytes)?;
-    let mut grant=driver.remaining_grant();grant.maximum_depth=grant.maximum_depth.saturating_sub(1);let mut body=NativeSnapshotBodyWallet::new(grant);
-    let turn=match std::panic::catch_unwind(std::panic::AssertUnwindSafe(||operation(frame.intermediate.original_mut().unwrap(),frame.output.original_mut().unwrap(),&mut frame.action_marker,&mut frame.action_failure,native,&mut body,&mut frame.pending))){
-     Ok(turn)=>turn,
-     Err(payload)=>{if let Err(error)=post(Ok(()),&mut driver,performed,body.progress()){frame.unwind_failure=Some(ControlledRetirement::retain(error));}return Ok(FrameExit::Unwind(payload))}
-    };
-    let result=turn.result.map_err(Into::into);
-    let result=report_work(result,&mut work,turn.work);post(result,&mut driver,performed,body.progress())?;
-    retire_inputs(&mut frame,native,&mut driver,performed,&mut work)?;
-    publish_output(&mut frame,output,native,&mut driver,performed,&mut work)?;
-    Ok(FrameExit::Output)
+    run_frame(&mut frame,native,&mut driver,performed,&mut work,output,resumable,operation)
    })();
    match result{Ok(FrameExit::Output)=>(Ok(FrameExit::Output),Some(frame as Box<dyn ErasedSnapshotRetirement>)),Ok(FrameExit::Unwind(payload))=>(Ok(FrameExit::Unwind(payload)),Some(frame as Box<dyn ErasedSnapshotRetirement>)),Err(error)=>(Err(error),Some(frame as Box<dyn ErasedSnapshotRetirement>))}
   };
   let result:Result<FrameExit,super::NativeSnapshotFailure>=if let Some(parent)=parent{match native.checkpoint().and_then(|_|native.charge(frame_bytes)){Ok(())=>{let(result,pending)=construct(native);*parent=pending;result},Err(error)=>{drop(construct);Err(error.into())}}}else{native.with_retirement_owner(frame_bytes,construct)};
   if !born{if let Err(cancel)=native.cancel_action(){return match result{Ok(_)=>Err(cancel.into()),Err(error)=>Err(error.with_context_refusal(cancel))}}}
-  result
+  park_if_suspended(native,result)
  })();
  let result=match result{Ok(FrameExit::Output)=>Ok(()),Ok(FrameExit::Unwind(payload))=>std::panic::resume_unwind(payload),Err(error)=>Err(error)};
+ RetainedWorkOutcome{result:result.map_err(|error:super::NativeSnapshotFailure|error.with_retained_progress(*performed)),work}
+}
+/// 🚀️ Runs the caller's operation on one frame, then retires its inputs and publishes its output; a spent item grant suspends instead of failing when the owner resumes.
+fn run_frame<T:RetireOwned,O:RetireOwned,N:SnapshotAdmission,E:Into<super::NativeSnapshotFailure>>(frame:&mut NativeSnapshotReceiving<T,O>,native:&mut N,driver:&mut NativeSnapshotBodyWallet,performed:&mut RetainedCloneProgress,work:&mut u128,output:&mut Option<O>,resumable:bool,operation:&mut impl FnMut(&mut Option<T>,&mut Option<O>,&mut super::NativeSnapshotEffectProgress,&mut Option<NativeSnapshotFailure>,&mut N,&mut NativeSnapshotBodyWallet,&mut Option<Box<dyn ErasedSnapshotRetirement>>)->RetainedWorkOutcome<(),E>)->Result<FrameExit,super::NativeSnapshotFailure>{
+ if frame.intermediate.original_is_untouched(){
+  let mut grant=driver.remaining_grant();grant.maximum_depth=grant.maximum_depth.saturating_sub(1);let mut body=NativeSnapshotBodyWallet::new(grant);
+  let turn=match std::panic::catch_unwind(std::panic::AssertUnwindSafe(||operation(frame.intermediate.original_mut().unwrap(),frame.output.original_mut().unwrap(),&mut frame.action_marker,&mut frame.action_failure,native,&mut body,&mut frame.pending))){
+   Ok(turn)=>turn,
+   Err(payload)=>{if let Err(error)=post(Ok(()),driver,performed,body.progress()){frame.unwind_failure=Some(ControlledRetirement::retain(error));}return Ok(FrameExit::Unwind(payload))}
+  };
+  let result=turn.result.map_err(Into::into);
+  let result=report_work(result,work,turn.work);post(result,driver,performed,body.progress())?;
+ }
+ let spent=|driver:&NativeSnapshotBodyWallet,error:super::NativeSnapshotFailure|if resumable&&driver.remaining_grant().maximum_items==0{super::NativeSnapshotFailure::suspended()}else{error};
+ if let Err(error)=retire_inputs(frame,native,driver,performed,work){return Err(spent(driver,error))}
+ if let Err(error)=publish_output(frame,output,native,driver,performed,work){return Err(spent(driver,error))}
+ Ok(FrameExit::Output)
+}
+/// ▶️ Re-enters a parked suspended frame of this exact slot and output type; a foreign or blocked frame stays parked untouched.
+fn resume_frame<T:RetireOwned,O:RetireOwned,N:SnapshotAdmission,E:Into<super::NativeSnapshotFailure>>(native:&mut N,parked:Box<dyn ErasedSnapshotRetirement>,driver:&mut NativeSnapshotBodyWallet,performed:&mut RetainedCloneProgress,work:&mut u128,output:&mut Option<O>,operation:&mut impl FnMut(&mut Option<T>,&mut Option<O>,&mut super::NativeSnapshotEffectProgress,&mut Option<NativeSnapshotFailure>,&mut N,&mut NativeSnapshotBodyWallet,&mut Option<Box<dyn ErasedSnapshotRetirement>>)->RetainedWorkOutcome<(),E>)->Result<FrameExit,super::NativeSnapshotFailure>{
+ if !(&*parked as &dyn std::any::Any).is::<NativeSnapshotReceiving<T,O>>(){
+  let _=native.park_retirement_owner(parked);
+  return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit,"a different suspended snapshot frame is parked in this decoder").into())
+ }
+ let frame=(parked as Box<dyn std::any::Any>).downcast::<NativeSnapshotReceiving<T,O>>().ok().expect("parked frame type was checked");
+ let mut slot=Some(frame);
+ let result:Result<FrameExit,super::NativeSnapshotFailure>=native.with_retirement_owner(0,|native|{
+  let mut frame=slot.take().expect("resumed frame is present");
+  let result=run_frame(&mut frame,native,driver,performed,work,output,true,operation);
+  (result,Some(frame as Box<dyn ErasedSnapshotRetirement>))
+ });
+ if let Some(frame)=slot.take(){
+  let _=native.park_retirement_owner(frame);
+  return Err(match result{Err(error)=>error,Ok(_)=>super::NativeSnapshotFailure::suspended()})
+ }
+ park_if_suspended(native,result)
+}
+/// ⏸️ Moves a just-suspended frame from the single return slot to the parking slot so other receivers keep the return slot.
+fn park_if_suspended<N:SnapshotAdmission>(native:&mut N,result:Result<FrameExit,super::NativeSnapshotFailure>)->Result<FrameExit,super::NativeSnapshotFailure>{
+ match result{
+  Err(error) if error.is_suspended()=>{
+   let Some(owner)=native.take_retirement_owner()else{return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"suspended snapshot frame lost its owner").into())};
+   match native.park_retirement_owner(owner){Ok(())=>Err(error),Err(owner)=>{native.restore_retirement_owner(Some(owner));Err(ValueError::literal(ValueRefusalKind::OwnershipLimit,"another suspended snapshot frame is already parked").into())}}
+  }
+  other=>other,
+ }
+}
+/// 🧹️ Closes a parked suspended frame under the decoder's original control, as many items as the grant funds; `true` once no parked frame remains.
+pub(super) fn abandon_parked<N:SnapshotAdmission>(native:&mut N,original_grant:RetainedCloneGrant,performed:&mut RetainedCloneProgress)->RetainedWorkOutcome<bool,super::NativeSnapshotFailure>{
+ let mut work=0_u128;let mut driver=NativeSnapshotBodyWallet{grant:original_grant,progress:*performed};
+ let result=(||{
+  let Some(parked)=native.unpark_retirement_owner()else{return Ok(true)};
+  let mut pending=Some(parked);
+  let outcome=(||->Result<bool,super::NativeSnapshotFailure>{
+   while pending.is_some(){
+    let mut grant=driver.remaining_grant();if grant.maximum_items==0||grant.maximum_depth==0{return Ok(false)}grant.maximum_depth-=1;
+    let demand=semio_framework_value::factory_ticket_demands(pending.as_ref().expect("parked frame is present"),grant.maximum_copy_bytes)?;
+    if demand.depth>grant.maximum_depth||demand.copy_bytes>grant.maximum_copy_bytes||demand.capacity_bytes>grant.maximum_capacity_bytes||demand.release_bytes>grant.maximum_release_bytes{return Ok(false)}
+    native.checkpoint()?;native.charge(demand.capacity_bytes)?;
+    let quote={let child=pending.as_ref().expect("parked frame is present");if child.terminal_is_empty(){1}else{child.next_computational_work(grant.maximum_copy_bytes)?}};
+    let slot=&mut pending;
+    let (turn,progress)=native.retire_effect(&mut driver,performed,demand,quote,&mut |effect|(close_factory_ticket(&mut *slot,grant.maximum_copy_bytes,effect),0));
+    work=work.checked_add(turn.work).ok_or_else(||ValueError::literal(ValueRefusalKind::WorkLimit,"native snapshot work report exceeds its original counter"))?;
+    let step=turn.result?;
+    semio_framework_value::retained_clone::admit_retained_clone_close(grant,step,pending.is_none(),"snapshot abandoned frame")?;
+    if progress==RetainedCloneProgress::default()&&turn.work==0&&pending.is_some(){return Ok(false)}
+   }
+   Ok(true)
+  })();
+  if let Some(rest)=pending{if let Err(rest)=native.park_retirement_owner(rest){native.restore_retirement_owner(Some(rest))}}
+  outcome
+ })();
  RetainedWorkOutcome{result:result.map_err(|error:super::NativeSnapshotFailure|error.with_retained_progress(*performed)),work}
 }
 /// ♻️ Hands a completed receive's empty frame back so the owner may validate or receive again in a later turn.

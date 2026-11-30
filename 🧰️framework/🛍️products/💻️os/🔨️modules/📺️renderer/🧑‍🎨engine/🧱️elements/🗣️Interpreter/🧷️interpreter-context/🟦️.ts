@@ -39,6 +39,12 @@ export type UiInterpreterContext = {
 };
 //#endregion UiInterpreterContext
 
+/** ⏳️ The customizable grace period, in milliseconds, before an operation's progress group (labelled status, live announcement, Cancel control) is revealed; an operation that ends sooner never renders one. The shell host provides the user's `operationRevealDelay` preference above the interpreted surfaces (its default lives in the UI-preferences schema); without a provider every operation is revealed at once, and `0` does the same. */
+export const OperationRevealDelayContext = createContext<number>(0);
+
+/** 🏷️ The node key of one operation's progress group, as `operation_progress_controls` publishes it (`framework.operation.<16 hex digits>`). */
+export const OPERATION_PROGRESS_GROUP_KEY = /^framework\.operation\.[0-9a-f]{16}$/u;
+
 export const PluginSurfaceActionsContext = createContext<UiInterpreterContext["requestContextMenu"]>(undefined);
 
 export function usePluginSurfaceActions(): UiInterpreterContext["requestContextMenu"] {

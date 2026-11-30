@@ -129,6 +129,12 @@ pub fn sample_presence_peer(actor: &str, color: Option<u8>, with_pack: bool) -> 
 
     #[doc(hidden)]
 pub async fn publish_presence_roster(app: &mut VcsArtifactApp<TestApp>, seq: u64, own_color: Option<u8>, peers: &[PresencePeer], now_ms: i64,cx:&mut semio_framework_job::StepContext<'_>) -> PresenceRosterOutcome {
+        publish_presence_roster_observed(app, seq, own_color, peers, now_ms, cx).await.0
+    }
+
+    /// 🔭️ [`publish_presence_roster`] that also reports the physical progress of every maintenance turn it took, so a law can observe a resumable decode spanning turns.
+    #[doc(hidden)]
+pub async fn publish_presence_roster_observed(app: &mut VcsArtifactApp<TestApp>, seq: u64, own_color: Option<u8>, peers: &[PresencePeer], now_ms: i64,cx:&mut semio_framework_job::StepContext<'_>) -> (PresenceRosterOutcome, Vec<store::RetainedCloneProgress>) {
         let roster = peers.iter().map(|peer| ::semio_framework_async::poll::resolve_ready(encode_presence_peer(peer))).collect::<Vec<_>>();
         let admission = app.reserve_presence_ingress(seq).expect("reserve roster before decode");
         let first = roster.iter().next().map(|bytes| bytes.to_vec()).unwrap_or_default();
@@ -136,9 +142,11 @@ pub async fn publish_presence_roster(app: &mut VcsArtifactApp<TestApp>, seq: u64
         let generation = admission.generation();
         app.admit_presence_ingress(admission, cursor, now_ms);
         let mut next_page = 1usize;
-        for _ in 0..512 {
+        let mut turns = Vec::new();
+        for _ in 0..4096 {
             app.maintenance.maintenance_stage = 7;
-            let _ = app_maintenance_turn(app,cx).expect("bounded roster step");
+            let step = app_maintenance_turn(app,cx).expect("bounded roster step");
+            turns.push(step.progress().unwrap_or_default());
             if next_page < roster.len() {
                 let page = FixedCommandPage::try_copy_from(roster.iter().nth(next_page).expect("retained roster page")).expect("test peer page is fixed-authority");
                 match app.push_presence_ingress(generation, next_page as u32, page) {
@@ -147,7 +155,7 @@ pub async fn publish_presence_roster(app: &mut VcsArtifactApp<TestApp>, seq: u64
                 }
             }
             if let Some(outcome) = app.take_presence_outcome() {
-                return outcome;
+                return (outcome, turns);
             }
         }
         panic!("retained roster did not reach an observable terminal outcome");

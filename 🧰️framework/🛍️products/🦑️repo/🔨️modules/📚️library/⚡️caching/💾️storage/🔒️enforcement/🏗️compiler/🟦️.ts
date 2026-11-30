@@ -83,7 +83,7 @@ export function withRepositoryCompilerLaneV1<T>(workspace:string,mode:BuildMode,
 export function withRepositoryCompilerStoreLaneV1<T>(store:RepositoryCompilerStoreV1,control:ResourceLeaseControl,request:CompilerLaneRequestV1,body:(view:RepositoryCompilerStoreV1,control:ResourceLeaseControl)=>Promise<T>):Promise<T>{
  const owner=compilerStoreOwners.get(store);if(!owner?.live)throw refuseCachingV1("stale","compiler.retained-store-required");
  requireNativeStorageReservationV1(owner.storage,owner.control);requireIssuedResourceControlRefinementV1(owner.control,control);
- return withCompilerLaneViewV1({host:owner.host,store,control,request:{...request,...laneFlavourV1(store.buildDirectory)===undefined?{}:{flavour:laneFlavourV1(store.buildDirectory)!}},register:view=>{compilerStoreOwners.set(view,owner);}},body);
+ return withCompilerLaneViewV1({host:owner.host,store,control,request:{...request,workspace:owner.workspace,...laneFlavourV1(store.buildDirectory)===undefined?{}:{flavour:laneFlavourV1(store.buildDirectory)!}},register:view=>{compilerStoreOwners.set(view,owner);}},body);
 }
 
 /** 🚏️ Waits for the product lane of an intended build before any store, image, toolchain or lease is opened: the key derives from the pinned toolchain file, so the caller queues holding nothing, with no bound, and reports the holder on every notice. The store entered afterwards takes the lane at once in the usual case; a caller that loses the race to another process yields again (`withRepositoryCompilerStoreProductV1` with `yieldLane`) or, inside a retained store, waits bounded. */
@@ -98,7 +98,7 @@ export async function withRepositoryCompilerStoreProductV1<T>(store:RepositoryCo
  requireIssuedResourceControlInvocationV1(control,owner.invocation);requireNativeStorageReservationV1(owner.storage,owner.control);requireIssuedResourceControlRefinementV1(owner.control,control);
  const captured=Object.freeze({...request,arguments:Object.freeze([...request.arguments]),crates:Object.freeze([...request.crates])}),product=await compilerProductKeyV1({version:1,root:owner.workspace,manifest:resolve(owner.workspace,captured.manifest),mode:owner.mode,command:captured.command,producer:captured.producer,arguments:captured.arguments,toolchain:compilerProductToolchainDigestV1(owner.workspace)},control);
  if(!owner.live)throw refuseCachingV1("stale","compiler.retained-store-required");requireNativeStorageReservationV1(owner.storage,owner.control);
- return withCompilerProductViewV1({host:owner.host,store,control,request:{crates:captured.crates,...laneFlavourV1(store.buildDirectory)===undefined?{}:{flavour:laneFlavourV1(store.buildDirectory)!}},product,...captured.yieldLane===true?{yieldLane:true}:{},register:view=>{compilerStoreOwners.set(view,owner);}},body);
+ return withCompilerProductViewV1({host:owner.host,store,control,request:{workspace:owner.workspace,crates:captured.crates,...laneFlavourV1(store.buildDirectory)===undefined?{}:{flavour:laneFlavourV1(store.buildDirectory)!}},product,...captured.yieldLane===true?{yieldLane:true}:{},register:view=>{compilerStoreOwners.set(view,owner);}},body);
 }
 
 type RetainedCompilerStoreV1={readonly store:RepositoryCompilerStoreV1;readonly control:ResourceLeaseControl;readonly invocation:ScriptInvocation;live:boolean};

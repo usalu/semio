@@ -450,67 +450,36 @@ func finishableTicket(t *testing.T) (string, string, *model.Ticket) {
 	return tmpDir, ticketJSON, ticket
 }
 
-func TestFinishTicketPurgesOnlyOversizedGeneratedOutput(t *testing.T) {
+func TestFinishTicketTakesTheWholeGeneratedFolderOfTheClosedTicket(t *testing.T) {
 	_, ticketJSON, ticket := finishableTicket(t)
 	ticketDir := filepath.Dir(ticketJSON)
 	generated := filepath.Join(ticketDir, TicketGeneratedDirectory)
-
 	const mib = 1024 * 1024
-	artifacts := map[string]int64{
-		filepath.Join(generated, "large.bin"):                5*mib + 1,
-		filepath.Join(generated, "exact-5mb.bin"):            5 * mib,
-		filepath.Join(generated, "huge-dir", "blob.bin"):     10*mib + 1,
-		filepath.Join(generated, "small-dir", "small.bin"):   1 * mib,
-		filepath.Join(ticketDir, "authored-large.bin"):       5*mib + 1,
-		filepath.Join(ticketDir, "authored-dir", "blob.bin"): 10*mib + 1,
+	taken := []string{
+		filepath.Join(generated, "large.bin"),
+		filepath.Join(generated, "small.log"),
+		filepath.Join(generated, "nested", "blob.bin"),
 	}
-	for path, size := range artifacts {
-		writeSparseTicketArtifact(t, path, size)
-		ageTicketArtifact(t, path)
+	kept := []string{
+		filepath.Join(ticketDir, "authored-large.bin"),
+		filepath.Join(ticketDir, "authored-dir", "blob.bin"),
 	}
-
+	for index, path := range append(append([]string{}, taken...), kept...) {
+		writeSparseTicketArtifact(t, path, int64(index%2)*5*mib+1)
+	}
 	if err := FinishTicket(ticket, "Summary", []string{"changed.txt"}, true, false); err != nil {
 		t.Fatalf("FinishTicket failed: %v", err)
 	}
 	if ticket.Status != model.TicketStatusClosed {
 		t.Fatalf("ticket status = %v, want closed", ticket.Status)
 	}
-
-	assertNotExists := func(path string) {
-		t.Helper()
-		if _, err := os.Stat(path); !os.IsNotExist(err) {
-			t.Fatalf("expected deleted: %s", path)
-		}
+	if _, err := os.Stat(generated); !os.IsNotExist(err) {
+		t.Fatalf("the generated folder of the closed ticket must be gone: %v", err)
 	}
-	assertExists := func(path string) {
-		t.Helper()
+	for _, path := range append(kept, ticketJSON) {
 		if _, err := os.Stat(path); err != nil {
 			t.Fatalf("expected kept: %s (%v)", path, err)
 		}
-	}
-
-	assertNotExists(filepath.Join(generated, "large.bin"))
-	assertNotExists(filepath.Join(generated, "huge-dir"))
-	assertExists(filepath.Join(generated, "exact-5mb.bin"))
-	assertExists(filepath.Join(generated, "small-dir", "small.bin"))
-	assertExists(filepath.Join(ticketDir, "authored-large.bin"))
-	assertExists(filepath.Join(ticketDir, "authored-dir", "blob.bin"))
-	assertExists(ticketJSON)
-}
-
-func TestFinishTicketLeavesGeneratedOutputOfALiveWriterAlone(t *testing.T) {
-	_, ticketJSON, ticket := finishableTicket(t)
-	generated := filepath.Join(filepath.Dir(ticketJSON), TicketGeneratedDirectory)
-	const mib = 1024 * 1024
-	writeSparseTicketArtifact(t, filepath.Join(generated, "old.bin"), 6*mib)
-	ageTicketArtifact(t, filepath.Join(generated, "old.bin"))
-	writeSparseTicketArtifact(t, filepath.Join(generated, "lane.log"), 1)
-
-	if err := FinishTicket(ticket, "Summary", []string{"changed.txt"}, true, false); err != nil {
-		t.Fatalf("FinishTicket failed: %v", err)
-	}
-	if _, err := os.Stat(filepath.Join(generated, "old.bin")); err != nil {
-		t.Fatalf("a fresh writer must keep the whole generated folder: %v", err)
 	}
 }
 

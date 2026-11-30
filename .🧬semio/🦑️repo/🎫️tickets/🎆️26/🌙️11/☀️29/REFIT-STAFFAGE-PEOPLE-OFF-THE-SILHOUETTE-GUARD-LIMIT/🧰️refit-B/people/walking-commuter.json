@@ -93,7 +93,33 @@
       [
         "shoe-toe-sole-r",
         "shoe-toe-sole-r"
+      ],
+      [
+        "shoe-sole-l",
+        "shoe-sole-l"
+      ],
+      [
+        "shoe-sole-r",
+        "shoe-sole-r"
+      ],
+      [
+        "shoe-heel-l",
+        "shoe-heel-l",
+        "shoe-rear-l"
+      ],
+      [
+        "shoe-heel-r",
+        "shoe-heel-r",
+        "shoe-rear-l"
       ]
     ]
+  },
+  "notes": {
+    "50": {
+      "silhouette": {
+        "en": "Drawn as the body solids themselves, the same solid in the three views: the bag strap, forearms and cuffs, hands, heels of the hand and thumbs, shanks and knees, the shoes with soles and toe boxes. Added as shapes of their own, because the body has them and no shape drew them: hands, heels of the hand and thumbs, the shoes with soles and toe boxes, the socks. Left out, because the shapes above take their place or their pen width covered a gap of the body: the flat silhouette of the bag strap.",
+        "de": "Als die Körper selbst gezeichnet, derselbe Körper in den drei Ansichten: der Taschenriemen, Unterarme und Bündchen, Hände, Handballen und Daumen, Unterschenkel und Knie, die Schuhe mit Sohlen und Zehenkappen. Als eigene Formen ergänzt, weil der Körper sie hat und keine Form sie zeichnete: Hände, Handballen und Daumen, die Schuhe mit Sohlen und Zehenkappen, die Socken. Entfallen, weil die Formen oben an ihre Stelle treten oder ihre Strichbreite einen Spalt des Körpers überdeckte: die flache Silhouette des Taschenriemens."
+      }
+    }
   }
 }

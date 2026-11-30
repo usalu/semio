@@ -305,15 +305,16 @@ it("uses both inverse bind transforms for a weighted cloth profile and its drawi
   expect(projected.min.y).toBeCloseTo(expected.min.y,6);
 });
 
+type Horn = { id: string; sections?: { rx: number; ry: number }[]; transform?: { translation: number[] }; material?: string };
 it("judges the goat horns at 1:500 on their own and finds each one thinned below the bone limit", () => {
   const goat = JSON.parse(readFileSync(new URL("../../🗂️catalog/🐕️animals/goat/🔣️.json", import.meta.url), "utf8")).asset;
-  const body: VolumeSolid[] = goat.volumes[500].body;
+  const body: Horn[] = goat.volumes[500].body;
   const limit = Math.min(0.075, thinnestDrawn(goat, 500).get("head")!);
   expect(limit).toBeCloseTo(0.02642, 5);
   const horns = body.filter(s => s.id.startsWith("horn-"));
   expect(horns.map(s => s.id)).toEqual(["horn-n", "horn-f"]);
-  const findings = (horn: VolumeSolid) => featureRule(goat, [500]).findings.filter(f => f.path === `volumes.500.body[${body.indexOf(horn)}]`);
-  const smallest = (horn: VolumeSolid) => 2 * Math.min(Math.max(...horn.sections!.map(s => s.rx)), Math.max(...horn.sections!.map(s => s.ry)));
+  const findings = (horn: Horn) => featureRule(goat, [500]).findings.filter(f => f.path === `volumes.500.body[${body.indexOf(horn)}]`);
+  const smallest = (horn: Horn) => 2 * Math.min(Math.max(...horn.sections!.map(s => s.rx)), Math.max(...horn.sections!.map(s => s.ry)));
   for (const horn of horns) {
     expect(smallest(horn)).toBeGreaterThan(limit);
     expect(findings(horn)).toHaveLength(0);

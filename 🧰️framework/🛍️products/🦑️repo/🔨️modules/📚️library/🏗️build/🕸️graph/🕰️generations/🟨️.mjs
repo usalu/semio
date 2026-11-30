@@ -2,7 +2,7 @@ import{createGenerationPlanV1}from"./🧭️plan/🟨️.mjs";
 export{unfoundedWithheldOwnersV1}from"./🧭️plan/🟨️.mjs";
 import{readEdgeReadsV1,readEnvironmentPartsV1}from"./🧵️edge-reads/🟨️.mjs";
 import{createBoundedCacheV1}from"../../🧊️bounded/🟨️.mjs";
-import{carryCollectionsV1}from"./🧮️carry-rows/🟨️.mjs";
+import{carryCollectionsV1,stubRowsV1}from"./🧮️carry-rows/🟨️.mjs";
 import{absorbedWaveChangesV1,nextOwnerWaveV1,scaledOwnerWaveV1}from"./📈️owner-wave/🟨️.mjs";
 import{orderOwnersV1,readPriorityV1,writePendingV1}from"./🧭️steering/🟨️.mjs";
 import{createHash,randomBytes}from"node:crypto";
@@ -111,7 +111,7 @@ export function createAnswersV1({root,fs=createNodeFilePortV1(),durable=true,wor
  * 🛠️ Creates the generation store over `root`: readers never take a lease; a builder publishes the next immutable generation with one compare-and-swap of the pointer under an exclusive hold that covers one small read and one rename.
  * `holds(rows, signal)` answers whether every observation row still holds; `membership(previous, signal)` answers `{digest, frontier, changes}` against the previous frontier (`changes` is meaningful only with a previous frontier); `compute(spec, signal)` refreshes exactly the dirty owners.
  */
-export function createGenerationStoreV1({root,fs=createNodeFilePortV1(),lease,holds,doubt,derive,answers=createAnswersV1({root,fs}),resources,now=()=>Date.now(),sleep=defaultSleep,stamp=P.stampVerification,workspaceRoot,say,stepped}){
+export function createGenerationStoreV1({root,fs=createNodeFilePortV1(),lease,holds,doubt,derive,answers=createAnswersV1({root,fs}),resources,now=()=>Date.now(),sleep=defaultSleep,stamp=P.stampVerification,workspaceRoot,say,stepped,onWave}){
  if(typeof root!=="string"||!root||typeof holds!=="function"||!resources?.facts)throw fail("Generation store root, fact check and facts resource required");
  const{nodes,settler}=answers;
  const stats={holdCalls:0,rowsChecked:0,computed:0,published:0,casConflicts:0,merged:0,mergeConflicts:0,publishHeldMs:[],indexLoads:0,fragmentReads:0,indexViews:0,plansReused:0};
@@ -224,7 +224,7 @@ export function createGenerationStoreV1({root,fs=createNodeFilePortV1(),lease,ho
  /** 🏗️ Builds and publishes the next generation from the newest one: the plan names the dirty owners, `compute` refreshes exactly those and unchanged fragments are carried over by digest. The verification view of the fact index (the rows the plan read stay materialized in it) is released before `compute` runs, so the inference never carries it; a later plan in this process opens it again. A cold build releases its row sources after encoding them. A delta retains its sources across waves and a possible publication merge. */
  async function build(request){
   let wave,total=0,last;
-  const carry={owners:undefined,env:undefined,envParts:undefined,upserts:new Map(),append:new Map(),dropped:new Set(),returned:new Set(),derived:new Set(),disposers:[],journalKey:undefined,tried:false,healed:0,done:0,waves:0,files:[],names:undefined,resumedFrom:false},forgetCarry=registerSliceCollectionsV1("generation:carry",()=>carryCollectionsV1(carry,wave));
+  const carry={stubs:undefined,owners:undefined,env:undefined,envParts:undefined,upserts:new Map(),append:new Map(),dropped:new Set(),returned:new Set(),derived:new Set(),disposers:[],journalKey:undefined,tried:false,healed:0,done:0,waves:0,files:[],names:undefined,resumedFrom:false},forgetCarry=registerSliceCollectionsV1("generation:carry",()=>carryCollectionsV1(carry,wave));
   try{
    for(;;){
     last=await buildOnce(wave?{...request,hint:wave}:request,carry);
@@ -287,7 +287,7 @@ export function createGenerationStoreV1({root,fs=createNodeFilePortV1(),lease,ho
   aborted(signal);
   const repairOwnerSet=repair?new Set(repair.owners):undefined,forcedOwners=repair?wave.filter(name=>repairOwnerSet.has(name)):undefined;
   const spec={cold,owners:wave,...repair||P.ownerAhead<1||rest.length===0?{}:{ahead:rest.slice(0,P.ownerAhead)},...repair?{forcedOwners}:{},more:rest.length>0,total:offset+names.length,done:offset,discover:found.added,removed:found.removed,changed:cold?[]:absorbedWaveChangesV1((live.changes??[]).filter(change=>!change.directory).map(change=>change.path),carry.waves),previousEnv:cold?null:carry.env??usable.env,previousParts:cold?undefined:carry.envParts??usable.envParts,...edgeStaleSpecV1(owners0,cold?null:carry.env??usable.env,names),envStale:found.envStale,generation:(current?.pointer.generation??-1)+1,coldReason:cold?found.reason:undefined,reasons:found.reasons??[],staleRows:found.stale??0,staleKinds:found.staleKinds,
-   stubs:Object.fromEntries(Object.entries(owners0).map(([name,row])=>[name,{root:row.root,kind:row.kind,targets:row.targets,...(row.nativeRoot?{nativeRoot:row.nativeRoot}:{}),...(row.config?{config:row.config}:{}),...(row.tag?{tag:row.tag}:{}),...(row.reads?{reads:row.reads}:{})}]))};
+   stubs:(carry.stubs=stubRowsV1(carry.stubs,owners0)).rows};
   previous=undefined;indexCache.clear();
   let result=await profilePhaseV1("graph.build.compute",()=>compute(spec,signal));
   {const dispose=result.dispose;if(dispose)carry.disposers.push(dispose);}
@@ -353,7 +353,7 @@ export function createGenerationStoreV1({root,fs=createNodeFilePortV1(),lease,ho
    for(const name of dropped)carry.dropped.add(name);
    for(const name of returned)carry.returned.add(name);
    carry.done=offset+wave.length;
-   if(!ephemeral)await journal.wave({key:journalKey,current,repair:resumeBinding,identity,implementation,carry,steps,upserts,append,owners,env:{digest:envDigest,...computedParts?{parts:envParts}:{}},claim,signal,progress});carry.waves++;
+   if(!ephemeral)await journal.wave({key:journalKey,current,repair:resumeBinding,identity,implementation,carry,steps,upserts,append,owners,env:{digest:envDigest,...computedParts?{parts:envParts}:{}},claim,signal,progress});carry.waves++;await onWave?.({owners,names:returned,env:{digest:envDigest,parts:computedParts?envParts:undefined},signal});
    if(claim&&typeof claim.settle==="function"){await claim.progress?.({phase:"owners",done:carry.done,total:offset+names.length}).catch(()=>{});await claim.settle(wave).catch(()=>false);}
    writePendingV1(process.env,current?.pointer.generation??-1,later,priority);
    return{current,built:true,published:false,more:true,plan:found,computed:computed,phases:{...marks,...Object.fromEntries(Object.entries(computePhases??{}).map(([name,ms])=>["compute."+name,ms]))},carried:carried?.length??0,deferred:{generation:current?.pointer.generation??-1,live,atMs:now(),wave:{done:carry.done,size:nextOwnerWaveV1({size:wave.length,elapsedMilliseconds:now()-waveStartedMs,inferred:inferred,variableMilliseconds:computePhases?.projects,basisPoints:process.env.SEMIO_SLICE_WAVE_BASIS_POINTS})},plan:{...found,times:{},kind:"delta",dirty:new Set(later),edgeStale:healEdges,added:[],removed:[],pending:[],envStale:false,reasons:[],refresh:new Map(),stale:0,staleKinds:{}}}};
@@ -388,7 +388,7 @@ export function createGenerationStoreV1({root,fs=createNodeFilePortV1(),lease,ho
   const frontierStored=await store(P.frontiers,live.frontier,".json.br",P.maximumIndexBytes);
   const expectedGeneration=current?.pointer.generation??-1;
   const{owners:_table,...envParts}=computedParts??{},next={version:1,generation:expectedGeneration+1,parent:current?.pointer.manifest??null,identity,implementation,env:envDigest,membership:live.digest,frontier:frontierStored.digest,factIndex:indexStored.digest,global:globalDigest,...(computedParts?{envParts}:{}),owners,built:{kind:cold?"cold":"delta",base:cold?null:usable.generation,dirty:[...returned].sort(compareCodePointsV1)}};
-  const manifestDigest=await writeManifest(next);aborted(signal);
+  if(!ephemeral)await onWave?.({owners,names:returned,env:{digest:envDigest,parts:computedParts?envParts:undefined},signal});const manifestDigest=await writeManifest(next);aborted(signal);
   await qualify?.(next,signal);aborted(signal);
   await markStep("indexing",steps.at(-1).output,indexStored.digest,()=>journal.sealed({key:journalKey,current,repair:resumeBinding,identity,implementation,steps,manifest:manifestDigest,derived:[...carry.derived]}));
   const verified=stamp&&!rest.length?mergeVerifiedStampV1({owners:Object.keys(owners).sort(compareCodePointsV1),scope:cold?undefined:only,observedAtMs,carried:cold?undefined:coverage}):undefined;
@@ -420,6 +420,13 @@ export function createGenerationStoreV1({root,fs=createNodeFilePortV1(),lease,ho
   return{current:await read(signal)??current,published:false};
  }
 
+ /** 🎯️ The workspace relative roots of the owners of a closure read, for a membership step that may answer from the closure alone; undefined when an owner has no root (the whole tree is then asked). */
+ function closureRootsV1(manifest,scope){
+  const roots=[];
+  for(const name of scope){const root=manifest.owners[name]?.root;if(typeof root!=="string")return undefined;roots.push(root);}
+  return{roots};
+ }
+
  /** 🔁️ Brings the caller to a generation that holds. `current` serves the newest generation of this identity without verification or waiting; `fresh` verifies (only the closure `only` when given), serves a verified generation without any lease and builds otherwise, inside `builder` (which hands the build its slice claim; see `./🔐️custody`) or the builder lease, where a holder that finds the work done by a peer returns that generation untouched and a build whose swap a peer won merges onto the peer's generation (see `./🔀️merge`). */
  async function refresh({identity,implementation,policy="fresh",only,membership,compute,prime,signal,progress,builder,requestedAt,published,wave,planned,unchanged,repair,qualify,ephemeral}){
   if(!P.policies.includes(policy))throw fail("Closed graph policy required");
@@ -439,7 +446,8 @@ export function createGenerationStoreV1({root,fs=createNodeFilePortV1(),lease,ho
   }
   if(usable){
    const previous={manifest:first.manifest,frontier:await readFrontier(first.manifest.frontier)},key=JSON.stringify([first.pointer.generation,scope?[...scope].sort(compareCodePointsV1):null,coverage!==undefined]),reuse=planned?.key===key&&planned.plan.kind==="delta"&&previous.frontier!==undefined&&await planned.holds().catch(()=>false);
-   const live=reuse?planned.live:await profilePhaseV1("graph.refresh.membership",()=>membership(previous.frontier?previous:undefined,signal));
+   const closure=scope?closureRootsV1(first.manifest,scope):undefined;
+   const live=reuse?planned.live:await profilePhaseV1("graph.refresh.membership",()=>membership(previous.frontier?previous:undefined,signal,closure));
    const verdict=reuse?planned.plan:await profilePhaseV1("graph.refresh.plan",()=>plan({current:first,identity,implementation,changes:previous.frontier?live.changes:undefined,...previous.frontier&&live.dirty?{journalDirty:live.dirty}:{},only:scope,skipEnvironment:coverage!==undefined,signal,progress}));
    if(reuse)stats.plansReused++;
    if(verdict.kind==="clean"){
@@ -447,7 +455,7 @@ export function createGenerationStoreV1({root,fs=createNodeFilePortV1(),lease,ho
     return{current:first,served:"verified",built:false,published:false,computed:0,plan:verdict};
    }
    if(verdict.kind==="delta")pending={structural:verdict.envStale||verdict.added.length>0||verdict.removed.length>0,generation:first.pointer.generation,dirty:[...verdict.dirty].sort(compareCodePointsV1),roots:Object.fromEntries([...verdict.dirty].filter(name=>first.manifest.owners[name]).map(name=>[name,first.manifest.owners[name].root]))};
-   if(verdict.kind==="delta"&&previous.frontier){hint={generation:first.pointer.generation,plan:verdict,live,atMs:now(),...unchanged?{holds:()=>unchanged(live)}:{}};carried={key,plan:verdict,live};}
+   if(verdict.kind==="delta"&&previous.frontier&&!live.partial){hint={generation:first.pointer.generation,plan:verdict,live,atMs:now(),...unchanged?{holds:()=>unchanged(live)}:{}};carried={key,plan:verdict,live};}
   }
   const body=claim=>build({identity,implementation,membership,compute,prime,signal,progress,published,wave,hint,only:scope,observedAtMs:started,coverage,claim,qualify,ephemeral});
   let resumedComputed;

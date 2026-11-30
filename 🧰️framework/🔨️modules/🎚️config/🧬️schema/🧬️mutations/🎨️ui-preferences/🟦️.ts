@@ -8,6 +8,7 @@ export interface SetDriver { readonly driverId: string | null }
 export interface SetCustomDriver { readonly driverId: string; readonly driver: UiDriver | null }
 export interface SetLocale { readonly locale: UiLocale | null }
 export interface SetTerminology { readonly terminology: string | null }
+export interface SetOperationRevealDelay { readonly operationRevealDelay: number | null }
 export interface SetTheme { readonly themeId: string | null }
 export interface SetCustomTheme { readonly themeId: string; readonly theme: UiTheme | null }
 export interface SetKeybindingOverride { readonly controlId: string; readonly keys: string | null }
@@ -21,6 +22,7 @@ export type UiPreferencesConfigMutation =
   | ({ readonly mutation: "setCustomDriver" } & SetCustomDriver)
   | ({ readonly mutation: "setLocale" } & SetLocale)
   | ({ readonly mutation: "setTerminology" } & SetTerminology)
+  | ({ readonly mutation: "setOperationRevealDelay" } & SetOperationRevealDelay)
   | ({ readonly mutation: "setTheme" } & SetTheme)
   | ({ readonly mutation: "setCustomTheme" } & SetCustomTheme)
   | ({ readonly mutation: "setKeybindingOverride" } & SetKeybindingOverride)
@@ -32,6 +34,7 @@ export const setDriver = (driverId: string | null): UiPreferencesConfigMutation 
 export const setCustomDriver = (driverId: string, driver: UiDriver | null): UiPreferencesConfigMutation => ({ mutation: "setCustomDriver", driverId, driver });
 export const setLocale = (locale: UiLocale | null): UiPreferencesConfigMutation => ({ mutation: "setLocale", locale });
 export const setTerminology = (terminology: string | null): UiPreferencesConfigMutation => ({ mutation: "setTerminology", terminology });
+export const setOperationRevealDelay = (operationRevealDelay: number | null): UiPreferencesConfigMutation => ({ mutation: "setOperationRevealDelay", operationRevealDelay });
 export const setTheme = (themeId: string | null): UiPreferencesConfigMutation => ({ mutation: "setTheme", themeId });
 export const setCustomTheme = (themeId: string, theme: UiTheme | null): UiPreferencesConfigMutation => ({ mutation: "setCustomTheme", themeId, theme });
 export const setKeybindingOverride = (controlId: string, keys: string | null): UiPreferencesConfigMutation => ({ mutation: "setKeybindingOverride", controlId, keys });
@@ -50,6 +53,7 @@ export function diff(mutation: UiPreferencesConfigMutation, base: UiPreferences)
     }
     case "setLocale": return { ...base, locale: mutation.locale };
     case "setTerminology": return { ...base, terminology: mutation.terminology };
+    case "setOperationRevealDelay": return { ...base, operationRevealDelay: mutation.operationRevealDelay };
     case "setTheme": return { ...base, themeId: mutation.themeId };
     case "setCustomTheme": {
       const customThemes = { ...base.customThemes };
@@ -83,6 +87,7 @@ export function inverse(mutation: UiPreferencesConfigMutation, base: UiPreferenc
     case "setCustomDriver": return [setCustomDriver(mutation.driverId, base.customDrivers[mutation.driverId] ?? null)];
     case "setLocale": return [setLocale(base.locale)];
     case "setTerminology": return [setTerminology(base.terminology)];
+    case "setOperationRevealDelay": return [setOperationRevealDelay(base.operationRevealDelay)];
     case "setTheme": return [setTheme(base.themeId)];
     case "setCustomTheme": return [setCustomTheme(mutation.themeId, base.customThemes[mutation.themeId] ?? null)];
     case "setKeybindingOverride": return [setKeybindingOverride(mutation.controlId, base.keybindingOverrides[mutation.controlId] ?? null)];

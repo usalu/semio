@@ -1,0 +1,10 @@
+import { readModuleTreeSource } from "/Users/ueli/Documents/semio/🧰️framework/🔨️modules/📚️compiler/📖️syntax/🌳️module-tree/🟦️.ts";
+const R = "/Users/ueli/Documents/semio/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any";
+const fixture = await Bun.file(`${R}/🧪️tests/🧫️fixtures/🗄️retained-jobs/🔣️.json`).json();
+const source = readModuleTreeSource(`${R}/✏️editor/🦀️.rs`);
+const childEditBlock = source.slice(source.indexOf("const CAD_RETAINED_CHILD_EDIT_TOOL_IDS"), source.indexOf("/// 🫧️ The engagement steps"));
+const ids = [...childEditBlock.matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+const lane = [...source.matchAll(/ArtifactToolPublicationContract \{ tool_id: "([^"]+)", lanes: &\[([^\]]*)\] \}/g)].filter((m) => m[2]!.includes("ArtifactToolPublicationLane::Child")).map((m) => m[1]);
+console.log("block", childEditBlock.length, ids.length, JSON.stringify(ids) === JSON.stringify(fixture.childEditRoutes));
+console.log("lane", JSON.stringify([...lane].sort()) === JSON.stringify([...fixture.childEditRoutes, ...fixture.ownChildRoutes].sort()), lane.length);
+for (const n of ["CadChildEditWork::new(tool_id)", "impl ArtifactCommandWork<App> for CadChildEditWork", "qualify_semio_model_prebuilt(preparation, &mut row.authority"]) console.log(n, source.includes(n));

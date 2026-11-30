@@ -34,6 +34,8 @@ export interface UiPreferences {
   customDrivers: Record<string, UiDriver>;
   locale: UiLocale | null;
   terminology: string | null;
+  /** ⏳️ Milliseconds before an operation's progress group is revealed; `null` selects the schema default (`$product 🎚️config 🎨️ui-preferences` `operationRevealDelay`). */
+  operationRevealDelay: number | null;
   themeId: string | null;
   customThemes: Record<string, UiTheme>;
   keybindingOverrides: Record<string, string>;
@@ -125,7 +127,7 @@ export function parseUserNamedLayout(value: unknown): UserNamedLayout {
 
 export function parseUiPreferences(value: unknown): UiPreferences {
   if (!isRecord(value)) throw new OsConfigSchemaError("UiPreferences", ["value must be an object"]);
-  const required = ["appearance", "layout", "driverId", "customDrivers", "locale", "terminology", "themeId", "customThemes", "keybindingOverrides", "namedLayouts"] as const;
+  const required = ["appearance", "layout", "driverId", "customDrivers", "locale", "terminology", "operationRevealDelay", "themeId", "customThemes", "keybindingOverrides", "namedLayouts"] as const;
   const problems = Object.keys(value).filter((key) => !required.includes(key as (typeof required)[number])).map((key) => `value has unexpected property '${key}'`);
   for (const key of required) if (!owns(value, key)) problems.push(`value is missing required property '${key}'`);
   const nullableString = (key: "driverId" | "terminology" | "themeId") => {
@@ -134,6 +136,7 @@ export function parseUiPreferences(value: unknown): UiPreferences {
   nullableString("driverId");
   nullableString("terminology");
   nullableString("themeId");
+  if (value.operationRevealDelay !== null && !(Number.isInteger(value.operationRevealDelay) && (value.operationRevealDelay as number) >= 0)) problems.push("value.operationRevealDelay must be a non-negative integer or null");
   try { if (value.appearance !== null) parseUiAppearance(value.appearance); } catch { problems.push("value.appearance is invalid"); }
   try { if (value.layout !== null) parseUiChromeLayout(value.layout); } catch { problems.push("value.layout is invalid"); }
   try { if (value.locale !== null) parseUiLocale(value.locale); } catch { problems.push("value.locale is invalid"); }

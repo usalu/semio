@@ -128,7 +128,7 @@ function PreviewDrawing({ asset, clock, query, view, viewpoint, scale, language 
   const [failure, setFailure] = useState<{ error: unknown } | null>(null);
   const [fidelity, setFidelity] = useState<Drawing["fidelity"]>();
   const drawing = useMemo(() => {
-    const options = depictionOptions({ view, viewpoint, scale: { denominator: scale }, language, transparent: true, annotations: QUIET });
+    const options = depictionOptions({ view, style: "realistic", viewpoint, scale: { denominator: scale }, language, transparent: true, annotations: QUIET });
     const initial = query ?? defaultQuery(asset, 0);
     const clip = asset.clips.find(candidate => candidate.id === asset.presentation.defaultClip);
     const duration = clip?.loop ? clip.durationS : 0;

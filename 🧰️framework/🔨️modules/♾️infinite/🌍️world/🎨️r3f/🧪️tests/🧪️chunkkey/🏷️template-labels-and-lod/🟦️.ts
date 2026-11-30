@@ -1,8 +1,11 @@
+import { uiI18n } from "@semio-tech/ui-react";
+
 /** 🏷️ The projection icon ids, templates, template id codec and labels, and the floating origin, level of detail, grid and far plane suites of the infinite world r3f module. */
 
 export async function registerTemplateLabelAndLodTests(vitest: NonNullable<ImportMeta["vitest"]>, dependencies: import("../../../🟦️.tsx").WorldR3fTestDependencies): Promise<void> {
   const { ThreeOrthographicCamera, ThreePerspectiveCamera, WORLD_LOD_GRID_COVERAGE_MARGIN, WORLD_LOD_REFERENCE_FOV_DEG, WORLD_PROJECTION_COMMAND, adaptiveOrbitCameraFar, cameraGridFadeDistance, cameraGridVisibleRadius, createWorldProjectionTemplates, decodeWorldProjectionTemplateId, encodeWorldProjectionTemplateId, floatingOriginRebase, lodFromCameraDistance, lodGridStepWorld, lodOrbitDistanceForCamera, worldProjectionDefaults, worldProjectionMatchedPerspectiveDistance, worldProjectionSpecIconId, worldProjectionSpecLabel } = dependencies;
   const { describe, expect, it } = vitest;
+  await uiI18n.changeLanguage("en");
 
   type WorldProjectionSpec = import("../../../🟦️.tsx").WorldProjectionSpec;
   type WorldProjectionTemplateDescriptor = import("../../../🟦️.tsx").WorldProjectionTemplateDescriptor;

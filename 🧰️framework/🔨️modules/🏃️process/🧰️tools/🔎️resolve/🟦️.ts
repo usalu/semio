@@ -6,6 +6,7 @@ import { runtimeCommandNameV1 } from "../../../../📦️packages/🟦️typescr
 import { readToolPinV1, systemToolPinPortV1, toolDigestForHostV1, type ToolPinPortV1, type ToolPinV1 } from "../📌️pin/🟦️.ts";
 import { nativeCompilerArgumentsV1, selectNativeCompilerV1 } from "../🛠️native-compiler/🟦️.ts";
 import { machinePathV1 } from "../../🏗️build/🏠️machine-state/🟦️.ts";
+import { pythonInterpreterBinaryV1, toolchainHostV1, toolchainPythonSeriesV1 } from "../../🏗️build/🧰️toolchains/🟦️.ts";
 
 /** 🔌️ What resolving a tool touches on the host; tests replace it so every platform is testable on any host. */
 export type ToolHostV1 = Readonly<{
@@ -81,6 +82,10 @@ export function resolveToolV1(entry: ToolEntryV1, host: ToolHostV1, registry: To
         const hit = withSuffix(join(partition, ...segments, locator.executable), host);
         if (hit !== undefined) return found(hit, "provisioned");
       }
+    } else if (locator.kind === "managed-python") {
+      const series = toolchainPythonSeriesV1(locator.interpreter), binary = pythonInterpreterBinaryV1(series, toolchainHostV1(host.platform, host.architecture), machinePathV1(host.root, registry.partitions.tools));
+      tried.push(binary);
+      if (host.exists(binary)) return found(binary, "managed-python");
     } else if (locator.kind === "package-script") {
       const via = through(locator.via);
       for (const root of packageRoots(registry, host)) {

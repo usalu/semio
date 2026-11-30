@@ -39,8 +39,9 @@ pub fn stress_ratio(prof: &profile::Profile, t: f64, u: f64, s: f64) -> f64 {
 }
 
 pub(crate) fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
+    let overlaid = overlaid(input.document);
     for wall in &input.document.walls {
-        if !out.wants(&wall.id) {
+        if !overlaid.contains(wall.id.as_str()) || !out.wants(&wall.id) {
             continue;
         }
         let Some(pose) = layout.pose(&wall.id) else { continue };

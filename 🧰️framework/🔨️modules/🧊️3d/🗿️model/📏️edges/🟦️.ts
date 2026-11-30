@@ -26,7 +26,7 @@ export async function featureEdges(source: ModelDocument, angleRad: number, opti
         clock = Date.now();
       }
       pace.check();
-      if (primitive.mode !== "triangles") continue;
+      if (primitive.mode !== "triangles" || primitive.shell === true) continue;
       const line = linesOf(primitive, angleRad, options.material, options.shareVertices === true, pace);
       if (line) lines.push(line);
     }

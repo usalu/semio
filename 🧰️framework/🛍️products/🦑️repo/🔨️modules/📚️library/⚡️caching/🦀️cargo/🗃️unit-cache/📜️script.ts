@@ -114,15 +114,22 @@ async function frontEndThreadsArgumentsV1(root:string,crate:string,target:string
  }catch{return[];}
 }
 
-/** 🏔️ Compares the peak resident memory a compiler run of this unit reached with the library budget of the admission policy (the verdict applies the higher allowance of a final) and writes the bilingual alarm line to the build log when an unlisted unit is above it (the same verdict `unitCeilingAlarmV1` gives the component pass; the peak itself is in the `miss` event of the lane log). */
-async function reportUnitCeilingV1(crate:string,target:string|undefined,types:readonly string[],environment:Environment,peakRssBytes:number):Promise<void>{
+/** 🔑️ The unit key of a compile for the ceiling report (`<crate>@<crate>|<target>|<mode>|<crate types>`): a unit without `--crate-type` (a `--test` or `bin` executable) is a linked `bin`, the default of `unitKeyV1`, so the report budgets it like the warden does (`final`).
+ * @see ./🧪️tests/🏔️ceiling/🟦️.ts */
+export function unitCeilingKeyV1(crate:string,target:string|undefined,mode:string|undefined,types:readonly string[]):string{
+ return`${crate}@${crate}|${target??"host"}|${mode??"-"}|${(types.length?types:["bin"]).join(",")}`;
+}
+
+/** 🏔️ Compares the peak resident memory a compiler run of this unit reached with the budget of its kind in the admission policy (`final` for a linked unit, test executables included) and writes the bilingual alarm line to the build log and fails the unit (the compile exits 1, nothing is cached) when an unlisted unit is above it (the same verdict `unitCeilingAlarmV1` gives the component pass; the peak itself is in the `miss` event of the lane log). */
+async function reportUnitCeilingV1(crate:string,target:string|undefined,types:readonly string[],environment:Environment,peakRssBytes:number):Promise<boolean>{
  try{
-  const policy=(await import("../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧬️schema/🔣️.json")).default.definitions.Policy.const.unitCeiling,ceiling=policy.classes[policy.workerClass as keyof typeof policy.classes].libraryMegabytes as number;
-  if(peakRssBytes<=ceiling*1048576)return;
-  const admission=await import("../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🟦️.ts");
-  const key=`${crate}@${crate}|${target??"host"}|${environment.SEMIO_BUILD_MODE??"-"}|${types.join(",")||"-"}`,alarm=admission.unitCeilingAlarmV1(admission.ADMISSION_POLICY_V1.unitCeiling,{key,peakRssBytes});
+  const policy=(await import("../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧬️schema/🔣️.json")).default.definitions.Policy.const.unitCeiling,admission=await import("../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🟦️.ts");
+  const key=unitCeilingKeyV1(crate,target,environment.SEMIO_BUILD_MODE,types);
+  if(peakRssBytes<=admission.unitBudgetMegabytesV1(admission.ADMISSION_POLICY_V1.unitCeiling,key)*1048576)return false;
+  const alarm=admission.unitCeilingAlarmV1(admission.ADMISSION_POLICY_V1.unitCeiling,{key,peakRssBytes});
   if(alarm)process.stderr.write(`[unit-cache] ${alarm}\n`);
- }catch{}
+  return alarm!==null&&policy.enforcement==="fail";
+ }catch{return false;}
 }
 
 /** 🪞️ Drops the compiler path Cargo puts before the arguments when it runs the stand-in as `<wrapper> <rustc> <arguments>`; every compiler argument list starts with a flag, a response file or a stdin dash. */
@@ -348,7 +355,8 @@ export async function wrapRustcV1(argv:readonly string[],environment:Environment
   if(remote){process.stdout.write(remote.stdout);process.stderr.write(remote.stderr);}
   if(outcome.status!==0){await hold?.release();event("failed",key,Date.now()-compiled,waited);return outcome.status;}
   if(explaining!==undefined){const nearest=await Promise.race([explaining,new Promise<undefined>(done=>{const wait=setTimeout(()=>done(undefined),1500);wait.unref?.();})]);if(nearest!==undefined)process.stderr.write((["en","de"] as const).map(language=>laneMessageV1("missNearest",{crate,key:nearest.key.slice(0,12),differs:nearest.differs.length===0?"-":nearest.differs.join(",")},language)).join(" / ")+"\n");}
-  if(!remote&&outcome.peakRssBytes)void reportUnitCeilingV1(crate,unit.target,unit.crateTypes,environment,outcome.peakRssBytes);countUnitV1(workspaceOf,"miss");
+  if(!remote&&outcome.peakRssBytes&&await reportUnitCeilingV1(crate,unit.target,unit.crateTypes,environment,outcome.peakRssBytes)){await hold?.release();event("failed",key,Date.now()-compiled,waited,"ceiling");return 1;}
+  countUnitV1(workspaceOf,"miss");
   const outputs=[...new Set([...announcedPathsV1(outcome.stderr),...announcedPathsV1(outcome.stdout)])].map(path=>resolve(cwd,path)).filter(path=>existsSync(path)),lacking=uncoveredOutputsV1(outputs.map(path=>basename(path)),expected);
   for(const path of outputs)if(path.endsWith(".d"))canonicalDepInfoFileV1(path);
   const published=Date.now();

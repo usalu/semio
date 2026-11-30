@@ -37,3 +37,17 @@ Addendum 00:10 (11/29) — `pkill` and `killall` do not exist for you. A lane ra
 - Finding: every "typecheck window" (tc.sh and its copies) temporarily edits the LIVE file `🧰️framework/🔨️modules/🏃️process/🧪️testing/👷️workers/📏️file-budgets/🔣️.json`. That file is in the code identity of the fleet's sidecar roles and is replicated to all machines, so each window makes the roles restart ("code of the sidecar edited … restarting"): 20-29 restarts per hour on the coordinator all night, 370 of the last 400 edit notices name that file. Restarting roles drop the actions they hold ("the worker of the action no longer holds it"), which is why gates and proofs kept falling back to the coordinator, and why the graph service cannot start its read.
 - From now on NO lane edits that live file (or any live file) for a proof, not even temporarily. The mutex `proof-slots/budget-table` is retired; a window that is running right now finishes and restores, no new one starts.
 - Typecheck of a stage: (a) build a proof overlay that CONTAINS the budgets table as a staged copy with the rows you need and run the typecheck against the overlay (the land gate does exactly this without touching live: see how `landTypecheckV1` composes its overlay), on a worker through the fleet gate port (H220 did this: T/🧰️scripts/H220, "real overlay typecheck on g1-m15"), or as one process on the coordinator below load 45; or (b) if you cannot do (a) within 15 minutes, hand the stage over as `READY (typecheck by the train's gate)`: the train's gate typechecks in an overlay.
+
+## Addendum 15:55 (11/29): new coordinator session (wave 1129b)
+- The previous coordinator session ended ~15:25; its lanes H253-H259 died with it. Their stages stay valid. SP (above) is still the stage root for every lane; no mirror (the 15 GB copy was cancelled 16:20 because host free disk sat 2 GiB above the store reserve).
+- Lanes of this session: H260+ (Sonnet executors), A20+ (Haiku audits). Same rules as above. Each result file names the inherited lane it continues.
+- Worker feedback: blockers the workers report are the acceptance list. A blocker is closed only when the live fleet (store `S/origins/<origin>/…`, `repo fleet status --json`) no longer shows it.
+
+## Addendum 16:07 (11/29): six proof slots
+18 lanes share the slots; all four were taken continuously. From now on slots slot-1 … slot-6 exist (parallelism ≤ 2 each, unchanged). Hold a slot only while a proof actually runs (not while you merge or read); release at once after. A slot older than 30 min is stale: take it.
+
+## Addendum 02:05 (11/30): landing trains first
+Landing gates (H327 train A, H329 train B) are the critical path and were starved of capacity grants by lane proofs. Lanes: before any local proof heavier than one small bun test file, check `uptime`; if 1-min load > 22, wait (foreground sleep loop, ≤ 9 min per call) up to 30 min, then run at `nice -n 10`. Prefer worker gates for proofs. Never hold a capacity grant while idle.
+
+## Addendum 03:05 (11/30): proof overlays never symlink into live
+Three lanes (H333, H344, H345) wrote staged files into LIVE through symlinked proof overlays. Until H349's `repo` proof primitive lands: build overlays only by copying/APFS-cloning (`cp -c -R` on macOS) — never symlinks to live paths; before and after each proof run, hash the stage's base files in live and abort + report if any changed.

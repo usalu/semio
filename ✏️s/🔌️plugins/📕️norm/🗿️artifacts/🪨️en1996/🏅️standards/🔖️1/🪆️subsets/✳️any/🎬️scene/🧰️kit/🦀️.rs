@@ -94,6 +94,14 @@ pub const CHASE_TAG: &str = "chase-";
 pub const JOINT_TAG: &str = "joint-";
 pub const DIAPHRAGM_TAG: &str = "diaphragm-";
 
+/// 🧱️ Number of walls, in document order, that carry the analytical overlays (arch thrust line, reduction ribbon, yield lines, wind pressure with its yield regions, lateral strip, cracked zone, stress field, fire demand field and Annex E panel); further walls of a large document keep the wall, its bond, its openings and their loads.
+pub const OVERLAY_BUDGET: usize = 50;
+
+/// 🧱️ The ids of the walls that carry the analytical overlays: the first [`OVERLAY_BUDGET`] walls of the document.
+pub fn overlaid(document: &model::En1996Snapshot) -> BTreeSet<&str> {
+    document.walls.iter().take(OVERLAY_BUDGET).map(|wall| wall.id.as_str()).collect()
+}
+
 /// 🧭️ The registry row owning an entity id: a wall, one of its openings (`wall:opening-<id>`) or one of its concentrated loads (`wall:conc-<load case>-<id>`).
 pub fn entity_kind_of(document: &model::En1996Snapshot, id: &str) -> Option<&'static EntityKindSpec> {
     let base = base_id(id);

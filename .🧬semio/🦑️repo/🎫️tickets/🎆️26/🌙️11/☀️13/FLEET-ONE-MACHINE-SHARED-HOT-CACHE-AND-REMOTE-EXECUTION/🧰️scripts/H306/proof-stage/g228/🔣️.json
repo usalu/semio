@@ -1,0 +1,85 @@
+{
+ "version": 1,
+ "files": [
+  {
+   "name": "a test without any assertion fails, one with expect passes",
+   "environment": {},
+   "exempt": [],
+   "files": {
+    "a.test.ts": "import {test,expect} from \"bun:test\";\ntest(\"checks nothing\",()=>{});\ntest(\"observes\",()=>{expect(1+1).toBe(2);});\ntest(\"empty corpus\",()=>{for(const row of [] as number[])expect(row).toBe(1);});\n"
+   },
+   "tests": [
+    "checks nothing",
+    "observes",
+    "empty corpus"
+   ],
+   "passed": [
+    "observes"
+   ],
+   "failed": [
+    "checks nothing",
+    "empty corpus"
+   ]
+  },
+  {
+   "name": "node:assert calls count as observations in every import form",
+   "environment": {},
+   "exempt": [],
+   "files": {
+    "a.test.ts": "import {test} from \"bun:test\";\nimport assert from \"node:assert\";\nimport strict from \"node:assert/strict\";\nimport {deepEqual} from \"node:assert\";\nimport * as space from \"node:assert\";\ntest(\"default\",()=>{assert.equal(1,1);});\ntest(\"call\",()=>{assert(true);});\ntest(\"strict\",()=>{strict.equal(1,1);});\ntest(\"named\",()=>{deepEqual([1],[1]);});\ntest(\"space\",()=>{space.strictEqual(1,1);});\ntest(\"wrong\",()=>{assert.equal(1,2);});\n"
+   },
+   "tests": [
+    "default",
+    "call",
+    "strict",
+    "named",
+    "space",
+    "wrong"
+   ],
+   "passed": [
+    "default",
+    "call",
+    "strict",
+    "named",
+    "space"
+   ],
+   "failed": [
+    "wrong"
+   ]
+  },
+  {
+   "name": "the switch off silences the law for one run",
+   "environment": {
+    "SEMIO_TEST_OBSERVED": "off"
+   },
+   "exempt": [],
+   "files": {
+    "a.test.ts": "import {test} from \"bun:test\";\ntest(\"checks nothing\",()=>{});\n"
+   },
+   "tests": [
+    "checks nothing"
+   ],
+   "passed": [
+    "checks nothing"
+   ],
+   "failed": []
+  },
+  {
+   "name": "a misspelled switch never silences the law",
+   "environment": {
+    "SEMIO_TEST_OBSERVED": "of"
+   },
+   "exempt": [],
+   "files": {
+    "a.test.ts": "import {test} from \"bun:test\";\ntest(\"checks nothing\",()=>{});\n"
+   },
+   "tests": [
+    "checks nothing"
+   ],
+   "passed": [],
+   "failed": [
+    "checks nothing"
+   ]
+  }
+ ]
+}

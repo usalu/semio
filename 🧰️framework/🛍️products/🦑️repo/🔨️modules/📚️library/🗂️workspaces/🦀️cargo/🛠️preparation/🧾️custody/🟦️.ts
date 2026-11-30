@@ -7,6 +7,7 @@ import {createHash} from "node:crypto";
 import {existsSync,lstatSync,readFileSync,readdirSync,writeFileSync} from "node:fs";
 import {dirname,isAbsolute,relative,resolve,sep} from "node:path";
 import {fileURLToPath} from "node:url";
+import {machinePathV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 
 export type CargoPreparationInputV1 = Readonly<{path:string;kind:"file"|"directory"|"presence"|"discovery";sha256:string|null;suffix?:string}>;
 export type CargoPreparationResolutionV1 = Readonly<{source:string;specifier:string;selected:string}>;
@@ -24,9 +25,10 @@ function physical(root:string,path:string):void {
 }
 /** 🏡️ Selects the actual defining repository from the tracked custody owner. */
 export function cargoPreparationSourceRootV1():string {return resolve(fileURLToPath(new URL("../../../../../../../../../",import.meta.url)));}
-/** 🧭️ Admits a program path under exactly its execution or defining physical root. */
+/** 🧭️ Admits a program path under exactly its execution or defining physical root; dependency code (a path with a `node_modules` segment) below the declared machine state directory is admitted under that directory, because an overlay binds its `node_modules` to the dependency generation of the live checkout, which lives there and which a resolver reports by real path. */
 export function cargoPreparationProgramRootV1(root:string,sourceRoot:string,path:string):string {
- const local=relative(root,path),selected=!isAbsolute(local)&&local!==".."&&!local.startsWith(".."+sep)?root:sourceRoot;physical(selected,path);return selected;
+ const below=(base:string):boolean=>{const local=relative(base,path);return!isAbsolute(local)&&local!==".."&&!local.startsWith(".."+sep);},state=machinePathV1(root,".cache"),dependency=!below(root)&&!below(sourceRoot)&&below(state)&&relative(state,path).split(sep).includes("node_modules");
+ const selected=below(root)?root:dependency?state:sourceRoot;physical(selected,path);return selected;
 }
 /** 📷️ Hashes exact bytes, presence, or directory entries selected for discovery. */
 export function cargoPreparationInputV1(root:string,path:string,kind:CargoPreparationInputV1["kind"],suffix?:string):CargoPreparationInputV1 {

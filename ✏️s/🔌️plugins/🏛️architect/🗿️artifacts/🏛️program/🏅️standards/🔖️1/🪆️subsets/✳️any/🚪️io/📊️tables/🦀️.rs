@@ -4,6 +4,7 @@ use crate::standards::v1::subsets::any::schema::mutations::{self as leaves, Prog
 use crate::standards::v1::subsets::any::schema::registers::catalog::{RegisterKey, RegisterRow};
 use crate::standards::v1::subsets::any::schema::registers::*;
 use crate::standards::v1::subsets::any::schema::kernel::*;
+use std::collections::HashSet;
 use semio_s_artifact_stdio_csv as stdio_csv;
 use semio_s_artifact_stdio_tsv as stdio_tsv;
 

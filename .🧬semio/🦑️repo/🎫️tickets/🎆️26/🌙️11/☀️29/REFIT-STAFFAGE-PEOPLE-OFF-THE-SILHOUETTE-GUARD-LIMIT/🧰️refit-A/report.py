@@ -47,7 +47,7 @@ print("\n| Person | Gate | Scan | Guard, validate, sweep | Check CLI | Matrix | 
 for name in people:
     path = os.path.join(GEN, "proof", f"{name}.txt")
     t = open(path).read() if os.path.exists(path) else ""
-    f = lambda pattern: (re.search(pattern, t) or [None, "–"])[1]
+    f = lambda pattern: (re.findall(pattern, t) or ["–"])[-1]
     patterns = [r"gate exit \d+ (hard findings: \d+)", r"scan exit \d+ \[scan\] 1 assets: (\d+ clean)", r"silhouette: (\w+)", r"validate: (\d+ issues)", r"sweep: (\d+ findings)", r"check: exit \d+ (.)", r"matrix exit \d+ \[matrix\] (\d+ cells: \d+ ok, \d+ unavailable, \d+ fail)", r"model-catalog exit \d+ \(\d+ s\):\s+Tests (.*)"]
     g = [f(q) for q in patterns]
     print(f"| `{name}` | {g[0]} | {g[1]} | {g[2]}, {g[3]}, {g[4]} | {g[5]} | {g[6]} | {g[7]} |")

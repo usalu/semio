@@ -290,7 +290,7 @@ impl ShellDockState {
     /// placement [`ShellState::open_active_window_in_new_window`] uses for `mod+shift+n`, which is
     /// React's `onWindowOpenInNewWindow`. A `template_id` seeds that instance's projection exactly as
     /// React's dropped `{windowKindId, templateId}` payload does.
-    pub fn open_display_window(&mut self, window_kind_id: &str, template_id: Option<&str>, settle: &mut SettleState, docs: &DocumentState, windows: &mut WindowState) -> bool {
+    pub fn open_display_window(&mut self, window_kind_id: &str, template_id: Option<&str>, settle: &mut SettleState, docs: &DocumentState, windows: &mut WindowState, is_de: bool) -> bool {
         let Some(session) = docs.session.as_ref() else { return false };
         let Some(body_key) = session.app.window_kinds.iter().find(|kind| kind.id == window_kind_id).map(|kind| kind.body_key.clone()) else {
             return false;
@@ -317,7 +317,7 @@ impl ShellDockState {
         if !self.dock.apply_drop(&payload, &zone) {
             return false;
         }
-        self.seed_new_window_projection(&instance_id, template_id, docs, windows);
+        self.seed_new_window_projection(&instance_id, template_id, docs, windows, is_de);
         windows.active_window_id = Some(instance_id.clone());
         self.persist_dock_layout();
         windows.commit_window_topology_publication(&instance_id, &body_key, None, settle);
@@ -325,13 +325,13 @@ impl ShellDockState {
     }
 
     /// 🏷️ Seeds a newly transferred window's projection chrome, as React's ShellHost drop handler does.
-    pub fn seed_new_window_projection(&mut self, window_id: &str, template_id: Option<&str>, docs: &DocumentState, windows: &mut WindowState) {
+    pub fn seed_new_window_projection(&mut self, window_id: &str, template_id: Option<&str>, docs: &DocumentState, windows: &mut WindowState, is_de: bool) {
         let Some(template_id) = template_id else { return };
         windows.world_projection_template.insert(window_id.to_string(), template_id.to_string());
         let Some(selected) = world_projection_template_selection_id(template_id) else { return };
         let effective = match selected { "parallel" => "orthographic", "axonometric" => "axonometric-isometric", "oblique" => "oblique-cavalier", "perspective" => "three-point", other => other };
         let template = world_projection_template(effective);
-        let _ = self.apply_window_title_host_command(window_id, template.label, docs, windows);
+        let _ = self.apply_window_title_host_command(window_id, template.label(is_de), docs, windows);
         let _ = self.apply_window_icon_host_command(window_id, template.icon_id, docs, windows);
     }
 

@@ -9,6 +9,7 @@
  * @see ../../🎨️depiction/🖍️palette/🟦️.ts — `THEMES`, `toneColour`
  */
 import type { Slug, StructuralPart, Text, VolumeSolid } from "../../../🧬️schema/🟦️.ts";
+import type { FileStyle } from "../../../🧬️schema/🎭️style/🟦️.ts";
 import type { Material, Variant } from "../../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🟦️.ts";
 import type { View } from "../../🔗️contracts/🟦️.ts";
 import { type Theme, THEMES, toneColour, tx } from "../../🎨️depiction/🖍️palette/🟦️.ts";
@@ -32,28 +33,28 @@ export function hexOf(linear: readonly number[]): string {
   return `#${enc(linear[0]!)}${enc(linear[1]!)}${enc(linear[2]!)}`;
 }
 
-/** 🖌️ A painted surface: sRGB colour and opacity. */
-export type Paint = { readonly hex: string; readonly alpha: number };
+/** 🖌️ A painted surface: sRGB colour and opacity, optionally the `roughness` (default 0.85), `metallic` (default 0) and the `emissive` sRGB colour (default none) of a styled swatch. */
+export type Paint = { readonly hex: string; readonly alpha: number; readonly roughness?: number; readonly metallic?: number; readonly emissive?: string };
 
-/** 🧱️ The material of a paint: lit (rough, non-metallic) or unlit, opaque or blended by its alpha. */
+/** 🧱️ The material of a paint: lit (rough, non-metallic unless the paint says otherwise) or unlit, opaque or blended by its alpha. */
 export function materialOf(id: Slug, title: Text, paint: Paint, unlit = false): Material {
   const [r, g, b] = linearOf(paint.hex);
-  return { id, title, baseColor: [r, g, b, paint.alpha], metallic: 0, roughness: 0.85, emissive: [0, 0, 0], alphaMode: paint.alpha < 1 ? "blend" : "opaque", doubleSided: paint.alpha < 1, unlit };
+  return { id, title, baseColor: [r, g, b, paint.alpha], metallic: paint.metallic ?? 0, roughness: paint.roughness ?? 0.85, emissive: paint.emissive === undefined ? [0, 0, 0] : linearOf(paint.emissive), alphaMode: paint.alpha < 1 ? "blend" : "opaque", doubleSided: paint.alpha < 1, unlit };
 }
 
-/** 🧩️ A surface: all solids of one list that share bone, role, tone and binding (thermal region and layer, structural member and part), so one base material paints them. */
-export type Surface = { readonly id: Slug; readonly bone: Slug; readonly role: VolumeSolid["role"]; readonly tone: number; readonly regions: readonly Slug[]; readonly layer?: Slug; readonly member?: Slug; readonly part?: StructuralPart; readonly solids: readonly Slug[] };
+/** 🧩️ A surface: all solids of one list that share bone, role, tone, swatch and binding (thermal region and layer, structural member and part), so one base material paints them. */
+export type Surface = { readonly id: Slug; readonly bone: Slug; readonly role: VolumeSolid["role"]; readonly tone: number; readonly swatch?: Slug; readonly regions: readonly Slug[]; readonly layer?: Slug; readonly member?: Slug; readonly part?: StructuralPart; readonly solids: readonly Slug[] };
 
 /** 🧊️ The surfaces of a set of solids in order of first use, `surface-1`, `surface-2`, …, and the surface of every solid id. */
 export function surfacesOf(solids: readonly ListSolid[]): { readonly surfaces: readonly Surface[]; readonly of: ReadonlyMap<Slug, Surface> } {
-  const byKey = new Map<string, { id: Slug; bone: Slug; role: VolumeSolid["role"]; tone: number; regions: readonly Slug[]; layer?: Slug; member?: Slug; part?: StructuralPart; solids: Slug[] }>();
+  const byKey = new Map<string, { id: Slug; bone: Slug; role: VolumeSolid["role"]; tone: number; swatch?: Slug; regions: readonly Slug[]; layer?: Slug; member?: Slug; part?: StructuralPart; solids: Slug[] }>();
   const of = new Map<Slug, Surface>();
   for (const solid of solids) {
     const regions = solid.region === undefined ? [] : [solid.region];
-    const key = `${solid.bone}|${solid.role}|${solid.tone}|${regions.join("+")}|${solid.layer ?? ""}|${solid.member ?? ""}|${solid.part ?? ""}`;
+    const key = `${solid.bone}|${solid.role}|${solid.tone}|${solid.swatch ?? ""}|${regions.join("+")}|${solid.layer ?? ""}|${solid.member ?? ""}|${solid.part ?? ""}`;
     let surface = byKey.get(key);
     if (surface === undefined) {
-      surface = { id: `surface-${byKey.size + 1}`, bone: solid.bone, role: solid.role, tone: solid.tone, regions, ...(solid.layer === undefined ? {} : { layer: solid.layer }), ...(solid.member === undefined ? {} : { member: solid.member }), ...(solid.part === undefined ? {} : { part: solid.part }), solids: [] };
+      surface = { id: `surface-${byKey.size + 1}`, bone: solid.bone, role: solid.role, tone: solid.tone, ...(solid.swatch === undefined ? {} : { swatch: solid.swatch }), regions, ...(solid.layer === undefined ? {} : { layer: solid.layer }), ...(solid.member === undefined ? {} : { member: solid.member }), ...(solid.part === undefined ? {} : { part: solid.part }), solids: [] };
       byKey.set(key, surface);
     }
     surface.solids.push(solid.id);
@@ -106,3 +107,31 @@ export function materialIds(view: View, surfaces: readonly Surface[], look: Pick
 export function variantOf(view: View, title: Text, bindings: Readonly<Record<Slug, Slug>>): Variant {
   return { id: view, title, bindings };
 }
+
+/** 🎨️ The paint of a swatch of a style in a theme: the swatch colour with the roughness, metallic factor and shading of the style `look`, glowing in its own colour when the swatch is `emissive`. */
+export function swatchPaint(style: FileStyle, theme: Theme, swatch: Slug): Paint {
+  const entry = style.swatches[swatch];
+  if (entry === undefined) throw new Error(`the style "${style.id}" has no swatch "${swatch}"`);
+  return { hex: entry[theme], alpha: 1, roughness: style.look.roughness, metallic: style.look.metallic, ...(entry.emissive === true ? { emissive: entry[theme] } : {}) };
+}
+
+/** 🌗️ The swatch look of the `dark-solid` and `light-solid` views of a style: one material per swatch in the colour of the theme, shaded as the style `look` says (`unlit` is a flat colour). */
+export function styleSolidLook(style: FileStyle, theme: Theme, view: "dark-solid" | "light-solid", surfaces: readonly Surface[]): LookSpec {
+  const paints = new Map<string, Paint>();
+  for (const s of surfaces) paints.set(s.swatch!, swatchPaint(style, theme, s.swatch!));
+  return { view, unlit: style.look.shading === "unlit", keyOf: (s) => s.swatch!, titleOf: (key) => style.swatches[key]!.title, paint: () => paints };
+}
+
+/** ✏️ The paper look of the `dark-line` and `light-line` views of a style: an unlit surface in the paper colour of the style under the ink feature edges. */
+export function styleLineLook(style: FileStyle, theme: Theme, view: "dark-line" | "light-line"): LookSpec {
+  const paints = new Map<string, Paint>([["paper", { hex: style.paper[theme], alpha: 1 }]]);
+  return { view, unlit: true, keyOf: () => "paper", titleOf: () => tx("Paper", "Papier"), paint: () => paints };
+}
+
+/** 🧵️ The base material of a surface of a styled body in the light colour of its swatch. */
+export function styleBaseMaterial(style: FileStyle, surface: Surface, title: Text): Material {
+  return materialOf(surface.id, title, swatchPaint(style, "light", surface.swatch!), style.look.shading === "unlit");
+}
+
+/** 📐️ Whether the feature edges of a view of a style are visible: always in the line views, in the solid views when the style `look` has an outline. */
+export const styleEdgeVisible = (style: FileStyle, view: View): boolean => view.endsWith("-line") || style.look.outline !== undefined;

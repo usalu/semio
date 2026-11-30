@@ -206,7 +206,7 @@ async fn forest_references_use_xy_ground_plane_and_z_up() {
 #[semio_framework_async_macros::async_test]
 async fn forest_reference_url_names_a_file_under_the_served_assets_root() {
     let relative = CAD_CONCRETE_FOREST_REFERENCE_URL.strip_prefix("/cad-assets/").expect("reference url rides the /cad-assets static-dir route");
-    let path = fixture_path!("../../🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets").join(relative);
+    let path = fixture_path!("../../../../../../../🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets").join(relative);
     assert!(path.is_file(), "reference asset {} must exist under the served assets root", path.display());
     let scene = forest_play_scene();
     let reference = scene.references_by_model_definition_id.get(CAD_MODEL_DEFINITION_ENERGY).and_then(|references| references.first()).expect("energy reference");

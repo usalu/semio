@@ -31,7 +31,7 @@ export async function exportComposition(job: CompositionExport, control: JobCont
     control.signal?.throwIfAborted();
     const asset = job.assets.get(placement.asset)!;
     const query = placementQuery(asset, playable(asset, placement.pick), readTrack(placement, clipDurationS(asset, placement.pick), job.timeS, job.timelineS).clipTimeS, 0);
-    const { scene } = figureFrame(asset, query, { view: job.view, viewpoint: job.viewpoint, scale: { denominator: job.scale }, language: job.language, transparent: true, annotations: { dimensions: false, scaleBar: false, legend: false, labels: false, ground: false } });
+    const { scene } = figureFrame(asset, query, { view: job.view, style: "realistic", viewpoint: job.viewpoint, scale: { denominator: job.scale }, language: job.language, transparent: true, annotations: { dimensions: false, scaleBar: false, legend: false, labels: false, ground: false } });
     parts.push({ id: placement.id, asset: asset.id, title: asset.title[job.language], xM: linePosition(job.viewpoint, placement, extent).horizontalM, liftM: linePosition(job.viewpoint, placement, extent).liftM, mirrored: placement.mirrored && job.viewpoint === "elevation", markup: writeSvg(scene), widthMm: scene.widthMm, heightMm: scene.heightMm, originXMm: scene.metadata.origin.xMm, originYMm: scene.metadata.origin.yMm });
     control.progress?.(index + 1, drawable.length, label);
   }

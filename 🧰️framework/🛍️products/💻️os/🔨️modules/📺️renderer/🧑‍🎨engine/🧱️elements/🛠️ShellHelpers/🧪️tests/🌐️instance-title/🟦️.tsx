@@ -2,12 +2,12 @@
 
 import Ajv2020 from "ajv/dist/2020.js";
 import { cleanup, render, screen } from "@semio-tech/ui-react/test";
-import { Mode, uiDataLabel } from "@semio-tech/ui-react";
+import { Mode, uiDataLabel, uiI18n } from "@semio-tech/ui-react";
 import { type WindowLayoutNode, windowIdOf } from "@semio-tech/ui-layout";
 import { createMemoryStoragePort } from "@semio-tech/framework";
 import { isIconName } from "@semio-tech/framework/assets";
 import { createWorldProjectionTemplates, decodeWorldProjectionTemplateId, encodeWorldProjectionTemplateId, worldProjectionSpecIconId, worldProjectionSpecLabel, worldProjectionTemplateApplySpec, worldProjectionTemplateSelectionId, type WorldProjectionSpec, type WorldProjectionTemplateDescriptor } from "@semio-tech/framework/infinite/world/r3f";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { resolveFrameworkLayoutSeed, retitleWindowLayoutNode } from "../../🛣️route-and-chrome/🟦️.tsx";
 import fixture from "../🧫️fixtures/🌐️instance-title/🔣️.json" with { type: "json" };
 import { type ActiveSession } from "../../../🐚️Shell/📦️program-sessions/🟦️.ts";
@@ -16,6 +16,10 @@ import { initialShellState, shellReducer } from "../../../🐚️Shell/🕹️sh
 function leaves(node: WindowLayoutNode): Extract<WindowLayoutNode, { kind: "window" }>[] {
   return node.kind === "window" ? [node] : node.children.flatMap(leaves);
 }
+
+beforeAll(async () => {
+  await uiI18n.changeLanguage("en");
+});
 
 afterEach(() => {
   cleanup();

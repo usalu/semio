@@ -41,7 +41,7 @@ const ON_AXIS_TOL: f64 = 1e-7;
 /// the edge's own trace, and the rotation-arc rail is a genuine `Curve2::Circle` of `radius_at(t)`
 /// centred at the surface's local origin (angle-linear in UV, exact for any sweep angle).
 enum RevSurface {
-    AngleLinear { surface: Surface, v_at: Box<dyn Fn(f64) -> f64>, flip: bool },
+    AngleLinear { surface: Surface, v_at: Box<dyn Fn(f64) -> f64>, flip: bool, mirror: bool },
     PlanarAnnulus { surface: Surface, uv_at: Box<dyn Fn(f64) -> (f64, f64)>, radius_at: Box<dyn Fn(f64) -> f64>, flip: bool },
 }
 
@@ -72,7 +72,7 @@ fn classify(curve: &Curve3, origin: Pnt3, axis: Vec3) -> Result<RevSurface, Kern
                 let speed = dir.dot(axis);
                 let v0 = (lo - foot).dot(axis);
                 let flip = speed < 0.0;
-                return Ok(RevSurface::AngleLinear { surface: Surface::Cylinder { frame, radius }, v_at: Box::new(move |t| v0 + speed * t), flip });
+                return Ok(RevSurface::AngleLinear { surface: Surface::Cylinder { frame, radius }, v_at: Box::new(move |t| v0 + speed * t), flip, mirror: false });
             }
             if dir_n.dot(axis).abs() < 1e-9 {
                 let foot = origin + axis * (lo - origin).dot(axis);
@@ -100,7 +100,7 @@ fn classify(curve: &Curve3, origin: Pnt3, axis: Vec3) -> Result<RevSurface, Kern
             let frame = Frame3 { origin: apex, x: x_hat, y: z_toward.cross(x_hat), z: z_toward };
             let v0 = (lo - apex).dot(z_toward);
             let speed = dir.dot(z_toward);
-            Ok(RevSurface::AngleLinear { surface: Surface::Cone { frame, half_angle }, v_at: Box::new(move |t| v0 + speed * t), flip: false })
+            Ok(RevSurface::AngleLinear { surface: Surface::Cone { frame, half_angle }, v_at: Box::new(move |t| v0 + speed * t), flip: false, mirror: sample_along < 0.0 })
         }
         Curve3::Circle { frame, radius } => {
             if frame.z.dot(axis).abs() > 1e-6 || (origin - frame.origin).dot(frame.z).abs() > 1e-6 {
@@ -110,11 +110,11 @@ fn classify(curve: &Curve3, origin: Pnt3, axis: Vec3) -> Result<RevSurface, Kern
             let major = dist_to_axis(frame.origin, origin, axis);
             if major < ON_AXIS_TOL {
                 let x_hat = frame.x.normalized().unwrap_or(Vec3::X);
-                return Ok(RevSurface::AngleLinear { surface: Surface::Sphere { frame: Frame3 { origin: axis_foot, x: x_hat, y: axis.cross(x_hat), z: axis }, radius: *radius }, v_at: Box::new(|t| t), flip: false });
+                return Ok(RevSurface::AngleLinear { surface: Surface::Sphere { frame: Frame3 { origin: axis_foot, x: x_hat, y: axis.cross(x_hat), z: axis }, radius: *radius }, v_at: Box::new(|t| t), flip: false, mirror: false });
             }
             let x_hat = (frame.origin - axis_foot).normalized().unwrap();
             let rframe = Frame3 { origin: axis_foot, x: x_hat, y: axis.cross(x_hat), z: axis };
-            Ok(RevSurface::AngleLinear { surface: Surface::Torus { frame: rframe, major_radius: major, minor_radius: *radius }, v_at: Box::new(|t| t), flip: false })
+            Ok(RevSurface::AngleLinear { surface: Surface::Torus { frame: rframe, major_radius: major, minor_radius: *radius }, v_at: Box::new(|t| t), flip: false, mirror: false })
         }
         Curve3::Ellipse { .. } => Err(KernelError::Operation("revolve: elliptical profile edges are not yet supported".into())),
         Curve3::Nurbs { .. } => Err(KernelError::Operation("revolve: free-form (NURBS) profile edges are not yet supported (exact rational surface-of-revolution construction not implemented in this pass — see 📓️w2c-sweeps.md)".into())),
@@ -141,15 +141,16 @@ fn axis_orbit_edge(body: &mut Body, axis_origin: Pnt3, axis: Vec3, position: Pnt
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 fn lateral_pcurves(body: &mut Body, rev: RevSurface, range: (f64, f64), angle: f64, true_circles: bool) -> LateralSurfaceCurves {
     match rev {
-        RevSurface::AngleLinear { surface, v_at, flip } => {
+        RevSurface::AngleLinear { surface, v_at, flip, mirror } => {
             let surf_id = body.surfaces.insert(surface);
             let (v0, v1) = (v_at(range.0), v_at(range.1));
             let slope = v_at(1.0) - v_at(0.0);
             let origin_v = v_at(0.0);
+            let sense = if mirror { -1.0 } else { 1.0 };
             let start_pc = body.curves2.insert(Curve2::Line { origin: Pnt2::new(0.0, origin_v), dir: Vec2::new(0.0, slope) });
-            let end_pc = body.curves2.insert(Curve2::Line { origin: Pnt2::new(angle, origin_v), dir: Vec2::new(0.0, slope) });
-            let left_pc = body.curves2.insert(Curve2::Line { origin: Pnt2::new(0.0, v0), dir: Vec2::new(1.0, 0.0) });
-            let right_pc = body.curves2.insert(Curve2::Line { origin: Pnt2::new(0.0, v1), dir: Vec2::new(1.0, 0.0) });
+            let end_pc = body.curves2.insert(Curve2::Line { origin: Pnt2::new(sense * angle, origin_v), dir: Vec2::new(0.0, slope) });
+            let left_pc = body.curves2.insert(Curve2::Line { origin: Pnt2::new(0.0, v0), dir: Vec2::new(sense, 0.0) });
+            let right_pc = body.curves2.insert(Curve2::Line { origin: Pnt2::new(0.0, v1), dir: Vec2::new(sense, 0.0) });
             (surf_id, [(start_pc, range), (left_pc, (0.0, angle)), (end_pc, range), (right_pc, (0.0, angle))], flip)
         }
         RevSurface::PlanarAnnulus { surface, uv_at, radius_at, flip } => {
@@ -288,7 +289,30 @@ impl RevolveJob {
         let rev = classify(&curve, self.axis_origin, self.axis)?;
         let is_annulus = matches!(&rev, RevSurface::PlanarAnnulus { .. });
         let outward_annulus = matches!(&rev, RevSurface::PlanarAnnulus { radius_at, .. } if radius_at(range.1) > radius_at(range.0));
-        let (surf_id, [pc0, pc_left, pc1, pc_right], flip) = lateral_pcurves(body, rev, range, TAU, true);
+        let slope = match &rev {
+            RevSurface::AngleLinear { v_at, mirror, .. } => (v_at(range.1) - v_at(range.0)) * if *mirror { -1.0 } else { 1.0 },
+            RevSurface::PlanarAnnulus { .. } => 0.0,
+        };
+        let outward_flip = match &rev {
+            RevSurface::AngleLinear { surface, .. } => {
+                let (forward, profile) = (body.coedges.get(coedge).unwrap().forward, body.faces.get(self.profile).and_then(|f| body.surfaces.get(f.surface).map(|s| (s.clone(), f.flipped))));
+                let middle = 0.5 * (range.0 + range.1);
+                let (point, tangent) = (curve.eval(middle), curve.tangent(middle));
+                let found = semio_framework_3d_brep_surface::surface_ops::closest_uv(surface, surface.domain(), point, 1e-9);
+                match (profile, tangent, surface.normal(found.u, found.v)) {
+                    (Some((Surface::Plane { frame }, flipped)), Some(tangent), Some(normal)) => {
+                        let travel = tangent * if forward { 1.0 } else { -1.0 };
+                        let outward = travel.cross(frame.z * if flipped { -1.0 } else { 1.0 });
+                        Some(normal.dot(outward) < 0.0)
+                    }
+                    _ => None,
+                }
+            }
+            RevSurface::PlanarAnnulus { .. } => None,
+        };
+        let (surf_id, [pc0, pc_left, pc1, pc_right], speed_flip) = lateral_pcurves(body, rev, range, TAU, true);
+        let flip = outward_flip.unwrap_or(speed_flip);
+        let reversed = if is_annulus { false } else { slope < 0.0 || (slope == 0.0 && speed_flip) };
         let (axis_origin, axis) = (self.axis_origin, self.axis);
         let c_start = *self.rail_cache.entry(v0).or_insert_with(|| {
             let p = body.vertices.get(v0).unwrap().position;
@@ -304,10 +328,10 @@ impl RevolveJob {
             self.laterals.push(build_face(body, surf_id, &loops, outward_annulus, Tol::DEFAULT, rec));
             return Ok(());
         }
-        let (members, pcurves, flip) = if flip {
-            (vec![(c_end, true), (edge_id, false), (c_start, false), (edge_id, true)], vec![pc_right, (pc1.0, range), pc_left, (pc0.0, range)], true)
+        let (members, pcurves) = if reversed {
+            (vec![(c_end, true), (edge_id, false), (c_start, false), (edge_id, true)], vec![pc_right, (pc1.0, range), pc_left, (pc0.0, range)])
         } else {
-            (vec![(c_start, true), (edge_id, true), (c_end, false), (edge_id, false)], vec![pc_left, (pc0.0, range), pc_right, (pc1.0, range)], false)
+            (vec![(c_start, true), (edge_id, true), (c_end, false), (edge_id, false)], vec![pc_left, (pc0.0, range), pc_right, (pc1.0, range)])
         };
         self.laterals.push(build_face(body, surf_id, &[LoopSpec { members, pcurves }], flip, Tol::DEFAULT, rec));
         Ok(())

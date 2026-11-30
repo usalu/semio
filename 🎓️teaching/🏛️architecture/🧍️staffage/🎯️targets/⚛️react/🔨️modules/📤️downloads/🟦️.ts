@@ -12,7 +12,7 @@
 import * as library from "@teaching/staffage";
 import { SVG_NAMESPACE, developFlow, modelScene, shownFlow, transportOf, withPngText, writeDxf, writePdf, writeSvg, writeZip } from "@teaching/staffage";
 import type { ExportFormat as SchemaExportFormat } from "@teaching/staffage";
-import type { Asset, DrawingScene, EvaluationQuery, JobControl, ModelScene, Slug, Text, View } from "@teaching/staffage";
+import type { Asset, DrawingScene, EvaluationQuery, JobControl, ModelScene, Slug, StyleId, Text, View } from "@teaching/staffage";
 import { VIEWPOINT_PHRASES } from "../🔭️viewpoints/🟦️.ts";
 import { ensureViewpoint } from "../🧮️pipeline/🦥️lazy/🟦️.ts";
 import { allViews, depictionOptions, evaluateState, frameOf, queryAt, sceneOf, sceneWithAir, structureOf, thermalOf } from "../🧮️pipeline/🟦️.ts";
@@ -120,26 +120,26 @@ function timeTag(seconds: number): string {
   return `t${seconds.toFixed(2).replace(".", "p")}`;
 }
 
-/** 🏷️ The file name of a 3D download, the very name the library, the batch and the command line give the same file: `<asset>.<pose>.glb` (every authored scale and mode as scenes), `<asset>.<pose>.pose.json` or `<asset>.<clip>.clip.json` (the multi-scene model), `<asset>.<clip>.s<scale>.<view>.fbx` (one clip at one scale in one view) and `<asset>.zip`. */
-export const spatialFilename = (asset: Asset, format: SpatialExportFormat, what: { readonly pose?: Slug; readonly clip?: Slug }, scale: number, view: View): string => {
+/** 🏷️ The file name of a 3D download, the very name the library, the batch and the command line give the same file: `<asset>.<pose>.glb` (every authored scale and mode as scenes), `<asset>.<pose>.pose.json` or `<asset>.<clip>.clip.json` (the multi-scene model), `<asset>.<clip>.s<scale>.<view>.fbx` (one clip at one scale in one view) and `<asset>.zip`, each with the style in the stem when it is not realistic (the library names the styled file). */
+export const spatialFilename = (asset: Asset, format: SpatialExportFormat, what: { readonly pose?: Slug; readonly clip?: Slug }, scale: number, view: View, style: StyleId): string => {
   switch (format) {
     case "glb":
-      return library.glbName(asset.id, what.pose!);
+      return library.glbName(asset.id, what.pose!, style);
     case "fbx":
-      return library.fbxName(asset.id, what.clip!, scale, view);
+      return library.fbxName(asset.id, what.clip!, scale, view, style);
     case "model":
-      return what.pose === undefined ? library.modelName(asset.id, "clip", what.clip!) : library.modelName(asset.id, "pose", what.pose);
+      return what.pose === undefined ? library.modelName(asset.id, "clip", what.clip!, style) : library.modelName(asset.id, "pose", what.pose, style);
     case "model-zip":
-      return library.zipName(asset.id);
+      return library.zipName(asset.id, style);
   }
 };
 
-/** 📏️ The export file name: `<asset>_<pose | clip-t…>_<viewpoint>_<representation>_1-<denominator>.<ext>`, so the outputs of the three viewpoints never collide; a 3D format is named by {@link spatialFilename}, the name of the library. */
+/** 📏️ The export file name: `<asset>_<pose | clip-t…>_<viewpoint>_<representation>_<style>_1-<denominator>.<ext>`, so the outputs of the three viewpoints and of the styles never collide; a 3D format is named by {@link spatialFilename}, the name of the library. */
 export function exportFilename(asset: Asset, query: EvaluationQuery, request: DepictionRequest, format: ExportFormat, sheet: "single" | "all-views" = "single"): string {
-  if (isSpatialExport(format)) return spatialFilename(asset, format, query.kind === "pose" ? { pose: query.pose } : query.kind === "clip" ? { clip: query.clip } : {}, request.scale.denominator, request.view);
+  if (isSpatialExport(format)) return spatialFilename(asset, format, query.kind === "pose" ? { pose: query.pose } : query.kind === "clip" ? { clip: query.clip } : {}, request.scale.denominator, request.view, request.style);
   const what = query.kind === "pose" ? query.pose : query.kind === "clip" ? (format === "png-sequence" || format === "mp4" || format === "webm" ? query.clip : `${query.clip}-${timeTag(query.timeS)}`) : `${query.from}-to-${query.to}`;
   const view = sheet === "all-views" && format === "pdf" ? "all-views" : request.view;
-  return `${slug(asset.id)}_${slug(what)}_${request.viewpoint}_${view}_1-${request.scale.denominator}.${EXTENSION[format]}`;
+  return `${slug(asset.id)}_${slug(what)}_${request.viewpoint}_${view}_${request.style}_1-${request.scale.denominator}.${EXTENSION[format]}`;
 }
 
 function metadataText(scene: DrawingScene): Record<string, string> {
@@ -147,8 +147,8 @@ function metadataText(scene: DrawingScene): Record<string, string> {
   return {
     Title: `${metadata.title.en} / ${metadata.title.de}`,
     Software: "semio staffage archive",
-    Description: `asset ${metadata.asset}, representation ${metadata.view}, viewpoint ${VIEWPOINT_PHRASES[metadata.viewpoint].en} (${metadata.viewpoint}), scale 1:${metadata.scale.denominator}, t ${metadata.timeS} s, paper ${scene.widthMm} x ${scene.heightMm} mm`,
-    Comment: JSON.stringify({ asset: metadata.asset, query: metadata.query, timeS: metadata.timeS, view: metadata.view, viewpoint: metadata.viewpoint, scale: metadata.scale.denominator, mmPerMetre: metadata.mmPerMetre }),
+    Description: `asset ${metadata.asset}, representation ${metadata.view}, style ${metadata.style}, viewpoint ${VIEWPOINT_PHRASES[metadata.viewpoint].en} (${metadata.viewpoint}), scale 1:${metadata.scale.denominator}, t ${metadata.timeS} s, paper ${scene.widthMm} x ${scene.heightMm} mm`,
+    Comment: JSON.stringify({ asset: metadata.asset, query: metadata.query, timeS: metadata.timeS, view: metadata.view, style: metadata.style, viewpoint: metadata.viewpoint, scale: metadata.scale.denominator, mmPerMetre: metadata.mmPerMetre }),
   };
 }
 
@@ -202,12 +202,12 @@ const macrotask = (): Promise<void> => new Promise((resolve) => setTimeout(resol
 async function frameScenes(asset: Asset, query: EvaluationQuery, options: ExportOptions, count: number, fps: number, control: JobControl | undefined, label: Text): Promise<DrawingScene[]> {
   const request = depictionOptions(options);
   const pose = query.kind === "pose" ? query.pose : null;
-  const still = pose === null ? null : evaluateState(asset, { kind: "pose", pose }, request.representation);
+  const still = pose === null ? null : evaluateState(asset, { kind: "pose", pose }, request.representation, options.styling);
   const airy = (request.flow?.length ?? 0) > 0;
   const scenes: DrawingScene[] = [];
   for (let n = 0; n < count; n++) {
     check(control);
-    scenes.push(still === null || pose === null ? sceneOf(evaluateState(asset, queryAt(query, n / fps), request.representation), request) : airy ? sceneWithAir(still, request, transportOf({ asset, query: { kind: "pose", pose, timeS: n / fps } }, request)) : sceneOf(still, request));
+    scenes.push(still === null || pose === null ? sceneOf(evaluateState(asset, queryAt(query, n / fps), request.representation, options.styling), request) : airy ? sceneWithAir(still, request, transportOf({ asset, query: { kind: "pose", pose, timeS: n / fps } }, request)) : sceneOf(still, request));
     control?.progress?.(n + 1, count, label);
     await macrotask();
   }
@@ -238,7 +238,7 @@ export async function exportFigure(asset: Asset, query: EvaluationQuery, options
     if (isSpatialExport(format)) return await exportSpatialFigure(asset, query, options, format, control);
     await ensureViewpoint(options.viewpoint);
     const sheet = options.sheet ?? "single";
-    const state = evaluateState(asset, query, depictionOptions(options).representation);
+    const state = evaluateState(asset, query, depictionOptions(options).representation, options.styling);
     const airy = (depictionOptions(options).flow?.length ?? 0) > 0;
     if (airy && query.kind !== "transition") await developFlow(state, depictionOptions(options), control ?? {});
 
@@ -329,7 +329,7 @@ async function exportSpatialFigure(asset: Asset, query: EvaluationQuery, options
   const { exportSpatial } = await import("../🧊️spatial/📤️exports/🟦️.ts");
   const pose = options.pose ?? (query.kind === "pose" ? query.pose : asset.presentation.defaultPose);
   const clip = options.clip ?? (query.kind === "clip" ? query.clip : asset.presentation.defaultClip);
-  const request = { scale: options.scale.denominator, view: options.view, ...(options.environment === undefined ? {} : { environment: options.environment }), ...(options.thermalQuantity === undefined ? {} : { thermalQuantity: options.thermalQuantity }), ...(options.forceQuantity === undefined ? {} : { forceQuantity: options.forceQuantity }), ...(options.range === undefined ? {} : { range: options.range }), ...(options.theme === undefined ? {} : { theme: options.theme }) };
+  const request = { style: options.style, ...(options.styling === undefined ? {} : { styling: options.styling }), scale: options.scale.denominator, view: options.view, ...(options.environment === undefined ? {} : { environment: options.environment }), ...(options.thermalQuantity === undefined ? {} : { thermalQuantity: options.thermalQuantity }), ...(options.forceQuantity === undefined ? {} : { forceQuantity: options.forceQuantity }), ...(options.range === undefined ? {} : { range: options.range }), ...(options.theme === undefined ? {} : { theme: options.theme }) };
   const which = format === "glb" ? { pose } : format === "fbx" ? { clip } : format === "model" ? (options.clip !== undefined || (options.pose === undefined && query.kind === "clip") ? { clip } : { pose }) : {};
   const made = await exportSpatial(asset, format, { ...request, ...which }, { ...(control?.signal === undefined ? {} : { signal: control.signal }), progress: (d, t, l) => control?.progress?.(Math.round((d / Math.max(t, 1)) * 100), 100, l) });
   return { status: "done", format, filename: made.filename, mime: made.mime, bytes: made.bytes, blob: new Blob([made.bytes as BlobPart], { type: made.mime }), details: { metadataEmbedded: format !== "fbx", notes: made.notes } };

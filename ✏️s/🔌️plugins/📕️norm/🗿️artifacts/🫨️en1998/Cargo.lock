@@ -7851,6 +7851,7 @@ dependencies = [
  "semio-s-artifact-norm-en1998-io",
  "semio-s-artifact-norm-en1998-model",
  "semio-s-artifact-norm-en1998-mut-buildings",
+ "semio-s-artifact-norm-en1998-mut-buildings-site",
  "semio-s-artifact-norm-en1998-mutations",
  "semio-s-artifact-norm-en1998-mutations-demo",
  "semio-s-artifact-norm-en1998-schema",

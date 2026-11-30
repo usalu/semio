@@ -100,7 +100,7 @@ describe("build surface oracle", () => {
   it("declares a lease priority per entry point: fan-out tools are background, every valid golden vector carries exactly the declared class, nothing is interactive", () => {
     const declared = new Map<string, string>(policy.tools.filter((row: any) => row.priority !== undefined).map((row: any) => [toolName(row), row.priority]));
     expect(policy.priority.variable).toBe("SEMIO_LEASE_PRIORITY");
-    expect([...declared.keys()].sort()).toEqual(["affected", "bench_run", "concurrency_run", "conformance_run", "incremental_run", "run_many", "test", "units_run"]);
+    expect([...declared.keys()].sort()).toEqual(["affected", "bench_run", "concurrency_run", "conformance_run", "incremental_run", "run_many", "test", "test_target", "units_run"]);
     for (const value of declared.values()) expect(value).toBe("background");
     const vectors = golden.vectors.filter((vector: any) => vector.environment !== null && vector.environment !== undefined);
     expect(vectors.length).toBeGreaterThan(10);

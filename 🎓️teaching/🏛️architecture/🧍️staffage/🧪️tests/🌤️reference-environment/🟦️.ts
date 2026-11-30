@@ -33,7 +33,7 @@ beforeAll(async () => {
 });
 
 const withReference = (asset: Asset, referenceEnvironment: unknown): Asset => ({ ...asset, thermal: { ...asset.thermal, referenceEnvironment } }) as Asset;
-const argv = (extra: readonly string[], view = "thermal"): readonly string[] => ["--asset", "solar-thermal-collector", "--pose", "operating", "--view", view, "--scale", String(SCALE), "--format", "svg", "--viewpoint", "elevation", "--out", "unused", "--lang", "en", ...extra];
+const argv = (extra: readonly string[], view = "thermal"): readonly string[] => ["--style", "realistic", "--asset", "solar-thermal-collector", "--pose", "operating", "--view", view, "--scale", String(SCALE), "--format", "svg", "--viewpoint", "elevation", "--out", "unused", "--lang", "en", ...extra];
 
 async function exported(extra: readonly string[], asset = "solar-thermal-collector", pose = "operating"): Promise<string> {
   return withScratch(async (out) => {
@@ -46,7 +46,7 @@ async function exported(extra: readonly string[], asset = "solar-thermal-collect
 function oracle(asset: Asset, environment: Environment | undefined, pose = "operating"): string {
   const selector = { kind: "scale", scale: { denominator: SCALE } } as const;
   const state = evaluate(asset, { kind: "pose", pose }, selector);
-  return writeSvg(depict(state, { ...defaultDepictionOptions("thermal", "en", SCALE, "elevation"), transparent: false, flow: DEFAULT_FLOW_LAYERS, flowDevelopS: FLOW_DEVELOP_S, ...(environment === undefined ? {} : { environment }) }));
+  return writeSvg(depict(state, { ...defaultDepictionOptions("realistic", "thermal", "en", SCALE, "elevation"), transparent: false, flow: DEFAULT_FLOW_LAYERS, flowDevelopS: FLOW_DEVELOP_S, ...(environment === undefined ? {} : { environment }) }));
 }
 
 describe("🧬️ the declaration", () => {

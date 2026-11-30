@@ -14,7 +14,7 @@
   ],
   "cases": [
     {"name": "warming: younger than the warm-up or measured fewer than three times, every grant is charged in full", "availableMegabytes": 5304, "ages": {"old": 30, "plan": 30, "fresh": 30}, "observations": 2, "probe": 1200},
-    {"name": "converging: 30 s into the 120 s window the charge is a quarter of the way to the target", "availableMegabytes": 5304, "ages": {"old": 90, "plan": 90, "fresh": 90}, "probe": 1200},
+    {"name": "converging: 30 s into the 60 s window the charge is half way to the target", "availableMegabytes": 5304, "ages": {"old": 90, "plan": 90, "fresh": 90}, "probe": 1200},
     {"name": "converged live snapshot: the 1200 MB request that waited 7 minutes fits the headroom the over-reservation held", "availableMegabytes": 5304, "probe": 1200},
     {"name": "converged live snapshot: a 1900 MB request fits as well", "availableMegabytes": 5304, "probe": 1900},
     {"name": "converged live snapshot: 3600 MB still waits, the room is real", "availableMegabytes": 5304, "probe": 3600},

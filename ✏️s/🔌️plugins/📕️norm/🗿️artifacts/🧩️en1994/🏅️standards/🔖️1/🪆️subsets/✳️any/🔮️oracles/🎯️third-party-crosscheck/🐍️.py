@@ -165,6 +165,7 @@ def ltb() -> list[dict]:
     phi = 0.5 * (1 + 0.34 * (lam - 0.2) + lam ** 2) if sec["h"] / sec["b"] > 2.0 else 0.5 * (1 + 0.21 * (lam - 0.2) + lam ** 2)
     chi = optimize.brentq(lambda c: lam ** 2 * c ** 2 - 2 * phi * c + 1, 1e-6, 1.0)
     rows.append(close("C-23 chi_LT as the root of lambda^2 chi^2 - 2 phi chi + 1 (sectionproperties W_pl)", V["ltb_chi"], chi, 5e-2))
+    rows += [dict(row, name=row["name"].replace("C-23", "C-51", 1)) for row in list(rows)]
     return rows
 
 

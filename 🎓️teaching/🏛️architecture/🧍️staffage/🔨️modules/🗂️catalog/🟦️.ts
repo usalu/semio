@@ -9,11 +9,12 @@
  * @see ../🧮️evaluation/🟦️.ts — `evaluate`, used for the extent and plant checks
  */
 import { CATEGORIES, PARAMETER_SOURCES, POWER_BASES, SCALE_BANDS, SCALE_DENOMINATORS, UNAVAILABLE_CAUSES, PLANAR_VIEWPOINTS, operatingKeyOf } from "../../🧬️schema/🟦️.ts";
-import type { Asset, AuthoredRepresentation, BoneOffset, ScaleDenominator, VolumeSolid, Environment, EnvironmentPreset, Manifest, PrintProfile, Shape, Slug, SymbolRepresentation, Text, PlanarViewpoint } from "../../🧬️schema/🟦️.ts";
+import type { Asset, AuthoredRepresentation, StyleId, BoneOffset, ScaleDenominator, VolumeSolid, Environment, EnvironmentPreset, Manifest, PrintProfile, Shape, Slug, SymbolRepresentation, Text, PlanarViewpoint } from "../../🧬️schema/🟦️.ts";
 import type { EvaluatedState } from "../🔗️contracts/🟦️.ts";
 import { VIEWPOINT_CAPTIONS } from "../🎨️depiction/✂️section/🟦️.ts";
 import { sampleClip, samplePose } from "../🎞️animation/🟦️.ts";
 import { evaluate, flattenGeometry } from "../🧮️evaluation/🟦️.ts";
+import { manifestStylesIssues } from "./🎭️styles/🟦️.ts";
 import { exportIssues, loftShapeIssues, volumeIssues, weightIssues } from "./🧊️volume/🟦️.ts";
 import { POWER_TOLERANCE_W, totalPowerW } from "../🌡️thermal/⚡️power/🟦️.ts";
 import { analyticRules } from "./🧊️volumes/🧱️rules/🟦️.ts";
@@ -185,7 +186,8 @@ function shapeFieldIssues(shape: Shape, path: string, add: (path: string, code: 
   if (kind === undefined) return add(path, "shape-field", `Shape "${shape.id}" has the kind ${JSON.stringify(shape.kind)}, which is none of capsule, ellipse, rect, poly, path, member, loft and body.`, `Form "${shape.id}" hat die Art ${JSON.stringify(shape.kind)}, die keine von capsule, ellipse, rect, poly, path, member, loft und body ist.`);
   const allowed = new Set([...SHAPE_REQUIRED, ...SHAPE_OPTIONAL, ...kind.required, ...kind.optional]);
   for (const key of Object.keys(entry)) {
-    if (!allowed.has(key)) add(`${path}.${key}`, "shape-field", `Shape "${shape.id}" of kind ${shape.kind} has the member "${key}", which it does not define.`, `Form "${shape.id}" der Art ${shape.kind} hat das Mitglied "${key}", das sie nicht kennt.`);
+    if (key === "swatch") add(`${path}.${key}`, "style-swatch-forbidden", `Shape "${shape.id}" names the swatch "${String(entry[key])}"; swatches belong to the renditions of a style, never to the representations of an asset.`, `Form "${shape.id}" nennt die Farbfläche "${String(entry[key])}"; Farbflächen gehören zu den Wiedergaben eines Stils, nie zu den Darstellungen eines Assets.`);
+    else if (!allowed.has(key)) add(`${path}.${key}`, "shape-field", `Shape "${shape.id}" of kind ${shape.kind} has the member "${key}", which it does not define.`, `Form "${shape.id}" der Art ${shape.kind} hat das Mitglied "${key}", das sie nicht kennt.`);
     else if (entry[key] === null) add(`${path}.${key}`, "shape-field", `Shape "${shape.id}" has the member "${key}" set to null; leave it out.`, `Form "${shape.id}" hat das Mitglied "${key}" auf null gesetzt; es ist wegzulassen.`);
   }
   for (const key of [...SHAPE_REQUIRED, ...kind.required]) if (entry[key] === undefined) add(`${path}.${key}`, "shape-field", `Shape "${shape.id}" of kind ${shape.kind} lacks the member "${key}", which it requires.`, `Form "${shape.id}" der Art ${shape.kind} fehlt das Mitglied "${key}", das sie verlangt.`);
@@ -858,9 +860,9 @@ export function validateAsset(source: Asset, context: AssetContext = {}): readon
   return out;
 }
 
-/** 📋️ Every inconsistency between the manifest and the asset documents; entries and assets must agree on id, category, named (non-key) poses, clips, per-scale representation status, symbols, viewpoints, exports, completion, heights (5 %) and widths (10 %), analytics follow from the asset, every `asset` alternative of an unavailable representation exists, every category has a folder and lists as many entries as it has assets. */
-export function validateManifest(manifest: Manifest, assets: readonly Asset[]): readonly Issue[] {
-  const out: Issue[] = [];
+/** 📋️ Every inconsistency between the manifest and the asset documents (and, with `renditions`, the styles of every row against the rendition files on disk); entries and assets must agree on id, category, named (non-key) poses, clips, per-scale representation status, symbols, viewpoints, exports, completion, heights (5 %) and widths (10 %), analytics follow from the asset, every `asset` alternative of an unavailable representation exists, every category has a folder and lists as many entries as it has assets. */
+export function validateManifest(manifest: Manifest, assets: readonly Asset[], renditions?: ReadonlyMap<Slug, readonly StyleId[]>): readonly Issue[] {
+  const out: Issue[] = [...manifestStylesIssues(manifest, renditions)];
   const add = (path: string, code: string, en: string, de: string): void => void out.push({ path, code, message: text(en, de) });
   const byId = new Map(assets.map((asset) => [asset.id, asset]));
   textIssues(manifest, "$", out);

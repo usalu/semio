@@ -3,6 +3,7 @@ use semio_framework_3d_brep_construction::primitives::{make_cone, make_cylinder,
 use semio_framework_3d_brep_sweep::{extrude_face, revolve_face};
 use semio_framework_3d_brep_analysis::{manifold_report, mass_properties, topology_counts, validity, ShapeScope, Watertightness};
 use semio_framework_3d_brep_tessellation::tessellate_solid;
+use semio_framework_3d_brep_representation::contract::SurfaceKind;
 use semio_framework_3d_brep_vector::matrix::Affine3;
 use semio_framework_3d_brep_mesh_io::import_obj_to_body;
 use semio_framework_test_fixtures::fixture_path;
@@ -54,6 +55,9 @@ fn build_operand(body: &mut Body, rec: &mut OpRecorder, spec: &Value) -> Result<
     }
     Ok(solid)
 }
+
+/// 📐 The chord deflection every result is tessellated at; an inscribed mesh loses at most this much thickness over its curved area (planar faces have no chord error), so its volume may differ from the exact one by `DEFLECTION · curved area` and no more.
+const DEFLECTION: f64 = 0.01;
 
 fn mesh_measures(mesh: &MeshTransfer) -> (f64, f64) {
     let point = |i: u32| {
@@ -110,10 +114,12 @@ fn run_case(entry: &Value, tolerance: &Value) -> Result<String, String> {
         note(counts.euler_characteristic == number(&expected["euler"]) as i64, format!("euler {} vs {}", counts.euler_characteristic, expected["euler"]));
         note(counts.shells == expected["shells"].as_u64().expect("shells") as usize, format!("shells {} vs {}", counts.shells, expected["shells"]));
     }
-    match tessellate_solid(&body, result, 0.01) {
+    match tessellate_solid(&body, result, DEFLECTION) {
         Ok(mesh) => {
             let (mesh_volume, mesh_area) = mesh_measures(&mesh);
-            note(rel(mesh_volume, number(&expected["volume"]), 3.0 * number(&tolerance["volume"]).max(1e-2)), format!("tessellated volume {mesh_volume} vs {}", expected["volume"]));
+            let curved_area: f64 = mesh.face_infos.iter().filter(|face| face.surface_kind != SurfaceKind::Plane).map(|face| face.area).sum();
+            let sag_bound = DEFLECTION * curved_area / number(&expected["volume"]).abs().max(1e-9);
+            note(rel(mesh_volume, number(&expected["volume"]), (3.0 * number(&tolerance["volume"]).max(1e-2)).max(sag_bound)), format!("tessellated volume {mesh_volume} vs {}", expected["volume"]));
             note(rel(mesh_area, number(&expected["area"]), 3.0 * number(&tolerance["area"]).max(1e-2)), format!("tessellated area {mesh_area} vs {}", expected["area"]));
         }
         Err(e) => note(false, format!("tessellation: {e:?}")),
@@ -123,12 +129,12 @@ fn run_case(entry: &Value, tolerance: &Value) -> Result<String, String> {
 
 /// 🧪 Every case of the language-agnostic differential fixture, run in parallel: `manifold-3d` measured the expected volume,
 /// area, Euler characteristic and shell count of each `a op b`, and the exact kernel must reproduce them with a valid,
-/// watertight result whose tessellation agrees too. `KB1_ONLY` narrows the run to ids containing that text.
+/// watertight result whose tessellation agrees too. `KB1_ONLY` narrows the run to ids containing any of its comma-separated texts.
 #[test]
 fn boolean_differential_matrix_matches_manifold_oracle() {
     let fixture: Value = serde_json::from_str(&std::fs::read_to_string(fixture_path!("../../🧪️tests/🧫️fixtures/differential-matrix/🔣️.json")).unwrap()).unwrap();
     let only = std::env::var("KB1_ONLY").ok();
-    let cases: Vec<&Value> = fixture["cases"].as_array().unwrap().iter().filter(|c| only.as_ref().is_none_or(|text| c["id"].as_str().unwrap().contains(text.as_str()))).collect();
+    let cases: Vec<&Value> = fixture["cases"].as_array().unwrap().iter().filter(|c| only.as_ref().is_none_or(|text| text.split(',').any(|part| c["id"].as_str().unwrap().contains(part)))).collect();
     let threads = std::env::var("KB1_THREADS").ok().and_then(|t| t.parse().ok()).unwrap_or(4usize);
     let limit = std::env::var("KB1_LIMIT").ok().and_then(|t| t.parse().ok()).unwrap_or(120u64);
     let next = AtomicUsize::new(0);
@@ -308,4 +314,72 @@ fn cone_lateral_trim_accepts_every_interior_point_down_to_the_apex() {
         }
     }
     assert!(outside.is_empty(), "interior points rejected by the trim: {outside:?}");
+}
+
+/// 🧪 The p-curve of a circle in a plane is the exact image of the circle over the circle's own parameter, in a chart of either handedness: every sample lies on the circle to rounding, which a fitted interpolation reaches only to its fit tolerance and which decides the rotation order of an arc that touches a straight boundary edge.
+#[test]
+fn a_plane_circle_has_an_exact_pcurve_over_its_own_parameter() {
+    use semio_framework_3d_brep_curve::Curve3;
+    use semio_framework_3d_brep_surface::Surface;
+    use semio_framework_3d_brep_vector::matrix::Frame3;
+    let plane = Surface::Plane { frame: Frame3 { origin: Pnt3::new(0.0, 0.0, 2.0), ..Frame3::WORLD } };
+    let mut worst = 0.0f64;
+    for (normal, range) in [(Vec3::Z, (0.3, 2.0)), (-Vec3::Z, (0.0, std::f64::consts::TAU))] {
+        let circle = Curve3::Circle { frame: Frame3::from_normal(Pnt3::new(1.0, 1.0, 2.0), normal).unwrap(), radius: 1.5 };
+        let (pcurve, prange) = arrangement::fitted_pcurve(&plane, &circle, range, 1e-9);
+        for k in 0..=64 {
+            let f = k as f64 / 64.0;
+            let uv = pcurve.eval(prange.0 + (prange.1 - prange.0) * f);
+            worst = worst.max(plane.eval(uv.x, uv.y).distance(circle.eval(range.0 + (range.1 - range.0) * f)));
+        }
+    }
+    assert!(worst < 1e-13, "worst deviation {worst:e}");
+}
+
+/// 🧪 The parameter at which a circle touches a straight line is found to the last digit, not to the square root of the machine precision a search on the distance reaches: the tangent of the imprint arc that starts there must be the line's, because the rotation order of the two at the node decides which face each side belongs to.
+#[test]
+fn a_circle_touching_a_line_is_located_to_the_last_digit() {
+    use semio_framework_3d_brep_curve::Curve3;
+    use semio_framework_3d_brep_vector::matrix::Frame3;
+    let circle = Curve3::Circle { frame: Frame3::WORLD, radius: 1.0 };
+    let line = Curve3::Line { origin: Pnt3::new(1.0, -1.0, 0.0), dir: Vec3::new(0.0, 1.0, 0.0) };
+    let turn = |t: f64| {
+        let point = circle.eval(t);
+        Some(circle.d1(t).cross(line.d1(closest_parameter(&line, (-5.0, 5.0), point, 1e-9).t)))
+    };
+    let found = clip_endpoint_snapping::tangent_contact_parameter(&turn, (-0.02, 0.0123)).unwrap();
+    assert!(found.abs() < 1e-14, "touch at {found:e}");
+}
+
+/// 🧪 Two circles that cross at a shallow angle (14 degrees, as the sphere's section and a cone's base circle do in the differential matrix) meet to rounding from a start a few thousandths away: Gauss-Newton converges quadratically where alternating projection contracts by `cos²` of the angle (0.94) per step.
+#[test]
+fn circles_crossing_at_a_shallow_angle_meet_to_rounding() {
+    use semio_framework_3d_brep_curve::Curve3;
+    use semio_framework_3d_brep_vector::matrix::Frame3;
+    let big = Curve3::Circle { frame: Frame3::WORLD, radius: 3.75f64.sqrt() };
+    let small = Curve3::Circle { frame: Frame3 { origin: Pnt3::new(1.0, 0.0, 0.0), ..Frame3::WORLD }, radius: 1.0 };
+    let (t, s) = clip_endpoint_snapping::crossing_parameters(&big, &small, (0.2523, 0.5), 0.1).unwrap();
+    assert!(big.eval(t).distance(small.eval(s)) < 1e-13, "gap {:e}", big.eval(t).distance(small.eval(s)));
+    assert!((t - (3.75f64 - 1.875f64.powi(2)).sqrt().atan2(1.875)).abs() < 1e-12, "t = {t}");
+}
+
+/// 🧪 Four 2x2x2 blocks turned a quarter turn about Z around an uncovered centre fuse into 12 outer walls, 4 walls of the central hole and
+/// two caps whose merged outline has 12 sides and one hole: 18 faces, whatever the order of the folded unions.
+#[test]
+fn fused_pinwheel_merges_coplanar_pieces_into_holed_caps() {
+    let mut body = Body::new();
+    let mut rec = OpRecorder::new();
+    let base = make_box(&mut body, 2.0, 2.0, 2.0, &mut rec).unwrap();
+    let base = transform_solid(&mut body, base, &Affine3::translation(Vec3::new(0.5, -1.0, 0.0)), &mut rec).unwrap();
+    let mut current = base;
+    for quarter in 1..4 {
+        let copy = transform_solid(&mut body, base, &Affine3::rotation_axis_angle(Vec3::Z, f64::from(quarter) * std::f64::consts::FRAC_PI_2), &mut rec).unwrap();
+        current = boolean_solid(&mut body, current, copy, BooleanOp::Unite, 1e-6, &mut rec).unwrap();
+    }
+    let faces = body.solid_faces(current);
+    assert_eq!(faces.len(), 18);
+    let capped: Vec<(usize, usize)> = faces.iter().map(|&f| body.faces.get(f).unwrap()).filter(|face| !face.inners.is_empty()).map(|face| (body.loop_coedges(face.outer.unwrap()).len(), face.inners.len())).collect();
+    assert_eq!(capped, vec![(12, 1), (12, 1)]);
+    let mass = mass_properties(&body, &ShapeScope::solid(current), 1e-6).unwrap();
+    assert!((mass.volumetric.unwrap().volume - 30.0).abs() < 1e-9 && (mass.area - 78.0).abs() < 1e-9);
 }

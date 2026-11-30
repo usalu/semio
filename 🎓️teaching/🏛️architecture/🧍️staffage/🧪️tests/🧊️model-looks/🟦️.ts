@@ -41,7 +41,7 @@ const itemsOf = (scene: DrawingScene): Map<string, Extract<DrawingItem, { kind: 
 function scene2d(asset: Asset, view: View, pose: string): { scene: DrawingScene; shapes: Map<string, Extract<DrawingItem, { kind: "path" }>> } {
   const query = { kind: "pose", pose } as const;
   const state = evaluate(asset, query, selector);
-  const options = defaultDepictionOptions(view, "en", SCALE, "elevation");
+  const options = defaultDepictionOptions("realistic", view, "en", SCALE, "elevation");
   const analysis = view === "thermal" ? { thermal: solveThermalAt(asset, query) } : view === "forces" || view === "moments" ? { structure: solveStructure(state) } : {};
   const scene = depict(state, options, analysis);
   return { scene, shapes: itemsOf(scene) };
@@ -98,12 +98,12 @@ describe("🧊️ the seven views as looks of one geometry", () => {
   it("has the views of each mode as variants over the geometry of that mode, every base material bound in each, and the base look equal to light-solid", async () => {
     const expected = { body: ["dark-line", "dark-solid", "light-line", "light-solid"], thermal: ["thermal"], structure: ["forces", "moments"] } as const;
     for (const [mode, views] of Object.entries(expected)) {
-      const document = await modelOf(asset, { scale: SCALE, view: views[0], poses: [], clips: [] });
+      const document = await modelOf(asset, { style: "realistic", scale: SCALE, view: views[0], poses: [], clips: [] });
       expect(document.variants.map((v) => v.id), mode).toEqual(views);
       const surfaces = new Set(document.solids.filter((s) => !s.tags?.includes("glyph")).map((s) => s.material));
       for (const variant of document.variants) for (const id of surfaces) expect(variant.bindings[id], `${variant.id} binds ${id}`).toBeDefined();
     }
-    const body = await modelOf(asset, { scale: SCALE, view: "light-solid", poses: [], clips: [] });
+    const body = await modelOf(asset, { style: "realistic", scale: SCALE, view: "light-solid", poses: [], clips: [] });
     for (const solid of body.solids) {
       const base = body.materials.find((m) => m.id === solid.material)!;
       near(base.baseColor.slice(0, 3), lookOf(body, "light-solid", solid.id).rgb, 1e-12, `base ${solid.id}`);
@@ -111,20 +111,20 @@ describe("🧊️ the seven views as looks of one geometry", () => {
   });
 
   it.each(["dark-solid", "light-solid", "dark-line", "light-line"] as const)("paints %s like the 2D view: tone ramp, paper, glazing", async (view) => {
-    const document = await modelOf(asset, { scale: SCALE, view, poses: [], clips: [] });
+    const document = await modelOf(asset, { style: "realistic", scale: SCALE, view, poses: [], clips: [] });
     expect(compare(asset, document, view, "stand")).toBeGreaterThanOrEqual(8);
     expect(document.materials.filter((m) => m.id.startsWith(`${view}-`) && !m.id.endsWith("edge")).every((m) => m.unlit === view.endsWith("-line"))).toBe(true);
   });
 
   it("paints the thermal view with the 2D thermal colours of the same regions under the default range and the span of a scene", async () => {
     for (const pose of ["stand", "carry-bag"]) {
-      const document = await modelOf(asset, { scale: SCALE, view: "thermal", at: { kind: "pose", pose }, poses: [pose], clips: [] });
+      const document = await modelOf(asset, { style: "realistic", scale: SCALE, view: "thermal", at: { kind: "pose", pose }, poses: [pose], clips: [] });
       expect(compare(asset, document, "thermal", pose)).toBeGreaterThanOrEqual(8);
     }
-    const spanned = await modelOf(asset, { scale: SCALE, view: "thermal", thermalSpanK: 12, poses: [], clips: [] });
+    const spanned = await modelOf(asset, { style: "realistic", scale: SCALE, view: "thermal", thermalSpanK: 12, poses: [], clips: [] });
     const query = { kind: "pose", pose: asset.poses[0]!.id } as const;
     const state = evaluate(asset, query, selector);
-    const scene = depict(state, { ...defaultDepictionOptions("thermal", "en", SCALE, "elevation"), range: { mode: "span", spanK: 12 } }, { thermal: solveThermalAt(asset, query) });
+    const scene = depict(state, { ...defaultDepictionOptions("realistic", "thermal", "en", SCALE, "elevation"), range: { mode: "span", spanK: 12 } }, { thermal: solveThermalAt(asset, query) });
     let paired = 0;
     for (const { solid, item } of pairs(asset, spanned, "thermal", scene)) {
       near(lookOf(spanned, "thermal", solid.id).rgb, linear(item.fill!.color), 1e-6, `span ${solid.id}`);
@@ -135,11 +135,11 @@ describe("🧊️ the seven views as looks of one geometry", () => {
 
   it("solves the thermal view in the environment the caller names, as the 2D view does", async () => {
     const environment = { ...asset.thermal.environment, airTempC: 31, meanRadiantTempC: 33, solarWM2: 650, windMS: 0.2 };
-    const document = await modelOf(asset, { scale: SCALE, view: "thermal", environment, poses: [], clips: [] });
+    const document = await modelOf(asset, { style: "realistic", scale: SCALE, view: "thermal", environment, poses: [], clips: [] });
     const query = { kind: "pose", pose: asset.poses[0]!.id } as const;
     const state = evaluate(asset, query, selector);
-    const scene = depict(state, { ...defaultDepictionOptions("thermal", "en", SCALE, "elevation"), environment }, { thermal: solveThermalAt(asset, query, environment) });
-    const own = await modelOf(asset, { scale: SCALE, view: "thermal", poses: [], clips: [] });
+    const scene = depict(state, { ...defaultDepictionOptions("realistic", "thermal", "en", SCALE, "elevation"), environment }, { thermal: solveThermalAt(asset, query, environment) });
+    const own = await modelOf(asset, { style: "realistic", scale: SCALE, view: "thermal", poses: [], clips: [] });
     let differs = 0;
     for (const { solid, item } of pairs(asset, document, "thermal", scene)) {
       near(lookOf(document, "thermal", solid.id).rgb, linear(item.fill!.color), 1e-6, `environment ${solid.id}`);
@@ -149,20 +149,20 @@ describe("🧊️ the seven views as looks of one geometry", () => {
   });
 
   it.each(["forces", "moments"] as const)("paints the %s view with the 2D member colours of the same bones", async (view) => {
-    const document = await modelOf(asset, { scale: SCALE, view, at: { kind: "pose", pose: "carry-bag" }, poses: ["carry-bag"], clips: [] });
+    const document = await modelOf(asset, { style: "realistic", scale: SCALE, view, at: { kind: "pose", pose: "carry-bag" }, poses: ["carry-bag"], clips: [] });
     expect(compare(asset, document, view, "carry-bag")).toBeGreaterThanOrEqual(8);
   });
 
   it("animates the analytic colours: at every sampled instant the material colours equal the 2D colours of the same instant", async () => {
     const clip = asset.clips.find((c) => c.id === "walk")!;
     for (const view of ["thermal", "forces", "moments"] as const) {
-      const document = await modelOf(asset, { scale: SCALE, view, poses: [], clips: ["walk"] });
+      const document = await modelOf(asset, { style: "realistic", scale: SCALE, view, poses: [], clips: ["walk"] });
       expect(document.animations[0]!.channels.some((c) => "material" in c.target), view).toBe(true);
       for (const timeS of [0, 0.2, 0.5, 0.8]) {
         const sampled = sampleMaterials(document, "walk", timeS);
         const query = { kind: "clip", clip: "walk", timeS } as const;
         const state = evaluate(asset, query, selector);
-        const scene = depict(state, defaultDepictionOptions(view, "en", SCALE, "elevation"), view === "thermal" ? { thermal: solveThermalAt(asset, query) } : { structure: solveStructure(state) });
+        const scene = depict(state, defaultDepictionOptions("realistic", view, "en", SCALE, "elevation"), view === "thermal" ? { thermal: solveThermalAt(asset, query) } : { structure: solveStructure(state) });
         let paired = 0;
         for (const { solid, item } of pairs(asset, document, view, scene)) {
           const bound = document.variants.find((v) => v.id === view)!.bindings[document.solids.find((s) => s.id === solid.id)!.material]!;
@@ -178,7 +178,7 @@ describe("🧊️ the seven views as looks of one geometry", () => {
 
   it("sizes the force arrows by the 2D rule capped by amendment D1: the vertical arrows measure the paper length of the drawn ones or 0.35 of the largest extent of the asset, whichever is smaller, tip on the application point, pointing along the force", async () => {
     const pose = "carry-bag";
-    const document = await modelOf(asset, { scale: SCALE, view: "forces", at: { kind: "pose", pose }, poses: [pose], clips: [] });
+    const document = await modelOf(asset, { style: "realistic", scale: SCALE, view: "forces", at: { kind: "pose", pose }, poses: [pose], clips: [] });
     const { shapes } = scene2d(asset, "forces", pose);
     const replay = poseModel(document, pose);
     let compared = 0;
@@ -204,7 +204,7 @@ describe("🧊️ the seven views as looks of one geometry", () => {
 
   it("sizes the moment arcs by the 2D rule capped by amendment D1: a planar moment has the paper radius 1.6 + 3.2 sqrt(M / max) mm of the drawn curl or half of 0.35 of the largest extent, whichever is smaller", async () => {
     const pose = "carry-bag";
-    const document = await modelOf(asset, { scale: SCALE, view: "moments", at: { kind: "pose", pose }, poses: [pose], clips: [] });
+    const document = await modelOf(asset, { style: "realistic", scale: SCALE, view: "moments", at: { kind: "pose", pose }, poses: [pose], clips: [] });
     const { shapes } = scene2d(asset, "moments", pose);
     let compared = 0;
     for (const [id, item] of shapes) {
@@ -239,7 +239,7 @@ describe("🧊️ the seven views as looks of one geometry", () => {
   });
 
   it("tags every glyph and hides it by default: glyph base materials are fully transparent, only their own view shows them", async () => {
-    const document = await modelOf(asset, { scale: SCALE, view: "forces", at: { kind: "pose", pose: "carry-bag" }, poses: [], clips: [] });
+    const document = await modelOf(asset, { style: "realistic", scale: SCALE, view: "forces", at: { kind: "pose", pose: "carry-bag" }, poses: [], clips: [] });
     const glyphs = document.solids.filter((s) => s.tags?.includes("glyph"));
     expect(glyphs.length).toBeGreaterThan(4);
     for (const solid of glyphs) {

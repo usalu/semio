@@ -186,3 +186,26 @@ fn workspace_root_above_resolves_every_vector_of_the_neutral_workspace_corpus() 
     }
     let _ = std::fs::remove_dir_all(&base);
 }
+
+#[test]
+fn workspace_root_among_takes_the_first_start_that_lies_in_a_declared_workspace() {
+    let base = std::env::temp_dir().join(format!("semio-workspace-among-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&base);
+    let (first, second, outside) = (base.join("first/deep/crate"), base.join("second/deep"), std::path::PathBuf::from("/"));
+    for (root, start) in [(base.join("first"), &first), (base.join("second"), &second)] {
+        std::fs::create_dir_all(start).expect("start directory");
+        std::fs::write(root.join("📋️project.json"), "{}").expect("project marker");
+        std::fs::write(root.join("package.json"), r#"{"workspaces":["a"]}"#).expect("package marker");
+    }
+    assert_eq!(workspace_root_among([outside.clone(), second.clone(), first.clone()]), Some(base.join("second")));
+    assert_eq!(workspace_root_among([first, second]), Some(base.join("first")));
+    assert_eq!(workspace_root_among([outside]), None);
+    assert_eq!(workspace_root_among(std::iter::empty()), None);
+    let _ = std::fs::remove_dir_all(&base);
+}
+
+#[test]
+fn the_default_leaf_reader_resolves_the_checkout_of_a_cargo_run_without_a_baked_path() {
+    let root = runtime_workspace_root().expect("a cargo test runs inside the checkout");
+    assert!(root.join("📋️project.json").is_file() && root.join("package.json").is_file());
+}

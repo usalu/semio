@@ -129,6 +129,8 @@ async fn turn(app: &mut SourcingTestApp, instance: u32, effects: &mut Vec<Effect
         effects.push(effect);
     }
     let _ = app.0.take_typed_operation_event();
+    while app.0.take_typed_operation_ui_progress().is_some() {}
+    while app.0.take_typed_operation_composed_result().is_some() {}
     let _ = app.0.take_typed_operation_completion().await.expect("completion");
     let _ = app.0.take_typed_operation_ui_scope();
 }
@@ -195,5 +197,67 @@ async fn restock_cancelled_after_its_first_checkpoint_leaves_the_document_unchan
     assert!(loaded(&effects).is_none(), "a cancelled restock publishes no document: {effects:?}");
     assert!(!lanes.contains(&TypedOperationResultLane::Fault), "an explicit Cancel is a normal terminal outcome");
     assert!(visible_units(&app).is_empty());
+    assert_eq!(app.snapshot().expect("snapshot"), before, "the document is unchanged");
+}
+
+/// ⚖️ LAW (d): the restock is listed as visible progress, with zero units and so its Cancel control, immediately after its dispatch, before any maintenance turn has run, and is delisted once it ends.
+#[semio_framework_async_macros::async_test]
+async fn restock_is_listed_from_dispatch_before_its_first_step() {
+    let mut app = new_app().await;
+    let instance = laws::meta("local").instance_id;
+    dispatch_meta(&mut app, &SourcingCurationCommand::StockFromCatalogue(StockFromCatalogue {}), &laws::meta("local")).await;
+    let listed = visible_units(&app);
+    assert_eq!(listed.len(), 1, "the dispatched restock is listed at once: {listed:?}");
+    assert_eq!(listed[0].2, 0, "no step has completed yet");
+    assert!(!listed[0].3, "an uncancelled restock is not cancelling");
+    let (mut effects, mut lanes) = (Vec::new(), Vec::new());
+    for _ in 0..100_000 {
+        turn(&mut app, instance, &mut effects, &mut lanes).await;
+        if !app.has_pending_typed_operations() {
+            break;
+        }
+    }
+    effects.extend(settle(&mut app).await);
+    assert!(loaded(&effects).is_some(), "the restock still publishes its document load");
+    assert!(visible_units(&app).is_empty(), "a finished restock is delisted");
+}
+
+/// ⚖️ LAW (e): a cancel sent while the restock is still pending, before any maintenance turn, ends it as a normal cancelled outcome: no fault, no document load, the document unchanged, the operation delisted and nothing left pending.
+#[semio_framework_async_macros::async_test]
+async fn restock_cancelled_while_still_pending_leaves_the_document_unchanged() {
+    let mut app = new_app().await;
+    let before = app.snapshot().expect("snapshot");
+    let actor = laws::meta("local");
+    FRESH_GRANT.with(|slot| *slot.get_or_init(|| app.1.cx().retained_grant()));
+    let policy = semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
+    dispatch_meta(&mut app, &SourcingCurationCommand::StockFromCatalogue(StockFromCatalogue {}), &actor).await;
+    let listed = visible_units(&app);
+    assert_eq!(listed.len(), 1, "the dispatched restock is listed before any turn: {listed:?}");
+    let (operation, generation, ..) = listed[0];
+    let cancel = semio_framework_value::DslValue::object([
+        ("operationId".to_owned(), semio_framework_value::DslValue::String(format!("{operation:016x}"))),
+        ("generation".to_owned(), semio_framework_value::DslValue::String(format!("{generation:016x}"))),
+    ]);
+    laws::dispatch_fixture_action(&mut app.0, "cancelTypedOperation", Some(cancel), &actor, &mut laws::fixture_identity(), app.1.cx(), policy.close).await.expect("cancel the pending restock by its exact identity");
+    assert!(visible_units(&app).iter().all(|listed| listed.3), "a cancelled pending restock lists as cancelling until it ends");
+    let (mut effects, mut lanes) = (Vec::new(), Vec::new());
+    for _ in 0..100_000 {
+        if !app.has_pending_typed_operations() {
+            break;
+        }
+        turn(&mut app, actor.instance_id, &mut effects, &mut lanes).await;
+    }
+    effects.extend(settle(&mut app).await);
+    assert!(!app.has_pending_typed_operations(), "nothing stays pending after the cancel");
+    assert!(loaded(&effects).is_none(), "a cancelled restock publishes no document: {effects:?}");
+    assert!(!lanes.contains(&TypedOperationResultLane::Fault), "an explicit Cancel is a normal terminal outcome");
+    assert!(lanes.contains(&TypedOperationResultLane::Terminal), "the typed outcome of a user-requested cancel is the Terminal lane: {lanes:?}");
+    assert!(visible_units(&app).is_empty(), "the cancelled restock is delisted");
+    let tools = &app.0.tools;
+    assert!(tools.latest_wins_commands.is_empty(), "no pending command is left");
+    assert!(tools.tool_operations.is_empty(), "no mounted operation is left");
+    assert_eq!(tools.tool_cancellations.active_operation_count(), 0, "every cancellation lease is terminal-empty");
+    assert!(tools.typed_operation_reservations.iter().all(Option::is_none), "every operation slot reservation is released");
+    assert!(!tools.operation_progress_retired, "the retired progress state is drained");
     assert_eq!(app.snapshot().expect("snapshot"), before, "the document is unchanged");
 }

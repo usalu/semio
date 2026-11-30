@@ -203,9 +203,9 @@ impl<'a> PreviewGraphTargets<'a> {
 /// 🔌️ Geometry endpoints reached through a hovered wire or inlet.
 #[derive(Default)]
 pub struct PreviewWireHover<'a> {
-    ports: std::collections::BTreeSet<String>,
-    input_widgets: std::collections::BTreeSet<&'a str>,
-    output_widgets: std::collections::BTreeSet<&'a str>,
+    pub ports: std::collections::BTreeSet<String>,
+    pub input_widgets: std::collections::BTreeSet<&'a str>,
+    pub output_widgets: std::collections::BTreeSet<&'a str>,
 }
 
 impl<'a> PreviewWireHover<'a> {

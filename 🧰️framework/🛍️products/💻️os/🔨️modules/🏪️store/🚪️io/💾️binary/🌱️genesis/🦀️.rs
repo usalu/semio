@@ -24,7 +24,7 @@ impl ArtifactGenesisPackCapture {
     pub fn step(&mut self, source: &OwnedSchemaRecordCursor, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, OwnedSchemaDecodeDiagnostic> {
         if cx.replacement_is_stale(self.replacement) || cx.is_cancelled() { return Err(ArtifactEnvelopeFreshVcsAuthority::<(), ()>::diagnostic("artifact-envelope.genesis-pack-stale")); }
         cx.set_stage("artifact-genesis-pack");
-        { static N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0); let n = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed); if n < 4 || n % 20000 == 0 { eprintln!("[DEBUG] a2 genesis n={n} relative={} extent_end={} fuel={} fuel_exhausted={} deadline_exceeded={}", self.relative, self.token.end.saturating_sub(self.token.start), cx.fuel_remaining(), cx.fuel_exhausted(), cx.deadline_exceeded()); } }
+        { static N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0); let n = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed); if n < 4 || n % 20000 == 0 {  } }
         while !self.complete && !cx.should_yield() && cx.fuel_remaining() != 0 {
             if self.token.start + self.relative as u64 + 1 >= self.token.end { self.complete = true; break; }
             let mut pair = [0; 1];

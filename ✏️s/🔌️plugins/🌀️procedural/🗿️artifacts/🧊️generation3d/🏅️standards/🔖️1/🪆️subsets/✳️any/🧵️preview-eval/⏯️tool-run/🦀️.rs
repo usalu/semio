@@ -343,11 +343,12 @@ impl PreviewEvalRunRequest {
     }
 }
 
+/// 🧯️ The parked extension work a run's release hop owes a cancellation.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(crate) struct PreviewCancellationWork {
-    pub(crate) brep_evaluation: bool,
-    pub(crate) brep_tessellation: bool,
-    pub(crate) math: bool,
+pub struct PreviewCancellationWork {
+    pub brep_evaluation: bool,
+    pub brep_tessellation: bool,
+    pub math: bool,
 }
 
 impl PreviewEvalRunLink {
@@ -364,6 +365,8 @@ impl PreviewEvalRunLink {
             self.cancellation_work.math |= actor == math && invocation.capability == "evaluate";
         }
     }
+
+    pub fn attach_port(&mut self, port: ToolRunJobPort) { self.port = Some(port); }
 
     pub fn windows(&self) -> &[(String, &'static str)] {
         &self.windows

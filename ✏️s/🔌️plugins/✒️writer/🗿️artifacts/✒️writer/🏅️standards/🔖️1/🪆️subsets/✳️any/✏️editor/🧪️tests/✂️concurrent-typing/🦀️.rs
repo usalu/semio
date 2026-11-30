@@ -38,7 +38,7 @@ struct Author {
 
 fn author_meta(actor: &str) -> ActionMeta {
     let mut meta = meta(actor);
-    meta.view_state = Some(main_window_view());
+    meta.view_state = Some(main_window_view().into());
     meta
 }
 
@@ -95,7 +95,7 @@ async fn two_authors_typing_at_once_keep_both_runs_and_undo_only_their_own() {
     let different_points = exchange(&mut a, &mut b).await;
     assert!(different_points.starts_with('B') && different_points.contains("Aend"), "runs at different points land where their authors put them: {different_points:?}");
     let admitted = semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut a.0, "undo", None, &author_meta("actor-a"), &mut semio_plugin::artifact_app_laws::fixture_identity(), a.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.expect("a's undo is admitted");
-    settle_framework_reserved_admission(&mut a.0, admitted).await.expect("a's undo commits");
+    settle_framework_reserved_admission(&mut a.0, admitted, a.1.cx()).await.expect("a's undo commits");
     settle_registered_typed_operation(&mut a.0, meta("actor-a").instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), a.1.cx()).await.expect("a's undo publishes");
     let undone = exchange(&mut a, &mut b).await;
     assert!(!undone.contains("Aend") && undone.starts_with('B') && undone.contains("beta"), "a's undo removes only a's own run on both replicas: {undone:?}");

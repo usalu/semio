@@ -10,12 +10,12 @@ const elasticity=HOST_POLICY_V1.sliceHostElasticity as {maximumMegabytes:number;
 const wait=(milliseconds:number)=>new Promise<void>(resolve=>setTimeout(resolve,milliseconds));
 type Fake={emit:(event:string,value:unknown,extra?:unknown)=>void;env:Record<string,string|undefined>};
 
-const harness=(options:{hostMegabytes?:number;tripped?:(env:Record<string,string|undefined>)=>boolean;limitBytes?:(env:Record<string,string|undefined>)=>number}) => {
+const harness=(options:{short?:boolean;hostMegabytes?:number;tripped?:(env:Record<string,string|undefined>)=>boolean;limitBytes?:(env:Record<string,string|undefined>)=>number}) => {
  const workers:Fake[]=[],decisions:{key:string;used:number;budget:number;kind?:string}[]=[];let current:Fake|undefined;
  const pool=createSlicePoolV1({workerUrl:new URL("file:///unused.mjs"),maximum:1,graceMilliseconds:50,sampleMilliseconds:10,heartbeatMilliseconds:30,hostMegabytes:options.hostMegabytes??16384,elasticity,unlearnedMegabytes:2048,
-  planGuard:{...guard,settleWaitMilliseconds:20},hostPressure:()=>"normal",report:()=>undefined,
+  planGuard:{...guard,settleWaitMilliseconds:20},hostPressure:()=>options.short?"warn":"normal",report:()=>undefined,
   pressure:()=>({sample:()=>({tripped:options.tripped?.(current?.env??{})===true,kind:"memory",value:99,limit:20,seconds:30}),stop:()=>undefined}),
-  headroom:()=>({limitBytes:options.limitBytes?.(current?.env??{})??Infinity,currentBytes:100*MiB,availableBytes:8000*MiB}),
+  headroom:()=>({limitBytes:options.limitBytes?.(current?.env??{})??Infinity,currentBytes:100*MiB,availableBytes:(options.short?1000:8000)*MiB}),
   reserve:async({megabytes}:{megabytes:number})=>({megabytes,attach:()=>undefined,release:()=>undefined}),
   observe:async()=>1000,
   createWorker:(_url:unknown,_data:unknown,env:Record<string,string|undefined>)=>{const listeners:Record<string,(value:unknown,extra?:unknown)=>void>={},fake:Fake={emit:(event,value,extra)=>listeners[event]?.(value,extra),env};workers.push(fake);current=fake;
@@ -64,7 +64,7 @@ test("the hand-off line exists in English and German with the owners, the attemp
 });
 
 test("a worker killed from outside (the warden cancel: exit code null, signal SIGKILL) is a resource-transient stop: the load is cut one level and started again, never a stage failure",async()=>{
- const{pool,decisions,start,next}=harness({}),run=start("killed");
+ const{pool,decisions,start,next}=harness({short:true}),run=start("killed");
  (await next(1)).emit("exit",null,"SIGKILL");
  const second=await next(2);expect(cap(second)).toBe("2");second.emit("message",{type:"done",graph:{ok:1}});
  expect(await run).toEqual({graph:{ok:1}});expect(decisions.map(row=>row.key)).toEqual(["killed"]);await pool.close();
@@ -76,7 +76,7 @@ test("the line of a kill from outside says it was ended inside its grant and nev
 });
 
 test("a worker killed at the last cut level is started again as a restart with its cause named, and the next worker finishes; an exit code other than a signal stays a failure",async()=>{
- const{pool,workers,next,start}=harness({}),run=start("killed-last");
+ const{pool,workers,next,start}=harness({short:true}),run=start("killed-last");
  for(let at=1;at<=GRAPH_CUT_POLICY_V1.levels+1;at++)(await next(at)).emit("exit",null,"SIGKILL");
  const last=await next(GRAPH_CUT_POLICY_V1.levels+2);last.emit("message",{type:"done",graph:{ok:2}});
  expect(await run).toEqual({graph:{ok:2}});expect(workers.length).toBe(GRAPH_CUT_POLICY_V1.levels+2);await pool.close();

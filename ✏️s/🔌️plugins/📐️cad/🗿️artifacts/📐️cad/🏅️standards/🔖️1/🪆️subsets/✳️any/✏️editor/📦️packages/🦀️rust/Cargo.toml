@@ -15,6 +15,26 @@ workspace = true
 [lib]
 path = "../../🦀️.rs"
 
+[[test]]
+name = "cad_editor_panes"
+path = "../../🧪️tests/🪧️panes/🦀️.rs"
+
+[[test]]
+name = "cad_editor_commands"
+path = "../../🧪️tests/🧩️suites/🪢️commands/🦀️.rs"
+
+[[test]]
+name = "cad_editor_import"
+path = "../../🧪️tests/🧩️suites/📥️import/🦀️.rs"
+
+[[test]]
+name = "cad_editor_history"
+path = "../../🧪️tests/🧩️suites/⏪️history/🦀️.rs"
+
+[[test]]
+name = "cad_editor_view"
+path = "../../🧪️tests/🧩️suites/👁️view/🦀️.rs"
+
 [dependencies]
 semio-framework-composition-admission = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🧬️schema/🧩️composition/📥️admission/📦️packages/🦀️rust" }
 base64_codec = { workspace = true }
@@ -52,6 +72,7 @@ semio-s-artifact-cad-cad-transform = { workspace = true }
 semio-s-artifact-cad-cad-transient = { workspace = true }
 semio-s-artifact-stdio-semio = { workspace = true }
 semio-s-artifact-stdio-semio-model = { workspace = true }
+semio-framework-trace = { workspace = true }
 
 [dev-dependencies]
 semio-plugin-host-configuration = { path = "../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/👷️job/📨️emission/🏛️host/📦️packages/🦀️rust", features = ["testkit"] }
@@ -60,6 +81,7 @@ semio-os-kernel = { workspace = true, features = ["protocol-laws", "mutation-tes
 semio-plugin = { workspace = true, features = ["artifact-app-testing"] }
 semio-s-artifact-cad-cad-inferences = { workspace = true, features = ["derive-testing"] }
 serde_json = { workspace = true }
+semio-framework-hash = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🔏️hash/📦️packages/🦀️rust" }
 semio-os-store-test-support = { path = "../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧰️test-support/📦️packages/🦀️rust" }
 semio-framework-io-sqlite-snapshot-testing-backing = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🚪️io/🪶️sqlite-snapshot/🧪️testing/💰️backing/📦️packages/🦀️rust" }
 semio-ui-declaration = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🖱️ui/📜️declaration/📦️packages/🦀️rust" }
@@ -76,6 +98,11 @@ semio-s-artifact-cad-cad-mut-nodes = { workspace = true }
 semio-s-artifact-cad-cad-typology = { workspace = true }
 semio-s-artifact-stdio-semio-brep = { workspace = true }
 semio-framework-test-fixtures = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🧪️test/🧲️fixture-reader/📦️packages/🦀️rust" }
+semio-s-artifact-cad-cad-editor-fixture-dispatch = { workspace = true }
+semio-s-artifact-cad-cad-editor-fixture-actions = { workspace = true }
+semio-s-artifact-cad-cad-editor-fixture-history = { workspace = true }
+semio-s-artifact-cad-cad-editor-fixture-media = { workspace = true }
+semio-s-artifact-cad-cad-editor-fixture-view = { workspace = true }
 
 [[test]]
 name = "original_host_configuration"

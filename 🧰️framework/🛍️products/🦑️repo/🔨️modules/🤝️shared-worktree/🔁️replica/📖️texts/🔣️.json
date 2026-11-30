@@ -6,6 +6,10 @@
       "en": "Self-check passed: {modules} modules load, {schemas} schemas compile, {texts} text catalogues are complete in all languages.",
       "de": "Selbstprüfung bestanden: {modules} Module laden, {schemas} Schemas übersetzen sich, {texts} Textkataloge sind in allen Sprachen vollständig."
     },
+    "selfcheck.skipped": {
+      "en": "Self-check steps skipped, the temporary directory {temporary} is full: {checks}; free space there, the code was judged without them.",
+      "de": "Schritte der Selbstprüfung übersprungen, das temporäre Verzeichnis {temporary} ist voll: {checks}; dort Platz schaffen, der Code wurde ohne sie beurteilt."
+    },
     "selfcheck.failed": {
       "en": "Self-check failed: {error}",
       "de": "Selbstprüfung fehlgeschlagen: {error}"
@@ -313,6 +317,10 @@
     "fleet.warning.stage": {
       "en": "  warning: {origin} does not have the stage of the archivist yet ({detail}): it waits or is blocked for that reason and keeps its own stage meanwhile, so its index tree differs until it is resolved",
       "de": "  Warnung: {origin} hat die Stage des Archivars noch nicht ({detail}): sie wartet oder ist aus diesem Grund blockiert und behält solange ihre eigene Stage, deshalb weicht ihr Index-Baum ab, bis es gelöst ist"
+    },
+    "fleet.warning.view": {
+      "en": "  note: the `git status` view of {origin} differs ({detail}) while code, manifest, head and stage tree agree; views read at different moments differ in files edited or deleted in between, `fleet --diff` lists the lines",
+      "de": "  Hinweis: die `git status`-Ansicht von {origin} weicht ab ({detail}), obwohl Code, Manifest, Head und Stage-Baum übereinstimmen; zu verschiedenen Zeitpunkten gelesene Ansichten unterscheiden sich in den dazwischen bearbeiteten oder gelöschten Dateien, `fleet --diff` listet die Zeilen"
     },
     "fleet.warning.stage-observation": {
       "en": "  warning: the current Git stage of {origin} could not be verified ({detail})",

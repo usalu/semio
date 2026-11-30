@@ -1,16 +1,16 @@
 /** 🗺️ The address of the archive: which page is open and every meaningful state of it, as a shareable hash such as `#/humans/walking-commuter?view=thermal&scale=50&clip=walk-cycle&t=1.2`.
  *
  * Route: `#/` overview · `#/all` · `#/<category>` · `#/<category>/<asset>` · `#/collections[/<id>]` · `#/compare` · `#/playground` (the section playground) · `#/playground/plan` (the floor plan playground) · `#/playground/3d` (the 3D playground).
- * Parameters carry only what differs from the default, in a stable order, so `format(parse(x))` is canonical and a link reproduces the state: filters (`q cat an h root done sort dir`),
- * the viewer (`view vp cam vl scale pose|clip t zoom pan bg th tq fq range pat fl dg rate loop xs xf xd`, then the air: `env` the reference environment preset, `air mrt sky gnd rh wind wdir sun dif hpa` the values set by hand (°C, per cent, m/s, the bearing the air moves towards in degrees with 0 ahead and 90 to the asset's left, W/m², hPa), `wp z0 zr ti tf tt life seed` the conditions of the flow (`wp=log` the logarithmic wind profile with roughness length and reference height in m, turbulence intensity in per cent, its floor in m/s and its Lagrangian time in s, parcel life in s, seed) and `fsp fst fpe fex ftr fsw` the detail of the flow marks (spacing and shortest streak in paper mm, tracer period and exposure in s, the fading trail of the parcel paths in s, the width of the widest stream in paper mm); `fl` lists the air flow layers of the thermal view, `s` streams, `t` tracers, `m` moisture, `f` fog, `p` parcel paths, `0` none; `vp` is `elevation`, `front`, `plan`, `axonometric` or `model`, `cam` the camera preset of the 3D model), the comparison (`p` per pane: `asset~view~selection~viewpoint~air`, the last the air of that pane as `name:value` pairs joined by `;`, the names of the viewer's air) and the playground (`p` per placement, `len`, `dep`, `tl`, `cam`, `vp` of its section tab).
+ * Parameters carry only what differs from the default, in a stable order, so `format(parse(x))` is canonical and a link reproduces the state: filters (`q cat an sty h root done sort dir`, `sty` the styles an asset must offer),
+ * the viewer (`view st vp cam vl scale pose|clip t zoom pan bg th tq fq range pat fl dg rate loop xs xf xd`, then the air: `env` the reference environment preset, `air mrt sky gnd rh wind wdir sun dif hpa` the values set by hand (°C, per cent, m/s, the bearing the air moves towards in degrees with 0 ahead and 90 to the asset's left, W/m², hPa), `wp z0 zr ti tf tt life seed` the conditions of the flow (`wp=log` the logarithmic wind profile with roughness length and reference height in m, turbulence intensity in per cent, its floor in m/s and its Lagrangian time in s, parcel life in s, seed) and `fsp fst fpe fex ftr fsw` the detail of the flow marks (spacing and shortest streak in paper mm, tracer period and exposure in s, the fading trail of the parcel paths in s, the width of the widest stream in paper mm); `fl` lists the air flow layers of the thermal view, `s` streams, `t` tracers, `m` moisture, `f` fog, `p` parcel paths, `0` none; `st` the style (`realistic` unless named: `goofy`, `aquarell`, `manga`, `futuristic`, `retro`), `vp` is `elevation`, `front`, `plan`, `axonometric` or `model`, `cam` the camera preset of the 3D model), the comparison (`p` per pane: `asset~view~selection~viewpoint~air~style`, the air of that pane as `name:value` pairs joined by `;`, the names of the viewer's air, and the style of that pane as in `st`) and the playground (`p` per placement, `len`, `dep`, `tl`, `cam`, `vp` of its section tab).
  * The reader's own preferences — language, theme — are never part of a link.
  *
  * @see ../🔎️search/🟦️.ts — filter parameters
  * @see ../💾️persistence/🟦️.ts — the local state that is not shared
  */
 import { useCallback, useMemo, useSyncExternalStore } from "react";
-import { CATEGORIES, FORCE_QUANTITIES, THERMAL_QUANTITIES, PLANAR_VIEWPOINTS, VIEWS } from "@teaching/staffage";
-import type { CategoryId, DisplayRange, ForceQuantity, Slug, Text, ThermalQuantity, View, PlanarViewpoint } from "@teaching/staffage";
+import { CATEGORIES, FORCE_QUANTITIES, STYLE_IDS, THERMAL_QUANTITIES, PLANAR_VIEWPOINTS, VIEWS } from "@teaching/staffage";
+import type { CategoryId, StyleId, DisplayRange, ForceQuantity, Slug, Text, ThermalQuantity, View, PlanarViewpoint } from "@teaching/staffage";
 import type { EnvironmentOverride } from "../🌤️environments/🟦️.ts";
 import { DEFAULT_AIR, airFromParams, airFromToken, airToParams, airToken, isDefaultAir, type AirView } from "../🌊️flow/🌬️air/🟦️.ts";
 import { CAMERA_PRESETS, DEFAULT_CAMERA, isCameraPreset, type CameraPresetName } from "../🧊️spatial/🟦️.ts";
@@ -133,6 +133,7 @@ export type DiagramToggles = { readonly axial: boolean; readonly shear: boolean;
 /** 🎛️ Everything the viewer shows besides the asset: view, scale, what is posed or played, zoom, analytic options and the air: the reference environment preset (`null`: the asset's own), the environment values set by hand on top of it, the flow layers, the conditions of the flow and the detail of its marks (each only where it differs from its default). */
 export type ViewerState = {
   readonly view: View;
+  readonly style: StyleId;
   readonly viewpoint: ViewpointKey;
   readonly camera: CameraPresetName;
   readonly layout: "single" | "all";
@@ -158,6 +159,7 @@ export type ViewerState = {
 /** 🌱️ The viewer a reader first sees: dark line drawing at 1:100, the default clip playing, fitted. */
 export const DEFAULT_VIEWER: ViewerState = {
   view: "dark-line",
+  style: "realistic",
   viewpoint: "elevation",
   camera: DEFAULT_CAMERA,
   layout: "single",
@@ -186,6 +188,7 @@ const PLANAR_DEFAULT: PlanarViewpoint = "elevation";
 const DIAGRAM_CODES = { n: "axial", v: "shear", m: "moment", fb: "freeBody" } as const;
 const isViewpoint = (value: string | null): value is PlanarViewpoint => (PLANAR_VIEWPOINTS as readonly string[]).includes(value ?? "");
 const isView = (value: string | null): value is View => (VIEWS as readonly string[]).includes(value ?? "");
+const isStyle = (value: string | null | undefined): value is StyleId => (STYLE_IDS as readonly string[]).includes(value ?? "");
 const number = (value: string | null): number | null => {
   const parsed = value === null || value.trim() === "" ? Number.NaN : Number(value);
   return Number.isFinite(parsed) ? parsed : null;
@@ -197,6 +200,7 @@ const round = (value: number, places: number): number => Number(value.toFixed(pl
 export function viewerFromParams(params: URLSearchParams): ViewerState {
   const base = DEFAULT_VIEWER;
   const view = params.get("view");
+  const style = params.get("st");
   const viewpoint = params.get("vp");
   const camera = params.get("cam");
   const scale = number(params.get("scale"));
@@ -214,6 +218,7 @@ export function viewerFromParams(params: URLSearchParams): ViewerState {
   const t =number(params.get("t"));
   return {
     view: isView(view) ? view : base.view,
+    style: isStyle(style) ? style : base.style,
     viewpoint: isViewpointKey(viewpoint) ? viewpoint : base.viewpoint,
     camera: isCameraPreset(camera) ? camera : base.camera,
     layout: params.get("vl") === "all" ? "all" : base.layout,
@@ -242,6 +247,7 @@ export function viewerFromParams(params: URLSearchParams): ViewerState {
 export function viewerToParams(viewer: ViewerState, into: URLSearchParams = new URLSearchParams()): URLSearchParams {
   const base = DEFAULT_VIEWER;
   if (viewer.view !== base.view) into.set("view", viewer.view);
+  if (viewer.style !== base.style) into.set("st", viewer.style);
   if (viewer.viewpoint !== base.viewpoint) into.set("vp", viewer.viewpoint);
   if (viewer.camera !== base.camera) into.set("cam", viewer.camera);
   if (viewer.layout !== base.layout) into.set("vl", viewer.layout);
@@ -272,7 +278,7 @@ export function viewerToParams(viewer: ViewerState, into: URLSearchParams = new 
 
 //#region ⚖️Compare
 /** ⚖️ One pane of the comparison: an asset in a representation and a viewpoint, optionally at its own pose or clip. */
-export type ComparePane = { readonly asset: Slug; readonly view: View; readonly viewpoint: PlanarViewpoint; readonly selection: Selection | null; readonly air?: AirView };
+export type ComparePane = { readonly asset: Slug; readonly view: View; readonly style: StyleId; readonly viewpoint: PlanarViewpoint; readonly selection: Selection | null; readonly air?: AirView };
 
 /** 🆚️ The comparison: two to four panes on one clock at one scale. */
 export type CompareState = { readonly panes: readonly ComparePane[]; readonly scale: number; readonly timeS: number | null; readonly rate?: number; readonly loop?: boolean };
@@ -291,9 +297,9 @@ export function compareFromParams(params: URLSearchParams): CompareState {
   const panes = params
     .getAll("p")
     .flatMap((token): ComparePane[] => {
-      const [asset, view, selection, viewpoint, air] = token.split("~");
+      const [asset, view, selection, viewpoint, air, style] = token.split("~");
       const chosen = airFromToken(air);
-      return isSlug(asset) ? [{ asset, view: isView(view ?? null) ? (view as View) : DEFAULT_VIEWER.view, viewpoint: isViewpoint(viewpoint ?? null) ? (viewpoint as PlanarViewpoint) : PLANAR_DEFAULT, selection: selectionFrom(selection), ...(isDefaultAir(chosen) ? {} : { air: chosen }) }] : [];
+      return isSlug(asset) ? [{ asset, view: isView(view ?? null) ? (view as View) : DEFAULT_VIEWER.view, style: isStyle(style) ? style : DEFAULT_VIEWER.style, viewpoint: isViewpoint(viewpoint ?? null) ? (viewpoint as PlanarViewpoint) : PLANAR_DEFAULT, selection: selectionFrom(selection), ...(isDefaultAir(chosen) ? {} : { air: chosen }) }] : [];
     })
     .slice(0, COMPARE_LIMITS.max);
   const scale = number(params.get("scale"));
@@ -304,7 +310,7 @@ export function compareFromParams(params: URLSearchParams): CompareState {
 
 /** 📝️ Writes a comparison into a query. */
 export function compareToParams(compare: CompareState, into: URLSearchParams = new URLSearchParams()): URLSearchParams {
-  for (const pane of compare.panes) into.append("p", [pane.asset, pane.view, selectionToken(pane.selection), pane.viewpoint === PLANAR_DEFAULT ? "" : pane.viewpoint, pane.air === undefined ? "" : airToken(pane.air)].join("~").replace(/~+$/u, ""));
+  for (const pane of compare.panes) into.append("p", [pane.asset, pane.view, selectionToken(pane.selection), pane.viewpoint === PLANAR_DEFAULT ? "" : pane.viewpoint, pane.air === undefined ? "" : airToken(pane.air), pane.style === DEFAULT_VIEWER.style ? "" : pane.style].join("~").replace(/~+$/u, ""));
   if (compare.scale !== DEFAULT_VIEWER.scale) into.set("scale", String(round(compare.scale, 2)));
   if (compare.timeS !== null) into.set("t", String(round(compare.timeS, 3)));
   if (compare.rate !== undefined && compare.rate !== 1) into.set("rate", String(compare.rate));
@@ -320,7 +326,7 @@ const flag = (value: string | undefined): boolean => value === undefined || valu
 /** 🛝️ The playground of an address query, or null when the address carries none (the local one then stands). */
 export function playgroundFromParams(params: URLSearchParams): Playground | null {
   const tokens = params.getAll("p");
-  if (tokens.length === 0 && !["len", "dep", "tl", "cam", "scale", "view", "vp"].some((name) => params.has(name))) return null;
+  if (tokens.length === 0 && !["len", "dep", "tl", "cam", "scale", "view", "vp", "st"].some((name) => params.has(name))) return null;
   const lengthM = clamp(number(params.get("len")) ?? DEFAULT_LENGTH_M, 4, 200);
   const depthM = clamp(number(params.get("dep")) ?? DEFAULT_DEPTH_M, 2, 200);
   const view = params.get("view");
@@ -328,13 +334,14 @@ export function playgroundFromParams(params: URLSearchParams): Playground | null
   const camera = params.get("cam");
   const scale = number(params.get("scale"));
   const bg = params.get("bg");
+  const style = params.get("st");
   const placements = tokens.flatMap((token, index): Placement[] => {
     const [asset, x, pick, offset, mirrored, z, yaw, start, duration, speed, loop, hold] = token.split("~");
     return isSlug(asset)
       ? [{ id: `url-${index}`, asset, xM: clamp(number(x ?? null) ?? 0, 0, lengthM), zM: clamp(number(z ?? null) ?? 0, -depthM / 2, depthM / 2), yawDeg: clamp(number(yaw ?? null) ?? 0, -180, 180), pick: selectionFrom(pick), offsetS: number(offset ?? null) ?? 0, mirrored: mirrored === "m", ...clampTrack({ startS: number(start ?? null) ?? TRACK_DEFAULTS.startS, durationS: number(duration ?? null), speed: number(speed ?? null) ?? TRACK_DEFAULTS.speed, loop: flag(loop), holdS: number(hold ?? null) }) }]
       : [];
   });
-  return { scale: scale !== null && scale >= 1 ? scale : 100, view: isView(view) ? view : "dark-line", viewpoint: isSectionViewpoint(viewpoint) ? viewpoint : "elevation", camera: isCameraPreset(camera) ? camera : DEFAULT_CAMERA, background: (BACKGROUNDS as readonly string[]).includes(bg ?? "") ? (bg as Background) : "paper", lengthM, depthM, timelineS: clampTimeline(number(params.get("tl"))), placements };
+  return { scale: scale !== null && scale >= 1 ? scale : 100, view: isView(view) ? view : "dark-line", viewpoint: isSectionViewpoint(viewpoint) ? viewpoint : "elevation", camera: isCameraPreset(camera) ? camera : DEFAULT_CAMERA, style: isStyle(style) ? style : "realistic", background: (BACKGROUNDS as readonly string[]).includes(bg ?? "") ? (bg as Background) : "paper", lengthM, depthM, timelineS: clampTimeline(number(params.get("tl"))), placements };
 }
 
 /** 🧩️ Writes a playground into a query. */
@@ -343,6 +350,7 @@ export function playgroundToParams(playground: Playground, into: URLSearchParams
   if (playground.view !== "dark-line") into.set("view", playground.view);
   if (playground.viewpoint !== "elevation") into.set("vp", playground.viewpoint);
   if (playground.camera !== DEFAULT_CAMERA) into.set("cam", playground.camera);
+  if (playground.style !== "realistic") into.set("st", playground.style);
   if (playground.background !== "paper") into.set("bg", playground.background);
   if (playground.lengthM !== DEFAULT_LENGTH_M) into.set("len", String(round(playground.lengthM, 1)));
   if (playground.depthM !== DEFAULT_DEPTH_M) into.set("dep", String(round(playground.depthM, 1)));
@@ -362,6 +370,8 @@ const PROBLEM_WORDS = {
   mirror: { en: "The link mirrors placements, but mirroring applies to the side elevation only; they are drawn unmirrored.", de: "Der Link spiegelt Platzierungen, Spiegeln gilt aber nur in der Seitenansicht; sie werden ungespiegelt gezeichnet." } as Text,
   camera3d: (value: string): Text => ({ en: `The link names an unknown camera "${value}"; the perspective view is shown. Use ${CAMERA_PRESETS.join(", ")}.`, de: `Der Link nennt eine unbekannte Kamera "${value}"; die Perspektive wird gezeigt. Gültig sind ${CAMERA_PRESETS.join(", ")}.` }),
   layout: (value: string): Text => ({ en: `The link names an unknown layout "${value}"; one viewpoint is shown. Use all for three views.`, de: `Der Link nennt ein unbekanntes Layout "${value}"; eine Blickrichtung wird gezeigt. Gültig ist all für drei Ansichten.` }),
+  style: (value: string): Text => ({ en: `The link names an unknown style "${value}"; the realistic style is shown. Use ${STYLE_IDS.join(", ")}.`, de: `Der Link nennt einen unbekannten Stil "${value}"; der realistische Stil wird gezeigt. Gültig sind ${STYLE_IDS.join(", ")}.` }),
+  styleAnalytic: (style: string, view: string): Text => ({ en: `The link names the style "${style}" with the measured view "${view}"; measured views always show the realistic model.`, de: `Der Link nennt den Stil "${style}" mit der Messansicht "${view}"; Messansichten zeigen immer das realistische Modell.` }),
   view: (value: string): Text => ({ en: `The link names an unknown representation "${value}"; the dark line drawing is shown.`, de: `Der Link nennt eine unbekannte Darstellung "${value}"; die dunkle Strichzeichnung wird gezeigt.` }),
 } as const;
 
@@ -374,13 +384,18 @@ export function addressProblems(params: URLSearchParams, page: "asset" | "compar
   const camera = params.get("cam");
   const known = page === "asset" ? isViewpointKey(viewpoint) : page === "playground" ? isSectionViewpoint(viewpoint) : isViewpoint(viewpoint);
   if (viewpoint !== null && !known) problems.push(page === "playground" ? (isViewpointKey(viewpoint) ? PROBLEM_WORDS.sectionOnly(viewpoint) : PROBLEM_WORDS.viewpoint(viewpoint)) : isViewpointKey(viewpoint) ? PROBLEM_WORDS.planarOnly(viewpoint) : PROBLEM_WORDS.viewpoint(viewpoint));
+  const style = params.get("st");
   if (page === "asset" && camera !== null && !isCameraPreset(camera)) problems.push(PROBLEM_WORDS.camera(camera));
   if (page === "playground" && camera !== null && !isCameraPreset(camera)) problems.push(PROBLEM_WORDS.camera3d(camera));
+  if (page === "playground" && style !== null && !isStyle(style)) problems.push(PROBLEM_WORDS.style(style));
   if (page === "asset" && layout !== null && layout !== "all") problems.push(PROBLEM_WORDS.layout(layout));
   if (view !== null && !isView(view)) problems.push(PROBLEM_WORDS.view(view));
+  if (page === "asset" && style !== null && !isStyle(style)) problems.push(PROBLEM_WORDS.style(style));
+  if (page === "asset" && isStyle(style) && style !== DEFAULT_VIEWER.style && (view === "thermal" || view === "forces" || view === "moments")) problems.push(PROBLEM_WORDS.styleAnalytic(style, view));
   if (page === "playground" && (tab !== "section" || viewpoint === "front") && params.getAll("p").some((token) => token.split("~")[4] === "m")) problems.push(PROBLEM_WORDS.mirror);
   for (const token of page === "compare" ? params.getAll("p") : []) {
-    const named = token.split("~")[3];
+    const [, , , named, , style] = token.split("~");
+    if (style !== undefined && style !== "" && !isStyle(style)) problems.push(PROBLEM_WORDS.style(style));
     if (named !== undefined && named !== "" && !isViewpoint(named)) problems.push(isViewpointKey(named) ? PROBLEM_WORDS.planarOnly(named) : PROBLEM_WORDS.viewpoint(named));
   }
   return problems;

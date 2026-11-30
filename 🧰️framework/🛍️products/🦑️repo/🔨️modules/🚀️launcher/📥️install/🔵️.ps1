@@ -181,7 +181,7 @@ try {
     Push-Location $work
     try {
         $env:GOWORK = "off"; $env:GOTOOLCHAIN = "local"; $env:CGO_ENABLED = "0"
-        & $goPath build -trimpath -ldflags "-s -w" -o (Join-Path $work "repo.exe") ./cmd
+        & $goPath build -buildvcs=false -trimpath -ldflags "-s -w" -o (Join-Path $work "repo.exe") ./cmd
         if ($LASTEXITCODE -ne 0) { throw "go build failed with exit code $LASTEXITCODE / go build ist mit Exit-Code $LASTEXITCODE fehlgeschlagen" }
     } finally { Pop-Location }
 

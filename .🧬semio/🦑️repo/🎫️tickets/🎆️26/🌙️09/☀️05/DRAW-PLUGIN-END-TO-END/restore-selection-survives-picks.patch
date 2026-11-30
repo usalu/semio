@@ -1,0 +1,25 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🖼️render/📥️staging/🧭️interaction/🦀️.rs	2026-11-29 21:26:23
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🖼️render/📥️staging/🧭️interaction/🦀️.rs	2026-11-29 21:26:24
+@@ -208,14 +208,15 @@
+         let mut combined = if declared_ids.is_empty() { combined } else { interaction_without_undeclared_domains_v1(combined, &declared_ids) };
+         if origin == InteractionRevalidateOrigin::DocumentChange {
+             if let Some(pruned) = self.interaction.interaction_pruned_selection.clone() {
++                let mut kept = BTreeMap::new();
+                 for (domain, selection) in pruned {
+                     if combined.selection.get(&domain).is_none_or(|current| current.ids.is_empty()) {
+-                        combined.selection.insert(domain, selection);
++                        combined.selection.insert(domain.clone(), selection.clone());
++                        kept.insert(domain, selection);
+                     }
+                 }
++                self.interaction.interaction_pruned_selection = if kept.is_empty() { None } else { Some(kept) };
+             }
+-        } else {
+-            self.interaction.interaction_pruned_selection = None;
+         }
+         let original_selection = combined.selection.clone();
+         let topology = self.build_full_interaction_topology(&combined, origin).await?;
+
+# Law to add next to a_pruned_selection_is_restored_when_the_document_names_its_ids_again (same file, semio-plugin-tests-09-2):
+# after the delete (SetLabel "" ) dispatch a reserved interaction hover and a clear write (origin Pick), then SetLabel "seed" again
+# and assert the selection is item-1 again. Today the Pick revalidation drops interaction_pruned_selection, so it fails.

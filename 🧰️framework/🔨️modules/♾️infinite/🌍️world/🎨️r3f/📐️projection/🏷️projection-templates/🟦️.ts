@@ -1,9 +1,22 @@
 /** 🏷️ World projection templates: the template descriptors and tree, the template id codec, and the labels and icon ids of the projection specs. */
-import { type IconName } from "@semio-tech/ui-react";
+import { type IconName, resolveTranslationLabel, uiI18n, type UiTranslationKey } from "@semio-tech/ui-react";
 import { type WorldAxonometricVariant, type WorldObliqueVariant, type WorldOrthographicViewId, type WorldProjectionMode, type WorldProjectionOrientation, type WorldProjectionSpec } from "../../🔭️scene-types/🟦️.ts";
 import { WORLD_PROJECTION_COMMAND, worldProjectionDefaults } from "../🧮️projection-pose/🟦️.ts";
 
 // #region 📐️WorldProjection
+/** 🌐️ Ids of the localized projection labels, the `ui.projection.<id>` keys of the shell chrome bundles (en and de). */
+export type WorldProjectionLabelId =
+  | "parallel" | "orthographic" | "axonometric" | "axonometricIsometric" | "axonometricDimetric" | "axonometricTrimetric"
+  | "oblique" | "obliqueCabinet" | "obliqueCavalier" | "obliqueMilitary"
+  | "perspective" | "onePoint" | "twoPoint" | "threePoint" | "curvilinear"
+  | "viewPlan" | "viewTop" | "viewBottom" | "viewFront" | "viewBack" | "viewLeft" | "viewRight" | "free";
+
+/** 🌐️ The label of `id` in the language the shell chrome currently reads (`uiI18n`, the port `shellLabel` reads); no language is assumed, a port without one yields the key. */
+export function worldProjectionLabel(id: WorldProjectionLabelId): string {
+  const key = `ui.projection.${id}` as UiTranslationKey;
+  return resolveTranslationLabel(uiI18n.t(key)) ?? key;
+}
+
 export interface WorldProjectionTemplateDescriptor {
   readonly id: string;
   readonly label: string;
@@ -36,16 +49,16 @@ export function createWorldProjectionTemplates(config: CreateWorldProjectionTemp
   const leaf = (id: string, label: string, iconId: IconName, spec: WorldProjectionSpec) => worldProjectionTemplateLeaf(controllerId, command, id, label, iconId, spec);
   const branch = (id: string, label: string, iconId: IconName, spec: WorldProjectionSpec, children: readonly WorldProjectionTemplateDescriptor[]) => worldProjectionTemplateBranch(controllerId, command, id, label, iconId, spec, children);
 
-  const orthographic = leaf("orthographic", "Orthographic", "projection-orthographic", worldProjectionDefaults("orthographic"));
+  const orthographic = leaf("orthographic", worldProjectionLabel("orthographic"), "projection-orthographic", worldProjectionDefaults("orthographic"));
 
   const axonometricVariants: readonly [WorldAxonometricVariant, string, IconName][] = [
-    ["isometric", "Isometric", "projection-isometric"],
-    ["dimetric", "Dimetric", "projection-dimetric"],
-    ["trimetric", "Trimetric", "projection-trimetric"],
+    ["isometric", worldProjectionLabel("axonometricIsometric"), "projection-isometric"],
+    ["dimetric", worldProjectionLabel("axonometricDimetric"), "projection-dimetric"],
+    ["trimetric", worldProjectionLabel("axonometricTrimetric"), "projection-trimetric"],
   ];
   const axonometric = branch(
     "axonometric",
-    "Axonometric",
+    worldProjectionLabel("axonometric"),
     "projection-axonometric",
     worldProjectionDefaults("axonometric"),
     axonometricVariants.map(([variant, label, iconId]) =>
@@ -57,13 +70,13 @@ export function createWorldProjectionTemplates(config: CreateWorldProjectionTemp
   );
 
   const obliqueVariants: readonly [WorldObliqueVariant, string, IconName][] = [
-    ["cabinet", "Cabinet", "projection-oblique-cabinet"],
-    ["cavalier", "Cavalier", "projection-oblique-cavalier"],
-    ["military", "Military", "projection-oblique-military"],
+    ["cabinet", worldProjectionLabel("obliqueCabinet"), "projection-oblique-cabinet"],
+    ["cavalier", worldProjectionLabel("obliqueCavalier"), "projection-oblique-cavalier"],
+    ["military", worldProjectionLabel("obliqueMilitary"), "projection-oblique-military"],
   ];
   const oblique = branch(
     "oblique",
-    "Oblique",
+    worldProjectionLabel("oblique"),
     "projection-oblique",
     worldProjectionDefaults("oblique"),
     obliqueVariants.map(([variant, label, iconId]) =>
@@ -74,13 +87,13 @@ export function createWorldProjectionTemplates(config: CreateWorldProjectionTemp
     ),
   );
 
-  const parallel = branch("parallel", "Parallel", "projection-parallel", worldProjectionDefaults("orthographic"), [orthographic, axonometric, oblique]);
+  const parallel = branch("parallel", worldProjectionLabel("parallel"), "projection-parallel", worldProjectionDefaults("orthographic"), [orthographic, axonometric, oblique]);
 
-  const perspective = branch("perspective", "Perspective", "projection-perspective", worldProjectionDefaults("threePoint"), [
-    leaf("one-point", "1-Point", "projection-one-point", worldProjectionDefaults("onePoint")),
-    leaf("two-point", "2-Point", "projection-two-point", worldProjectionDefaults("twoPoint")),
-    leaf("three-point", "3-Point", "projection-three-point", worldProjectionDefaults("threePoint")),
-    leaf("curvilinear", "Curvilinear", "projection-curvilinear", worldProjectionDefaults("curvilinear")),
+  const perspective = branch("perspective", worldProjectionLabel("perspective"), "projection-perspective", worldProjectionDefaults("threePoint"), [
+    leaf("one-point", worldProjectionLabel("onePoint"), "projection-one-point", worldProjectionDefaults("onePoint")),
+    leaf("two-point", worldProjectionLabel("twoPoint"), "projection-two-point", worldProjectionDefaults("twoPoint")),
+    leaf("three-point", worldProjectionLabel("threePoint"), "projection-three-point", worldProjectionDefaults("threePoint")),
+    leaf("curvilinear", worldProjectionLabel("curvilinear"), "projection-curvilinear", worldProjectionDefaults("curvilinear")),
   ]);
 
   return [parallel, perspective];
@@ -107,21 +120,21 @@ export function decodeWorldProjectionTemplateId(templateId: string | undefined):
   }
 }
 
-const WORLD_ORTHOGRAPHIC_VIEW_LABELS: Record<WorldOrthographicViewId, string> = { plan: "Plan", top: "Top", bottom: "Bottom", front: "Front", back: "Back", left: "Left", right: "Right" };
-const WORLD_AXONOMETRIC_VARIANT_LABELS: Record<WorldAxonometricVariant, string> = { isometric: "Isometric", dimetric: "Dimetric", trimetric: "Trimetric" };
-const WORLD_OBLIQUE_VARIANT_LABELS: Record<WorldObliqueVariant, string> = { cabinet: "Cabinet", cavalier: "Cavalier", military: "Military" };
+const WORLD_ORTHOGRAPHIC_VIEW_LABEL_IDS: Record<WorldOrthographicViewId, WorldProjectionLabelId> = { plan: "viewPlan", top: "viewTop", bottom: "viewBottom", front: "viewFront", back: "viewBack", left: "viewLeft", right: "viewRight" };
+const WORLD_AXONOMETRIC_VARIANT_LABEL_IDS: Record<WorldAxonometricVariant, WorldProjectionLabelId> = { isometric: "axonometricIsometric", dimetric: "axonometricDimetric", trimetric: "axonometricTrimetric" };
+const WORLD_OBLIQUE_VARIANT_LABEL_IDS: Record<WorldObliqueVariant, WorldProjectionLabelId> = { cabinet: "obliqueCabinet", cavalier: "obliqueCavalier", military: "obliqueMilitary" };
 
 /** 🧭️ Short label for a gizmo orientation. */
 export function worldProjectionOrientationLabel(orientation: WorldProjectionOrientation): string {
   switch (orientation.type) {
     case "cardinal":
-      return WORLD_ORTHOGRAPHIC_VIEW_LABELS[orientation.view];
+      return worldProjectionLabel(WORLD_ORTHOGRAPHIC_VIEW_LABEL_IDS[orientation.view]);
     case "corner": {
       const q = orientation.quadrant.toUpperCase();
       return (orientation.hemisphere ?? "upper") === "lower" ? `${q}↓` : q;
     }
     case "free":
-      return "3D";
+      return worldProjectionLabel("free");
   }
 }
 
@@ -129,19 +142,19 @@ export function worldProjectionOrientationLabel(orientation: WorldProjectionOrie
 export function worldProjectionModeLabel(mode: WorldProjectionMode): string {
   switch (mode.kind) {
     case "orthographic":
-      return "Orthographic";
+      return worldProjectionLabel("orthographic");
     case "axonometric":
-      return WORLD_AXONOMETRIC_VARIANT_LABELS[mode.variant];
+      return worldProjectionLabel(WORLD_AXONOMETRIC_VARIANT_LABEL_IDS[mode.variant]);
     case "oblique":
-      return WORLD_OBLIQUE_VARIANT_LABELS[mode.variant];
+      return worldProjectionLabel(WORLD_OBLIQUE_VARIANT_LABEL_IDS[mode.variant]);
     case "onePoint":
-      return "1-Point";
+      return worldProjectionLabel("onePoint");
     case "twoPoint":
-      return "2-Point";
+      return worldProjectionLabel("twoPoint");
     case "threePoint":
-      return "3-Point";
+      return worldProjectionLabel("threePoint");
     case "curvilinear":
-      return "Curvilinear";
+      return worldProjectionLabel("curvilinear");
   }
 }
 

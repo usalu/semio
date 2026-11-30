@@ -273,6 +273,7 @@
         "set-custom-driver",
         "set-locale",
         "set-terminology",
+        "set-operation-reveal-delay",
         "set-theme",
         "set-custom-theme",
         "set-keybinding-override"
@@ -365,6 +366,21 @@
             {
               "id": "keeps-terminology",
               "directoryName": "🟰️keeps-terminology"
+            }
+          ]
+        },
+        {
+          "mutationId": "set-operation-reveal-delay",
+          "sourceMutationDirectoryName": "⏳️set-operation-reveal-delay",
+          "mutationDirectoryName": "⏳️set-operation-reveal-delay",
+          "scenarios": [
+            {
+              "id": "sets-operation-reveal-delay",
+              "directoryName": "✏️sets-operation-reveal-delay"
+            },
+            {
+              "id": "keeps-operation-reveal-delay",
+              "directoryName": "🟰️keeps-operation-reveal-delay"
             }
           ]
         },
@@ -721,6 +737,26 @@
             "operation": "set-terminology",
             "bridgeVersion": 1,
             "variant": "SetTerminology"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "os-config-ui-preferences-1-mutate",
+              "qualifyingKind": "third-party-library"
+            }
+          ]
+        },
+        {
+          "id": "set-operation-reveal-delay",
+          "capability": "os-config-ui-preferences-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "no-op"
+          ],
+          "productionDispatch": {
+            "operation": "set-operation-reveal-delay",
+            "bridgeVersion": 1,
+            "variant": "SetOperationRevealDelay"
           },
           "oracleRequirements": [
             {

@@ -16,10 +16,10 @@ fn quoted_loan(cx:&mut StepContext<'_>,ceiling:u64,mut step:impl FnMut(&mut Step
  loop{
   let(progress,fuel)=(cx.retained_progress(),cx.original_total_fuel_remaining());
   let(attempt,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||cx.with_original_work_loan(loan,deadline,|cx|step(cx)));attempt?;
-  if cx.retained_progress()==progress&&fuel==cx.original_total_fuel_remaining()&&(heap.requested_bytes!=0||heap.released_bytes!=0){eprintln!("[DEBUG] refused loan={loan} heap=({},{})",heap.requested_bytes,heap.released_bytes);}
+  if cx.retained_progress()==progress&&fuel==cx.original_total_fuel_remaining()&&(heap.requested_bytes!=0||heap.released_bytes!=0){}
   let spent=fuel.saturating_sub(cx.original_total_fuel_remaining());
   if cx.retained_progress()!=progress||spent!=0{assert!(spent<=loan,"a step funded by a loan of {loan} performed {spent} work");return Ok(loan)}
-  if loan>=ceiling{eprintln!("[DEBUG] ladder exhausted ceiling={ceiling} progress={:?}",cx.retained_progress());return Ok(0)}
+  if loan>=ceiling{return Ok(0)}
   loan=loan.saturating_mul(2).min(ceiling);
  }
 }
@@ -56,6 +56,6 @@ fn run(loan:Option<u64>){
   for _ in 0..32768{if registry_retirement.terminal_is_empty(){break}turns+=1;turn(&mut caller,&mut decoder,stock,loan,&mut births,&mut releases,&mut cpu,|cx|cx.with_original_retirement(|cx|{for _ in 0..512{let before=(cx.fuel_remaining(),cx.retained_progress());let copy=cx.retained_grant().maximum_copy_bytes;let d=RetirementDemand{copy_bytes:registry_retirement.next_copy_byte_demand()?,capacity_bytes:registry_retirement.next_capacity_byte_demand(copy)?,release_bytes:registry_retirement.next_release_byte_demand()?,depth:registry_retirement.next_depth_demand()?};close_original_effect_step(cx,d,|effect|registry_retirement.close_step(effect.grant().maximum_copy_bytes,effect))?;if registry_retirement.terminal_is_empty()||cx.should_yield()||before==(cx.fuel_remaining(),cx.retained_progress()){break}}Ok(())})).unwrap();}assert!(registry_retirement.terminal_is_empty());
   for _ in 0..32768{if decoder.terminal_is_empty(){break}turns+=1;let before=caller.fuel_remaining();let(result,b,f)=observe(||caller.turn(stock,|cx|cx.with_original_retirement(|cx|{let mut run=|cx:&mut StepContext<'_>|{let d=decoder.retirement_demands(cx.retained_grant().maximum_copy_bytes)?;decoder.close_on_source(cx)?;Ok(())};if let Some(ceiling)=loan{quoted_loan(cx,ceiling,run)?;Ok(())}else{run(cx)}})));let p=caller.receipt();assert_eq!((b,f),(p.retained_capacity_bytes,p.released_bytes));births+=b;releases+=f;cpu&=loan.is_none_or(|fuel|before-caller.fuel_remaining()<=fuel);result.unwrap();}
   assert!(decoder.terminal_is_empty());for _ in 0..32768{if caller.terminal_is_empty(){break}turns+=1;let d=caller.retirement_demands().unwrap();let(p,b,f)=observe(||caller.retire_step(RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:d.copy_bytes,maximum_capacity_bytes:d.capacity_bytes,maximum_release_bytes:d.release_bytes,maximum_depth:d.depth.max(1)}).unwrap().progress());assert_eq!((b,f),(p.retained_capacity_bytes,p.released_bytes));births+=b;releases+=f;}
-  assert!(caller.terminal_is_empty());assert_eq!(caller.stock(),stock);assert_eq!(original+caller_birth+births,releases);eprintln!("[DEBUG] pipeline matched={matched} unchanged={unchanged} no_failure={no_failure} cpu={cpu} quoted={quoted} completed={completed} turns={turns} cancel={cancel_at:?}");assert!(matched&&unchanged&&no_failure&&cpu&&quoted);assert!(turns<=200,"original full controller and physical family exceeded its unchanged opportunity");
+  assert!(caller.terminal_is_empty());assert_eq!(caller.stock(),stock);assert_eq!(original+caller_birth+births,releases);assert!(matched&&unchanged&&no_failure&&cpu&&quoted);assert!(turns<=200,"original full controller and physical family exceeded its unchanged opportunity");
  }
 }

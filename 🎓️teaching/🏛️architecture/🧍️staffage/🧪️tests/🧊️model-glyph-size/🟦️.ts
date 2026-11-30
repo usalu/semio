@@ -46,7 +46,7 @@ describe("🧊️ glyph sizes in the 3D model", () => {
     const extent = extentOf(asset);
     let seen = 0;
     for (const scale of authoredScales(asset.volumes)) {
-      const document = await modelOf(asset, { scale, view: "forces" });
+      const document = await modelOf(asset, { style: "realistic", scale, view: "forces" });
       const lengths = arrows(document);
       seen += lengths.length;
       for (const length of lengths) expect(length, `1:${scale}`).toBeLessThanOrEqual(ARROW_SHARE * extent * (1 + 1e-6));
@@ -66,7 +66,7 @@ describe("🧊️ glyph sizes in the 3D model", () => {
     const asset = scaledFigure();
     const extent = extentOf(asset);
     for (const scale of authoredScales(asset.volumes)) {
-      const document = await modelOf(asset, { scale, view: "thermal", poses: ["stand"], clips: [] });
+      const document = await modelOf(asset, { style: "realistic", scale, view: "thermal", poses: ["stand"], clips: [] });
       const unit = flowUnitOf(scale, extent);
       const tubes = document.solids.filter((s) => s.kind === "loft" && s.tags?.includes("flow") === true) as unknown as { sections: { rx: number; ry: number }[] }[];
       const heads = document.solids.filter((s) => s.kind === "revolve" && s.tags?.includes("flow") === true) as unknown as { profile: [number, number][] }[];
@@ -82,7 +82,7 @@ describe("🧊️ glyph sizes in the 3D model", () => {
 
   it("keeps the arrow of a coarse scale as large relative to the body as the cap says: 1:500 is no longer than 1:50", async () => {
     const asset = scaledFigure();
-    const longest = async (scale: number) => Math.max(0, ...arrows(await modelOf(asset, { scale, view: "forces" })));
+    const longest = async (scale: number) => Math.max(0, ...arrows(await modelOf(asset, { style: "realistic", scale, view: "forces" })));
     expect(await longest(500)).toBeLessThanOrEqual(await longest(50) + 1e-9);
   });
 });

@@ -292,7 +292,8 @@ where
 
     /// 📏️ Quotes the frame birth of retiring one captured snapshot alias.
     pub fn snapshot_read_retirement_demand(&self) -> semio_framework_value::RetirementDemand {
-        semio_framework_value::RetirementDemand { capacity_bytes: ReturnedSnapshotReadRetirement::<P>::constructor_capacity_bytes(), depth: 2, ..Default::default() }
+        let admission = ReturnedSnapshotReadRetirement::<P>::admission_demand();
+        semio_framework_value::RetirementDemand { depth: admission.depth.max(2), ..admission }
     }
 
     /// 📏️ Quotes the frame birth of retiring the next returned original root, nothing when none returned.

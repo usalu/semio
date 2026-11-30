@@ -212,7 +212,6 @@ fn deformation_does_not_inflate_the_emitted_mesh_bytes() {
     let (deformed, _) = fem3d_scene_parts(&doc, Some(&displacements), doc.analysis.deformation_scale, Some(&stress), semio_plugin::Locale::En).unwrap();
     let solids = |json: &str| semio_framework_pack_json::parse(json, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("meshes").as_array().expect("array").iter().filter(|mesh| mesh.get("id").and_then(Value::as_str).is_some_and(|id| id.starts_with("solid-"))).map(|mesh| semio_framework_pack_json::to_string(mesh)).collect::<Vec<_>>().concat();
     let (plain_solids, deformed_solids) = (solids(&plain), solids(&deformed));
-    eprintln!("MESHBYTES plain={} deformed={}", plain_solids.len(), deformed_solids.len());
     assert!(widest_number_digits(&deformed_solids) <= FEM3D_MESH_SIGNIFICANT_DIGITS, "{} digits", widest_number_digits(&deformed_solids));
     assert!(deformed_solids.len() <= 2 * plain_solids.len(), "{} > 2 * {}", deformed_solids.len(), plain_solids.len());
     retire(doc);

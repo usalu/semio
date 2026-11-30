@@ -486,4 +486,7 @@ pub async fn host_turn(app: &mut Puzzle3dApp, maximum_items: usize, settled: &mu
         }
     }
     acknowledge_local_interaction_pages(app);
+    settled.turn_census.push(semio_plugin::app::typed_operation_unit_census() - debug_before);
+    let (raw, _) = app.parts();
+    settled.turn_pending.push(format!("ops_empty={} progress_retired={} lw_empty={} outbox effect/event/ui/completion={}/{}/{}/{} reserved_empty={}/outcome={} resumes={} routes={} host_cmd={} follow={} constructor={} tool_runs={} time_travel={} local_query={} diag={}", raw.tools.tool_operations.is_empty(), raw.tools.operation_progress_retired, raw.tools.latest_wins_commands.is_empty(), raw.tools.typed_effect_outbox.len(), raw.tools.typed_event_outbox.len(), raw.tools.typed_ui_outbox.len(), raw.tools.typed_completion_outbox.len(), raw.pending.reserved_commits.is_empty(), raw.pending.reserved_commit_outcome.is_some(), raw.host_events.resumes.pending(), raw.host_events.routes.pending(), raw.original_host_event_command.pending(), raw.child_composition.derivable_follow_awaits_retirement(&raw.stores), raw.constructor.store_constructor_is_pending(), raw.tool_runs.has_pending_work(), raw.time_travel.has_pending_work(), raw.interaction.local_interaction_query.as_ref().is_some_and(|query| query.has_pending_work()), raw.typed_operation_diagnostic()));
 }

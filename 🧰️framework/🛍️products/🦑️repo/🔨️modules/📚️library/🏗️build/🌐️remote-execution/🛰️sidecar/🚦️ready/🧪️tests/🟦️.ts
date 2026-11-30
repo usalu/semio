@@ -326,7 +326,7 @@ posix("a stage outlives the runner that started it: aborting the signal detaches
  const root=temp("root"),first=new AbortController(),lines:string[]=[];
  const run=(signal:AbortSignal,timeout?:number)=>runReadyStageV1({home,root,environment:{},stage:stageOf("tools",timeout),signal,jobs:1,onLine:line=>lines.push(line)});
  const running=run(first.signal);
- for(let waited=0;!existsSync(pidFile)&&waited<5000;waited+=25)await new Promise<void>(done=>setTimeout(done,25));
+ for(let waited=0;!existsSync(pidFile)&&waited<5000*slow;waited+=25)await new Promise<void>(done=>setTimeout(done,25));
  const sleeper=Number(readFileSync(pidFile,"utf8").trim());
  first.abort();
  const detached=await running;
@@ -340,7 +340,7 @@ posix("a stage outlives the runner that started it: aborting the signal detaches
  writeFileSync(join(root,...P.directory,P.cancelName),"");
  const cancelled=await second;
  expect(cancelled.cancelled).toBe(true);expect(cancelled.detached).toBe(false);expect(cancelled.exit).not.toBe(0);
- for(let waited=0;!gone(sleeper)&&waited<3000;waited+=50)await new Promise<void>(done=>setTimeout(done,50));
+ for(let waited=0;!gone(sleeper)&&waited<3000*slow;waited+=50)await new Promise<void>(done=>setTimeout(done,50));
  const survivor=spawnSync("ps",["-p",String(sleeper),"-o","pid=,ppid=,pgid=,stat=,command="],{encoding:"utf8"});
  expect(gone(sleeper),"the cancel ended the whole process group: "+survivor.stdout.trim()).toBe(true);
  expect(existsSync(join(root,...P.directory,P.inflightName))).toBe(false);
@@ -368,7 +368,7 @@ posix("a stage that runs too long is stopped as timed out, with its group",async
  const timed=await runReadyStageV1({home,root:temp("root"),environment:{},stage:stageOf("tools",600),signal:new AbortController().signal,jobs:1,onLine:()=>undefined});
  expect(timed.timedOut).toBe(true);expect(timed.exit).not.toBe(0);
  const sleeper=Number(readFileSync(pidFile,"utf8").trim());
- for(let waited=0;!gone(sleeper)&&waited<3000;waited+=50)await new Promise<void>(done=>setTimeout(done,50));
+ for(let waited=0;!gone(sleeper)&&waited<3000*slow;waited+=50)await new Promise<void>(done=>setTimeout(done,50));
  expect(gone(sleeper)).toBe(true);
 },30000*slow);
 
@@ -501,7 +501,7 @@ posix("a stage past its soft cap goes on while a counter of its log moves and is
   const root=temp("root"),began=Date.now(),result=await runReadyStageV1({home:still.home,root,environment:{},stage:stageOf("tools",800),signal:new AbortController().signal,jobs:1,onLine:()=>undefined,tree:{...TREE,hardCapMultiplier:10,stallMilliseconds:2500}});
   expect(result.timedOut).toBe(true);expect(Date.now()-began).toBeGreaterThan(3500);expect(Date.now()-began).toBeLessThan(20000);
   const sleeper=Number(readFileSync(pidFile,"utf8").trim());
-  for(let waited=0;waited<3000;waited+=50){try{process.kill(sleeper,0);}catch{break;}await new Promise<void>(done=>setTimeout(done,50));}
+  for(let waited=0;waited<3000*slow;waited+=50){try{process.kill(sleeper,0);}catch{break;}await new Promise<void>(done=>setTimeout(done,50));}
   expect((()=>{try{process.kill(sleeper,0);return false;}catch{return true;}})(),"the sleeper below the stage is gone").toBe(true);
  }finally{still.restore();}
 },60000);
@@ -542,7 +542,7 @@ posix("a stage that only counts seconds is stopped with every process below it a
   const root=temp("root"),began=Date.now(),result=await runReadyStageV1({home:counting.home,root,environment:{},stage:stageOf("tools",600000),signal:new AbortController().signal,jobs:1,onLine:()=>undefined,tree:{...TREE,stallStopMilliseconds:3000}});
   expect(result.stalled).toBe(true);expect(result.timedOut).toBe(false);expect(Date.now()-began).toBeGreaterThan(3000);expect(Date.now()-began).toBeLessThan(25000);
   const sleeper=Number(readFileSync(pidFile,"utf8").trim());
-  for(let waited=0;waited<3000;waited+=50){try{process.kill(sleeper,0);}catch{break;}await new Promise<void>(done=>setTimeout(done,50));}
+  for(let waited=0;waited<3000*slow;waited+=50){try{process.kill(sleeper,0);}catch{break;}await new Promise<void>(done=>setTimeout(done,50));}
   expect((()=>{try{process.kill(sleeper,0);return false;}catch{return true;}})(),"the sleeper below the stage is gone").toBe(true);
  }finally{counting.restore();}
 },90000);

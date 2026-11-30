@@ -31,7 +31,7 @@ window.__he={
  async widen(w){const t=await h.until(()=>this.inp(/editor\.input\.step\.measure$/),20000,'measure input');const cur=t.value;h.ok(/"width":[0-9.]+/.test(cur),'measure json '+cur);h.setInput(t,cur.replace(/"width":[0-9.]+/,'"width":'+w));await h.wait(2500)},
  dbtn:(d,l)=>[...d.querySelectorAll('button')].find(b=>b.innerText.trim().split('\n')[0].trim()===l),
  async st(){await h.until(()=>h.steps(),90000,'steps visible');return h.steps()},
- async labels(){await h.panel('Artifact');await h.wait(800);const all=h.rowLabels();const l=all.slice(all.indexOf('STEPS')+1,all.indexOf('ACTIONS'));await h.panel('History');return l},
+ async labels(){await h.panel('Artifact');await h.wait(800);const all=h.rowLabels();const i=all.indexOf('STEPS')+1;const j=all.findIndex((x,k)=>k>=i&&x===x.toUpperCase());const l=all.slice(i,j<0?undefined:j);await h.panel('History');return l},
  dlg:()=>document.querySelector('[role=dialog]'),
  dumpAlts(){return h.json(this.alts())},
  async vol(pred,ms=120000,what='volume'){return h.until(()=>{const s=h.steps();return s&&pred(s)?s:null},ms,what)}

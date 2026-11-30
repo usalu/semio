@@ -1,7 +1,11 @@
 {
-  "version": 1,
-  "maximumBytes": 49152,
+  "version": 2,
+  "why": "The language-agnostic law of every CAD import route. Ticket GET-CAD-WORKING-END-TO-END (large import): a picked file never rides in a command. The shell reads it in 4096-byte pages straight to the guest over the paged original-media route (staged, cancellable, with progress); the guest admits the whole file once, reads it in funded slices, recognises its format from its leading bytes (the route does not carry the file name) and decodes it once. `maximumBytes` is declared here once: Rust derives it from the framework's raw original-media ceiling and the TypeScript twin reads this value.",
+  "maximumBytes": 8388608,
+  "maximumBytesWhy": "8 MiB = GUEST_HOST_ANSWER_CEILING_BYTES = RAW_MEDIA_BYTES: the largest assembled answer the host may lend one guest, and the largest extent the paged picker route admits. A larger file needs the natural-source route (a document, not an inserted object) or a bigger guest ceiling.",
   "sliceBytes": 4096,
+  "sniffBytes": 4096,
+  "workingSetFactor": 24,
   "admission": [
     {
       "name": "part.step",
@@ -20,7 +24,7 @@
     },
     {
       "name": "mesh.STL",
-      "bytes": 49152,
+      "bytes": 8388608,
       "outcome": "stl"
     },
     {
@@ -55,18 +59,23 @@
     },
     {
       "name": "huge.obj",
-      "bytes": 49153,
+      "bytes": 8388609,
       "outcome": "cad.import.oversize"
     },
     {
       "name": "huge.json",
-      "bytes": 1000000,
+      "bytes": 8388609,
       "outcome": "cad.import.oversize"
     },
     {
       "name": "huge.dwg",
-      "bytes": 49153,
+      "bytes": 8388609,
       "outcome": "cad.import.oversize"
+    },
+    {
+      "name": "big.step",
+      "bytes": 1245447,
+      "outcome": "step"
     }
   ],
   "slices": [
@@ -89,6 +98,479 @@
     {
       "bytes": 49152,
       "slices": 12
+    },
+    {
+      "bytes": 1048576,
+      "slices": 256
+    },
+    {
+      "bytes": 8388608,
+      "slices": 2048
+    }
+  ],
+  "sniff": [
+    {
+      "id": "step-header",
+      "hex": "49534f2d31303330332d32313b0a4845414445523b",
+      "total": 4096,
+      "outcome": "step"
+    },
+    {
+      "id": "step-after-bom-and-blank-lines",
+      "hex": "efbbbf0a0d0a202049534f2d31303330332d32313b",
+      "total": 4096,
+      "outcome": "step"
+    },
+    {
+      "id": "dwg-ac1024",
+      "hex": "41433130323400000000",
+      "total": 4096,
+      "outcome": "dwg"
+    },
+    {
+      "id": "dwg-ac1015",
+      "hex": "414331303135",
+      "total": 100,
+      "outcome": "dwg"
+    },
+    {
+      "id": "glb-magic",
+      "hex": "676c544602000000",
+      "total": 4096,
+      "outcome": "glb"
+    },
+    {
+      "id": "scene-object",
+      "hex": "7b22736368656d61223a227370617469616c2e6d6f64656c227d",
+      "total": 25,
+      "outcome": "scene"
+    },
+    {
+      "id": "scene-array-after-whitespace",
+      "hex": "20200a5b315d",
+      "total": 6,
+      "outcome": "scene"
+    },
+    {
+      "id": "stl-ascii",
+      "hex": "736f6c696420637562650a206661636574206e6f726d616c203020302030",
+      "total": 4096,
+      "outcome": "stl"
+    },
+    {
+      "id": "stl-ascii-upper",
+      "hex": "534f4c494420435542450a",
+      "total": 40,
+      "outcome": "stl"
+    },
+    {
+      "id": "stl-binary-exact-size",
+      "hex": "78787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878780200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "total": 184,
+      "outcome": "stl"
+    },
+    {
+      "id": "stl-binary-wrong-size-is-not-stl",
+      "hex": "78787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878780200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "total": 185,
+      "outcome": null
+    },
+    {
+      "id": "stl-binary-starting-with-solid",
+      "hex": "736f6c69642d6275742d62696e61727920202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "total": 134,
+      "outcome": "stl"
+    },
+    {
+      "id": "obj-vertex-first",
+      "hex": "762030203020300a762031203020300a662031203220330a",
+      "total": 4096,
+      "outcome": "obj"
+    },
+    {
+      "id": "obj-after-comments",
+      "hex": "23206578706f727465640a0a232062792068616e640a6f20637562650a762030203020300a",
+      "total": 4096,
+      "outcome": "obj"
+    },
+    {
+      "id": "obj-crlf-and-tabs",
+      "hex": "6d746c6c696220612e6d746c0d0a760930203020300d0a",
+      "total": 4096,
+      "outcome": "obj"
+    },
+    {
+      "id": "obj-normals-first",
+      "hex": "766e2030203020310a762030203020300a",
+      "total": 4096,
+      "outcome": "obj"
+    },
+    {
+      "id": "plain-text-is-unknown",
+      "hex": "68656c6c6f20776f726c640a",
+      "total": 12,
+      "outcome": null
+    },
+    {
+      "id": "only-comments-is-unknown",
+      "hex": "23206e6f7468696e670a2320686572650a",
+      "total": 17,
+      "outcome": null
+    },
+    {
+      "id": "png-is-unknown",
+      "hex": "89504e470d0a1a0a",
+      "total": 4096,
+      "outcome": null
+    },
+    {
+      "id": "empty-head-is-unknown",
+      "hex": "",
+      "total": 0,
+      "outcome": null
+    },
+    {
+      "id": "vertex-keyword-prefix-is-unknown",
+      "hex": "7665727465782030203020300a",
+      "total": 4096,
+      "outcome": null
+    }
+  ],
+  "pickedAdmission": [
+    {
+      "id": "empty",
+      "hex": "",
+      "total": 0,
+      "outcome": "cad.import.unknown-format"
+    },
+    {
+      "id": "one-byte-unknown",
+      "hex": "78",
+      "total": 1,
+      "outcome": "cad.import.unknown-format"
+    },
+    {
+      "id": "step",
+      "hex": "49534f2d31303330332d32313b",
+      "total": 15447,
+      "outcome": "step"
+    },
+    {
+      "id": "ceiling-exactly",
+      "hex": "676c544602000000",
+      "total": 8388608,
+      "outcome": "glb"
+    },
+    {
+      "id": "one-past-the-ceiling",
+      "hex": "676c544602000000",
+      "total": 8388609,
+      "outcome": "cad.import.oversize"
+    },
+    {
+      "id": "far-past-the-ceiling",
+      "hex": "49534f2d31303330332d32313b",
+      "total": 67108864,
+      "outcome": "cad.import.oversize"
+    }
+  ],
+  "reads": [
+    {
+      "total": 1,
+      "budget": 1,
+      "calls": 1
+    },
+    {
+      "total": 4095,
+      "budget": 1,
+      "calls": 1
+    },
+    {
+      "total": 4096,
+      "budget": 1,
+      "calls": 1
+    },
+    {
+      "total": 4097,
+      "budget": 1,
+      "calls": 2
+    },
+    {
+      "total": 4097,
+      "budget": 2,
+      "calls": 1
+    },
+    {
+      "total": 8191,
+      "budget": 1,
+      "calls": 2
+    },
+    {
+      "total": 8192,
+      "budget": 1,
+      "calls": 2
+    },
+    {
+      "total": 8193,
+      "budget": 1,
+      "calls": 3
+    },
+    {
+      "total": 8193,
+      "budget": 3,
+      "calls": 1
+    },
+    {
+      "total": 1048576,
+      "budget": 1,
+      "calls": 256
+    },
+    {
+      "total": 1048576,
+      "budget": 64,
+      "calls": 4
+    },
+    {
+      "total": 1048576,
+      "budget": 256,
+      "calls": 1
+    },
+    {
+      "total": 1048577,
+      "budget": 256,
+      "calls": 2
+    },
+    {
+      "total": 8388608,
+      "budget": 2048,
+      "calls": 1
+    },
+    {
+      "total": 8388608,
+      "budget": 16,
+      "calls": 128
+    }
+  ],
+  "truncated": [
+    {
+      "id": "ends-mid-slice",
+      "declared": 10000,
+      "real": 5000,
+      "received": 5000
+    },
+    {
+      "id": "ends-on-a-slice-boundary",
+      "declared": 10000,
+      "real": 8192,
+      "received": 8192
+    },
+    {
+      "id": "delivers-nothing",
+      "declared": 4096,
+      "real": 0,
+      "received": 0
+    },
+    {
+      "id": "one-byte-short",
+      "declared": 8192,
+      "real": 8191,
+      "received": 8191
+    }
+  ],
+  "memory": [
+    {
+      "id": "ceiling-file-on-a-fresh-guest",
+      "bytes": 8388608,
+      "resident": 0,
+      "refusalCeiling": 456340275,
+      "admits": true
+    },
+    {
+      "id": "ceiling-file-on-a-loaded-guest",
+      "bytes": 8388608,
+      "resident": 300000000,
+      "refusalCeiling": 456340275,
+      "admits": false
+    },
+    {
+      "id": "small-file-on-a-loaded-guest",
+      "bytes": 1048576,
+      "resident": 300000000,
+      "refusalCeiling": 456340275,
+      "admits": true
+    },
+    {
+      "id": "exactly-at-the-ceiling",
+      "bytes": 1000,
+      "resident": 456316275,
+      "refusalCeiling": 456340275,
+      "admits": true
+    },
+    {
+      "id": "one-byte-over-the-ceiling",
+      "bytes": 1001,
+      "resident": 456316275,
+      "refusalCeiling": 456340275,
+      "admits": false
+    }
+  ],
+  "targets": [
+    {
+      "pane": "shape",
+      "words": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "pane": "building",
+      "words": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "pane": "energy",
+      "words": [
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "pane": "structure-classic",
+      "words": [
+        3,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "hostileTargets": [
+    [
+      4,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      9
+    ]
+  ],
+  "large": [
+    {
+      "id": "obj",
+      "format": "obj",
+      "decode": "object",
+      "generator": {
+        "kind": "cube-surface-obj",
+        "cells": 64
+      },
+      "bytes": 1167185,
+      "sha256": "b9a05c48dcb503771e9beef5d38ecd67eccc756d56481f1eb6cecaa912ea2290"
+    },
+    {
+      "id": "stl-binary",
+      "format": "stl",
+      "decode": "object",
+      "generator": {
+        "kind": "cube-surface-stl-binary",
+        "cells": 48
+      },
+      "bytes": 1382484,
+      "sha256": "6edfa5fa744691e957087ed7acc37ba0948842ae3fbcb9d9a01cee1ca43632f9"
+    },
+    {
+      "id": "glb",
+      "format": "glb",
+      "decode": "object",
+      "generator": {
+        "kind": "cube-surface-glb",
+        "cells": 72
+      },
+      "bytes": 1120320,
+      "sha256": "8f59a8b830ef96df5bb7e6c70ee49c5bf574fb3d928247e7d260f27c1823dfb6"
+    },
+    {
+      "id": "step",
+      "format": "step",
+      "decode": "object",
+      "generator": {
+        "kind": "step-padded",
+        "base": "📦️base.step",
+        "padEntities": 30000
+      },
+      "bytes": 1245447,
+      "sha256": "7849a6fe4a1724a2ad30b53a0609470f2da3536a4af7f5a286bd0fe51694592f"
+    },
+    {
+      "id": "scene",
+      "format": "scene",
+      "decode": "document",
+      "generator": {
+        "kind": "padded-text",
+        "base": "{\"schema\":\"spatial.model\",\"revision\":1,\"objects\":[]}",
+        "padByte": "\n",
+        "bytes": 1100000
+      },
+      "bytes": 1100000,
+      "sha256": "9fe30adadab03e9a5281a3f9d392508af15d64789bf3f20287947cb76953f3a3"
+    },
+    {
+      "id": "dwg",
+      "format": "dwg",
+      "decode": "unreadable",
+      "generator": {
+        "kind": "padded-bytes",
+        "head": "AC1024",
+        "fill": 0,
+        "bytes": 1100000
+      },
+      "bytes": 1100000,
+      "sha256": "9b47bf36784bcbd886619760db142956ddbd4938e4b7b07b7b40a55e3d114b65"
     }
   ],
   "scenePayloads": [
@@ -116,23 +598,33 @@
   "notices": [
     {
       "code": "cad.import.oversize",
-      "en": "\"{name}\" holds {bytes} bytes; a CAD import accepts at most {maximum} bytes.",
-      "de": "\"{name}\" enthält {bytes} Byte; ein CAD-Import akzeptiert höchstens {maximum} Byte."
+      "en": "This file holds {bytes} bytes; a CAD import accepts at most {maximum} bytes.",
+      "de": "Diese Datei enthält {bytes} Byte; ein CAD-Import akzeptiert höchstens {maximum} Byte."
     },
     {
       "code": "cad.import.unknown-format",
-      "en": "\"{name}\" is not a supported CAD file. Use a STEP, OBJ, STL, GLB, DWG or spatial scene JSON file.",
-      "de": "\"{name}\" ist keine unterstützte CAD-Datei. Verwende eine STEP-, OBJ-, STL-, GLB-, DWG- oder räumliche JSON-Szenendatei."
+      "en": "This is not a supported CAD file. Use a STEP, OBJ, STL, GLB, DWG or spatial scene JSON file.",
+      "de": "Das ist keine unterstützte CAD-Datei. Verwende eine STEP-, OBJ-, STL-, GLB-, DWG- oder räumliche JSON-Szenendatei."
     },
     {
       "code": "cad.import.unreadable",
-      "en": "\"{name}\" could not be read as {format}.",
-      "de": "\"{name}\" konnte nicht als {format} gelesen werden."
+      "en": "This file could not be read as {format}.",
+      "de": "Diese Datei konnte nicht als {format} gelesen werden."
+    },
+    {
+      "code": "cad.import.memory",
+      "en": "This file of {bytes} bytes needs more memory than is free. Close other windows or use a smaller file.",
+      "de": "Diese Datei mit {bytes} Byte braucht mehr Speicher, als frei ist. Schließe andere Fenster oder verwende eine kleinere Datei."
+    },
+    {
+      "code": "cad.import.truncated",
+      "en": "The file ended after {received} of {bytes} bytes. Pick it again.",
+      "de": "Die Datei endete nach {received} von {bytes} Byte. Wähle sie erneut aus."
     },
     {
       "code": "cad.import.object-refused",
-      "en": "\"{name}\" cannot be placed: the addressed pane has no model or already holds this object.",
-      "de": "\"{name}\" kann nicht platziert werden: Der angesprochene Bereich hat kein Modell oder enthält dieses Objekt bereits."
+      "en": "This object cannot be placed: the addressed pane has no model or already holds this object.",
+      "de": "Dieses Objekt kann nicht platziert werden: Der angesprochene Bereich hat kein Modell oder enthält dieses Objekt bereits."
     },
     {
       "code": "cad.media.input-shape",
@@ -143,6 +635,41 @@
       "code": "cad.media.input-capacity",
       "en": "The geometry file exceeds the CAD import limit.",
       "de": "Die Geometriedatei überschreitet die Grenze des CAD-Imports."
+    },
+    {
+      "code": "cad.apply.transformation-unavailable",
+      "en": "\"{qid}\" cannot be applied: no derivation rule bakes this transformation into a pane model yet.",
+      "de": "\"{qid}\" kann nicht angewendet werden: Noch keine Ableitungsregel überträgt diese Transformation in ein Bereichsmodell."
+    },
+    {
+      "code": "cad.object.pane-uncomposed",
+      "en": "Objects cannot be added to the {pane} pane: it holds no model.",
+      "de": "Objekte können dem Bereich {pane} nicht hinzugefügt werden: Er enthält kein Modell."
+    },
+    {
+      "code": "cad.child-edit.pane-uncomposed",
+      "en": "This edit cannot be published: the {pane} pane holds no model.",
+      "de": "Diese Änderung kann nicht veröffentlicht werden: Der Bereich {pane} enthält kein Modell."
+    },
+    {
+      "code": "cad.child-edit.child-stale",
+      "en": "The {pane} model changed while this edit was being prepared. Repeat the edit.",
+      "de": "Das Modell im Bereich {pane} hat sich geändert, während diese Änderung vorbereitet wurde. Wiederhole die Änderung."
+    },
+    {
+      "code": "cad.child-edit.authority-refused",
+      "en": "This edit was not authorised for the {pane} model. Repeat the edit.",
+      "de": "Diese Änderung wurde für das Modell im Bereich {pane} nicht freigegeben. Wiederhole die Änderung."
+    },
+    {
+      "code": "cad.action.flag-value-required",
+      "en": "The action \"{action}\" requires the true-or-false value \"{flag}\" that it sets.",
+      "de": "Die Aktion \"{action}\" verlangt den Wahrheitswert \"{flag}\", den sie festlegt."
+    },
+    {
+      "code": "cad.export.empty-pane",
+      "en": "The current pane has no solid to export.",
+      "de": "Der aktuelle Bereich enthält keinen Volumenkörper zum Exportieren."
     }
   ],
   "progress": {
@@ -191,5 +718,14 @@
       "text": "",
       "readable": false
     }
+  ],
+  "accept": [
+    ".dwg",
+    ".glb",
+    ".json",
+    ".obj",
+    ".step",
+    ".stl",
+    ".stp"
   ]
 }

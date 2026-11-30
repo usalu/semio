@@ -27,7 +27,7 @@ const examples = (process.env.SEMIO_PROBE_EXAMPLES ?? "hexagonal-mushroom-column
 const viewport = { width: 1440, height: 900 };
 mkdirSync(outRoot, { recursive: true });
 
-const browser = await chromium.launch({ headless: true, args: ["--enable-unsafe-webgpu", "--ignore-gpu-blocklist", "--use-angle=metal"] });
+const browser = await chromium.launch({ headless: true, args: ["--enable-unsafe-webgpu", "--ignore-gpu-blocklist", "--use-angle=metal", "--js-flags=--max-old-space-size=1024"] });
 const results = [];
 
 /** 🩺️ WHY the row was unreachable, from the state the scan actually found — never a bare

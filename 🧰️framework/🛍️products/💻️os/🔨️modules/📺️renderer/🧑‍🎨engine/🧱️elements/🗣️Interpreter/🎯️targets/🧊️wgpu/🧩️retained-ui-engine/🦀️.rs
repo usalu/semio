@@ -85,7 +85,7 @@ mod app_catalogue_tests;
 //#endregion RetainedEngineCutover
 
 pub use semio_renderer_wgpu_contracts::{
-    component_scene_is_presented, install_ui_engine_locale, set_ui_engine_driver, ui_document_close_pending, ui_document_close_pending_for, ScenePointerOwner, ScenePointerOwners, UiDocumentCloseOwner, UiDocumentCloseQueue, UiEngineCell, UiEngineGuard, SCENE_POINTER_OWNERS, UI_DOCUMENT_CLOSE_QUEUE, UI_ENGINE, UI_ENGINE_LOCALE_UNRESOLVED,
+    component_scene_is_presented, install_ui_engine_locale, is_operation_progress_group_key, set_ui_engine_driver, set_ui_engine_operation_reveal_delay, ui_document_close_pending, ui_document_close_pending_for, ScenePointerOwner, ScenePointerOwners, UiDocumentCloseOwner, UiDocumentCloseQueue, UiEngineCell, UiEngineGuard, SCENE_POINTER_OWNERS, UI_DOCUMENT_CLOSE_QUEUE, UI_ENGINE, UI_ENGINE_LOCALE_UNRESOLVED,
 };
 #[cfg(any(test, feature = "testkit"))]
 pub use semio_renderer_wgpu_contracts::TEST_UI_ENGINE_LOCALE;

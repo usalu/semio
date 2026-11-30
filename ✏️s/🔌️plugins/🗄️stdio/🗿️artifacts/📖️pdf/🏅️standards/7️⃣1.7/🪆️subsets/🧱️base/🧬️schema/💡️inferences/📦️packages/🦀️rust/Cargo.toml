@@ -30,12 +30,6 @@ owned = [
   "standards::v1_7::subsets::base::schema::inferences::outline::tests",
   "standards::v1_7::subsets::base::schema::inferences::tests",
   "standards::v1_7::subsets::base::schema::snapshot::recursive_retirement_tests",
-  "viewer::pdf17::modes",
-  "viewer::pdf17::modes::view",
-  "viewer::pdf17a::modes",
-  "viewer::pdf17a::modes::view",
-  "viewer::pdf17e::modes",
-  "viewer::pdf17e::modes::view",
 ]
 
 [lints]

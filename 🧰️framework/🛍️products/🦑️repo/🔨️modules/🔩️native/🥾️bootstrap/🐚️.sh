@@ -791,8 +791,16 @@ ensure_rust_toolchain() {
   ) 9< "$lock"
 }
 
+rustup_needs_install() {
+  command -v rustup >/dev/null 2>&1 || return 0
+  local pinned
+  pinned="$(pin_field "$(host_pin rustup)" version 2>/dev/null)" || return 1
+  [ -n "$pinned" ] || return 1
+  [ "$(rustup --version 2>/dev/null | sed -n 's/^rustup \([0-9][0-9.]*\).*/\1/p' | head -n 1)" != "$pinned" ]
+}
+
 install_pinned_rust_toolchain() {
-  if ! command -v rustup >/dev/null 2>&1; then
+  if rustup_needs_install; then
     local row download
     row="$(host_pin rustup)" || return 1
     log "Installing rustup $(pin_field "$row" version)…"

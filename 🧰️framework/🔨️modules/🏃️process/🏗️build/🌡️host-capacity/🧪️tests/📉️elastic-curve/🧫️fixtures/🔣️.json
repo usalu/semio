@@ -1,0 +1,49 @@
+{
+  "_comment": "Language-agnostic scenarios of elastic reservations read off the measured curve of an operation. Inputs are hand-authored from the live gate of the 16 GB Mac at 02:45 on 2026-11-30 (repo capacity status): two explicit-memory commands reserving 4500 MB (holding 778 MB, peaked at 5318 MB an hour earlier) and 5632 MB (99 s old, holding 229 MB) while five requests of 1536 to 4096 MB waited 20 to 37 minutes under '-966 MB spare = available - floor - reserved but not yet resident' (5249 MB available). The expected charges, headroom, verdicts, regrow asks and hold-and-wait resolutions are computed by the independent Python oracle (python3 🐍️oracle/🐍️.py), never by the TypeScript implementation.",
+  "host": {"totalMegabytes": 16384, "cores": 10, "swapUsedMegabytes": 2661, "swapOutMegabytesPerSecond": 0, "load": 6, "compressedMegabytes": 917, "availableMegabytes": 5249},
+  "grants": [
+    {"id": "R7JJJAFv", "operation": "command", "reservedMegabytes": 4500, "observedMegabytes": 778, "ageSeconds": 1567, "peakMegabytes": 5318, "observations": 106, "riseMegabytes": 150, "priority": "interactive", "session": "a"},
+    {"id": "NreQzh0D", "operation": "command", "reservedMegabytes": 5632, "observedMegabytes": 229, "ageSeconds": 99, "peakMegabytes": 230, "observations": 8, "riseMegabytes": 1, "priority": "batch", "session": "b"}
+  ],
+  "waiters": [
+    {"id": "66c6WpCl", "megabytes": 3072, "waitedSeconds": 2238, "session": "c"},
+    {"id": "6Y6qZ5LW", "megabytes": 4096, "waitedSeconds": 2223, "session": "d"},
+    {"id": "W0Np3VQz", "megabytes": 2048, "waitedSeconds": 2216, "session": "e"},
+    {"id": "z_oyi6mL", "megabytes": 1536, "waitedSeconds": 1557, "session": "f"},
+    {"id": "7tWX0D5D", "megabytes": 1536, "waitedSeconds": 1175, "session": "g"}
+  ],
+  "cases": [
+    {"name": "02:45 as observed: the 99 s old grant is still converging, the older one settled", "elastic": true},
+    {"name": "02:45 without elastic reservations: the whole reservations are charged and nothing fits", "elastic": false},
+    {"name": "ramp window: 30 s after admission the 5632 MB grant is charged in full", "elastic": true, "ages": {"NreQzh0D": 30}},
+    {"name": "converging: 30 s into the window the charge is half way to the target", "elastic": true, "ages": {"NreQzh0D": 90}},
+    {"name": "converged: 120 s after admission the grant is charged what it holds plus the floor margin", "elastic": true, "ages": {"NreQzh0D": 120}},
+    {"name": "its own past peak is no floor: ten minutes after a spike above the reservation the grant is charged what it holds plus the margin of its measured rise", "elastic": true, "ages": {"R7JJJAFv": 600, "NreQzh0D": 120}},
+    {"name": "a steep curve keeps its margin: a measured rise of 900 MB between heartbeats keeps 1800 MB above what the grant holds", "elastic": true, "ages": {"NreQzh0D": 120}, "overrides": {"NreQzh0D": {"riseMegabytes": 900}}},
+    {"name": "the measured curve of the class keeps a quarter of what it still adds: a 4000 MB peak keeps 943 MB above 229 MB", "elastic": true, "ages": {"NreQzh0D": 120}, "overrides": {"NreQzh0D": {"curveMegabytes": 4000}}},
+    {"name": "a grant that holds more than its reservation is charged what it holds", "elastic": true, "ages": {"NreQzh0D": 120}, "overrides": {"NreQzh0D": {"observedMegabytes": 6100, "peakMegabytes": 6100}}},
+    {"name": "too few heartbeats: two measurements charge the whole reservation", "elastic": true, "ages": {"NreQzh0D": 120}, "overrides": {"NreQzh0D": {"observations": 2}}}
+  ],
+  "timeline": {"grant": "NreQzh0D", "ages": [30, 60, 75, 90, 105, 120, 150], "probeMegabytes": 1536},
+  "regrow": [
+    {"name": "the resident set rose by the whole margin: a decayed grant asks its reservation back", "grant": "R7JJJAFv", "observedNow": 1100, "expect": "ask"},
+    {"name": "a rise under the margin asks nothing", "grant": "R7JJJAFv", "observedNow": 1000, "expect": "none"},
+    {"name": "a grant that is still ramping is charged in full and asks nothing", "grant": "R7JJJAFv", "age": 30, "observedNow": 3000, "expect": "none"},
+    {"name": "a grant whose charge is already its reservation asks nothing", "grant": "NreQzh0D", "age": 60, "observedNow": 3000, "expect": "none"},
+    {"name": "a graph plan keeps its own rule and asks nothing", "grant": "R7JJJAFv", "operation": "graph-plan", "observedNow": 3000, "expect": "none"},
+    {"name": "a falling resident set asks nothing", "grant": "R7JJJAFv", "observedNow": 500, "expect": "none"}
+  ],
+  "growth": [
+    {"name": "room: the decayed grant gets its reservation back at once when the host carries it", "availableMegabytes": 9800, "grant": "R7JJJAFv", "ask": 4500},
+    {"name": "no room: the regrowth waits behind memory the others hold", "availableMegabytes": 5249, "grant": "R7JJJAFv", "ask": 4500}
+  ],
+  "preemption": {
+    "deadlockMilliseconds": 120000,
+    "cases": [
+      {"name": "a lower-priority newer grant is preempted for the regrowth of the older one", "spareMegabytes": 1200, "grants": [{"id": "R7JJJAFv", "reserved": 4500, "observed": 1100, "priority": "interactive", "admittedSecondsAgo": 1800}, {"id": "NreQzh0D", "reserved": 3600, "observed": 3400, "priority": "batch", "admittedSecondsAgo": 300}], "asks": [{"grant": "R7JJJAFv", "megabytes": 4500}, {"grant": "NreQzh0D", "megabytes": 3600}]},
+      {"name": "equal priority: the youngest grant is the victim", "spareMegabytes": 1200, "grants": [{"id": "R7JJJAFv", "reserved": 4500, "observed": 1100, "priority": "batch", "admittedSecondsAgo": 1800}, {"id": "NreQzh0D", "reserved": 3600, "observed": 3400, "priority": "batch", "admittedSecondsAgo": 300}], "asks": [{"grant": "R7JJJAFv", "megabytes": 4500}, {"grant": "NreQzh0D", "megabytes": 3600}]},
+      {"name": "priority outranks age: the regrowing batch grant is preempted for the newer interactive one", "spareMegabytes": 2300, "grants": [{"id": "R7JJJAFv", "reserved": 4500, "observed": 1100, "priority": "batch", "admittedSecondsAgo": 1800}, {"id": "NreQzh0D", "reserved": 3600, "observed": 3400, "priority": "interactive", "admittedSecondsAgo": 300}], "asks": [{"grant": "R7JJJAFv", "megabytes": 4500}, {"grant": "NreQzh0D", "megabytes": 3600}]},
+      {"name": "a grant that makes progress is never preempted: nothing is resolved while one of them does not wait for its growth", "spareMegabytes": 1200, "grants": [{"id": "R7JJJAFv", "reserved": 4500, "observed": 1100, "priority": "interactive", "admittedSecondsAgo": 1800}, {"id": "NreQzh0D", "reserved": 3600, "observed": 3400, "priority": "batch", "admittedSecondsAgo": 300}], "asks": [{"grant": "R7JJJAFv", "megabytes": 4500}]}
+    ]
+  }
+}

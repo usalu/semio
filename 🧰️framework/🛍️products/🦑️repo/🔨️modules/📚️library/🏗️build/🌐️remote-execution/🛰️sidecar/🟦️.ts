@@ -190,11 +190,11 @@ export async function runRemoteExecutionSidecarLauncherV1(role:RemoteExecutionSi
  let delay:number=restart.initialMilliseconds;
  for(;;){
   const started=Date.now();
-  let code=1;
+  let code=1,asked=false;
   handoverSince=undefined;
-  try{child=launch();alive=true;for(;;){const waiting:Child|undefined=child;if(waiting===undefined)break;code=await waiting.exited;if(waiting===child)break;}}catch{}
+  try{child=launch();alive=true;for(;;){const waiting:Child|undefined=child;if(waiting===undefined)break;code=await waiting.exited;asked=waiting.signalCode==="SIGTERM";if(waiting===child)break;}}catch{}
   alive=false;
-  if(stopping)process.exit(code===75?0:code);
+  if(stopping)process.exit(code===75||asked?0:code);
   if(code===75){delay=restart.initialMilliseconds;await Bun.sleep(500);continue;}
   if(Date.now()-started>=restart.stableMilliseconds)delay=restart.initialMilliseconds;
   process.stderr.write(`${new Date().toISOString()} ${role} ended with status ${code}, starting again in ${(delay/1000).toFixed(delay<1000?2:0)} s\n`);

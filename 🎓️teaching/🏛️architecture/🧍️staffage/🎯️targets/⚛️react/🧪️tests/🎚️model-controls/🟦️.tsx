@@ -24,7 +24,7 @@ const unavailable = { status: "unavailable", denominator: 500, cause: "below-pri
 const partial = { ...sampleFigure, volumes: { ...sampleFigure.volumes, "500": { status: "unavailable", denominator: 500 } }, representations: { ...sampleFigure.representations, "500": unavailable } } as unknown as Asset;
 const silent = { ...partial, representations: { ...partial.representations, "500": { ...unavailable, reason: { en: "", de: "" } } } } as unknown as Asset;
 const pose = { kind: "pose", pose: "stand" } as const;
-const base = { asset: partial, query: pose, view: "light-solid", scale: 100, language: "en", preset: "perspective", settleMs: 0 } as const satisfies StageOptions;
+const base = { asset: partial, query: pose, view: "light-solid", style: "realistic", scale: 100, language: "en", preset: "perspective", settleMs: 0 } as const satisfies StageOptions;
 const hosts: HTMLElement[] = [];
 const stages: ModelStage[] = [];
 

@@ -29,7 +29,7 @@
     "micromamba": "3.1.4",
     "node": "11.1.1",
     "node-native-core": "7",
-    "python-main": "7.7",
+    "python": "7.7",
     "python-oracle": "6.6",
     "rust": "nightly-2030-01-02",
     "rustup": "2.2.2",

@@ -29,7 +29,7 @@ fn json_text(value: &serde_json::Value) -> String {
 #[test]
 fn a_hop_carries_the_window_id_and_kind_it_was_addressed_to() {
     let hops = &fixture()["hopRequest"];
-    for (effect, action) in [(tick_effect("preview-1", "procedural-view-preview"), &hops["tickAction"]), (release_effect("preview-1", "procedural-view-preview"), &hops["releaseAction"])] {
+    for (effect, action) in [(tick_effect("preview-1", "procedural-view-preview"), &hops["tickAction"]), (release_effect("preview-1", "procedural-view-preview", PreviewCancellationWork { brep_evaluation: true, brep_tessellation: false, math: true }), &hops["releaseAction"])] {
         let Effect::DispatchAction { action: dispatched, args, .. } = effect else { panic!("a hop must be a dispatch effect") };
         assert_eq!(dispatched, text(action));
         let args = args.expect("an addressed hop carries args");
@@ -174,12 +174,11 @@ fn every_scheduling_row_answers_dispatch_wait_or_settled() {
 #[test]
 fn the_kernel_release_reaches_both_extension_registries_or_nothing() {
     let expected = &fixture()["release"];
-    let payload = FlowEvalRelease { window_id: "preview-1".into(), window_kind_id: "procedural-view-preview".into() };
-    let invocations = release_invocations_for(&payload, Ok("flow-extension-brep".into()));
+    let payload = FlowEvalRelease { window_id: "preview-1".into(), window_kind_id: "procedural-view-preview".into(), brep_evaluation_parked: true, brep_tessellation_parked: true, math_parked: false };
+    let invocations = release_invocations_for(&payload, Some("flow-extension-brep"), None);
     assert_eq!(invocations.iter().map(|invocation| invocation.capability.as_str()).collect::<Vec<_>>(), expected["capabilities"].as_array().unwrap().iter().map(text).collect::<Vec<_>>());
     assert!(invocations.iter().all(|invocation| invocation.response_action == text(&expected["responseAction"]) && invocation.extension_id == "flow-extension-brep"));
-    let miss = semio_os_flow::FlowExtensionAddressMiss { extension_id: GENERATION_3D_GEOMETRY_EXTENSION_ID.into(), contributed: Vec::new() };
-    assert_eq!(release_invocations_for(&payload, Err(miss)).len() as u64, expected["unaddressableEmits"].as_u64().unwrap());
+    assert_eq!(release_invocations_for(&payload, None, None).len() as u64, expected["unaddressableEmits"].as_u64().unwrap());
 }
 
 fn run_view(row: &serde_json::Value) -> Option<ToolRunView> {
@@ -319,3 +318,6 @@ fn an_abort_while_the_chain_is_live_settles_on_cancelled() {
     session.retire_cold();
     host.retire_cold();
 }
+
+#[path = "🖼️publication-and-cancel-laws/🦀️.rs"]
+mod publication_and_cancel_laws;

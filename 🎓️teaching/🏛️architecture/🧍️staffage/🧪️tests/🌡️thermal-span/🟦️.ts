@@ -45,7 +45,7 @@ const fractionOf = (scale: { min: number; centre: number; max: number }, value: 
 const drawn = (quantity: DepictionOptions["thermalQuantity"], range: DisplayRange) => {
   const state = evaluate(laptop, { kind: "pose", pose: "open" }, { kind: "scale", scale: { denominator: 50 } });
   const field = solveThermal(state, room);
-  const options: DepictionOptions = { ...defaultDepictionOptions("thermal", "en", 50), profile: UNCHECKED_PROFILE, thermalQuantity: quantity, range, environment: room };
+  const options: DepictionOptions = { ...defaultDepictionOptions("realistic", "thermal", "en", 50), profile: UNCHECKED_PROFILE, thermalQuantity: quantity, range, environment: room };
   return depict(state, options, { thermal: field });
 };
 const items = (scene: ReturnType<typeof drawn>): DrawingItem[] => scene.layers.flatMap((layer) => layer.items);

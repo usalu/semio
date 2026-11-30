@@ -10,7 +10,7 @@ for package in $1; do
     [ $i -ge "${2:-12}" ] && { echo "gave up $package"; exit 1; }
     until mkdir "$here/🗑️generated/build.lock" 2>/dev/null; do sleep 30; done
     hub=; case $package in semio-hub-*) hub=1;; esac
-    NATIVE="${NATIVE:-}" ONLY="$package" ONLY_HUB=$hub sh "$here/native-wasm-build.sh" > "$here/🗑️generated/retry-$base-$i.txt" 2>&1
+    repo capacity run --memory=${BUILD_MEMORY:-5120} --cpu=4 -- env NATIVE="${NATIVE:-}" ONLY="$package" ONLY_HUB=$hub sh "$here/native-wasm-build.sh" > "$here/🗑️generated/retry-$base-$i.txt" 2>&1
     rmdir "$here/🗑️generated/build.lock"; echo "$package attempt $i done"; i=$((i+1))
     [ -f "$here/🗑️generated/native-wasm/$base.wasm" ] && [ "$(stat -f %m "$here/🗑️generated/native-wasm/$base.wasm")" -gt "$start" ] || sleep 120
   done

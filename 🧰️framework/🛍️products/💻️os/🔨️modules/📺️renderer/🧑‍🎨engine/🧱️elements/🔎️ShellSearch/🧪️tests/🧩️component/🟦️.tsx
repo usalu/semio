@@ -167,6 +167,16 @@ describe("ShellSearch React parity oracle", () => {
     expect(onSelect).toHaveBeenCalledOnce();
   });
 
+  it("selects the preserved query on reopen so typing replaces it", async () => {
+    render(<ReopenableSearchHarness onSelect={vi.fn()} />);
+    const query = fixture.queries[1].query;
+    fireEvent.change(document.getElementById(fixture.controls.searchInputId)!, { target: { value: query } });
+    fireEvent.keyDown(document.getElementById(fixture.controls.searchInputId)!, { key: "Escape" });
+    fireEvent.click(screen.getByRole("button", { name: "Reopen" }));
+    const input = document.getElementById(fixture.controls.searchInputId) as HTMLInputElement;
+    expect([input.value, input.selectionStart, input.selectionEnd]).toEqual([query, 0, query.length]);
+  });
+
   it("matches JavaScript NFKD plus mark removal for every neutral Unicode case", () => {
     for (const row of fixture.normalization.cases) {
       expect(row.value.normalize(fixture.normalization.form).replace(/\p{M}/gu, "").toLowerCase().trim().slice(0, fixture.normalization.limit)).toBe(row.expected);

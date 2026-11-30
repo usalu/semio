@@ -4,7 +4,7 @@ CODEGEN = {"opt-level", "lto", "codegen-units", "debuginfo", "target-cpu", "targ
 OFF = {"no", "off", "false", "n"}
 
 def identity(args):
-    values, features, target = {}, set(), "-"
+    values, features, target, test = {}, set(), "-", False
     items = []
     i = 0
     while i < len(args):
@@ -19,6 +19,8 @@ def identity(args):
             target = args[i + 1]; i += 2
         elif a.startswith("--target="):
             target = a[len("--target="):]; i += 1
+        elif a == "--test":
+            test = True; i += 1
         elif a == "-O":
             values["opt-level"] = "2"; i += 1
         elif a == "-g":
@@ -43,7 +45,7 @@ def identity(args):
         "target=" + target,
         "target-cpu=" + values.get("target-cpu", "-"),
         "target-feature=" + (",".join(sorted(features)) or "-"),
-    ])
+    ] + (["test=yes"] if test else []))
 
 def key(args):
     return hashlib.sha256(identity(args).encode()).hexdigest()[:10]

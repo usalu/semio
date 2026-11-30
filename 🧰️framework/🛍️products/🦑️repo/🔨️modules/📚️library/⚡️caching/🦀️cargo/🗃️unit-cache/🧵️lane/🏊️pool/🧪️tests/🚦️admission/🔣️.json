@@ -1,5 +1,5 @@
 {
- "$comment": "Handcrafted inputs; every expected value is the answer of the independent Python oracle (🐍️.py), not of the TypeScript code. Lanes are [id, claimed, lastUsedMs, crateKey, owner, flavour, held, product].",
+ "$comment": "Handcrafted inputs; every expected value is the answer of the independent Python oracle (🐍️.py), not of the TypeScript code. Lanes are [id, claimed, lastUsedMs, workspace (a hashed Cargo workspace key, absent for unrecorded lanes), crateKey, owner, flavour, held, product].",
  "gib": 1073741824,
  "acquire": [
   {"id": "a lane of the same owner, crate set and flavour held by a live process is waited for, never copied", "request": {"crateKey": "*", "owner": "s1|a1"}, "bounds": {"maximumLanes": 16, "maximumLiveLanes": 32, "quotaBytes": 1000},
@@ -13,7 +13,17 @@
   {"id": "a request without an owner is never held back by a twin", "request": {"crateKey": "*"}, "bounds": {"maximumLanes": 16, "maximumLiveLanes": 32, "quotaBytes": 1000},
    "lanes": [{"id": "p000001", "claimed": true, "lastUsedMs": 5, "crateKey": "*", "bytes": null, "owner": "s1|a1"}], "expect": {"kind": "new"}},
   {"id": "an unknown crate set is never a twin", "request": {"crateKey": "", "owner": "s1|a1"}, "bounds": {"maximumLanes": 16, "maximumLiveLanes": 32, "quotaBytes": 1000},
-   "lanes": [{"id": "p000001", "claimed": true, "lastUsedMs": 5, "crateKey": "", "bytes": null, "owner": "s1|a1"}], "expect": {"kind": "new"}}
+   "lanes": [{"id": "p000001", "claimed": true, "lastUsedMs": 5, "crateKey": "", "bytes": null, "owner": "s1|a1"}], "expect": {"kind": "new"}},
+  {"id": "two workspaces of the same owner that both build every crate never count as twins: the second is admitted beside the first", "request": {"workspace": "ws1997", "crateKey": "*", "owner": "s1|a1"}, "bounds": {"maximumLanes": 16, "maximumLiveLanes": 32, "quotaBytes": 1000},
+   "lanes": [{"id": "p000001", "claimed": true, "lastUsedMs": 5, "workspace": "ws1991", "crateKey": "*", "bytes": null, "owner": "s1|a1"}], "expect": {"kind": "new"}},
+  {"id": "the same workspace and focus held by a live process of the same owner is waited for", "request": {"workspace": "ws1991", "crateKey": "*", "owner": "s1|a1"}, "bounds": {"maximumLanes": 16, "maximumLiveLanes": 32, "quotaBytes": 1000},
+   "lanes": [{"id": "p000001", "claimed": true, "lastUsedMs": 5, "workspace": "ws1991", "crateKey": "*", "bytes": null, "owner": "s1|a1"}], "expect": {"kind": "busy", "id": "p000001"}},
+  {"id": "an idle lane built for another workspace is not warm for the request", "request": {"workspace": "ws1997", "crateKey": "*", "owner": "s1|a1"}, "bounds": {"maximumLanes": 16, "maximumLiveLanes": 32, "quotaBytes": 1000},
+   "lanes": [{"id": "p000001", "claimed": false, "lastUsedMs": 5, "workspace": "ws1991", "crateKey": "*", "bytes": null, "owner": "s1|a1"}], "expect": {"kind": "new"}},
+  {"id": "an idle lane of the same workspace and focus is warm", "request": {"workspace": "ws1997", "crateKey": "*", "owner": "s1|a1"}, "bounds": {"maximumLanes": 16, "maximumLiveLanes": 32, "quotaBytes": 1000},
+   "lanes": [{"id": "p000001", "claimed": false, "lastUsedMs": 5, "workspace": "ws1991", "crateKey": "*", "bytes": null, "owner": "s1|a1"}, {"id": "p000002", "claimed": false, "lastUsedMs": 3, "workspace": "ws1997", "crateKey": "*", "bytes": null, "owner": "s1|a1"}], "expect": {"kind": "warm", "id": "p000002"}},
+  {"id": "a lane recorded without a workspace is neither warm nor twin for a request that names one", "request": {"workspace": "ws1997", "crateKey": "*", "owner": "s1|a1"}, "bounds": {"maximumLanes": 16, "maximumLiveLanes": 32, "quotaBytes": 1000},
+   "lanes": [{"id": "p000001", "claimed": true, "lastUsedMs": 5, "crateKey": "*", "bytes": null, "owner": "s1|a1"}, {"id": "p000002", "claimed": false, "lastUsedMs": 6, "crateKey": "*", "bytes": null, "owner": "s1|a1"}], "expect": {"kind": "new"}}
  ],
  "duplicates": [
   {"id": "of two idle copies the older goes", "requested": [], "lanes": [
@@ -39,7 +49,11 @@
    {"id": "p000005", "claimed": false, "lastUsedMs": 10, "crateKey": "x", "bytes": 1, "owner": "s1|a1", "held": true},
    {"id": "p000006", "claimed": false, "lastUsedMs": 20, "crateKey": "x", "bytes": 1, "owner": "s1|a1"},
    {"id": "q000007", "claimed": false, "lastUsedMs": 10, "crateKey": "y", "bytes": 1, "owner": "s1|a1", "product": true},
-   {"id": "q000008", "claimed": false, "lastUsedMs": 20, "crateKey": "y", "bytes": 1, "owner": "s1|a1", "product": true}], "expect": []}
+   {"id": "q000008", "claimed": false, "lastUsedMs": 20, "crateKey": "y", "bytes": 1, "owner": "s1|a1", "product": true}], "expect": []},
+  {"id": "idle lanes of two workspaces are no copies of each other", "requested": [],
+   "lanes": [{"id": "p000001", "claimed": false, "lastUsedMs": 10, "workspace": "ws1991", "crateKey": "*", "bytes": 13, "owner": "s1|a1"}, {"id": "p000002", "claimed": false, "lastUsedMs": 20, "workspace": "ws1997", "crateKey": "*", "bytes": 9, "owner": "s1|a1"}], "expect": []},
+  {"id": "two idle lanes of one workspace are copies and the older goes", "requested": [],
+   "lanes": [{"id": "p000001", "claimed": false, "lastUsedMs": 10, "workspace": "ws1991", "crateKey": "*", "bytes": 13, "owner": "s1|a1"}, {"id": "p000002", "claimed": false, "lastUsedMs": 20, "workspace": "ws1991", "crateKey": "*", "bytes": 9, "owner": "s1|a1"}], "expect": ["p000001"]}
  ],
  "trim": [
   {"id": "a copy goes although the pool is far inside its bounds, a recent copy included, and the rest stays", "pressure": false, "requested": [],

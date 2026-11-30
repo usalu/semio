@@ -9,7 +9,7 @@ use semio_renderer_wgpu_shell_plugins::{DEFAULT_APP_NONE_VALUE, PluginState, She
 use semio_framework::{AppDefinition, IconName, ViewModel};
 use semio_os_config::io::text::mutations::decode_ui_preferences_config_mutation_json;
 use semio_os_config::opening_config::{UI_PREFERENCES_CONFIG_SCHEMA, UiAppearance as OsUiAppearance, UiChromeLayout as OsUiChromeLayout, UiDriver as OsUiDriver, UiLocale as OsUiLocale, UiPreferences, UiTheme as OsUiTheme, apply_ui_preferences_config_mutation};
-use semio_os_config::opening_config::mutations::{UiPreferencesConfigMutation, set_appearance, set_custom_driver, set_custom_theme, set_driver, set_keybinding_override, set_layout, set_locale, set_terminology, set_theme};
+use semio_os_config::opening_config::mutations::{UiPreferencesConfigMutation, resolve_operation_reveal_delay, set_appearance, set_custom_driver, set_custom_theme, set_driver, set_keybinding_override, set_layout, set_locale, set_operation_reveal_delay, set_terminology, set_theme};
 use semio_renderer_wgpu_shell_vocab::shell_chrome_string;
 use semio_ui_locale::{Label, Locale, LocalizedLabel, Terminology};
 use semio_framework_value::{DslValue, ToValue};

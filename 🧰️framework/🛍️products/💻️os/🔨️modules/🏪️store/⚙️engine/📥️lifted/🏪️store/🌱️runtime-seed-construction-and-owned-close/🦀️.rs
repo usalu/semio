@@ -134,7 +134,7 @@ where
         let snapshot_read_leases = SnapshotReadLeaseRegistryOwner::new();
         assert!(snapshot_read_leases.publish_authority(generation, content_revision), "new Store must publish its exact snapshot authority");
         let envelope = candidate.take().expect("an accepted construction takes its validated envelope exactly once");
-        if std::env::var_os("SEMIO_DEBUG_BORN").is_some() { eprintln!("[DEBUG] store construct history {} catalog+cursor {} revision {} seed {} tail {}", debug_a as isize - debug_0 as isize, debug_b as isize - debug_a as isize, debug_c as isize - debug_b as isize, debug_d as isize - debug_c as isize, debug_h() as isize - debug_d as isize); }
+        if std::env::var_os("SEMIO_DEBUG_BORN").is_some() {  }
         Ok(Self {
             log: StoreLog {
                 envelope: std::mem::ManuallyDrop::new(envelope),

@@ -41,7 +41,7 @@ type Vectors = {
   tolerances: { poseWorldM: number; clipKeyWorldM: number; clipBetweenKeysM: number; clipBetweenKeysRad: number };
 };
 const vectors = fixture<Vectors>("🧊️model-skeleton");
-const OPTIONS = { scale: 50, view: "light-solid" } as const;
+const OPTIONS = { style: "realistic", scale: 50, view: "light-solid" } as const;
 const near = (a: readonly number[], b: readonly number[], eps: number, what = ""): void => void a.forEach((v, i) => expect(Math.abs(v - b[i]!), `${what} ${a} vs ${b}`).toBeLessThanOrEqual(eps));
 
 /** 🔬️ The authored 1:50 volume of an asset, the scale at which every pinned part is measured. */
@@ -623,7 +623,7 @@ describe("🧊️ the rig as the neutral node tree", () => {
   it("replays the FBX of a clip through three's FBXLoader and AnimationMixer to the evaluated bone positions", async () => {
     const asset = sampleFigure();
     for (const clip of asset.clips) {
-      const scene = loadFbx(await writeFbx(asset, { clip: clip.id, scale: 50 }));
+      const scene = loadFbx(await writeFbx(asset, { style: "realistic", clip: clip.id, scale: 50 }));
       expect(scene.animations).toHaveLength(1);
       expect(scene.animations[0]!.duration).toBeCloseTo(clip.durationS, 6);
       const mixer = new AnimationMixer(scene);

@@ -1,0 +1,93 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "description": "EN: Declared file claims. An agent that is about to edit a file or a folder says so; every other agent can ask who edits what before it touches the same path. Claims are events (claimed, released, fixed), one small file per event, folded in time order: the first claimer of overlapping paths wins, a claim that is not refreshed within the time to live is stale, nobody ever edits an event. Each agent also gets its own output folder below the `🗑️generated` folder of its ticket. DE: Angemeldete Dateiansprüche. Ein Agent, der eine Datei oder einen Ordner bearbeiten will, sagt es; jeder andere Agent kann fragen, wer was bearbeitet, bevor er denselben Pfad anfasst. Ansprüche sind Ereignisse (angemeldet, freigegeben, behoben), eine kleine Datei pro Ereignis, in Zeitreihenfolge gefaltet: Wer sich überlappende Pfade zuerst anmeldet, gewinnt, ein Anspruch, der nicht innerhalb der Lebensdauer erneuert wird, ist veraltet, niemand ändert je ein Ereignis. Jeder Agent bekommt außerdem einen eigenen Ausgabeordner im `🗑️generated`-Ordner seines Tickets.",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "version": 1,
+        "localDirectory": [".cache", "f", "claims"],
+        "fleetOriginsDirectory": ["v1", "origins"],
+        "fleetClaimsDirectory": "claims",
+        "timeToLiveMilliseconds": 7200000,
+        "retentionMilliseconds": 86400000,
+        "maximumEventBytes": 4096,
+        "maximumEvents": 20000,
+        "maximumNoteLength": 200,
+        "maximumPathLength": 240,
+        "agentPattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,39}$",
+        "outputDirectoryName": "🗑️generated",
+        "maximumOutputPathLength": 256,
+        "kinds": ["claimed", "released", "fixed"]
+      }
+    },
+    "Reasons": {
+      "enum": ["granted", "refreshed", "held", "invalid-path", "invalid-agent", "output-too-long"]
+    },
+    "Messages": {
+      "const": {
+        "version": 1,
+        "id": "file-claims",
+        "languages": ["en", "de"],
+        "messages": {
+          "reason.granted": { "en": "{agent} now edits {path}", "de": "{agent} bearbeitet jetzt {path}" },
+          "reason.refreshed": { "en": "{agent} still edits {path}", "de": "{agent} bearbeitet weiterhin {path}" },
+          "reason.held": { "en": "{path} overlaps {heldPath}, which {holder} edits since {minutes} min{ticket}{note}; ask {holder} or wait for the release", "de": "{path} überlappt {heldPath}, das {holder} seit {minutes} Min. bearbeitet{ticket}{note}; {holder} fragen oder auf die Freigabe warten" },
+          "reason.invalid-path": { "en": "{path} is not a path below the checkout (no absolute path, no `..`, not empty, at most {maximum} characters)", "de": "{path} ist kein Pfad unterhalb des Checkouts (kein absoluter Pfad, kein `..`, nicht leer, höchstens {maximum} Zeichen)" },
+          "reason.invalid-agent": { "en": "{agent} is not an agent name (letters, digits, dot, dash, underscore; at most {maximum} characters)", "de": "{agent} ist kein Agentenname (Buchstaben, Ziffern, Punkt, Bindestrich, Unterstrich; höchstens {maximum} Zeichen)" },
+          "reason.output-too-long": { "en": "the output folder {path} would exceed {maximum} characters", "de": "der Ausgabeordner {path} würde {maximum} Zeichen überschreiten" },
+          "suffix.ticket": { "en": " (ticket {ticket})", "de": " (Ticket {ticket})" },
+          "suffix.note": { "en": ": {note}", "de": ": {note}" }
+        }
+      }
+    },
+    "Event": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "id", "kind", "agent", "path", "atMs"],
+      "properties": {
+        "version": { "const": 1 },
+        "id": { "type": "string", "pattern": "^[0-9a-f]{8}$" },
+        "kind": { "enum": ["claimed", "released", "fixed"] },
+        "agent": { "type": "string", "minLength": 1 },
+        "path": { "type": "string", "minLength": 1 },
+        "atMs": { "type": "integer", "minimum": 0 },
+        "ticket": { "type": "string" },
+        "note": { "type": "string" }
+      }
+    },
+    "Scenario": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "events", "nowMs", "claims", "conflicts", "queries"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "events": { "type": "array", "items": { "$ref": "#/definitions/Event" } },
+        "nowMs": { "type": "integer", "minimum": 0 },
+        "claims": {
+          "type": "array",
+          "items": { "type": "object", "additionalProperties": false, "required": ["path", "agent", "sinceMs", "atMs"], "properties": { "path": { "type": "string" }, "agent": { "type": "string" }, "sinceMs": { "type": "integer" }, "atMs": { "type": "integer" } } }
+        },
+        "conflicts": {
+          "type": "array",
+          "items": { "type": "object", "additionalProperties": false, "required": ["path", "agent", "atMs", "heldBy", "heldPath"], "properties": { "path": { "type": "string" }, "agent": { "type": "string" }, "atMs": { "type": "integer" }, "heldBy": { "type": "string" }, "heldPath": { "type": "string" } } }
+        },
+        "queries": {
+          "type": "array",
+          "items": { "type": "object", "additionalProperties": false, "required": ["agent", "path", "granted", "reason"], "properties": { "agent": { "type": "string" }, "path": { "type": "string" }, "granted": { "type": "boolean" }, "reason": { "$ref": "#/definitions/Reasons" }, "holder": { "type": "string" }, "heldPath": { "type": "string" } } }
+        }
+      }
+    },
+    "Fixture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "paths", "agents", "outputs", "scenarios"],
+      "properties": {
+        "version": { "const": 1 },
+        "paths": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["input", "path"], "properties": { "input": { "type": "string" }, "path": { "anyOf": [{ "type": "null" }, { "type": "string" }] } } } },
+        "agents": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["agent", "valid"], "properties": { "agent": { "type": "string" }, "valid": { "type": "boolean" } } } },
+        "outputs": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["ticket", "agent", "path"], "properties": { "ticket": { "type": "string" }, "agent": { "type": "string" }, "path": { "anyOf": [{ "type": "null" }, { "type": "string" }] } } } },
+        "scenarios": { "type": "array", "items": { "$ref": "#/definitions/Scenario" } }
+      }
+    }
+  }
+}

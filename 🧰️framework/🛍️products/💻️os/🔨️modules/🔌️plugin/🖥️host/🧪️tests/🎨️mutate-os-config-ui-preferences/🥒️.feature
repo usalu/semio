@@ -58,6 +58,8 @@ Feature: Apply every typed UI-preferences mutation to its committed specificatio
       | keeps-locale              | set-locale              | locale              | no-op   |
       | sets-terminology          | set-terminology         | terminology         | applied |
       | keeps-terminology         | set-terminology         | terminology         | no-op   |
+      | sets-operation-reveal-delay  | set-operation-reveal-delay | operationRevealDelay | applied |
+      | keeps-operation-reveal-delay | set-operation-reveal-delay | operationRevealDelay | no-op   |
       | sets-theme                | set-theme               | themeId             | applied |
       | keeps-theme               | set-theme               | themeId             | no-op   |
       | sets-custom-theme         | set-custom-theme        | customThemes        | applied |
@@ -83,6 +85,7 @@ Feature: Apply every typed UI-preferences mutation to its committed specificatio
       | sets-custom-driver | set-custom-driver       | customDrivers       |
       | sets-locale        | set-locale              | locale              |
       | sets-terminology   | set-terminology         | terminology         |
+      | sets-operation-reveal-delay | set-operation-reveal-delay | operationRevealDelay |
       | sets-theme         | set-theme               | themeId             |
       | sets-custom-theme  | set-custom-theme        | customThemes        |
       | sets-keybinding    | set-keybinding-override | keybindingOverrides |

@@ -27,6 +27,7 @@ import {casObjectPathV1,casRootV1} from "../../🗄️cas/🗃️store/🟦️.t
 import {casReserveBytesV1,measureCasPartitionV1} from "../../🗄️cas/🌡️partition/🟦️.ts";
 import {CAS_POLICY_V1} from "../../🗄️cas/🧬️schema/🟦️.ts";
 import {remoteExecutionDiskNeedBytesV1} from "../🛰️agent/💽️disk/🟦️.ts";
+import type {RemoteExecutionNeedClassV1} from "../🌡️load/🧮️need/🟦️.ts";
 import type {NativeImageSharedReaderV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🤲️shared-read/🟦️.ts";
 
 const EMPTY_HASH="e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
@@ -35,14 +36,14 @@ const EMPTY_HASH="e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b8
 export type RemoteExecutionWorkerEventV1=Readonly<{stage:"registered"|"reconnecting"|"started"|"finished"|"cancelled"|"stopped"|"sandbox"|"refused";detail:string}>;
 
 /** ⚙️ Everything a worker needs: where the scheduler is, who it is, what it offers and where it works. */
-/** 🙋️ What the worker tells its admission: `poll` (before it asks the scheduler for a unit, so it asks for the smallest) or `task` (a unit arrived, with the peak megabytes its requester declared, 0 when none), and the peaks of the units it already runs (0 for an undeclared one). */
-export type RemoteExecutionUnitAskV1=Readonly<{stage:"poll";held:readonly RemoteExecutionHeldUnitV1[]}>|Readonly<{stage:"task";megabytes:number;held:readonly RemoteExecutionHeldUnitV1[]}>;
+/** 🙋️ What the worker tells its admission: `poll` (before it asks the scheduler for a unit, so it asks for the smallest) or `task` (a unit arrived, with the peak megabytes its requester declared, 0 when none, and its gate class when it is a gate action), and the peaks of the units it already runs (0 for an undeclared one). */
+export type RemoteExecutionUnitAskV1=Readonly<{stage:"poll";held:readonly RemoteExecutionHeldUnitV1[]}>|Readonly<{stage:"task";megabytes:number;needClass?:RemoteExecutionNeedClassV1;held:readonly RemoteExecutionHeldUnitV1[]}>;
 
 /** 🧵️ What a worker tells its host to size the code generation threads of one linked unit: the cores its other running actions hold (the grant of a linked unit, else one each), the peak this unit was admitted with (0: none declared) and the peaks of the other running units. */
 export type RemoteExecutionThreadsAskV1=Readonly<{others:number;peakMegabytes:number;held:readonly RemoteExecutionHeldUnitV1[];reservation?:string}>;
 
 /** 🎟️ Acquires the task's host reservation before running its preparation and holds it through terminal cleanup. */
-export type RemoteExecutionReserveV1=(task:Readonly<{megabytes:number;observedMegabytes:()=>number|null}>,run:(reservation?:string)=>Promise<void>)=>Promise<Readonly<{admit:true;finished:Promise<void>}>|Extract<RemoteExecutionAdmissionV1,{admit:false}>>;
+export type RemoteExecutionReserveV1=(task:Readonly<{megabytes:number;needClass?:RemoteExecutionNeedClassV1;observedMegabytes:()=>number|null}>,run:(reservation?:string)=>Promise<void>)=>Promise<Readonly<{admit:true;finished:Promise<void>}>|Extract<RemoteExecutionAdmissionV1,{admit:false}>>;
 
 export type RemoteExecutionWorkerOptionsV1=Readonly<{
  scheduler:string;token?:string|undefined;cacheToken?:string|undefined;fetch?:typeof fetch|undefined;cacheFetch?:typeof fetch|undefined;actions?:RemoteExecutionActionPolicyV1;unconfinedForTests?:boolean;name?:string;concurrency:number;directory:string;sandbox:"auto"|RemoteExecutionSandboxV1;materialize:"clone"|"copy";maximumBlobBytes:number;inlineOutputBytes:number;
@@ -617,7 +618,7 @@ export async function runRemoteExecutionWorkerV1(options:RemoteExecutionWorkerOp
    if(!answer.known){await register();continue;}
    cancel(answer.cancel);
    if(answer.task){
-     const task=answer.task,megabytes=task.peakMegabytes??0,active=await admit({stage:"task",megabytes,held:heldUnits([...demands.keys()])});
+     const task=answer.task,megabytes=task.peakMegabytes??0,active=await admit({stage:"task",megabytes,...task.needClass===undefined?{}:{needClass:task.needClass},held:heldUnits([...demands.keys()])});
      const run=async(reservation?:string):Promise<void>=>{
       const controller=new AbortController();
       if(options.signal.aborted)controller.abort();
@@ -626,10 +627,10 @@ export async function runRemoteExecutionWorkerV1(options:RemoteExecutionWorkerOp
       catch(error){await send(task.id,{version:1,outcome:"failed",status:{code:14,message:String(error)},actionResult:null});}
       finally{running.delete(task.id);demands.delete(task.id);grants.delete(task.id);resumable.delete(task.id);publish();wake?.();}
      };
-     const verdict=!active.admit?active:options.reserve===undefined?{admit:true as const,finished:run()}:await options.reserve({megabytes,observedMegabytes:()=>meter.usage().find(row=>row.task===task.id)?.megabytes??0},run).catch(unavailable);
+     const verdict=!active.admit?active:options.reserve===undefined?{admit:true as const,finished:run()}:await options.reserve({megabytes,...task.needClass===undefined?{}:{needClass:task.needClass},observedMegabytes:()=>meter.usage().find(row=>row.task===task.id)?.megabytes??0},run).catch(unavailable);
     if(!verdict.admit){
-     refusing=true;publish();say("refused",`${answer.task.id} ${verdict.reason}`);
-     await send(answer.task.id,{version:1,outcome:"refused",status:{code:8,message:`The machine has no headroom: ${verdict.reason}`},actionResult:null,refusal:verdict.reason});
+     refusing=true;publish();say("refused",`${answer.task.id} ${verdict.reason}${verdict.why===undefined?"":`: ${verdict.why}`}`);
+     await send(answer.task.id,{version:1,outcome:"refused",status:{code:8,message:`The machine has no headroom: ${verdict.reason}${verdict.why===undefined?"":` (${verdict.why})`}`},actionResult:null,refusal:verdict.reason});
      continue;
     }
      const finished=verdict.finished;

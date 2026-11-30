@@ -151,6 +151,8 @@ impl DocumentState {
                 .to_string();
                 chrome.chrome_build.preferences.theme_id = env_lock("SEMIO_LOCKED_THEME").or(preferences.theme_id).unwrap_or_else(|| "semio".to_string());
                 chrome.chrome_build.preferences.custom_themes = custom_themes;
+                chrome.chrome_build.preferences.operation_reveal_delay = preferences.operation_reveal_delay;
+                semio_renderer_wgpu_ui_engine::retained_ui_engine::set_ui_engine_operation_reveal_delay(semio_os_config::opening_config::mutations::resolve_operation_reveal_delay(preferences.operation_reveal_delay));
                 chrome.chrome_build.preferences.keybinding_overrides = preferences.keybinding_overrides;
                 self.trace_resolved_locale("preferences", chrome, prefs);
                 let loaded = chrome.chrome_build.preferences.clone();

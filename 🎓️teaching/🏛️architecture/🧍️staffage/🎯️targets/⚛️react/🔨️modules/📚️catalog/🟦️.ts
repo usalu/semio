@@ -8,15 +8,18 @@
  * and streams them: the asset is offered immediately, its row says how far the check is (`check`), and findings that arrive stay beside the offered asset (`findings`), because the development server is where an author
  * judges the model the findings are about. A check whose reader left is withdrawn and asked again when a reader returns.
  *
+ * Styles load beside the assets, from plain documents that need no findings: the style documents of the registry once ({@link CatalogStore.loadStyles}), and the renditions of an asset, one file per style it lists in the manifest ({@link CatalogStore.loadRenditions}), each its own chunk, loaded when a page needs it, with progress and cancellation like the assets.
+ *
  * @see ../🔎️search/🟦️.ts — `Row`
  * @see ../../../../🗂️catalog/🔣️.json — the manifest
  */
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { CATEGORIES, SCALE_DENOMINATORS, totalPowerW, validateAsset, validateManifest } from "@teaching/staffage";
-import type { Asset, CategoryEntry, Revision, CategoryId, Issue, JobControl, Manifest, ManifestEntry, Slug, Text } from "@teaching/staffage";
+import type { Asset, CategoryEntry, Revision, CategoryId, Issue, JobControl, Manifest, ManifestEntry, Slug, StyleDocument, StyleId, Text } from "@teaching/staffage";
 import type { StaffageFindingsLine, StaffageServedPayload } from "../../🌐️vite/🟦️.ts";
 import manifestDocument from "../../../../🗂️catalog/🔣️.json";
 import { namedPoses, type Row } from "../🔎️search/🟦️.ts";
+import { renditionKey, type RenditionFile, type RenditionState, type StyleEntry } from "../🎭️styles/🟦️.ts";
 import { unpackAsset } from "./🗜️payload/🟦️.ts";
 
 /** 🗂️ The assets of one category folder, gathered from its one-file-per-asset documents. */
@@ -27,9 +30,13 @@ export interface CatalogSource {
   readonly manifest: (signal?: AbortSignal) => Promise<Manifest>;
   readonly category: (entry: CategoryEntry, signal?: AbortSignal) => Promise<CategoryDocument | null>;
   readonly asset?: (entry: CategoryEntry, id: Slug, signal?: AbortSignal) => Promise<{ readonly asset: Asset; readonly revision?: Revision } | null>;
+  readonly styles?: (signal?: AbortSignal) => Promise<readonly StyleEntry[]>;
+  readonly rendition?: (entry: CategoryEntry, id: Slug, style: StyleId, signal?: AbortSignal) => Promise<RenditionFile | null>;
 }
 
-const documents = import.meta.glob<StaffageServedPayload>("../../../../🗂️catalog/*/*/🔣️.json", { query: "?staffage-asset", import: "default" });
+const documents = import.meta.glob<StaffageServedPayload>(["../../../../🗂️catalog/*/*/🔣️.json", "!../../../../🗂️catalog/🎭️styles/*/🔣️.json"], { query: "?staffage-asset", import: "default" });
+const styleDocuments = import.meta.glob<StyleDocument>("../../../../🗂️catalog/🎭️styles/*/🔣️.json", { import: "default" });
+const renditionDocuments = import.meta.glob<RenditionFile>("../../../../🗂️catalog/*/*/🎭️styles/*/🔣️.json", { import: "default" });
 const stripSelectors = (path: string): string => path.replaceAll("️", "");
 const documentsFor = (entry: CategoryEntry): string[] => {
   const wanted = `/${stripSelectors(entry.folder)}/`;
@@ -59,6 +66,21 @@ function decodeDocument(payload: StaffageServedPayload): { asset: Asset; revisio
 
 const DOCUMENTS_AT_ONCE = 6;
 
+const styleReading = new Map<string, Promise<unknown>>();
+const readOnce = <T>(documentsOf: Record<string, () => Promise<T>>, key: string, signal?: AbortSignal): Promise<T> => {
+  signal?.throwIfAborted();
+  let reading = styleReading.get(key) as Promise<T> | undefined;
+  if (reading === undefined) {
+    reading = documentsOf[key]!();
+    styleReading.set(key, reading);
+    reading.catch(() => styleReading.get(key) === reading && styleReading.delete(key));
+  }
+  return reading.then((document) => {
+    signal?.throwIfAborted();
+    return document;
+  });
+};
+
 /** 📦️ The catalog bundled with the site: the manifest inline, each asset file a chunk of its own, gathered per category folder; a category without asset files loads as `null`. */
 export const bundledCatalog: CatalogSource = {
   manifest: async () => manifestDocument as unknown as Manifest,
@@ -73,6 +95,15 @@ export const bundledCatalog: CatalogSource = {
     const key = documentsFor(entry).find((path) => path.split("/").at(-2)?.replace(/^[^a-z]+/u, "") === id);
     return key === undefined ? null : readDocument(key, signal);
   },
+  styles: async (signal) => Promise.all(Object.keys(styleDocuments).sort().map(async (key) => (await readOnce(styleDocuments, key, signal)).style)),
+  rendition: async (entry, id, style, signal) => {
+    const wanted = `/${stripSelectors(entry.folder)}/`;
+    const key = Object.keys(renditionDocuments).find((path) => {
+      const parts = stripSelectors(path).split("/");
+      return stripSelectors(path).includes(wanted) && parts.at(-4)?.replace(/^[^a-z]+/u, "") === id && parts.at(-2) === style;
+    });
+    return key === undefined ? null : readOnce(renditionDocuments, key, signal);
+  },
 };
 
 /** 🔄️ How far a category has come. */
@@ -85,6 +116,8 @@ export type CatalogSnapshot = {
   readonly categories: Readonly<Record<CategoryId, CategoryProgress>>;
   readonly rows: readonly Row[];
   readonly manifestIssues: readonly Issue[] | null;
+  readonly styles: readonly StyleEntry[];
+  readonly renditions: Readonly<Record<string, RenditionState>>;
 };
 
 const IDLE: CategoryProgress = { state: "idle", done: 0, total: 0 };
@@ -165,7 +198,7 @@ export const checkBundledAsset: AssetCheck = (asset, control) => {
 };
 
 function entryOf(asset: Asset): ManifestEntry {
-  return { id: asset.id, category: asset.category, title: asset.title, heightM: asset.dimensions.heightM, widthM: asset.dimensions.widthM, powerW: totalPowerW(asset), poses: namedPoses(asset).map((pose) => pose.id), clips: asset.clips.map((clip) => clip.id), representations: Object.fromEntries(SCALE_DENOMINATORS.map((denominator) => [`${denominator}`, asset.representations[`${denominator}`]!.status])) as ManifestEntry["representations"], symbols: asset.symbols.map((symbol) => symbol.id), analytics: [asset.thermal.regions.length > 0 ? "thermal" : null, asset.thermal.emitters.length > 0 ? "transport" : null, "structural"].filter((item): item is "thermal" | "transport" | "structural" => item !== null), exports: asset.exports, distinction: asset.summary, completion: asset.completion };
+  return { id: asset.id, category: asset.category, title: asset.title, heightM: asset.dimensions.heightM, widthM: asset.dimensions.widthM, powerW: totalPowerW(asset), poses: namedPoses(asset).map((pose) => pose.id), clips: asset.clips.map((clip) => clip.id), representations: Object.fromEntries(SCALE_DENOMINATORS.map((denominator) => [`${denominator}`, asset.representations[`${denominator}`]!.status])) as ManifestEntry["representations"], symbols: asset.symbols.map((symbol) => symbol.id), styles: ["realistic"], analytics: [asset.thermal.regions.length > 0 ? "thermal" : null, asset.thermal.emitters.length > 0 ? "transport" : null, "structural"].filter((item): item is "thermal" | "transport" | "structural" => item !== null), exports: asset.exports, distinction: asset.summary, completion: asset.completion };
 }
 
 type Loaded = { readonly revisions: Readonly<Record<Slug, Revision>>; readonly assets: Map<Slug, Asset>; readonly allAssets: ReadonlyMap<Slug, Asset>; readonly invalid: Map<Slug, readonly Issue[]>; readonly known: ReadonlySet<Slug> };
@@ -177,7 +210,7 @@ type Unchecked = { readonly asset: Asset; readonly category: CategoryId };
 
 /** 🏪️ The catalog store: `loadManifest`, `loadCategory`, `loadAll`; read through {@link useCatalog}. */
 export class CatalogStore {
-  #snapshot: CatalogSnapshot = { manifest: null, manifestState: "idle", categories: initialCategories(), rows: [], manifestIssues: null };
+  #snapshot: CatalogSnapshot = { manifest: null, manifestState: "idle", categories: initialCategories(), rows: [], manifestIssues: null, styles: [], renditions: {} };
   readonly #listeners = new Set<() => void>();
   readonly #loaded = new Map<CategoryId, Loaded>();
   readonly #individual = new Map<Slug, Row>();
@@ -243,6 +276,58 @@ export class CatalogStore {
     if (control.signal?.aborted) release();
     else control.signal?.addEventListener("abort", release, { once: true });
     await started.promise;
+  }
+
+  #stylesPromise: Promise<void> | null = null;
+  readonly #renditionRuns = new Map<string, Promise<void>>();
+
+  /** 📖️ Loads the style documents of the registry once; a source without styles leaves them empty. */
+  loadStyles(signal?: AbortSignal): Promise<void> {
+    if (this.#source.styles === undefined) return Promise.resolve();
+    this.#stylesPromise ??= this.#source.styles(signal).then(
+      (styles) => this.#set({ styles }),
+      (error) => {
+        this.#stylesPromise = null;
+        if (!isAbort(error)) this.#set({ styles: [] });
+      },
+    );
+    return this.#stylesPromise;
+  }
+
+  /** 🎭️ Loads the renditions of an asset, one file per style its manifest row lists besides realistic, with progress (`control.progress`) and cancellation (`control.signal`); a cancelled rendition is forgotten so a later call loads it again. */
+  async loadRenditions(entry: ManifestEntry, control: JobControl = {}): Promise<void> {
+    await this.loadManifest(control.signal);
+    const category = this.#snapshot.manifest?.categories.find(({ id }) => id === entry.category);
+    const read = this.#source.rendition;
+    if (category === undefined || read === undefined) return;
+    const styles = entry.styles.filter((style) => style !== "realistic");
+    let done = 0;
+    await Promise.all(styles.map(async (style) => {
+      const key = renditionKey(entry.id, style);
+      while (this.#snapshot.renditions[key]?.state !== "ready" && this.#snapshot.renditions[key]?.state !== "failed") {
+        if (control.signal?.aborted) return;
+        let run = this.#renditionRuns.get(key);
+        if (run === undefined) {
+          const signal = control.signal;
+          this.#rendition(key, { state: "loading" });
+          run = read(category, entry.id, style, signal).then(
+            (document) => this.#rendition(key, document === null ? { state: "failed" } : { state: "ready", document }),
+            (error) => this.#rendition(key, isAbort(error) || signal?.aborted ? null : { state: "failed" }),
+          ).finally(() => this.#renditionRuns.delete(key));
+          this.#renditionRuns.set(key, run);
+        }
+        await run;
+      }
+      done += 1;
+      control.progress?.(done, styles.length, tx(style, style));
+    }));
+  }
+
+  #rendition(key: string, state: RenditionState | null): void {
+    const renditions = { ...this.#snapshot.renditions };
+    if (state === null) delete renditions[key];
+    else renditions[key] = state;
+    this.#set({ renditions });
   }
 
   async loadAsset(entry: ManifestEntry, signal: AbortSignal): Promise<void> {
@@ -448,4 +533,51 @@ export function useAssetLoading(store: CatalogStore, wanted: boolean, scope: rea
   const done = progress.reduce((sum, state, index) => sum + (state.state === "ready" ? (state.total || planned(ids[index]!)) : state.done), 0);
   const busy = wanted && !cancelled && progress.some((state) => state.state === "idle" || state.state === "loading");
   return { busy, cancelled: wanted && cancelled && progress.some((state) => state.state === "idle" || state.state === "loading"), done, total, cancel: () => { setCancelled(true); controller.current?.abort(); }, retry: () => setCancelled(false) };
+}
+
+/** 📶️ How far the loading of the style documents and the renditions of one asset has come. */
+export type StyleLoading = { readonly busy: boolean; readonly cancelled: boolean; readonly done: number; readonly total: number; readonly cancel: () => void; readonly retry: () => void };
+
+/** 🎭️ Loads the style documents and, while `wanted`, the renditions of the asset's manifest row with progress; `cancel` stops it until `retry` or until the asset changes. */
+export function useStyleLoading(store: CatalogStore, entry: ManifestEntry | undefined, wanted: boolean): StyleLoading {
+  const snapshot = useCatalog(store);
+  const [cancelled, setCancelled] = useState(false);
+  const controller = useRef<AbortController | null>(null);
+  const [progress, setProgress] = useState({ done: 0, total: 0 });
+  const id = entry?.id;
+  const listed = entry?.styles.filter((style) => style !== "realistic") ?? [];
+  useEffect(() => setCancelled(false), [id]);
+  useEffect(() => void store.loadStyles(), [store]);
+  useEffect(() => {
+    if (entry === undefined || !wanted || cancelled || listed.length === 0) return;
+    const run = new AbortController();
+    controller.current = run;
+    void store.loadRenditions(entry, { signal: run.signal, progress: (done, total) => setProgress({ done, total }) });
+    return () => run.abort();
+  }, [store, id, wanted, cancelled, listed.join(",")]);
+  const states = id === undefined ? [] : listed.map((style) => snapshot.renditions[renditionKey(id, style)]);
+  const pending = states.some((state) => state === undefined || state.state === "loading");
+  const settled = states.filter((state) => state !== undefined && state.state !== "loading").length;
+  return { busy: wanted && !cancelled && pending, cancelled: wanted && cancelled && pending, done: Math.max(settled, progress.done), total: listed.length, cancel: () => { setCancelled(true); controller.current?.abort(); }, retry: () => setCancelled(false) };
+}
+
+/** 🎭️ Loads the style documents and, while `wanted`, the renditions of several assets (the placements of the 3D playground) with progress over every rendition; `cancel` stops it until `retry` or until the set of assets changes. */
+export function usePlacedStyleLoading(store: CatalogStore, entries: readonly ManifestEntry[], wanted: boolean): StyleLoading {
+  const snapshot = useCatalog(store);
+  const [cancelled, setCancelled] = useState(false);
+  const controller = useRef<AbortController | null>(null);
+  const names = entries.map(({ id }) => id).join(",");
+  const keys = entries.flatMap((entry) => entry.styles.filter((style) => style !== "realistic").map((style) => renditionKey(entry.id, style)));
+  useEffect(() => setCancelled(false), [names]);
+  useEffect(() => void store.loadStyles(), [store]);
+  useEffect(() => {
+    if (!wanted || cancelled || keys.length === 0) return;
+    const run = new AbortController();
+    controller.current = run;
+    for (const entry of entries) void store.loadRenditions(entry, { signal: run.signal });
+    return () => run.abort();
+  }, [store, wanted, cancelled, names]);
+  const states = keys.map((key) => snapshot.renditions[key]);
+  const pending = states.some((state) => state === undefined || state.state === "loading");
+  return { busy: wanted && !cancelled && pending, cancelled: wanted && cancelled && pending, done: states.filter((state) => state !== undefined && state.state !== "loading").length, total: keys.length, cancel: () => { setCancelled(true); controller.current?.abort(); }, retry: () => setCancelled(false) };
 }

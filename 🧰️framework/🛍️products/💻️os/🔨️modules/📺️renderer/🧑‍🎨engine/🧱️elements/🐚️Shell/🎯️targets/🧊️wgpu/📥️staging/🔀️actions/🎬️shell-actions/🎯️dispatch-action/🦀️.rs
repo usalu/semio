@@ -314,6 +314,7 @@ impl<'ctx> ActionsCtx<'ctx> {
                     "setThemeId" => return self.framework_set_theme_id(&action).await,
                     "runOsCommand" => return self.framework_run_os_command(&action).await,
                     "setLayout" => return self.framework_set_layout(&action).await,
+                    "setOperationRevealDelay" => return self.framework_set_operation_reveal_delay(&action).await,
                     "setDefaultApp" => return self.framework_set_default_app(&action).await,
                     "captureKeybinding" => return self.framework_capture_keybinding(&action).await,
                     "resetKeybinding" => return self.framework_reset_keybinding(&action).await,

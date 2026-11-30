@@ -192,6 +192,7 @@
       "!{workspaceRoot}/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️invocation/🕸️graph/**/*",
       "!{workspaceRoot}/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧱️job-limits/**/*",
       "!{workspaceRoot}/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧵️workers/**/*",
+      "!{workspaceRoot}/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧺️fleet-collect/**/*",
       "!{workspaceRoot}/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/**/*",
       "!{workspaceRoot}/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🪪️agent-sessions/**/*",
       "!{workspaceRoot}/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🪪️graph-state/🙋️wanted/**/*"
@@ -245,7 +246,7 @@
       "settledKeepBasisPoints": 15000,
       "retainedKeepMegabytes": 256,
       "retainedKeepBasisPoints": 12500,
-      "elastic": {"warmupMilliseconds": 60000, "convergeMilliseconds": 120000, "minimumObservations": 3, "marginMinimumMegabytes": 256, "deviationFactor": 3, "classKeepBasisPoints": 1500, "planPeakKeepBasisPoints": 8000},
+      "elastic": {"warmupMilliseconds": 60000, "convergeMilliseconds": 60000, "minimumObservations": 3, "marginMinimumMegabytes": 256, "riseFactor": 2, "riseWindowMilliseconds": 300000, "curveKeepBasisPoints": 2500, "regrowBasisPoints": 10000, "classKeepBasisPoints": 1500, "planPeakKeepBasisPoints": 8000},
       "childStartMegabytes": 512, "interactiveReserveBasisPoints": 2500, "interactiveReserveMinimumMegabytes": 2048, "interactiveReserveMaximumMegabytes": 8192, "sessionCapBasisPoints": 4000
     },
     "swap": {
@@ -412,6 +413,14 @@
         "fixedMegabytes": 512,
         "cpu": 1,
         "priority": "batch"
+      },
+      {
+        "name": "test-file",
+        "shape": "fixed",
+        "fixedMegabytes": 768,
+        "cpu": 1,
+        "priority": "batch",
+        "minimumMegabytes": 512
       }
     ],
     "envelopes": [

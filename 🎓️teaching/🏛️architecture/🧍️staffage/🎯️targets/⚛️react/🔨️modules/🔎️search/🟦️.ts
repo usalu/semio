@@ -6,8 +6,8 @@
  * @see ../🗺️routing/🟦️.ts — where these parameters live in the address
  * @see https://unicode.org/reports/tr15/ — normalisation behind accent folding
  */
-import { CATEGORIES, COMPLETION, formatNumber, totalPowerW } from "@teaching/staffage";
-import type { Asset, CategoryId, Completion, Revision, Issue, Language, ManifestEntry, Text } from "@teaching/staffage";
+import { CATEGORIES, COMPLETION, STYLE_IDS, formatNumber, totalPowerW } from "@teaching/staffage";
+import type { Asset, CategoryId, Completion, Revision, Issue, Language, ManifestEntry, StyleId, Text } from "@teaching/staffage";
 
 /** 🧮️ The analyses an asset can offer. */
 export const ANALYTICS = ["thermal", "structural"] as const;
@@ -26,6 +26,7 @@ export type Filters = {
   readonly q: string;
   readonly categories: readonly CategoryId[];
   readonly analytics: readonly Analytic[];
+  readonly styles: readonly StyleId[];
   readonly heightMinM: number | null;
   readonly heightMaxM: number | null;
   readonly powerMinW: number | null;
@@ -37,7 +38,7 @@ export type Filters = {
 };
 
 /** 🧹️ No narrowing, ordered by name. */
-export const NO_FILTERS: Filters = { q: "", categories: [], analytics: [], heightMinM: null, heightMaxM: null, powerMinW: null, powerMaxW: null, rootMotion: false, completion: [], sort: "name", descending: false };
+export const NO_FILTERS: Filters = { q: "", categories: [], analytics: [], styles: [], heightMinM: null, heightMaxM: null, powerMinW: null, powerMaxW: null, rootMotion: false, completion: [], sort: "name", descending: false };
 
 /** 🗂️ One catalog row: the manifest entry, and the asset once it is loaded and valid. `pending`: neither the asset nor its category is loaded yet; `missing`: loaded, but the asset is not authored; `failed`: its file could not be read; `invalid`: authored, but it fails validation (`issues` say why).
  * A `ready` row carries `check` while the findings of its asset are still being computed: how many parts of the check are done, of how many, and which part was last; and `findings` once such a check ended with findings, beside the asset that stays offered. */
@@ -64,6 +65,7 @@ export function filtersFromParams(params: URLSearchParams): Filters {
     q: (params.get("q") ?? "").slice(0, 120),
     categories: list(params.get("cat"), CATEGORIES),
     analytics: list(params.get("an"), ANALYTICS),
+    styles: list(params.get("sty"), STYLE_IDS),
     heightMinM: metres(low),
     heightMaxM: metres(high),
     powerMinW: metres(powerLow),
@@ -80,6 +82,7 @@ export function filtersToParams(filters: Filters, into: URLSearchParams = new UR
   if (filters.q !== "") into.set("q", filters.q);
   if (filters.categories.length > 0) into.set("cat", filters.categories.join(","));
   if (filters.analytics.length > 0) into.set("an", filters.analytics.join(","));
+  if (filters.styles.length > 0) into.set("sty", filters.styles.join(","));
   if (filters.heightMinM !== null || filters.heightMaxM !== null) into.set("h", `${filters.heightMinM ?? ""}-${filters.heightMaxM ?? ""}`);
   if (filters.powerMinW !== null || filters.powerMaxW !== null) into.set("w", `${filters.powerMinW ?? ""}-${filters.powerMaxW ?? ""}`);
   if (filters.rootMotion) into.set("root", "1");
@@ -91,7 +94,7 @@ export function filtersToParams(filters: Filters, into: URLSearchParams = new UR
 
 /** 🔢️ How many narrowing filters (not the query and not the order) are on. */
 export function activeFilterCount(filters: Filters): number {
-  return (filters.categories.length > 0 ? 1 : 0) + (filters.analytics.length > 0 ? 1 : 0) + (filters.heightMinM !== null || filters.heightMaxM !== null ? 1 : 0) + (filters.powerMinW !== null || filters.powerMaxW !== null ? 1 : 0) + (filters.rootMotion ? 1 : 0) + (filters.completion.length > 0 ? 1 : 0);
+  return (filters.categories.length > 0 ? 1 : 0) + (filters.analytics.length > 0 ? 1 : 0) + (filters.styles.length > 0 ? 1 : 0) + (filters.heightMinM !== null || filters.heightMaxM !== null ? 1 : 0) + (filters.powerMinW !== null || filters.powerMaxW !== null ? 1 : 0) + (filters.rootMotion ? 1 : 0) + (filters.completion.length > 0 ? 1 : 0);
 }
 
 /** 📥️ Whether the filters read what only loaded assets carry. */
@@ -137,6 +140,7 @@ export function matches(row: Row, filters: Filters): boolean {
   const { entry } = row;
   if (filters.categories.length > 0 && !filters.categories.includes(entry.category)) return false;
   if (filters.analytics.length > 0 && !filters.analytics.every((analytic) => entry.analytics.includes(analytic))) return false;
+  if (filters.styles.length > 0 && !filters.styles.every((style) => entry.styles.includes(style))) return false;
   const height = rowHeightM(row);
   if (filters.heightMinM !== null && height < filters.heightMinM) return false;
   if (filters.heightMaxM !== null && height > filters.heightMaxM) return false;

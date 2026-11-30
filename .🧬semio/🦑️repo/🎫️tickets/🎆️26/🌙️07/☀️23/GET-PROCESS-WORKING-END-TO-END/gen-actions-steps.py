@@ -1,6 +1,6 @@
 exec(open('actions-lib.py').read())
 wait()
-CANVAS="(async()=>{const c=document.querySelector('canvas');const r=c.getBoundingClientRect();return JSON.stringify([r.x+r.width/2,r.y+r.height/2])})()"
+CANVAS="(async()=>{const c=document.querySelector('.semio-world-3d-host canvas')||document.querySelector('canvas');const r=c.getBoundingClientRect();const cx=r.x+r.width/2,cy=r.y+r.height/2;const pts=[];for(let d=0;d<=Math.max(r.width,r.height)/2;d+=20)for(let k=0;k<16;k++){const a=k*Math.PI/8;pts.push([cx+d*Math.cos(a),cy+d*Math.sin(a)])}const p=pts.find(([x,y])=>x>r.x&&x<r.right&&y>r.y&&y<r.bottom&&document.elementFromPoint(x,y)===c);if(!p)throw new Error('no free canvas point');return JSON.stringify(p)})()"
 PT=lambda l:"(async()=>{const b=window.__h.find('%s');const r=b.getBoundingClientRect();return JSON.stringify([r.x+r.width/2,r.y+r.height/2])})()"%l
 RPT=lambda l:"(async()=>{return window.__h.ptr(window.__h.rowStart('%s'))})()"%l
 T=170000

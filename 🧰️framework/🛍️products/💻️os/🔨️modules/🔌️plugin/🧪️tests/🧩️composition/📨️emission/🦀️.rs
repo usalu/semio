@@ -634,3 +634,43 @@ fn take_tracked_provider(preparation:&mut ChildEmitPreparation,output:&mut Optio
  for axis in law["deniedAxes"].as_array().unwrap(){let mut denied=grant;match axis.as_str().unwrap(){"items"=>denied.maximum_items=0,"copy"=>denied.maximum_copy_bytes=demand.copy_bytes-1,"depth"=>denied.maximum_depth=0,_=>panic!("closed original handback axis")};let(turn,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||preparation.take_retirement_provider(output,denied));assert_eq!(turn.work,0);assert_eq!(turn.result.unwrap().progress(),Default::default());assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));assert!(output.is_none());assert_eq!(std::sync::Arc::strong_count(provider),aliases);assert_eq!(preparation.retirement_provider_take_demand::<TrackedChildOperation>(),demand);}
  let(turn,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||preparation.take_retirement_provider(output,grant));let progress=turn.result.unwrap().progress();assert_eq!(turn.work,u128::from(quote));assert_eq!(turn.work,u128::from(law["work"].as_u64().unwrap()));assert_eq!(progress.copied_bytes,demand.copy_bytes);assert!(progress.fits(grant));assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));assert_eq!(std::sync::Arc::strong_count(provider),aliases);assert!(std::sync::Arc::ptr_eq(output.as_ref().unwrap(),provider));true
 }
+
+/// 🪪️ Closes one never-started preparation through its original close ladder under generous grants.
+fn close_unstarted_preparation(caller: &mut semio_framework_job::OriginalJobFixtureCaller, preparation: &mut ChildEmitPreparation) {
+    use semio_plugin_ownership::bounded_ownership::PluginLifecycleStep;
+    preparation.begin_close();
+    for _ in 0..4096 {
+        if preparation.terminal_is_empty() { break; }
+        let demand = preparation.retirement_demands(4096).expect("quoted close");
+        let grant = store::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: demand.copy_bytes.max(4096), maximum_capacity_bytes: demand.capacity_bytes.max(4096), maximum_release_bytes: demand.release_bytes.max(4096), maximum_depth: demand.depth.max(64) };
+        assert!(matches!(in_effect(caller, grant, |effect| preparation.close_step(effect)).expect("funded close"), PluginLifecycleStep::Progress(_) | PluginLifecycleStep::Complete(_)));
+    }
+    assert!(preparation.terminal_is_empty());
+}
+
+#[test]
+fn qualify_prebuilt_yields_unfunded_and_refuses_without_an_issued_authority_leaving_the_preparation_unqualified() {
+    use semio_plugin_decl_views::child_view::child_read::command::OriginalChildEditorCommandAuthority;
+    let mut caller = effect_caller();
+    let mut preparation = ChildEmitPreparation::of_owned::<TestSnapshot, TestMutation>("slot", "child", vec![TestMutation::SetCount(SetCount { value: 1 })]);
+    let mut authority: Option<OriginalChildEditorCommandAuthority> = None;
+    assert!(matches!(preparation.qualify_prebuilt::<TestMutation>(&mut authority, child_zero_grant()), Ok(None)), "an unfunded grant yields");
+    assert!(preparation.qualify_prebuilt::<TestMutation>(&mut authority, preparation_grant(1, 4096)).is_err(), "no issued authority refuses");
+    assert_eq!(preparation.retained_operation_count(), 1, "the refusal keeps the original operation");
+    close_unstarted_preparation(&mut caller, &mut preparation);
+    caller.retire(EFFECT_STOCK);
+}
+
+#[test]
+fn qualify_prebuilt_refuses_a_foreign_mutation_type_and_a_non_owned_source() {
+    use semio_plugin_decl_views::child_view::child_read::command::OriginalChildEditorCommandAuthority;
+    let mut caller = effect_caller();
+    let mut authority: Option<OriginalChildEditorCommandAuthority> = None;
+    let mut owned = ChildEmitPreparation::of_owned::<TestSnapshot, TestMutation>("slot", "child", vec![TestMutation::SetCount(SetCount { value: 1 })]);
+    assert!(owned.qualify_prebuilt::<RefusingChildOperation>(&mut authority, preparation_grant(1, 4096)).is_err(), "a foreign mutation type refuses");
+    let mut plain = ChildEmitPreparation::of::<TestSnapshot, TestMutation>("slot", "child", vec![TestMutation::SetCount(SetCount { value: 2 })]);
+    assert!(plain.qualify_prebuilt::<TestMutation>(&mut authority, preparation_grant(1, 4096)).is_err(), "a preparation that does not own its typed vector refuses");
+    close_unstarted_preparation(&mut caller, &mut owned);
+    close_unstarted_preparation(&mut caller, &mut plain);
+    caller.retire(EFFECT_STOCK);
+}

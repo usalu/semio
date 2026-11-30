@@ -36,3 +36,21 @@ test("an absent published artifact never closes the process, any other thrown fa
   }).catch(error=>{if(!row.closes)throw error;});
  }
 });
+
+/** 🧱️ Pins that a contained attempt answers its own thrown failure as a value and leaves the process open for the next attempt, while an uncontained throw still closes it. */
+test("a contained attempt carries a thrown failure back as a value and never closes the process",async()=>{
+ const outcomes:string[]=[];
+ await api.withScriptProcessEnvelope(envelope("fixture:contained"),async original=>{
+  for(let attempt=1;attempt<=3;attempt++){
+   const result=await api.withContainedScriptInvocationV1(original,async inner=>{
+    const control=api.createIssuedResourceControlV1(inner,"fixture:contained",0);
+    await api.withIssuedResourceOperationV1(control,async()=>{if(attempt<3)throw Object.assign(Error("vanished"),{code:"ENOENT"});});
+    return attempt;
+   });
+   outcomes.push(result.status==="completed"?`done ${result.value}`:`failed ${(result.error as Error).message}`);
+  }
+  const later=api.createIssuedResourceControlV1(original,"fixture:after",0);
+  await api.withIssuedResourceOperationV1(later,async()=>{}).catch(()=>{});
+ });
+ expect(outcomes).toEqual(["failed vanished","failed vanished","done 3"]);
+});

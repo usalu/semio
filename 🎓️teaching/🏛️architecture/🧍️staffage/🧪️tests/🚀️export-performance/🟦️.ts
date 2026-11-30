@@ -267,7 +267,7 @@ describe("🚀 cost guards", { timeout: 120_000 }, () => {
 
 describe("🚀 compact frame form", () => {
   const numbers = (svg: string): number[] => [...svg.matchAll(/ d="([^"]*)"/gu)].flatMap((match) => match[1]!.match(/-?\d*\.?\d+/gu)!.map(Number));
-  const scene = depict(figureState(50), { ...defaultDepictionOptions("light-line", "en", 50), annotations: { dimensions: false, scaleBar: false, legend: false, labels: false, ground: false } });
+  const scene = depict(figureState(50), { ...defaultDepictionOptions("realistic", "light-line", "en", 50), annotations: { dimensions: false, scaleBar: false, legend: false, labels: false, ground: false } });
 
   it("draws the same numbers with the presentation attributes on the layer groups and no ids on bare paths", () => {
     const plain = writeSvg(scene);

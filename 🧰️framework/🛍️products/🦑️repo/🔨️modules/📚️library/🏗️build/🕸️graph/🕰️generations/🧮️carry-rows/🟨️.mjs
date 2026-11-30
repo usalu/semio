@@ -8,9 +8,20 @@ export function carryCollectionsV1(carry,wave){
  return[
   {name:"generation:carry.owners",entries:Object.keys(owners).length,sample:()=>Object.values(owners).slice(0,16)},
   {name:"generation:carry.owners.reads (strings)",entries:reads,bytes:reads*120},
-  {name:"generation:carry.upserts (row lists)",entries:carry.upserts.size,bytes:lists(carry.upserts)},
-  {name:"generation:carry.append (row lists)",entries:carry.append.size,bytes:lists(carry.append)},
+  {name:"generation:carry.upserts (row lists; ids measured, other rows estimated at 160 bytes each)",entries:carry.upserts.size,bytes:lists(carry.upserts)},
+  {name:"generation:carry.append (row lists; ids measured, other rows estimated at 160 bytes each)",entries:carry.append.size,bytes:lists(carry.append)},
   {name:"generation:carry.names",entries:names,bytes:names*120},
   {name:"generation:wave.frontier (members and directories)",entries:held,bytes:held*320},
  ];
+}
+
+const stubRowV1=row=>({root:row.root,kind:row.kind,targets:row.targets,...(row.nativeRoot?{nativeRoot:row.nativeRoot}:{}),...(row.config?{config:row.config}:{}),...(row.tag?{tag:row.tag}:{}),...(row.reads?{reads:row.reads}:{})});
+
+/** 🧾️ The stub row of every owner of a table, built once and kept for the next wave: a row object that is the same as in the table of the last call keeps its stub, only a new, replaced or dropped owner is rebuilt or removed, so a wave over thousands of owners pays for what it changed and not for the whole graph. The returned `rows` object is new for every call (a holder of the last one never sees a later change) and shares the stubs of the owners that did not change; `source` is the table the rows were built from.
+ * @see ../🧪️tests/🧾️stub-rows */
+export function stubRowsV1(held,owners){
+ const before=held?.source??{},rows={...held?.rows};
+ for(const name in before)if(Object.hasOwn(before,name)&&!Object.hasOwn(owners,name))delete rows[name];
+ for(const name in owners)if(Object.hasOwn(owners,name)&&(before[name]!==owners[name]||rows[name]===undefined))rows[name]=stubRowV1(owners[name]);
+ return{source:owners,rows};
 }

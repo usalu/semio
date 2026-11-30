@@ -15,7 +15,7 @@ import { sampleFigure } from "../🧰️support/🧰️.ts";
 
 vi.mock("@semio-tech/ui-react/chrome", async (original) => ({ ...(await original<Record<string, unknown>>()), Icon: () => null }));
 
-const entryOf = (asset: Asset) => ({ id: asset.id, category: "humans", title: asset.title, heightM: asset.dimensions.heightM, widthM: asset.dimensions.widthM, powerW: 0, poses: [], clips: [], representations: { "500": "authored", "200": "authored", "100": "authored", "50": "authored" }, symbols: [], analytics: ["thermal", "structural"], exports: [], distinction: asset.summary, completion: "authored" });
+const entryOf = (asset: Asset) => ({ id: asset.id, category: "humans", title: asset.title, heightM: asset.dimensions.heightM, widthM: asset.dimensions.widthM, powerW: 0, poses: [], clips: [], representations: { "500": "authored", "200": "authored", "100": "authored", "50": "authored" }, symbols: [], styles: ["realistic"], analytics: ["thermal", "structural"], exports: [], distinction: asset.summary, completion: "authored" });
 const manifest = { $schema: "", version: "semio.staffage/v2", categories: [{ id: "humans", emoji: "", title: { en: "Humans", de: "Menschen" }, description: { en: "h", de: "h" }, folder: "humans" }], collections: [], entries: [entryOf(sampleFigure)] } as unknown as Manifest;
 
 let current: Asset = sampleFigure;

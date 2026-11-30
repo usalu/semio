@@ -2,9 +2,10 @@ use crate::binary::*;
 use semio_s_plugin_norm_compliance::AnnexChoice;
 use semio_s_artifact_norm_en1997_mut_design::change_annex;
 use semio_s_artifact_norm_en1997_model::En1997Snapshot;
+use semio_s_artifact_norm_en1997_mut_design::DesignMutation;
 
 fn sample_mutation() -> En1997Mutation {
-    En1997Mutation::ChangeAnnex(change_annex::ChangeAnnex { new_annex: AnnexChoice::De })
+    En1997Mutation::Design(DesignMutation::ChangeAnnex(change_annex::ChangeAnnex { new_annex: AnnexChoice::De }))
 }
 
 #[semio_framework_async_macros::async_test]

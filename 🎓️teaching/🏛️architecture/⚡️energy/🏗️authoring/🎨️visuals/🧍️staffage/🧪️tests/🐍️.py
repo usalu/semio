@@ -704,7 +704,7 @@ class Cache(unittest.TestCase):
         entry = CASE["key"]["entry"]
         for relative in ("🔨️modules/a.ts", "🧬️schema/b.ts", "🗂️catalog/humans/case-asset/🔣️.json"):
             with tempfile.TemporaryDirectory() as root:
-                tree = Path(root)
+                tree = Path(root).resolve()
                 for folder in ("🔨️modules/📤️export/🎭️cast", "🧬️schema", "🗂️catalog/humans/case-asset"):
                     (tree / folder).mkdir(parents=True)
                 (tree / "🔨️modules/📤️export/🎭️cast/🟦️.ts").write_text('import { a } from "../../a.ts";', encoding="utf-8")
@@ -775,7 +775,7 @@ class Cache(unittest.TestCase):
 
         def key(text: str, order: list[str]) -> str:
             with tempfile.TemporaryDirectory() as root:
-                tree = Path(root)
+                tree = Path(root).resolve()
                 for folder in ("🔨️modules", "🧬️schema", "🗂️catalog/humans/case-asset"):
                     (tree / folder).mkdir(parents=True)
                 for name in order:

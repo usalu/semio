@@ -25,7 +25,7 @@ const manifest = {
   version: "semio.staffage/v2",
   categories: [{ id: "humans", emoji: "", title: { en: "Humans", de: "Menschen" }, description: { en: "h", de: "h" }, folder: "humans" }],
   collections: [],
-  entries: [{ id: walker.id, category: "humans", title: walker.title, heightM: walker.dimensions.heightM, widthM: walker.dimensions.widthM, powerW: 0, poses: [], clips: [], representations: { "500": "unavailable", "200": "authored", "100": "authored", "50": "authored" }, symbols: [{ id: "position-dot", semantics: "true-position" }, { id: "figure-block", semantics: "true-extent" }], analytics: ["thermal", "structural"], exports: [], distinction: walker.summary, completion: "authored" }],
+  entries: [{ id: walker.id, category: "humans", title: walker.title, heightM: walker.dimensions.heightM, widthM: walker.dimensions.widthM, powerW: 0, poses: [], clips: [], representations: { "500": "unavailable", "200": "authored", "100": "authored", "50": "authored" }, symbols: [{ id: "position-dot", semantics: "true-position" }, { id: "figure-block", semantics: "true-extent" }], styles: ["realistic"], analytics: ["thermal", "structural"], exports: [], distinction: walker.summary, completion: "authored" }],
 } as unknown as Manifest;
 const source = () => new CatalogStore({ manifest: async () => manifest, category: async () => ({ assets: [walker], revisions: {} }) satisfies CategoryDocument });
 
@@ -180,7 +180,7 @@ describe("📤️ export snippet and vocabulary", () => {
     const catalog = source();
     render(
       <ArchiveProvider language="en" t={translator("en")} catalog={catalog} store={store}>
-        <ExportPanel asset={walker} query={{ kind: "pose", pose: walker.presentation.defaultPose }} request={{ view: "thermal", viewpoint: "plan", scale: { denominator: 50 }, language: "en" }} language="en" capabilities={capabilities} />
+        <ExportPanel asset={walker} query={{ kind: "pose", pose: walker.presentation.defaultPose }} request={{ view: "thermal", style: "realistic", viewpoint: "plan", scale: { denominator: 50 }, language: "en" }} language="en" capabilities={capabilities} />
       </ArchiveProvider>,
     );
     expect(document.body.textContent).toContain('<staffage-figure asset="reference-walker" view="thermal" viewpoint="plan" scale="50" lang="en">');

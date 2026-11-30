@@ -349,7 +349,7 @@ async fn example_swaps_publish_and_keep_live_maintenance_within_its_contract() {
 }
 //#endregion 🔖️LiveMaintenance
 
-semio_plugin::history_edit_acceptance_law!("block", crate::Block5dPlayApp, || semio_plugin::App { definition: crate::create_block5d_app(), examples: Vec::new() }, "../../🏅️standards/🔖️1/🪆️subsets/✳️any");
+semio_plugin::history_edit_acceptance_law!("block", crate::Block5dPlayApp, || semio_plugin::App { definition: crate::create_block5d_app(), examples: Vec::new() }, "../..");
 
 /// 🗃️ An example switch and a JSON edit answer a whole-document `LoadDocument` effect, never mutation rows: no diff, no history row.
 #[test]

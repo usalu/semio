@@ -9,7 +9,7 @@
  */
 import { authoredScales } from "@teaching/staffage";
 import { RepresentationError, PLANAR_VIEWPOINTS, VIEWPOINT_CAPTIONS, ViewMissingError, resolutionLabel, resolveDepiction } from "@teaching/staffage";
-import type { Asset, EvaluationQuery, Language, Text, View, PlanarViewpoint, Viewpoint } from "@teaching/staffage";
+import type { Asset, EvaluationQuery, Language, StyleId, Styling, Text, View, PlanarViewpoint, Viewpoint } from "@teaching/staffage";
 import { translator, type Key, type Params } from "../🌐️i18n/🟦️.ts";
 import { flowFrameOf, flowsIn, unionFrame } from "../🌊️flow/🟦️.ts";
 import { depictionOptions, evaluateState, frameOf, sceneOf, type SceneFrame } from "../🧮️pipeline/🟦️.ts";
@@ -71,7 +71,7 @@ const MISSING: Readonly<Record<PlanarViewpoint, Text>> = { elevation: both("view
 /** 🪜️ Resolves one viewpoint of an asset at a denominator under the screen profile. A scale the asset does not offer, a scale the profile rejects and a conventional symbol that does not draw the viewpoint are named; nothing is substituted. */
 export function resolveViewpoint(asset: Asset, viewpoint: PlanarViewpoint, denominator: number, language: Language = "en"): ViewResolution {
   try {
-    const resolution = resolveDepiction(asset, depictionOptions({ view: "dark-line", viewpoint, scale: { denominator }, language }));
+    const resolution = resolveDepiction(asset, depictionOptions({ view: "dark-line", style: "realistic", viewpoint, scale: { denominator }, language }));
     const geometry = resolution.kind === "symbol" ? resolution.symbol.geometry[viewpoint] : resolution.representation.geometry[viewpoint];
     if (geometry === undefined || geometry.length === 0) return { viewpoint, available: false, reason: "view-missing", message: MISSING[viewpoint] };
     return { viewpoint, available: true };
@@ -135,7 +135,7 @@ export type Sheet = { readonly resolutions: Readonly<Record<PlanarViewpoint, Vie
 const FAILED: Text = both("viewpoints.failed");
 
 /** 🌟️ The sheet of an asset at the given instants (one or the samples of a clip, so the windows hold the whole motion): each drawable viewpoint is depicted in the dark line view and in `view`, the window is the union around the model origin, and the three windows are aligned. A viewpoint that fails to draw is named as failed and keeps its cell. With `flow` the windows of a view that shows air flow also hold the flow domain around the asset, so the three views show the same air. */
-export function sheetOf(asset: Asset, queries: readonly EvaluationQuery[], options: { readonly view: View; readonly denominator: number; readonly language: Language; readonly theme?: "light" | "dark"; readonly flow?: boolean }): Sheet {
+export function sheetOf(asset: Asset, queries: readonly EvaluationQuery[], options: { readonly view: View; readonly style?: StyleId; readonly styling?: Styling; readonly denominator: number; readonly language: Language; readonly theme?: "light" | "dark"; readonly flow?: boolean }): Sheet {
   const resolved = resolveViewpoints(asset, options.denominator, options.language);
   const frames: Record<PlanarViewpoint, SceneFrame | null> = { elevation: null, front: null, plan: null };
   const failed: Partial<Record<PlanarViewpoint, ViewResolution>> = {};
@@ -143,8 +143,8 @@ export function sheetOf(asset: Asset, queries: readonly EvaluationQuery[], optio
     if (!resolved[viewpoint].available) continue;
     try {
       const scenes = queries.flatMap((query) => {
-        const state = evaluateState(asset, query);
-        const make = (view: View) => sceneOf(state, depictionOptions({ view, viewpoint, scale: { denominator: options.denominator }, language: options.language, ...(options.theme === undefined ? {} : { theme: options.theme }), transparent: true }));
+        const state = evaluateState(asset, query, undefined, options.styling);
+        const make = (view: View) => sceneOf(state, depictionOptions({ view, style: options.style ?? "realistic", viewpoint, scale: { denominator: options.denominator }, language: options.language, ...(options.theme === undefined ? {} : { theme: options.theme }), transparent: true }));
         return options.view === "dark-line" ? [make("dark-line")] : [make("dark-line"), make(options.view)];
       });
       const drawn = frameOf(scenes);

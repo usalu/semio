@@ -143,3 +143,69 @@ async fn an_original_batch_abandoned_after_its_commit_metadata_returns_its_store
     });
     assert_eq!(actual, fixture["expect"]);
 }
+
+/// 🔭️ Phase census of one one-mutation original batch publication under the interactive 64 item turn grant: every bounded store turn up to the accepted receipt with its publication phase, fold phase, advance kind and the items that turn spent, printed as a table (run with `--nocapture`).
+#[semio_framework_async_macros::async_test]
+async fn one_mutation_original_batch_publication_phase_census() {
+    let mut store = ArtifactStore::bare(create_document_envelope::<DemoSnapshot, DemoMutation>("demo/v1", "batch-census", DemoSnapshot { n: Some(0) }, None, &semio_os_vcs::io::binary::genesis::ArtifactPackGenesisProducer)).await;
+    store.install_document_store_owners_exact(demo_closable_store_owners()).unwrap_or_else(|(error, _)| panic!("funded original catalog install refused: {error}"));
+    store.closes_on_drop();
+    let mut publication = begin_gesture(&store, 1, 7);
+    use semio_framework_job::{Generation, OperationId, OriginalJobFixtureCaller, OriginalTurnPrimary, RetainedCloneGrant};
+    let grant = RetainedCloneGrant { maximum_items: 64, maximum_copy_bytes: 1 << 20, maximum_capacity_bytes: 16 << 20, ..physical_test_close_grant() };
+    let stock = RetainedCloneGrant { maximum_items: 1 << 20, maximum_copy_bytes: 1 << 28, maximum_capacity_bytes: 1 << 28, maximum_release_bytes: 1 << 28, maximum_depth: 4096 };
+    let mut caller = OriginalJobFixtureCaller::admit(OperationId(1), Generation(1), stock, || Some(1), u64::MAX, 1 << 32);
+    let mut decoder = caller.receipted_decoder(grant);
+    let mut rows: Vec<String> = Vec::new();
+    let mut total_work = 0u64;
+    let mut published = false;
+    for turn in 0..4096usize {
+        let phase = publication.phase();
+        let fold = publication.stage.as_ref().map(|stage| stage.fold_phase);
+        let folded = publication.staged_items();
+        let step = caller.refreshed_turn_with_decoder(grant, &mut decoder, |cx| {
+            let turn_ceiling = cx.original_turn_ceiling().0;
+            let mut receiving = None;
+            let mut step = None;
+            if !cx.with_native_receiving(&mut receiving, |source, issued| {
+                let grant = ArtifactStoreOneItemGrant::from_retained(issued);
+                step = Some(store.advance_apply_batch_with_turn_ceiling(&mut publication, issued.maximum_copy_bytes, grant, turn_ceiling, source));
+                Ok(())
+            })? { return Ok(None); }
+            let outcome = receiving.expect("one original receiving scope completed");
+            cx.settle_receiving_scope()?;
+            if outcome.source_refusal.is_some() || outcome.call.is_err() {
+                return Err(OriginalTurnPrimary::NativeSource(outcome).into());
+            }
+            cx.consume_fuel(publication.last_turn_work());
+            Ok(step)
+        }).expect("one bounded original publication turn").transpose().expect("one bounded publication step");
+        let work = publication.last_turn_work();
+        total_work += work;
+        let kind = match &step {
+            Some(ArtifactStoreOneItemAdvance::Progress(_)) => "Progress".to_string(),
+            Some(ArtifactStoreOneItemAdvance::PreparationProgress(_, spent)) => format!("PreparationProgress copied_items={} bytes={}", spent.copied_items, spent.copied_bytes),
+            Some(ArtifactStoreOneItemAdvance::PreparationRefused) => "PreparationRefused".to_string(),
+            Some(ArtifactStoreOneItemAdvance::Published(_, spent)) => format!("Published copied_items={} bytes={}", spent.copied_items, spent.copied_bytes),
+            Some(ArtifactStoreOneItemAdvance::AwaitingAck(_)) => "AwaitingAck".to_string(),
+            Some(ArtifactStoreOneItemAdvance::Complete) => "Complete".to_string(),
+            Some(ArtifactStoreOneItemAdvance::Blocked) => "Blocked".to_string(),
+            None => "NoTurn".to_string(),
+        };
+        rows.push(format!("CENSUS turn={turn:03} phase={phase:?} fold_phase={fold:?} folded={folded} items={work} -> {kind}"));
+        if matches!(step, Some(ArtifactStoreOneItemAdvance::Published(_, _))) { published = true; break; }
+    }
+    eprintln!("CENSUS BEGIN calls_to_published={} total_items={total_work}", rows.len());
+    for row in &rows { eprintln!("{row}"); }
+    eprintln!("CENSUS END");
+    assert!(published, "the one-mutation batch must publish inside the census budget");
+    for _ in 0..4096 {
+        if decoder.terminal_is_empty() { break; }
+        caller.refreshed_turn(grant, |cx| {
+            cx.with_original_retirement(|cx| { decoder.close_on_source(cx)?; Ok(()) })
+        }).expect("the decoder returns through its original caller");
+    }
+    caller.retire(stock);
+    assert!(publication.acknowledge());
+    assert!(close_through_store(&mut store, publication).1);
+}

@@ -111,7 +111,7 @@ pub fn tick_effect(window_id: &str, window_kind_id: &str) -> Effect {
 }
 
 /// 🎉️ The kernel release hop, addressed to ONE preview window.
-pub(crate) fn release_effect(window_id: &str, window_kind_id: &str, work: PreviewCancellationWork) -> Effect {
+pub fn release_effect(window_id: &str, window_kind_id: &str, work: PreviewCancellationWork) -> Effect {
     use semio_framework_value::DslValue;
     let DslValue::Object(mut args) = window_args(window_id, window_kind_id) else { unreachable!() };
     args.extend([

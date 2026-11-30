@@ -8213,6 +8213,7 @@ dependencies = [
  "semio-os-command",
  "semio-os-kernel",
  "semio-os-store-one-item",
+ "semio-os-store-test-support",
  "semio-s-artifact-norm-contract",
  "semio-s-artifact-norm-vdi3805-diff",
  "semio-s-artifact-norm-vdi3805-model",

@@ -38,16 +38,16 @@ test("the limits are the schema's: 2048 MB reserve, 60 % ceiling",()=>{
  expect(guard).toEqual({reserveMegabytes:2048,ceilingBasisPoints:6000,settleWaitMilliseconds:5000,holdMilliseconds:300000});
 });
 
-type Fake={emit:(event:string,value:unknown)=>void;sent:unknown[];suspended:number;resumed:number};
-const harness=(options:{observed:()=>number|Promise<number>;onGuard?:()=>void;availableMegabytes?:number|(()=>number);hold?:number;pressure?:()=>string|undefined;answer?:(worker:Fake,set:(megabytes:number)=>void)=>void;wait?:number}) => {
+type Fake={emit:(event:string,...values:unknown[])=>void;sent:unknown[];suspended:number;resumed:number};
+const harness=(options:{observed:()=>number|Promise<number>;onGuard?:()=>void;availableMegabytes?:number|(()=>number);hold?:number;levels?:number;pressure?:()=>string|undefined;answer?:(worker:Fake,set:(megabytes:number)=>void)=>void;wait?:number}) => {
  const workers:Fake[]=[],lines:string[]=[],state={terminated:0};
- const pool=createSlicePoolV1({workerUrl:new URL("file:///unused.mjs"),maximum:1,cutPolicy:{...GRAPH_CUT_POLICY_V1,levels:0},graceMilliseconds:50,sampleMilliseconds:10,hostMegabytes:16384,elasticity,unlearnedMegabytes:2048,
+ const pool=createSlicePoolV1({workerUrl:new URL("file:///unused.mjs"),maximum:1,cutPolicy:{...GRAPH_CUT_POLICY_V1,levels:options.levels??0},graceMilliseconds:50,sampleMilliseconds:10,hostMegabytes:16384,elasticity,unlearnedMegabytes:2048,
   planGuard:{...guard,settleWaitMilliseconds:options.wait??guard.settleWaitMilliseconds,holdMilliseconds:options.hold??0},report:(line:string)=>{lines.push(line);},hostPressure:options.pressure??(()=>"normal"),
   headroom:()=>({limitBytes:Infinity,currentBytes:0,...options.availableMegabytes===undefined?{}:{availableBytes:(typeof options.availableMegabytes==="function"?options.availableMegabytes():options.availableMegabytes)*MiB}}),
   reserve:async({megabytes}:{megabytes:number})=>({megabytes,attach:()=>undefined,release:()=>undefined}),
   observe:async()=>options.observed(),
   pressure:options.onGuard===undefined?undefined:()=>({sample:()=>{options.onGuard!();return {tripped:false};}}),
-  createWorker:()=>{const listeners:Record<string,(value:unknown)=>void>={},sent:unknown[]=[],fake:Fake={emit:(event,value)=>listeners[event]?.(value),sent,suspended:0,resumed:0};workers.push(fake);return{pid:4242,suspend:()=>{fake.suspended++;},resume:()=>{fake.resumed++;},on:(event:string,listener:(value:unknown)=>void)=>{listeners[event]=listener;},send:(message:{type:string})=>{sent.push(message);if(message.type==="settle")queueMicrotask(()=>options.answer?.(fake,()=>undefined));},terminate:async()=>{state.terminated++;return 0;}};}});
+  createWorker:()=>{const listeners:Record<string,(...values:unknown[])=>void>={},sent:unknown[]=[],fake:Fake={emit:(event,...values)=>(listeners[event] as ((...values:unknown[])=>void)|undefined)?.(...values),sent,suspended:0,resumed:0};workers.push(fake);return{pid:4242,suspend:()=>{fake.suspended++;},resume:()=>{fake.resumed++;},on:(event:string,listener:(...values:any[])=>void)=>{listeners[event]=listener;},send:(message:{type:string})=>{sent.push(message);if(message.type==="settle")queueMicrotask(()=>options.answer?.(fake,()=>undefined));},terminate:async()=>{state.terminated++;return 0;}};}});
  const started=async()=>{for(let tries=0;workers.length===0&&tries<200;tries++)await wait(10);return workers[0]!;};
  return{pool,workers,lines,state,started};
 };
@@ -188,4 +188,21 @@ test("the pause counts once per worker: after it was spent no second pause start
  const{pool,started}=harness({observed:()=>7000,availableMegabytes:1500,hold:100,answer:worker=>worker.emit("message",{type:"settled"})}),run=pool.run({root:"/tmp/plan-guard"}).then(()=>undefined,error=>error),worker=await started();
  const error:any=await run;await pool.close();
  expect(error?.code).toBe("plan-memory");expect(worker.suspended).toBe(1);
+});
+
+test("a worker ended from outside is restarted at the same size when the host has recovered, and cut smaller only while the host is short",async()=>{
+ const run=async(available:number,pressure:string)=>{
+  const keys:string[]=[],{pool,workers}=harness({observed:()=>4200,availableMegabytes:available,pressure:()=>pressure,levels:6});
+  const running=pool.run({root:"/tmp/plan-guard"},{onProgress:(_ms:number,detail:any)=>{if(detail?.decision?.key)keys.push(detail.decision.key);}}).then(()=>undefined,error=>error);
+  for(let tries=0;workers.length<1&&tries<200;tries++)await wait(10);
+  await wait(60);
+  workers[0]!.emit("exit",null,"SIGKILL");
+  for(let tries=0;workers.length<2&&tries<400;tries++)await wait(10);
+  workers[1]?.emit("message",{type:"done",graph:{}});
+  await running;await pool.close();
+  return keys;
+ };
+ const recovered=await run(6000,"normal"),short=await run(1000,"warn");
+ expect(recovered.some(key=>key.startsWith("restarted"))).toBe(true);expect(recovered).not.toContain("killed");expect(recovered).not.toContain("cut");
+ expect(short.some(key=>key==="killed"||key==="cut")).toBe(true);
 });

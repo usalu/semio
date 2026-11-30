@@ -1,0 +1,4684 @@
+{
+ "_comment": "Trimmed and privacy-clean record of the warden alarms of 2026-11-29 15:14 to 15:24 (a 16 GB macOS host, kernel pressure critical, available memory 1,678 to 2,700 MB, the OS panel for too little application memory showed from 15:21): no owner, command or path, pids renumbered, time in seconds since the first alarm. `subjects` are the processes the recorded alarms acted on (megabytes: the largest footprint the alarms charged them), `ticks` the host numbers at each alarm second, `recorded` the actions the recorded policy took. `expect` is written by the independent Python oracle of the replay (python3 🐍️.py --write), never by the TypeScript implementation.",
+ "totalMegabytes": 16384,
+ "host": {
+  "swapUsedMegabytes": 7000,
+  "swapFreeMegabytes": 8192,
+  "swapVolumeFreeMegabytes": 40000,
+  "compressedMegabytes": 5000
+ },
+ "model": {
+  "criticalBelowAvailableMegabytes": 3200,
+  "explanation": "The kernel was critical at up to 2,700 MB available in the record and never reported a calmer level in the window; the simulated kernel is critical while the available memory is below 3,200 MB and normal above it."
+ },
+ "subjects": [
+  {
+   "pid": 1,
+   "kind": "slice-worker",
+   "megabytes": 3341,
+   "suspendedAtStart": true
+  },
+  {
+   "pid": 2,
+   "kind": "browser",
+   "megabytes": 1721,
+   "suspendedAtStart": false
+  },
+  {
+   "pid": 3,
+   "kind": "granted",
+   "megabytes": 75,
+   "suspendedAtStart": false
+  },
+  {
+   "pid": 4,
+   "kind": "local-unit",
+   "megabytes": 1113,
+   "suspendedAtStart": false
+  },
+  {
+   "pid": 5,
+   "kind": "local-unit",
+   "megabytes": 56,
+   "suspendedAtStart": false
+  },
+  {
+   "pid": 6,
+   "kind": "local-unit",
+   "megabytes": 972,
+   "suspendedAtStart": false
+  },
+  {
+   "pid": 7,
+   "kind": "local-unit",
+   "megabytes": 861,
+   "suspendedAtStart": false
+  },
+  {
+   "pid": 8,
+   "kind": "browser",
+   "megabytes": 1,
+   "suspendedAtStart": false
+  },
+  {
+   "pid": 9,
+   "kind": "local-unit",
+   "megabytes": 2,
+   "suspendedAtStart": false
+  },
+  {
+   "pid": 10,
+   "kind": "local-unit",
+   "megabytes": 2,
+   "suspendedAtStart": false
+  },
+  {
+   "pid": 11,
+   "kind": "browser",
+   "megabytes": 1,
+   "suspendedAtStart": false
+  },
+  {
+   "pid": 12,
+   "kind": "local-unit",
+   "megabytes": 37,
+   "suspendedAtStart": false
+  },
+  {
+   "pid": 13,
+   "kind": "local-unit",
+   "megabytes": 58,
+   "suspendedAtStart": false
+  },
+  {
+   "pid": 14,
+   "kind": "browser",
+   "megabytes": 36,
+   "suspendedAtStart": false
+  },
+  {
+   "pid": 15,
+   "kind": "browser",
+   "megabytes": 0,
+   "suspendedAtStart": false
+  },
+  {
+   "pid": 16,
+   "kind": "browser",
+   "megabytes": 0,
+   "suspendedAtStart": false
+  },
+  {
+   "pid": 17,
+   "kind": "browser",
+   "megabytes": 0,
+   "suspendedAtStart": false
+  },
+  {
+   "pid": 18,
+   "kind": "browser",
+   "megabytes": 0,
+   "suspendedAtStart": false
+  },
+  {
+   "pid": 19,
+   "kind": "browser",
+   "megabytes": 3,
+   "suspendedAtStart": false
+  },
+  {
+   "pid": 20,
+   "kind": "browser",
+   "megabytes": 1,
+   "suspendedAtStart": false
+  },
+  {
+   "pid": 21,
+   "kind": "browser",
+   "megabytes": 1,
+   "suspendedAtStart": false
+  },
+  {
+   "pid": 22,
+   "kind": "browser",
+   "megabytes": 1,
+   "suspendedAtStart": false
+  },
+  {
+   "pid": 23,
+   "kind": "browser",
+   "megabytes": 3,
+   "suspendedAtStart": false
+  },
+  {
+   "pid": 24,
+   "kind": "browser",
+   "megabytes": 1,
+   "suspendedAtStart": false
+  },
+  {
+   "pid": 25,
+   "kind": "browser",
+   "megabytes": 1,
+   "suspendedAtStart": false
+  },
+  {
+   "pid": 26,
+   "kind": "browser",
+   "megabytes": 1,
+   "suspendedAtStart": false
+  }
+ ],
+ "ticks": [
+  {
+   "second": 0,
+   "availableMegabytes": 2441,
+   "pressure": "warn",
+   "swapOutMegabytesPerSecond": 72.73
+  },
+  {
+   "second": 3,
+   "availableMegabytes": 2602,
+   "pressure": "warn",
+   "swapOutMegabytesPerSecond": 174.38
+  },
+  {
+   "second": 14,
+   "availableMegabytes": 2221,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 272.81
+  },
+  {
+   "second": 24,
+   "availableMegabytes": 2208,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 154.17
+  },
+  {
+   "second": 34,
+   "availableMegabytes": 2271,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 101.76
+  },
+  {
+   "second": 47,
+   "availableMegabytes": 2179,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 345.8
+  },
+  {
+   "second": 48,
+   "availableMegabytes": 2264,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 323.26
+  },
+  {
+   "second": 49,
+   "availableMegabytes": 2228,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 305.79
+  },
+  {
+   "second": 50,
+   "availableMegabytes": 2232,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 259.82
+  },
+  {
+   "second": 51,
+   "availableMegabytes": 2269,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 223.49
+  },
+  {
+   "second": 52,
+   "availableMegabytes": 2263,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 260.59
+  },
+  {
+   "second": 53,
+   "availableMegabytes": 2208,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 255.01
+  },
+  {
+   "second": 54,
+   "availableMegabytes": 2160,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 182.88
+  },
+  {
+   "second": 55,
+   "availableMegabytes": 1850,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 137.2
+  },
+  {
+   "second": 56,
+   "availableMegabytes": 1678,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 161.68
+  },
+  {
+   "second": 57,
+   "availableMegabytes": 1776,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 276.64
+  },
+  {
+   "second": 58,
+   "availableMegabytes": 1851,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 245.93
+  },
+  {
+   "second": 59,
+   "availableMegabytes": 1866,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 184.48
+  },
+  {
+   "second": 60,
+   "availableMegabytes": 1789,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 218.52
+  },
+  {
+   "second": 61,
+   "availableMegabytes": 1990,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 209.32
+  },
+  {
+   "second": 62,
+   "availableMegabytes": 1934,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 196.89
+  },
+  {
+   "second": 63,
+   "availableMegabytes": 1867,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 85
+  },
+  {
+   "second": 64,
+   "availableMegabytes": 1916,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 219.98
+  },
+  {
+   "second": 65,
+   "availableMegabytes": 1817,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 165.67
+  },
+  {
+   "second": 66,
+   "availableMegabytes": 1889,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 170.12
+  },
+  {
+   "second": 68,
+   "availableMegabytes": 1960,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 172.79
+  },
+  {
+   "second": 69,
+   "availableMegabytes": 2021,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 178.54
+  },
+  {
+   "second": 70,
+   "availableMegabytes": 2129,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 250.51
+  },
+  {
+   "second": 71,
+   "availableMegabytes": 2021,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 183.54
+  },
+  {
+   "second": 75,
+   "availableMegabytes": 2059,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 194.9
+  },
+  {
+   "second": 76,
+   "availableMegabytes": 2015,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 197.07
+  },
+  {
+   "second": 78,
+   "availableMegabytes": 1790,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 181.82
+  },
+  {
+   "second": 80,
+   "availableMegabytes": 1819,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 173.66
+  },
+  {
+   "second": 81,
+   "availableMegabytes": 1765,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 206.76
+  },
+  {
+   "second": 82,
+   "availableMegabytes": 1663,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 64.43
+  },
+  {
+   "second": 83,
+   "availableMegabytes": 1720,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 236.62
+  },
+  {
+   "second": 84,
+   "availableMegabytes": 1716,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 179.06
+  },
+  {
+   "second": 85,
+   "availableMegabytes": 1721,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 195.19
+  },
+  {
+   "second": 86,
+   "availableMegabytes": 1815,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 171.56
+  },
+  {
+   "second": 87,
+   "availableMegabytes": 1815,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 171.56
+  },
+  {
+   "second": 88,
+   "availableMegabytes": 1815,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 171.56
+  },
+  {
+   "second": 91,
+   "availableMegabytes": 1853,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 129.62
+  },
+  {
+   "second": 92,
+   "availableMegabytes": 1866,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 208.52
+  },
+  {
+   "second": 93,
+   "availableMegabytes": 1835,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 102.42
+  },
+  {
+   "second": 94,
+   "availableMegabytes": 1708,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 107.11
+  },
+  {
+   "second": 95,
+   "availableMegabytes": 1708,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 107.11
+  },
+  {
+   "second": 96,
+   "availableMegabytes": 1352,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 146.1
+  },
+  {
+   "second": 98,
+   "availableMegabytes": 1305,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 145.1
+  },
+  {
+   "second": 99,
+   "availableMegabytes": 1819,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 250
+  },
+  {
+   "second": 100,
+   "availableMegabytes": 1783,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 168.91
+  },
+  {
+   "second": 101,
+   "availableMegabytes": 1785,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 118.28
+  },
+  {
+   "second": 102,
+   "availableMegabytes": 2120,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 238.14
+  },
+  {
+   "second": 103,
+   "availableMegabytes": 2049,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 176.82
+  },
+  {
+   "second": 104,
+   "availableMegabytes": 2098,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 177.48
+  },
+  {
+   "second": 105,
+   "availableMegabytes": 2174,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 180.82
+  },
+  {
+   "second": 106,
+   "availableMegabytes": 2277,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 121.16
+  },
+  {
+   "second": 113,
+   "availableMegabytes": 2304,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 141.59
+  },
+  {
+   "second": 116,
+   "availableMegabytes": 2380,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 551.21
+  },
+  {
+   "second": 119,
+   "availableMegabytes": 2406,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 316.89
+  },
+  {
+   "second": 120,
+   "availableMegabytes": 2450,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 182.7
+  },
+  {
+   "second": 123,
+   "availableMegabytes": 2437,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 196.94
+  },
+  {
+   "second": 124,
+   "availableMegabytes": 2413,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 189.31
+  },
+  {
+   "second": 127,
+   "availableMegabytes": 2253,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 94.06
+  },
+  {
+   "second": 135,
+   "availableMegabytes": 2304,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 140.75
+  },
+  {
+   "second": 141,
+   "availableMegabytes": 2513,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 239.5
+  },
+  {
+   "second": 153,
+   "availableMegabytes": 2318,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 238.78
+  },
+  {
+   "second": 154,
+   "availableMegabytes": 2318,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 238.78
+  },
+  {
+   "second": 158,
+   "availableMegabytes": 2142,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 402.43
+  },
+  {
+   "second": 159,
+   "availableMegabytes": 2238,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 408
+  },
+  {
+   "second": 160,
+   "availableMegabytes": 2083,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 312.09
+  },
+  {
+   "second": 162,
+   "availableMegabytes": 1891,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 126.95
+  },
+  {
+   "second": 163,
+   "availableMegabytes": 1549,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 129.45
+  },
+  {
+   "second": 164,
+   "availableMegabytes": 1701,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 446.14
+  },
+  {
+   "second": 165,
+   "availableMegabytes": 1520,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 298.1
+  },
+  {
+   "second": 166,
+   "availableMegabytes": 1440,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 298.28
+  },
+  {
+   "second": 167,
+   "availableMegabytes": 1255,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 288.59
+  },
+  {
+   "second": 169,
+   "availableMegabytes": 1109,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 143.82
+  },
+  {
+   "second": 170,
+   "availableMegabytes": 1121,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 83.33
+  },
+  {
+   "second": 171,
+   "availableMegabytes": 852,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 99.46
+  },
+  {
+   "second": 172,
+   "availableMegabytes": 925,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 185.4
+  },
+  {
+   "second": 174,
+   "availableMegabytes": 893,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 277.88
+  },
+  {
+   "second": 175,
+   "availableMegabytes": 945,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 182.05
+  },
+  {
+   "second": 177,
+   "availableMegabytes": 766,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 166.1
+  },
+  {
+   "second": 178,
+   "availableMegabytes": 718,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 86.66
+  },
+  {
+   "second": 179,
+   "availableMegabytes": 616,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 51.6
+  },
+  {
+   "second": 181,
+   "availableMegabytes": 472,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 50.14
+  },
+  {
+   "second": 182,
+   "availableMegabytes": 350,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 93.04
+  },
+  {
+   "second": 187,
+   "availableMegabytes": 357,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 39.62
+  },
+  {
+   "second": 189,
+   "availableMegabytes": 569,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 111.33
+  },
+  {
+   "second": 190,
+   "availableMegabytes": 751,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 141.39
+  },
+  {
+   "second": 191,
+   "availableMegabytes": 710,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 79.34
+  },
+  {
+   "second": 192,
+   "availableMegabytes": 829,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 191.8
+  },
+  {
+   "second": 193,
+   "availableMegabytes": 829,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 192.55
+  },
+  {
+   "second": 195,
+   "availableMegabytes": 806,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 167.95
+  },
+  {
+   "second": 196,
+   "availableMegabytes": 986,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 209.07
+  },
+  {
+   "second": 198,
+   "availableMegabytes": 812,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 81.85
+  },
+  {
+   "second": 199,
+   "availableMegabytes": 779,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 67.93
+  },
+  {
+   "second": 202,
+   "availableMegabytes": 601,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 47.94
+  },
+  {
+   "second": 203,
+   "availableMegabytes": 548,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 105.45
+  },
+  {
+   "second": 204,
+   "availableMegabytes": 678,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 111.5
+  },
+  {
+   "second": 205,
+   "availableMegabytes": 827,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 122.38
+  },
+  {
+   "second": 207,
+   "availableMegabytes": 771,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 122.79
+  },
+  {
+   "second": 208,
+   "availableMegabytes": 913,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 101.59
+  },
+  {
+   "second": 209,
+   "availableMegabytes": 973,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 324.69
+  },
+  {
+   "second": 210,
+   "availableMegabytes": 1035,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 195.1
+  },
+  {
+   "second": 211,
+   "availableMegabytes": 1334,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 305.99
+  },
+  {
+   "second": 212,
+   "availableMegabytes": 1345,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 379.34
+  },
+  {
+   "second": 213,
+   "availableMegabytes": 1340,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 390.63
+  },
+  {
+   "second": 214,
+   "availableMegabytes": 1350,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 475.04
+  },
+  {
+   "second": 215,
+   "availableMegabytes": 1257,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 353.19
+  },
+  {
+   "second": 216,
+   "availableMegabytes": 1143,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 200.35
+  },
+  {
+   "second": 218,
+   "availableMegabytes": 1142,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 266.33
+  },
+  {
+   "second": 222,
+   "availableMegabytes": 1239,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 675.6
+  },
+  {
+   "second": 224,
+   "availableMegabytes": 810,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 347.43
+  },
+  {
+   "second": 226,
+   "availableMegabytes": 823,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 323.36
+  },
+  {
+   "second": 228,
+   "availableMegabytes": 399,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 214.13
+  },
+  {
+   "second": 229,
+   "availableMegabytes": 533,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 256.79
+  },
+  {
+   "second": 231,
+   "availableMegabytes": 607,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 594.64
+  },
+  {
+   "second": 232,
+   "availableMegabytes": 659,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 443.76
+  },
+  {
+   "second": 233,
+   "availableMegabytes": 782,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 545.13
+  },
+  {
+   "second": 234,
+   "availableMegabytes": 598,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 249.61
+  },
+  {
+   "second": 238,
+   "availableMegabytes": 239,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 82.36
+  },
+  {
+   "second": 240,
+   "availableMegabytes": 382,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 124.9
+  },
+  {
+   "second": 245,
+   "availableMegabytes": 288,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 234.95
+  },
+  {
+   "second": 246,
+   "availableMegabytes": 482,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 268.42
+  },
+  {
+   "second": 249,
+   "availableMegabytes": 556,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 357.64
+  },
+  {
+   "second": 250,
+   "availableMegabytes": 704,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 623.58
+  },
+  {
+   "second": 251,
+   "availableMegabytes": 502,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 351.28
+  },
+  {
+   "second": 252,
+   "availableMegabytes": 671,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 1172.12
+  },
+  {
+   "second": 253,
+   "availableMegabytes": 693,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 429.24
+  },
+  {
+   "second": 254,
+   "availableMegabytes": 771,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 280.32
+  },
+  {
+   "second": 255,
+   "availableMegabytes": 588,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 213.89
+  },
+  {
+   "second": 261,
+   "availableMegabytes": 202,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 162.39
+  },
+  {
+   "second": 264,
+   "availableMegabytes": 270,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 160.27
+  },
+  {
+   "second": 267,
+   "availableMegabytes": 293,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 94.87
+  },
+  {
+   "second": 268,
+   "availableMegabytes": 496,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 389.59
+  },
+  {
+   "second": 269,
+   "availableMegabytes": 545,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 250.97
+  },
+  {
+   "second": 271,
+   "availableMegabytes": 601,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 258
+  },
+  {
+   "second": 272,
+   "availableMegabytes": 486,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 487.45
+  },
+  {
+   "second": 274,
+   "availableMegabytes": 308,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 440.53
+  },
+  {
+   "second": 275,
+   "availableMegabytes": 350,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 226.36
+  },
+  {
+   "second": 276,
+   "availableMegabytes": 406,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 182.03
+  },
+  {
+   "second": 278,
+   "availableMegabytes": 388,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 88.33
+  },
+  {
+   "second": 281,
+   "availableMegabytes": 593,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 86.2
+  },
+  {
+   "second": 283,
+   "availableMegabytes": 724,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 135.39
+  },
+  {
+   "second": 286,
+   "availableMegabytes": 960,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 41.82
+  },
+  {
+   "second": 289,
+   "availableMegabytes": 1194,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 182.89
+  },
+  {
+   "second": 290,
+   "availableMegabytes": 1341,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 193.61
+  },
+  {
+   "second": 291,
+   "availableMegabytes": 1531,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 171.63
+  },
+  {
+   "second": 292,
+   "availableMegabytes": 1755,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 139.2
+  },
+  {
+   "second": 295,
+   "availableMegabytes": 1810,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 104.3
+  },
+  {
+   "second": 297,
+   "availableMegabytes": 1976,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 192.35
+  },
+  {
+   "second": 299,
+   "availableMegabytes": 2207,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 128.47
+  },
+  {
+   "second": 301,
+   "availableMegabytes": 2405,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 300.55
+  },
+  {
+   "second": 304,
+   "availableMegabytes": 2229,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 91.58
+  },
+  {
+   "second": 308,
+   "availableMegabytes": 2676,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 195.53
+  },
+  {
+   "second": 343,
+   "availableMegabytes": 2112,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 871.43
+  },
+  {
+   "second": 344,
+   "availableMegabytes": 2062,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 601.97
+  },
+  {
+   "second": 345,
+   "availableMegabytes": 1856,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 487.83
+  },
+  {
+   "second": 346,
+   "availableMegabytes": 1607,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 378.79
+  },
+  {
+   "second": 347,
+   "availableMegabytes": 1582,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 270.65
+  },
+  {
+   "second": 348,
+   "availableMegabytes": 1591,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 264.74
+  },
+  {
+   "second": 349,
+   "availableMegabytes": 1172,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 375.72
+  },
+  {
+   "second": 350,
+   "availableMegabytes": 968,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 111.86
+  },
+  {
+   "second": 351,
+   "availableMegabytes": 1053,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 303.68
+  },
+  {
+   "second": 352,
+   "availableMegabytes": 919,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 254.84
+  },
+  {
+   "second": 353,
+   "availableMegabytes": 824,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 247.96
+  },
+  {
+   "second": 354,
+   "availableMegabytes": 781,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 211.91
+  },
+  {
+   "second": 355,
+   "availableMegabytes": 701,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 178.4
+  },
+  {
+   "second": 357,
+   "availableMegabytes": 370,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 57.12
+  },
+  {
+   "second": 359,
+   "availableMegabytes": 486,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 158.86
+  },
+  {
+   "second": 361,
+   "availableMegabytes": 160,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 166
+  },
+  {
+   "second": 365,
+   "availableMegabytes": 212,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 130.56
+  },
+  {
+   "second": 369,
+   "availableMegabytes": 926,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 138.21
+  },
+  {
+   "second": 371,
+   "availableMegabytes": 1115,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 97.48
+  },
+  {
+   "second": 374,
+   "availableMegabytes": 1100,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 236.18
+  },
+  {
+   "second": 376,
+   "availableMegabytes": 1411,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 194.67
+  },
+  {
+   "second": 378,
+   "availableMegabytes": 1556,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 113.83
+  },
+  {
+   "second": 380,
+   "availableMegabytes": 1713,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 210.29
+  },
+  {
+   "second": 384,
+   "availableMegabytes": 1609,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 183.46
+  },
+  {
+   "second": 386,
+   "availableMegabytes": 1696,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 157.52
+  },
+  {
+   "second": 388,
+   "availableMegabytes": 1787,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 230.34
+  },
+  {
+   "second": 389,
+   "availableMegabytes": 1581,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 133.7
+  },
+  {
+   "second": 392,
+   "availableMegabytes": 1574,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 54.89
+  },
+  {
+   "second": 393,
+   "availableMegabytes": 2082,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 204.48
+  },
+  {
+   "second": 396,
+   "availableMegabytes": 1621,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 289.7
+  },
+  {
+   "second": 397,
+   "availableMegabytes": 2001,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 315.73
+  },
+  {
+   "second": 401,
+   "availableMegabytes": 1946,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 364.71
+  },
+  {
+   "second": 404,
+   "availableMegabytes": 1694,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 396.38
+  },
+  {
+   "second": 405,
+   "availableMegabytes": 1637,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 167.89
+  },
+  {
+   "second": 406,
+   "availableMegabytes": 1211,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 184.45
+  },
+  {
+   "second": 407,
+   "availableMegabytes": 1425,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 415.69
+  },
+  {
+   "second": 409,
+   "availableMegabytes": 1349,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 239.28
+  },
+  {
+   "second": 414,
+   "availableMegabytes": 1345,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 246.96
+  },
+  {
+   "second": 415,
+   "availableMegabytes": 1335,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 138.46
+  },
+  {
+   "second": 420,
+   "availableMegabytes": 1755,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 279.51
+  },
+  {
+   "second": 423,
+   "availableMegabytes": 2033,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 265.71
+  },
+  {
+   "second": 424,
+   "availableMegabytes": 2214,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 215.71
+  },
+  {
+   "second": 427,
+   "availableMegabytes": 2310,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 241.13
+  },
+  {
+   "second": 428,
+   "availableMegabytes": 2310,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 241.13
+  },
+  {
+   "second": 437,
+   "availableMegabytes": 2970,
+   "pressure": "warn",
+   "swapOutMegabytesPerSecond": 168.95
+  },
+  {
+   "second": 444,
+   "availableMegabytes": 1963,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 233.21
+  },
+  {
+   "second": 445,
+   "availableMegabytes": 2128,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 631.58
+  },
+  {
+   "second": 446,
+   "availableMegabytes": 2167,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 192.63
+  },
+  {
+   "second": 447,
+   "availableMegabytes": 2201,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 558.17
+  },
+  {
+   "second": 448,
+   "availableMegabytes": 2120,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 278.05
+  },
+  {
+   "second": 449,
+   "availableMegabytes": 2054,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 132.76
+  },
+  {
+   "second": 450,
+   "availableMegabytes": 1871,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 106.61
+  },
+  {
+   "second": 451,
+   "availableMegabytes": 1999,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 349.13
+  },
+  {
+   "second": 452,
+   "availableMegabytes": 1958,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 285.25
+  },
+  {
+   "second": 453,
+   "availableMegabytes": 1957,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 279.04
+  },
+  {
+   "second": 454,
+   "availableMegabytes": 1971,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 240.7
+  },
+  {
+   "second": 455,
+   "availableMegabytes": 1904,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 116.35
+  },
+  {
+   "second": 456,
+   "availableMegabytes": 1796,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 113
+  },
+  {
+   "second": 457,
+   "availableMegabytes": 1793,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 221.55
+  },
+  {
+   "second": 458,
+   "availableMegabytes": 1934,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 423.53
+  },
+  {
+   "second": 459,
+   "availableMegabytes": 2062,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 197.65
+  },
+  {
+   "second": 460,
+   "availableMegabytes": 1954,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 240.37
+  },
+  {
+   "second": 461,
+   "availableMegabytes": 2103,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 307.3
+  },
+  {
+   "second": 462,
+   "availableMegabytes": 1990,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 337.8
+  },
+  {
+   "second": 463,
+   "availableMegabytes": 2081,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 689.62
+  },
+  {
+   "second": 464,
+   "availableMegabytes": 2013,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 172.38
+  },
+  {
+   "second": 465,
+   "availableMegabytes": 2015,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 82.52
+  },
+  {
+   "second": 466,
+   "availableMegabytes": 1960,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 122.69
+  },
+  {
+   "second": 467,
+   "availableMegabytes": 2163,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 427.29
+  },
+  {
+   "second": 468,
+   "availableMegabytes": 2248,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 227.79
+  },
+  {
+   "second": 469,
+   "availableMegabytes": 2347,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 233.33
+  },
+  {
+   "second": 470,
+   "availableMegabytes": 2318,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 86.07
+  },
+  {
+   "second": 471,
+   "availableMegabytes": 2257,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 84.44
+  },
+  {
+   "second": 472,
+   "availableMegabytes": 2442,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 433.84
+  },
+  {
+   "second": 495,
+   "availableMegabytes": 2345,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 66.67
+  },
+  {
+   "second": 496,
+   "availableMegabytes": 2345,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 66.67
+  },
+  {
+   "second": 497,
+   "availableMegabytes": 2222,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 139.07
+  },
+  {
+   "second": 498,
+   "availableMegabytes": 2148,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 200
+  },
+  {
+   "second": 499,
+   "availableMegabytes": 2092,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 157.02
+  },
+  {
+   "second": 500,
+   "availableMegabytes": 2110,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 137.46
+  },
+  {
+   "second": 501,
+   "availableMegabytes": 2120,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 38.77
+  },
+  {
+   "second": 502,
+   "availableMegabytes": 2080,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 27.75
+  },
+  {
+   "second": 503,
+   "availableMegabytes": 2252,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 380.85
+  },
+  {
+   "second": 504,
+   "availableMegabytes": 2404,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 189.4
+  },
+  {
+   "second": 508,
+   "availableMegabytes": 2377,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 75.95
+  },
+  {
+   "second": 514,
+   "availableMegabytes": 2396,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 88.54
+  },
+  {
+   "second": 519,
+   "availableMegabytes": 2700,
+   "pressure": "critical",
+   "swapOutMegabytesPerSecond": 243.53
+  }
+ ],
+ "recorded": [
+  {
+   "second": 0,
+   "action": "cancel",
+   "reason": "overdue",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 3341
+  },
+  {
+   "second": 3,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "browser",
+   "pid": 2,
+   "megabytes": 1721
+  },
+  {
+   "second": 14,
+   "action": "cancel",
+   "reason": "danger",
+   "kind": "browser",
+   "pid": 2,
+   "megabytes": 1624
+  },
+  {
+   "second": 14,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "granted",
+   "pid": 3,
+   "megabytes": 75
+  },
+  {
+   "second": 14,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "local-unit",
+   "pid": 4,
+   "megabytes": 1090
+  },
+  {
+   "second": 24,
+   "action": "cancel",
+   "reason": "danger",
+   "kind": "local-unit",
+   "pid": 4,
+   "megabytes": 1113
+  },
+  {
+   "second": 24,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "local-unit",
+   "pid": 5,
+   "megabytes": 56
+  },
+  {
+   "second": 24,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "local-unit",
+   "pid": 6,
+   "megabytes": 972
+  },
+  {
+   "second": 34,
+   "action": "cancel",
+   "reason": "danger",
+   "kind": "local-unit",
+   "pid": 6,
+   "megabytes": 857
+  },
+  {
+   "second": 34,
+   "action": "cancel",
+   "reason": "danger",
+   "kind": "local-unit",
+   "pid": 5,
+   "megabytes": 56
+  },
+  {
+   "second": 34,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "local-unit",
+   "pid": 7,
+   "megabytes": 861
+  },
+  {
+   "second": 47,
+   "action": "cancel",
+   "reason": "danger",
+   "kind": "local-unit",
+   "pid": 7,
+   "megabytes": 774
+  },
+  {
+   "second": 47,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 48,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 49,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 50,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 51,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 52,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 53,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 54,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 55,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 56,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "browser",
+   "pid": 8,
+   "megabytes": 1
+  },
+  {
+   "second": 56,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 57,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 58,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 59,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 60,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 61,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 62,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 63,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 64,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 65,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 66,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 68,
+   "action": "cancel",
+   "reason": "danger",
+   "kind": "browser",
+   "pid": 8,
+   "megabytes": 1
+  },
+  {
+   "second": 68,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 69,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 70,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 71,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 75,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 76,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 78,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 78,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 80,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 81,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 82,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 83,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 84,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "local-unit",
+   "pid": 9,
+   "megabytes": 2
+  },
+  {
+   "second": 84,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 85,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "local-unit",
+   "pid": 10,
+   "megabytes": 2
+  },
+  {
+   "second": 85,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 86,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "browser",
+   "pid": 11,
+   "megabytes": 0
+  },
+  {
+   "second": 87,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "local-unit",
+   "pid": 12,
+   "megabytes": 8
+  },
+  {
+   "second": 88,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 91,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "local-unit",
+   "pid": 13,
+   "megabytes": 42
+  },
+  {
+   "second": 91,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 92,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 93,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 94,
+   "action": "cancel",
+   "reason": "danger",
+   "kind": "local-unit",
+   "pid": 9,
+   "megabytes": 0
+  },
+  {
+   "second": 95,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 96,
+   "action": "cancel",
+   "reason": "danger",
+   "kind": "local-unit",
+   "pid": 10,
+   "megabytes": 2
+  },
+  {
+   "second": 96,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 98,
+   "action": "cancel",
+   "reason": "danger",
+   "kind": "local-unit",
+   "pid": 12,
+   "megabytes": 37
+  },
+  {
+   "second": 98,
+   "action": "cancel",
+   "reason": "danger",
+   "kind": "browser",
+   "pid": 11,
+   "megabytes": 1
+  },
+  {
+   "second": 98,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 99,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 100,
+   "action": "cancel",
+   "reason": "danger",
+   "kind": "local-unit",
+   "pid": 13,
+   "megabytes": 58
+  },
+  {
+   "second": 100,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 101,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 102,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 103,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 104,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 105,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 106,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 113,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 116,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 119,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 120,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 123,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 124,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 127,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 135,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 141,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "browser",
+   "pid": 14,
+   "megabytes": 3
+  },
+  {
+   "second": 153,
+   "action": "cancel",
+   "reason": "danger",
+   "kind": "browser",
+   "pid": 14,
+   "megabytes": 36
+  },
+  {
+   "second": 154,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 158,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 159,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "browser",
+   "pid": 15,
+   "megabytes": 0
+  },
+  {
+   "second": 159,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 160,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 162,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 163,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 164,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 165,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 166,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 167,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 169,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 170,
+   "action": "cancel",
+   "reason": "danger",
+   "kind": "browser",
+   "pid": 15,
+   "megabytes": 0
+  },
+  {
+   "second": 170,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 171,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 172,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 174,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 175,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 177,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 178,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 179,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 181,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 182,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "browser",
+   "pid": 16,
+   "megabytes": 0
+  },
+  {
+   "second": 182,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 187,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 189,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 190,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 191,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 192,
+   "action": "cancel",
+   "reason": "danger",
+   "kind": "browser",
+   "pid": 16,
+   "megabytes": 0
+  },
+  {
+   "second": 192,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 193,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 195,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 196,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 198,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 199,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "browser",
+   "pid": 17,
+   "megabytes": 0
+  },
+  {
+   "second": 199,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 202,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 203,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 204,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 205,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 207,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 208,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 209,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 210,
+   "action": "cancel",
+   "reason": "danger",
+   "kind": "browser",
+   "pid": 17,
+   "megabytes": 0
+  },
+  {
+   "second": 210,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 211,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 212,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 213,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 214,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 215,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 216,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "browser",
+   "pid": 18,
+   "megabytes": 0
+  },
+  {
+   "second": 216,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 218,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 222,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 224,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 226,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 228,
+   "action": "cancel",
+   "reason": "danger",
+   "kind": "browser",
+   "pid": 18,
+   "megabytes": 0
+  },
+  {
+   "second": 228,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 229,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 231,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 232,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 233,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 234,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 238,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 240,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 245,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 246,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 249,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 250,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 251,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 252,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 253,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 254,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 255,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 261,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 264,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 267,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 268,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 269,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 271,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 272,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 274,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 275,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 276,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 278,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 281,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 283,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 286,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 289,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 290,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 291,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 292,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 295,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 297,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 299,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 301,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 304,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 308,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "browser",
+   "pid": 19,
+   "megabytes": 3
+  },
+  {
+   "second": 343,
+   "action": "cancel",
+   "reason": "danger",
+   "kind": "browser",
+   "pid": 19,
+   "megabytes": 3
+  },
+  {
+   "second": 343,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 344,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 345,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 346,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 347,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 348,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 349,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "browser",
+   "pid": 20,
+   "megabytes": 1
+  },
+  {
+   "second": 349,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 350,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 351,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 352,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 353,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 354,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 355,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 357,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 359,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 361,
+   "action": "cancel",
+   "reason": "danger",
+   "kind": "browser",
+   "pid": 20,
+   "megabytes": 1
+  },
+  {
+   "second": 361,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 365,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 369,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 371,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 374,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 376,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 378,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 380,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 384,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 386,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 388,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 389,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "browser",
+   "pid": 21,
+   "megabytes": 1
+  },
+  {
+   "second": 389,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 392,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 393,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 396,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 397,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 401,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 404,
+   "action": "cancel",
+   "reason": "danger",
+   "kind": "browser",
+   "pid": 21,
+   "megabytes": 1
+  },
+  {
+   "second": 404,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 405,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 406,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 407,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 409,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 414,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 415,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "browser",
+   "pid": 22,
+   "megabytes": 1
+  },
+  {
+   "second": 415,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 420,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 423,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 424,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 427,
+   "action": "cancel",
+   "reason": "danger",
+   "kind": "browser",
+   "pid": 22,
+   "megabytes": 1
+  },
+  {
+   "second": 428,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 437,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "browser",
+   "pid": 23,
+   "megabytes": 3
+  },
+  {
+   "second": 444,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 445,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 446,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 447,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 448,
+   "action": "cancel",
+   "reason": "danger",
+   "kind": "browser",
+   "pid": 23,
+   "megabytes": 3
+  },
+  {
+   "second": 448,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 449,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 450,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 451,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 452,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 453,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 454,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 455,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 456,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 457,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 458,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 459,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 460,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 461,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 462,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 463,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "browser",
+   "pid": 24,
+   "megabytes": 1
+  },
+  {
+   "second": 463,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 464,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 465,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 466,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 467,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 468,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 469,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 470,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 471,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 472,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 495,
+   "action": "cancel",
+   "reason": "danger",
+   "kind": "browser",
+   "pid": 24,
+   "megabytes": 1
+  },
+  {
+   "second": 496,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 496,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 497,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 498,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 499,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 500,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 501,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 502,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "browser",
+   "pid": 25,
+   "megabytes": 1
+  },
+  {
+   "second": 502,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 503,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 504,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 508,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 514,
+   "action": "cancel",
+   "reason": "danger",
+   "kind": "browser",
+   "pid": 25,
+   "megabytes": 1
+  },
+  {
+   "second": 514,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "slice-worker",
+   "pid": 1,
+   "megabytes": 0
+  },
+  {
+   "second": 519,
+   "action": "suspend",
+   "reason": "danger",
+   "kind": "browser",
+   "pid": 26,
+   "megabytes": 1
+  }
+ ],
+ "variants": [
+  {
+   "name": "as recorded: every process the alarms acted on is alive",
+   "exclude": [],
+   "expect": {
+    "trace": [
+     {
+      "second": 0,
+      "availableMegabytes": 2441,
+      "pressure": "critical",
+      "level": "danger",
+      "actions": [
+       [
+        "cancel",
+        1,
+        "overdue",
+        3341
+       ]
+      ]
+     },
+     {
+      "second": 3,
+      "availableMegabytes": 5943,
+      "pressure": "normal",
+      "level": "guard",
+      "actions": []
+     },
+     {
+      "second": 14,
+      "availableMegabytes": 5562,
+      "pressure": "normal",
+      "level": "guard",
+      "actions": [
+       [
+        "suspend",
+        3,
+        "guard",
+        75
+       ],
+       [
+        "suspend",
+        6,
+        "guard",
+        972
+       ]
+      ]
+     },
+     {
+      "second": 135,
+      "availableMegabytes": 5645,
+      "pressure": "normal",
+      "level": "guard",
+      "actions": [
+       [
+        "resume",
+        3,
+        "overdue",
+        75
+       ],
+       [
+        "resume",
+        6,
+        "overdue",
+        972
+       ],
+       [
+        "suspend",
+        7,
+        "guard",
+        861
+       ]
+      ]
+     },
+     {
+      "second": 179,
+      "availableMegabytes": 3957,
+      "pressure": "normal",
+      "level": "calm",
+      "actions": []
+     },
+     {
+      "second": 182,
+      "availableMegabytes": 3691,
+      "pressure": "normal",
+      "level": "guard",
+      "actions": []
+     },
+     {
+      "second": 187,
+      "availableMegabytes": 3698,
+      "pressure": "normal",
+      "level": "calm",
+      "actions": []
+     },
+     {
+      "second": 189,
+      "availableMegabytes": 3910,
+      "pressure": "normal",
+      "level": "guard",
+      "actions": []
+     },
+     {
+      "second": 202,
+      "availableMegabytes": 3942,
+      "pressure": "normal",
+      "level": "calm",
+      "actions": []
+     },
+     {
+      "second": 203,
+      "availableMegabytes": 3889,
+      "pressure": "normal",
+      "level": "guard",
+      "actions": []
+     },
+     {
+      "second": 255,
+      "availableMegabytes": 3929,
+      "pressure": "normal",
+      "level": "guard",
+      "actions": [
+       [
+        "resume",
+        7,
+        "overdue",
+        861
+       ],
+       [
+        "suspend",
+        3,
+        "guard",
+        75
+       ],
+       [
+        "suspend",
+        6,
+        "guard",
+        972
+       ]
+      ]
+     },
+     {
+      "second": 286,
+      "availableMegabytes": 4301,
+      "pressure": "normal",
+      "level": "calm",
+      "actions": []
+     },
+     {
+      "second": 289,
+      "availableMegabytes": 4535,
+      "pressure": "normal",
+      "level": "guard",
+      "actions": []
+     },
+     {
+      "second": 357,
+      "availableMegabytes": 3711,
+      "pressure": "normal",
+      "level": "calm",
+      "actions": []
+     },
+     {
+      "second": 359,
+      "availableMegabytes": 3827,
+      "pressure": "normal",
+      "level": "guard",
+      "actions": []
+     },
+     {
+      "second": 376,
+      "availableMegabytes": 4752,
+      "pressure": "normal",
+      "level": "guard",
+      "actions": [
+       [
+        "resume",
+        3,
+        "overdue",
+        75
+       ],
+       [
+        "resume",
+        6,
+        "overdue",
+        972
+       ],
+       [
+        "suspend",
+        7,
+        "guard",
+        861
+       ]
+      ]
+     },
+     {
+      "second": 392,
+      "availableMegabytes": 4915,
+      "pressure": "normal",
+      "level": "calm",
+      "actions": []
+     },
+     {
+      "second": 393,
+      "availableMegabytes": 5423,
+      "pressure": "normal",
+      "level": "guard",
+      "actions": []
+     },
+     {
+      "second": 496,
+      "availableMegabytes": 5686,
+      "pressure": "normal",
+      "level": "guard",
+      "actions": [
+       [
+        "resume",
+        7,
+        "overdue",
+        861
+       ]
+      ]
+     },
+     {
+      "second": 501,
+      "availableMegabytes": 5461,
+      "pressure": "normal",
+      "level": "calm",
+      "actions": []
+     },
+     {
+      "second": 503,
+      "availableMegabytes": 5593,
+      "pressure": "normal",
+      "level": "guard",
+      "actions": []
+     }
+    ],
+    "freedMegabytes": 3341,
+    "finalAvailableMegabytes": 6041,
+    "remaining": [
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     21,
+     22,
+     23,
+     24,
+     25,
+     26
+    ]
+   }
+  },
+  {
+   "name": "without the 3341 MB slice worker",
+   "exclude": [
+    1
+   ],
+   "expect": {
+    "trace": [
+     {
+      "second": 0,
+      "availableMegabytes": 2441,
+      "pressure": "critical",
+      "level": "danger",
+      "actions": [
+       [
+        "cancel",
+        2,
+        "danger",
+        1721
+       ]
+      ]
+     },
+     {
+      "second": 3,
+      "availableMegabytes": 4323,
+      "pressure": "normal",
+      "level": "guard",
+      "actions": []
+     },
+     {
+      "second": 14,
+      "availableMegabytes": 3942,
+      "pressure": "normal",
+      "level": "guard",
+      "actions": [
+       [
+        "suspend",
+        3,
+        "guard",
+        75
+       ],
+       [
+        "suspend",
+        6,
+        "guard",
+        972
+       ]
+      ]
+     },
+     {
+      "second": 96,
+      "availableMegabytes": 3073,
+      "pressure": "critical",
+      "level": "danger",
+      "actions": [
+       [
+        "cancel",
+        4,
+        "danger",
+        1113
+       ]
+      ]
+     },
+     {
+      "second": 98,
+      "availableMegabytes": 4139,
+      "pressure": "normal",
+      "level": "guard",
+      "actions": []
+     },
+     {
+      "second": 135,
+      "availableMegabytes": 5138,
+      "pressure": "normal",
+      "level": "guard",
+      "actions": [
+       [
+        "resume",
+        3,
+        "overdue",
+        75
+       ],
+       [
+        "resume",
+        6,
+        "overdue",
+        972
+       ],
+       [
+        "suspend",
+        7,
+        "guard",
+        861
+       ]
+      ]
+     },
+     {
+      "second": 179,
+      "availableMegabytes": 3450,
+      "pressure": "normal",
+      "level": "calm",
+      "actions": []
+     },
+     {
+      "second": 182,
+      "availableMegabytes": 3184,
+      "pressure": "critical",
+      "level": "danger",
+      "actions": [
+       [
+        "cancel",
+        6,
+        "danger",
+        972
+       ],
+       [
+        "cancel",
+        7,
+        "danger",
+        861
+       ]
+      ]
+     },
+     {
+      "second": 187,
+      "availableMegabytes": 5024,
+      "pressure": "normal",
+      "level": "calm",
+      "actions": []
+     },
+     {
+      "second": 189,
+      "availableMegabytes": 5236,
+      "pressure": "normal",
+      "level": "guard",
+      "actions": []
+     },
+     {
+      "second": 202,
+      "availableMegabytes": 5268,
+      "pressure": "normal",
+      "level": "calm",
+      "actions": []
+     },
+     {
+      "second": 203,
+      "availableMegabytes": 5215,
+      "pressure": "normal",
+      "level": "guard",
+      "actions": []
+     },
+     {
+      "second": 255,
+      "availableMegabytes": 5255,
+      "pressure": "normal",
+      "level": "guard",
+      "actions": [
+       [
+        "suspend",
+        3,
+        "guard",
+        75
+       ]
+      ]
+     },
+     {
+      "second": 286,
+      "availableMegabytes": 5627,
+      "pressure": "normal",
+      "level": "calm",
+      "actions": []
+     },
+     {
+      "second": 289,
+      "availableMegabytes": 5861,
+      "pressure": "normal",
+      "level": "guard",
+      "actions": []
+     },
+     {
+      "second": 357,
+      "availableMegabytes": 5037,
+      "pressure": "normal",
+      "level": "calm",
+      "actions": []
+     },
+     {
+      "second": 359,
+      "availableMegabytes": 5153,
+      "pressure": "normal",
+      "level": "guard",
+      "actions": []
+     },
+     {
+      "second": 376,
+      "availableMegabytes": 6078,
+      "pressure": "normal",
+      "level": "guard",
+      "actions": [
+       [
+        "resume",
+        3,
+        "overdue",
+        75
+       ]
+      ]
+     },
+     {
+      "second": 392,
+      "availableMegabytes": 6241,
+      "pressure": "normal",
+      "level": "calm",
+      "actions": []
+     },
+     {
+      "second": 393,
+      "availableMegabytes": 6749,
+      "pressure": "normal",
+      "level": "guard",
+      "actions": []
+     },
+     {
+      "second": 501,
+      "availableMegabytes": 6787,
+      "pressure": "normal",
+      "level": "calm",
+      "actions": []
+     },
+     {
+      "second": 503,
+      "availableMegabytes": 6919,
+      "pressure": "normal",
+      "level": "guard",
+      "actions": []
+     }
+    ],
+    "freedMegabytes": 4667,
+    "finalAvailableMegabytes": 7367,
+    "remaining": [
+     3,
+     5,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     21,
+     22,
+     23,
+     24,
+     25,
+     26
+    ]
+   }
+  },
+  {
+   "name": "without the slice worker and the 1721 MB browser",
+   "exclude": [
+    1,
+    2
+   ],
+   "expect": {
+    "trace": [
+     {
+      "second": 0,
+      "availableMegabytes": 2441,
+      "pressure": "critical",
+      "level": "danger",
+      "actions": [
+       [
+        "cancel",
+        4,
+        "danger",
+        1113
+       ]
+      ]
+     },
+     {
+      "second": 3,
+      "availableMegabytes": 3715,
+      "pressure": "normal",
+      "level": "guard",
+      "actions": []
+     },
+     {
+      "second": 14,
+      "availableMegabytes": 3334,
+      "pressure": "normal",
+      "level": "guard",
+      "actions": [
+       [
+        "suspend",
+        3,
+        "guard",
+        75
+       ],
+       [
+        "suspend",
+        6,
+        "guard",
+        972
+       ]
+      ]
+     },
+     {
+      "second": 55,
+      "availableMegabytes": 2963,
+      "pressure": "critical",
+      "level": "danger",
+      "actions": [
+       [
+        "cancel",
+        6,
+        "danger",
+        972
+       ],
+       [
+        "cancel",
+        7,
+        "danger",
+        861
+       ]
+      ]
+     },
+     {
+      "second": 56,
+      "availableMegabytes": 4624,
+      "pressure": "normal",
+      "level": "guard",
+      "actions": []
+     },
+     {
+      "second": 135,
+      "availableMegabytes": 5250,
+      "pressure": "normal",
+      "level": "guard",
+      "actions": [
+       [
+        "resume",
+        3,
+        "overdue",
+        75
+       ]
+      ]
+     },
+     {
+      "second": 179,
+      "availableMegabytes": 3562,
+      "pressure": "normal",
+      "level": "calm",
+      "actions": []
+     },
+     {
+      "second": 182,
+      "availableMegabytes": 3296,
+      "pressure": "normal",
+      "level": "guard",
+      "actions": []
+     },
+     {
+      "second": 187,
+      "availableMegabytes": 3303,
+      "pressure": "normal",
+      "level": "calm",
+      "actions": []
+     },
+     {
+      "second": 189,
+      "availableMegabytes": 3515,
+      "pressure": "normal",
+      "level": "guard",
+      "actions": []
+     },
+     {
+      "second": 202,
+      "availableMegabytes": 3547,
+      "pressure": "normal",
+      "level": "calm",
+      "actions": []
+     },
+     {
+      "second": 203,
+      "availableMegabytes": 3494,
+      "pressure": "normal",
+      "level": "guard",
+      "actions": []
+     },
+     {
+      "second": 238,
+      "availableMegabytes": 3185,
+      "pressure": "critical",
+      "level": "danger",
+      "actions": []
+     },
+     {
+      "second": 240,
+      "availableMegabytes": 3328,
+      "pressure": "normal",
+      "level": "guard",
+      "actions": []
+     },
+     {
+      "second": 255,
+      "availableMegabytes": 3534,
+      "pressure": "normal",
+      "level": "guard",
+      "actions": [
+       [
+        "suspend",
+        3,
+        "guard",
+        75
+       ]
+      ]
+     },
+     {
+      "second": 261,
+      "availableMegabytes": 3148,
+      "pressure": "critical",
+      "level": "danger",
+      "actions": []
+     },
+     {
+      "second": 264,
+      "availableMegabytes": 3216,
+      "pressure": "normal",
+      "level": "guard",
+      "actions": []
+     },
+     {
+      "second": 286,
+      "availableMegabytes": 3906,
+      "pressure": "normal",
+      "level": "calm",
+      "actions": []
+     },
+     {
+      "second": 289,
+      "availableMegabytes": 4140,
+      "pressure": "normal",
+      "level": "guard",
+      "actions": []
+     },
+     {
+      "second": 357,
+      "availableMegabytes": 3316,
+      "pressure": "normal",
+      "level": "calm",
+      "actions": []
+     },
+     {
+      "second": 359,
+      "availableMegabytes": 3432,
+      "pressure": "normal",
+      "level": "guard",
+      "actions": []
+     },
+     {
+      "second": 361,
+      "availableMegabytes": 3106,
+      "pressure": "critical",
+      "level": "danger",
+      "actions": []
+     },
+     {
+      "second": 369,
+      "availableMegabytes": 3872,
+      "pressure": "normal",
+      "level": "guard",
+      "actions": []
+     },
+     {
+      "second": 376,
+      "availableMegabytes": 4357,
+      "pressure": "normal",
+      "level": "guard",
+      "actions": [
+       [
+        "resume",
+        3,
+        "overdue",
+        75
+       ]
+      ]
+     },
+     {
+      "second": 392,
+      "availableMegabytes": 4520,
+      "pressure": "normal",
+      "level": "calm",
+      "actions": []
+     },
+     {
+      "second": 393,
+      "availableMegabytes": 5028,
+      "pressure": "normal",
+      "level": "guard",
+      "actions": []
+     },
+     {
+      "second": 501,
+      "availableMegabytes": 5066,
+      "pressure": "normal",
+      "level": "calm",
+      "actions": []
+     },
+     {
+      "second": 503,
+      "availableMegabytes": 5198,
+      "pressure": "normal",
+      "level": "guard",
+      "actions": []
+     }
+    ],
+    "freedMegabytes": 2946,
+    "finalAvailableMegabytes": 5646,
+    "remaining": [
+     3,
+     5,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     21,
+     22,
+     23,
+     24,
+     25,
+     26
+    ]
+   }
+  }
+ ]
+}

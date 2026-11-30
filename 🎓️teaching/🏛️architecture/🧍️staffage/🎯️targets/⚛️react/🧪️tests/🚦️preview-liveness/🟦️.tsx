@@ -42,7 +42,7 @@ function scrollTo(card: Element, place: Place): void {
 }
 
 const text = (value: string) => ({ en: value, de: value });
-const entry = (id: string): ManifestEntry => ({ id, category: "humans", title: text(id), heightM: 1.7, widthM: 0.5, powerW: 0, poses: [], clips: [], representations: { "500": "unavailable", "200": "unavailable", "100": "authored", "50": "unavailable" }, symbols: [], analytics: [], exports: ["svg"], distinction: text(id), completion: "authored" }) as unknown as ManifestEntry;
+const entry = (id: string): ManifestEntry => ({ id, category: "humans", title: text(id), heightM: 1.7, widthM: 0.5, powerW: 0, poses: [], clips: [], representations: { "500": "unavailable", "200": "unavailable", "100": "authored", "50": "unavailable" }, symbols: [], styles: ["realistic"], analytics: [], exports: ["svg"], distinction: text(id), completion: "authored" }) as unknown as ManifestEntry;
 
 const each = statePoints(evaluateState(walker, defaultQuery(walker, 0), { kind: "scale", scale: { denominator: 100 } }));
 const seats = Math.floor(PREVIEW_LIVE_BUDGET_POINTS / each);

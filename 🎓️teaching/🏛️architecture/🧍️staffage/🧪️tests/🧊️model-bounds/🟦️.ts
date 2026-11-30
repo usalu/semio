@@ -79,14 +79,14 @@ describe("🧊️ the extent of the 3D model", () => {
   const asset = sampleFigure();
 
   it("has at rest the extent of the physical dimensions: ahead the width, up the height, lateral the depth", async () => {
-    const e = await restExtent(asset, await modelOf(asset, { scale: SCALE, view: "light-solid", poses: [], clips: [] }));
+    const e = await restExtent(asset, await modelOf(asset, { style: "realistic", scale: SCALE, view: "light-solid", poses: [], clips: [] }));
     within(e.max[0] - e.min[0], asset.dimensions.widthM, "widthM");
     within(e.max[1] - e.min[1], asset.dimensions.heightM, "heightM");
     within(e.max[2] - e.min[2], asset.dimensions.depthM, "depthM");
   });
 
   it.each(asset.poses.filter((p) => p.key !== true).map((p) => p.id))("has in pose %s the extent of the 2D elevation, front and plan shapes of the same state", async (pose) => {
-    const { scene } = await loadGlb(await writeGlb(asset, { pose }));
+    const { scene } = await loadGlb(await writeGlb(asset, { style: "realistic", pose }));
     const e = sceneExtent(scene);
     const state = evaluate(asset, { kind: "pose", pose }, { kind: "scale", scale: { denominator: SCALE } });
     const elevation = shapeExtent(state, "elevation");
@@ -103,7 +103,7 @@ describe("🧊️ the extent of the 3D model", () => {
   });
 
   it("keeps the hands and feet of a pose on the ground and the solids above it: the lowest point of a standing pose is the ground", async () => {
-    const { scene } = await loadGlb(await writeGlb(asset, { pose: "stand" }));
+    const { scene } = await loadGlb(await writeGlb(asset, { style: "realistic", pose: "stand" }));
     const e = sceneExtent(scene);
     expect(Math.abs(e.min[1])).toBeLessThanOrEqual(0.015);
   });
@@ -135,7 +135,7 @@ describe("laptop desk contacts", () => {
 
   it.each([50, 100, 200, 500] as const)("carries the body, thermal shell and structure on four rubber soles at 1:%i", async (scale) => {
     for (const view of ["light-solid", "thermal", "forces"] as const) {
-      const model = await modelOf(laptop, { scale, view, poses: [], clips: [] });
+      const model = await modelOf(laptop, { style: "realistic", scale, view, poses: [], clips: [] });
       const areas = centres.map(() => 0);
       let underside = Infinity;
       for (const solid of model.solids.filter((s) => s.node === "base" && !s.tags?.includes("part-mass"))) {
@@ -184,7 +184,7 @@ describe("small equipment rolling contacts", () => {
       const band = (scenario.bands as Partial<Record<Scale, Rolling>>)[scale]!;
       for (const pattern of band.said) said(asset, scale, pattern);
       for (const view of VIEWS) {
-        const model = await modelOf(asset, { scale, view, poses: [], clips: [] });
+        const model = await modelOf(asset, { style: "realistic", scale, view, poses: [], clips: [] });
         for (const station of band.stations) {
           const contacts = new Set<number>();
           const rims = new Set<number>();
@@ -240,7 +240,7 @@ describe("street lamp access and spigot", () => {
     said(lamp, scale, CLOSURES[scale]);
     if (scale === 50) said(lamp, scale, /Structure: the load path from the luminaire to the ground: the die-cast tray as head chassis held by the spigot clamp/);
     for (const view of VIEWS) {
-      const model = await modelOf(lamp, { scale, view, poses: [], clips: [] });
+      const model = await modelOf(lamp, { style: "realistic", scale, view, poses: [], clips: [] });
       const measured = (name: string) => {
         const solid = model.solids.find((s) => s.id === name);
         expect(solid, `${scale} ${view} ${name}`).toBeDefined();
@@ -309,7 +309,7 @@ describe("portable heater and slatted park bench", () => {
   it.each([50, 100, 200, 500] as const)("keeps the carry bar and resolves the grip opening, the outlet louvres and the dial of the heater as the band of 1:%i states", async (scale) => {
     const resolves = HEATER_RESOLVES[scale];
     for (const view of ["light-solid", "thermal", "forces"] as const) {
-      const model = await modelOf(heater, { scale, view, poses: [], clips: [] });
+      const model = await modelOf(heater, { style: "realistic", scale, view, poses: [], clips: [] });
       const face = triangles(model.solids.filter((s) => s.node === "body" && !s.tags?.includes("part-mass")));
       const across = (y: number, z: number) => new Ray(new Vector3(0.20, y, z), new Vector3(-1, 0, 0));
       for (const z of [-0.04, 0, 0.04]) {
@@ -328,7 +328,7 @@ describe("portable heater and slatted park bench", () => {
 
   it.each([50, 100, 200, 500] as const)("keeps three slats and both gaps in the park bench back at 1:%i", async (scale) => {
     for (const view of ["light-solid", "thermal", "forces"] as const) {
-      const model = await modelOf(bench, { scale, view, poses: [], clips: [] });
+      const model = await modelOf(bench, { style: "realistic", scale, view, poses: [], clips: [] });
       const face = triangles(model.solids.filter((s) => s.node === "backrest" && !s.tags?.includes("part-mass") && !s.tags?.includes("part-joint")));
       const back = Array.from({ length: 201 }, (_, i) => hit(new Ray(new Vector3(0.73, -0.211 + i * 0.002, 0.4), new Vector3(0, 0, -1)), face));
       expect(bands(back), view).toBe(3);
@@ -493,7 +493,7 @@ describe("guard stock and thermal equipment internals", () => {
 
   for (const scale of SCALES) {
     it(`retains the drilled laminate, door running gear and bonded masonry as the band of 1:${scale} resolves them`, async () => {
-      const make = async (asset: Asset) => (await modelOf(asset, { scale, view: "light-solid", poses: [], clips: [] })).solids;
+      const make = async (asset: Asset) => (await modelOf(asset, { style: "realistic", scale, view: "light-solid", poses: [], clips: [] })).solids;
       const glass = await make(glassBalustrade);
       const glassWant = GLASS[scale];
       if (glassWant.words !== undefined) said(glassBalustrade, scale, glassWant.words);
@@ -520,7 +520,7 @@ describe("guard stock and thermal equipment internals", () => {
       resolved(brickWall, scale, await make(brickWall), BRICK_WALL[scale], "wall");
     });
     it(`retains the canopy pins, ten door rollers and lintel facing courses as the band of 1:${scale} resolves them`, async () => {
-      const solids = async (asset: Asset, view: "light-solid" | "forces") => (await modelOf(asset, { scale, view, poses: [], clips: [] })).solids;
+      const solids = async (asset: Asset, view: "light-solid" | "forces") => (await modelOf(asset, { style: "realistic", scale, view, poses: [], clips: [] })).solids;
       const tie = await solids(canopy, "forces");
       const canopyWant = CANOPY[scale];
       if (canopyWant.words !== undefined) said(canopy, scale, canopyWant.words);
@@ -535,7 +535,7 @@ describe("guard stock and thermal equipment internals", () => {
     it(`keeps the insulating glass cavity empty in the curtain wall and tilt sash as the band of 1:${scale} resolves it`, async () => {
       for (const [asset, want] of [[curtainWall, CURTAIN[scale]], [tiltWindow, TILT]] as const) {
         if (want.words !== undefined) said(asset, scale, want.words);
-        const glass = (await modelOf(asset, { scale, view: "light-solid", poses: [], clips: [] })).solids.filter((p) => want.ids.some((id) => id === p.id));
+        const glass = (await modelOf(asset, { style: "realistic", scale, view: "light-solid", poses: [], clips: [] })).solids.filter((p) => want.ids.some((id) => id === p.id));
         expect(glass.map((p) => p.id), `${asset.id} glazing`).toHaveLength(want.ids.length);
         const meshes = glass.map((p) => tessellateSolid(p, { chordM: 0.0001, minSegments: 16, maxSegments: 32 }));
         const positions = meshes[0]!.positions, indices = meshes[0]!.indices;
@@ -556,7 +556,7 @@ describe("guard stock and thermal equipment internals", () => {
     it(`keeps the boiler flue collar as the band of 1:${scale} resolves it`, async () => {
       const want = BOILER[scale];
       if (want.words !== undefined) said(boiler, scale, want.words);
-      const solids = (await modelOf(boiler, { scale, view: "forces", poses: [], clips: [] })).solids;
+      const solids = (await modelOf(boiler, { style: "realistic", scale, view: "forces", poses: [], clips: [] })).solids;
       const collar = solids.find((p) => p.id === want.id);
       expect(collar, want.id).toBeDefined();
       const mesh = tessellateSolid(collar!, { chordM: 0.0001, minSegments: 24, maxSegments: 48 });
@@ -573,7 +573,7 @@ describe("guard stock and thermal equipment internals", () => {
         const anchors = ETICS_ANCHORS[scale];
         if (anchors.words !== undefined) said(asset, scale, anchors.words);
         for (const view of VIEWS) {
-          const { solids } = await modelOf(asset, { scale, view, poses: [], clips: [] });
+          const { solids } = await modelOf(asset, { style: "realistic", scale, view, poses: [], clips: [] });
           if (view === "forces") {
             const ties = solids.filter((s) => s.id.startsWith("joint-anchor-"));
             expect(ties, `${asset.id} anchors`).toHaveLength(anchors.anchors);
@@ -597,7 +597,7 @@ describe("guard stock and thermal equipment internals", () => {
     });
     it(`suspends all eighteen blind slats on the lift tapes at 1:${scale}`, async () => {
       for (const view of VIEWS) {
-        const { solids } = await modelOf(blind, { scale, view, poses: [], clips: [] });
+        const { solids } = await modelOf(blind, { style: "realistic", scale, view, poses: [], clips: [] });
         const slats = solids.filter((s) => /^(?:member-|th-)?slat-\d+$/.test(s.id));
         expect(slats).toHaveLength(18);
         for (const slat of slats) {
@@ -613,7 +613,7 @@ describe("guard stock and thermal equipment internals", () => {
     });
     it(`carries the rear collector X on a pair of 2 mm straps at 1:${scale}`, async () => {
       for (const view of VIEWS) {
-        const { solids } = await modelOf(collector, { scale, view, poses: [], clips: [] });
+        const { solids } = await modelOf(collector, { style: "realistic", scale, view, poses: [], clips: [] });
         const straps = solids.filter((s) => s.id.includes("brace-rising") && !s.id.includes("bolt"));
         expect(straps).toHaveLength(2);
         for (const strap of straps) {
@@ -628,7 +628,7 @@ describe("guard stock and thermal equipment internals", () => {
       const stock = GENERATOR_STOCK[scale];
       if (stock.words !== undefined) said(generator, scale, stock.words);
       for (const view of VIEWS) {
-        const { solids } = await modelOf(generator, { scale, view, poses: [], clips: [] });
+        const { solids } = await modelOf(generator, { style: "realistic", scale, view, poses: [], clips: [] });
         const wall = triangles(solids.filter((p) => p.node === "container" && !p.tags?.includes("part-mass")));
         for (const sign of [-1, 1]) {
           for (const x of [0.52, 3.12]) {
@@ -641,7 +641,7 @@ describe("guard stock and thermal equipment internals", () => {
     });
     it(`seats the compressor on four pierced isolators and a bored foot plate at 1:${scale}`, async () => {
       for (const view of VIEWS) {
-        const { solids } = await modelOf(compressor, { scale, view, poses: [], clips: [] });
+        const { solids } = await modelOf(compressor, { style: "realistic", scale, view, poses: [], clips: [] });
         const isolators = solids.filter((p) => (view === "forces" ? p.tags?.includes("part-support") === true : /^(th-)?grommets$/.test(p.id)));
         expect(isolators.map((p) => p.id), `${view} rubber mounts of the structure list are the four supports, of the body and thermal list the grommets`).toHaveLength(view === "forces" ? 4 : 1);
         const mounts = triangles(isolators);
@@ -662,7 +662,7 @@ describe("guard stock and thermal equipment internals", () => {
       const want = BALCONY[scale];
       if (want.words !== undefined) said(balcony, scale, want.words);
       for (const view of VIEWS) {
-        const { solids } = await modelOf(balcony, { scale, view, poses: [], clips: [] });
+        const { solids } = await modelOf(balcony, { style: "realistic", scale, view, poses: [], clips: [] });
         const rods = solids.filter((s) => s.id.includes("balusters"));
         const sections = occupied(rods, 2);
         expect(sections).toHaveLength(want.balusters);
@@ -693,7 +693,7 @@ describe("guard stock and thermal equipment internals", () => {
       const want = RADIATOR[scale];
       if (want.words !== undefined) said(radiator, scale, want.words);
       for (const view of VIEWS) {
-        const { solids } = await modelOf(radiator, { scale, view, poses: [], clips: [] });
+        const { solids } = await modelOf(radiator, { style: "realistic", scale, view, poses: [], clips: [] });
         if (view === "forces") {
           for (const side of ["front", "rear"]) {
             const s = solids.find((p) => p.id === "member-panel-" + side);
@@ -719,7 +719,7 @@ describe("guard stock and thermal equipment internals", () => {
       const want = EXCHANGER[scale];
       if (want.words !== undefined) said(exchanger, scale, want.words);
       for (const view of VIEWS) {
-        const { solids } = await modelOf(exchanger, { scale, view, poses: [], clips: [] });
+        const { solids } = await modelOf(exchanger, { style: "realistic", scale, view, poses: [], clips: [] });
         for (const row of ["entering", "leaving"]) {
           const tubes = solids.filter((s) => s.id.includes("tube-row-" + row));
           expect(occupied(tubes, 0), `${view} tube row ${row}`).toHaveLength(want.rows ? 12 : 0);
@@ -741,7 +741,7 @@ describe("guard stock and thermal equipment internals", () => {
       const side = PUMP_SIDE[scale];
       if (side.words !== undefined) said(pump, scale, side.words);
       for (const view of VIEWS) {
-        const { solids } = await modelOf(pump, { scale, view, poses: [], clips: [] });
+        const { solids } = await modelOf(pump, { style: "realistic", scale, view, poses: [], clips: [] });
         if (view === "forces") {
           expect(solids.some((s) => s.id.includes("motor-bracket"))).toBe(true);
           expect(solids.some((s) => s.id === "mounted-fan-motor")).toBe(true);

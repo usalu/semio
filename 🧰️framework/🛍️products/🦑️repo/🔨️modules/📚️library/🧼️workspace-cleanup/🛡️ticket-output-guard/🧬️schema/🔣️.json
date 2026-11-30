@@ -1,0 +1,89 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "description": "EN: The `🗑️generated` folder of a ticket belongs to that ticket. This table says who may clear it: the close of the ticket, the agent that owns the ticket, the disk-low sweep, a requested collection and the purge command, each for a closed and for an open ticket, and what always stops a removal (a file version control tracks, a live registered writer, a ticket nobody can read). DE: Der `🗑️generated`-Ordner eines Tickets gehört diesem Ticket. Diese Tabelle sagt, wer ihn räumen darf: der Abschluss des Tickets, der Agent des Tickets, der Räumlauf bei knappem Speicher, eine angeforderte Bereinigung und der Purge-Befehl, jeweils für ein geschlossenes und ein offenes Ticket, und was eine Entfernung immer verhindert (eine von der Versionsverwaltung verfolgte Datei, ein angemeldeter lebender Schreiber, ein Ticket, das niemand lesen kann).",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "version": 1,
+        "directoryName": "🗑️generated",
+        "writersDirectory": [".cache", "f", "ticket-writers"],
+        "maximumWriterRecordBytes": 4096,
+        "gitTimeoutMilliseconds": 20000,
+        "maximumTrackedListBytes": 16777216,
+        "listedTrackedFiles": 3,
+        "owners": [
+          { "actor": "ticket-close", "closed": "allow", "open": "refuse", "wholeFolder": false },
+          { "actor": "owner", "closed": "allow", "open": "allow", "wholeFolder": true },
+          { "actor": "sweep", "closed": "allow", "open": "pressure", "wholeFolder": true },
+          { "actor": "collect", "closed": "allow", "open": "pressure", "wholeFolder": true },
+          { "actor": "purge-command", "closed": "allow", "open": "refuse", "wholeFolder": false }
+        ]
+      }
+    },
+    "Reasons": {
+      "enum": ["permitted", "unknown-ticket", "not-owner", "needs-pressure", "tracked", "tracked-unknown", "writers-live", "writers-unknown"]
+    },
+    "Messages": {
+      "const": {
+        "version": 1,
+        "id": "ticket-output-guard",
+        "languages": ["en", "de"],
+        "messages": {
+          "reason.permitted": { "en": "the owner of the folder allows it", "de": "der Eigentümer des Ordners erlaubt es" },
+          "reason.unknown-ticket": { "en": "its ticket has no readable manifest, so nobody may clear its output", "de": "das Ticket hat kein lesbares Manifest, daher darf niemand seine Ausgaben räumen" },
+          "reason.not-owner": { "en": "{actor} may not clear the output of a {status} ticket; the folder belongs to the ticket", "de": "{actor} darf die Ausgaben eines Tickets im Zustand {status} nicht räumen; der Ordner gehört dem Ticket" },
+          "reason.needs-pressure": { "en": "{actor} clears the output of an open ticket only while the volume is short of space", "de": "{actor} räumt die Ausgaben eines offenen Tickets nur, solange das Volume knapp ist" },
+          "reason.tracked": { "en": "it holds {count} file(s) that version control tracks (first: {first}); removing the folder would delete committed work", "de": "er enthält {count} von der Versionsverwaltung verfolgte Datei(en) (zuerst: {first}); das Entfernen des Ordners würde eingecheckte Arbeit löschen" },
+          "reason.tracked-unknown": { "en": "version control could not say which files are tracked, so every file counts as tracked", "de": "die Versionsverwaltung konnte nicht sagen, welche Dateien verfolgt werden, daher gilt jede Datei als verfolgt" },
+          "reason.writers-live": { "en": "a registered writer of the ticket is alive (pids {pids})", "de": "ein angemeldeter Schreiber des Tickets lebt (PIDs {pids})" },
+          "reason.writers-unknown": { "en": "the registered writers of the ticket could not be read, so one counts as alive", "de": "die angemeldeten Schreiber des Tickets ließen sich nicht lesen, daher gilt einer als lebendig" },
+          "verdict.allow": { "en": "{actor} may clear {path}: {reason}.", "de": "{actor} darf {path} räumen: {reason}." },
+          "verdict.refuse": { "en": "{actor} keeps {path}: {reason}.", "de": "{actor} behält {path}: {reason}." }
+        }
+      }
+    },
+    "Owner": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["actor", "closed", "open", "wholeFolder"],
+      "properties": {
+        "actor": { "type": "string", "minLength": 1 },
+        "closed": { "enum": ["allow", "refuse"] },
+        "open": { "enum": ["allow", "pressure", "refuse"] },
+        "wholeFolder": { "type": "boolean" }
+      }
+    },
+    "Case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["actor", "status", "pressure", "tracked", "writers", "allow", "reason"],
+      "properties": {
+        "actor": { "type": "string", "minLength": 1 },
+        "status": { "enum": ["open", "closed", "unknown"] },
+        "pressure": { "type": "boolean" },
+        "tracked": { "anyOf": [{ "type": "null" }, { "type": "array", "items": { "type": "string", "minLength": 1 } }] },
+        "writers": { "anyOf": [{ "type": "null" }, { "type": "array", "items": { "type": "integer", "minimum": 1 } }] },
+        "allow": { "type": "boolean" },
+        "reason": { "$ref": "#/definitions/Reasons" }
+      }
+    },
+    "Fixture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "cases", "keys"],
+      "properties": {
+        "version": { "const": 1 },
+        "cases": { "type": "array", "items": { "$ref": "#/definitions/Case" } },
+        "keys": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["ticket", "key"],
+            "properties": { "ticket": { "type": "string", "minLength": 1 }, "key": { "type": "string", "pattern": "^[0-9a-f]{24}$" } }
+          }
+        }
+      }
+    }
+  }
+}

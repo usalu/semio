@@ -1,0 +1,109 @@
+{
+  "$schema": "../../../🧬️schema/🎭️style/🔣️.json",
+  "version": "semio.staffage-style/v1",
+  "style": {
+    "id": "goofy",
+    "title": {
+      "en": "Goofy (fixture)",
+      "de": "Goofy (Fixture)"
+    },
+    "summary": {
+      "en": "Test fixture of the style registry: one flat palette and a brush outline.",
+      "de": "Test-Fixture des Stilregisters: eine flache Palette und eine Pinselkontur."
+    },
+    "rendition": "file",
+    "envelope": {
+      "tolerance": 0.25
+    },
+    "pens": {
+      "50": {
+        "body": 0.5,
+        "detail": 0.25,
+        "texture": 0.13,
+        "glazing": 0.18,
+        "ground": 0.7
+      }
+    },
+    "hatches": [
+      {
+        "id": "cloth",
+        "title": {
+          "en": "Cloth",
+          "de": "Stoff"
+        },
+        "pattern": "lines",
+        "angleDeg": 45,
+        "spacingMm": 0.8,
+        "penMm": 0.13
+      }
+    ],
+    "swatches": {
+      "ink": {
+        "title": {
+          "en": "Ink",
+          "de": "Tusche"
+        },
+        "light": "#1b1b1f",
+        "dark": "#f4f1ea",
+        "treated": true
+      },
+      "skin": {
+        "title": {
+          "en": "Skin",
+          "de": "Haut"
+        },
+        "light": "#f2c9a0",
+        "dark": "#c99a72",
+        "treated": true
+      },
+      "cloth": {
+        "title": {
+          "en": "Cloth",
+          "de": "Stoff"
+        },
+        "light": "#d7263d",
+        "dark": "#a31d2e",
+        "treated": true
+      },
+      "ground": {
+        "title": {
+          "en": "Ground",
+          "de": "Boden"
+        },
+        "light": "#7bbf5a",
+        "dark": "#4f8a38",
+        "treated": true
+      }
+    },
+    "ink": {
+      "light": "#1b1b1f",
+      "dark": "#f4f1ea"
+    },
+    "paper": {
+      "light": "#fffdf5",
+      "dark": "#14161c"
+    },
+    "paint": {
+      "fill": {
+        "kind": "flat"
+      },
+      "outline": {
+        "factor": 2.5,
+        "cap": "round",
+        "join": "round",
+        "texture": "brush"
+      },
+      "light": {
+        "azimuthDeg": 135
+      }
+    },
+    "look": {
+      "shading": "lit",
+      "roughness": 0.8,
+      "metallic": 0.1,
+      "outline": {
+        "widthMm": 0.3
+      }
+    }
+  }
+}

@@ -10,7 +10,7 @@ LIMIT=24576
 open(BIG,"wb").write(b"ISO-10303-21;\n"+b"X"*(LIMIT+1000))
 open(GARBAGE,"wb").write(b"this is not a model file\n"*4)
 LABEL="document.querySelector('[role=combobox][aria-label=Example]').innerText.trim()"
-SETUP=("window.__doc=async()=>{const h=window.__h;if(!h.find('Add Step…'))await h.actions();const s=h.steps();await h.panel('Artifact');return {steps:s,rows:h.labels(),picker:"+LABEL+"}};"
+SETUP=("window.__doc=async()=>{const h=window.__h;await h.actions();const s=h.steps();await h.panel('Artifact');return {steps:s,rows:h.labels(),picker:"+LABEL+"}};"
 "window.__dlNew=async(from,ext,ms)=>{const h=window.__h;let e;await h.until(()=>{e=window.__dl.slice(from).find(d=>d.name.toLowerCase().endsWith(ext)&&d.bytes&&d.bytes.length>0);return e},ms||90000,'download '+ext);return e};"
 "window.__text=(e)=>new TextDecoder().decode(e.bytes);"
 "window.__b64=(u)=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)};"
@@ -42,6 +42,6 @@ step("X16 Set Stock Sphere to get a distinct document before failures","await h.
 for tag,path,name in [("oversized",BIG,"an oversized file (>%d bytes)"%LIMIT),("garbage",GARBAGE,"a garbage file")]:
     step("F%s-a Load Model request for %s"%(tag,name),"const b=window.__fileReq.length;await h.actions();await h.click('Load Model…');await window.__pickFile('.stp',b);window.__errBefore=window.__fileReq.length;return 'requested'",timeoutMs=60000)
     S[-1]["files"]={"selectorJs":fileinput(".stp"),"paths":[path]}
-    step("F%s-b %s is refused with a visible notice and the document stays unchanged"%(tag,name),"let n=[];const t0=Date.now();while(Date.now()-t0<60000){n=h.notices().filter(t=>/cannot be imported|nicht importieren/.test(t));if(n.length)break;await h.wait(500)}h.ok(n.length,'no import-refusal notice: '+h.json(h.notices())+' body '+document.body.innerText.slice(-300));await h.wait(1500);const d=await window.__doc();h.ok(h.json(d)===h.json(window.__before),'document changed '+h.json(d)+' vs '+h.json(window.__before));return h.json({n,d})",timeoutMs=120000)
+    step("F%s-b %s is refused with a visible notice and the document stays unchanged"%(tag,name),"let n=[];const t0=Date.now();while(Date.now()-t0<60000){n=h.notices().filter(t=>/cannot be imported|nicht importieren|exceeds the size limit|Gr\\u00f6\\u00dfenbegrenzung/.test(t));if(n.length)break;await h.wait(500)}h.ok(n.length,'no import-refusal notice: '+h.json(h.notices())+' body '+document.body.innerText.slice(-300));await h.wait(1500);const d=await window.__doc();h.ok(h.json(d)===h.json(window.__before),'document changed '+h.json(d)+' vs '+h.json(window.__before));return h.json({n,d})",timeoutMs=120000)
 step("Z the app stays usable after the refused imports: Set Stock Box still works","await h.form('Set Stock…');await h.pick('Box');await h.exec();const s=await h.stepsNow(s=>s.n===0&&Math.abs(s.vol-1.0)<0.03,120000,'box stock');return h.json(s)",timeoutMs=170000,capture=True,minCanvasPixels=200)
 save("process-actions-transfer.json")

@@ -126,6 +126,7 @@ export interface TreeItemProps {
    * declares an action (the puzzle3d catalogue's object-kind rows nest their rim-vortex templates AND bind
    * `activate` to `addObjectKind`). `onClick` cannot answer this — `TreeDataItemView` always passes one. */
   activatable?: boolean;
+  disabled?: boolean;
   isHidden?: boolean;
   contextMenu?: ContextMenuItem[];
   /** 🎚️ Control rendered on the header row of expandable property groups (label left, control right). */

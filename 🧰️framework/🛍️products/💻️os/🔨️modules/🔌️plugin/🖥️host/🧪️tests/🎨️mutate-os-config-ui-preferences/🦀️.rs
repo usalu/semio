@@ -97,7 +97,7 @@ mod subject {
     /// the TYPED values' canonical projections — the observable a `field` claim is checked against.
     fn moved_fields(before: &UiPreferences, after: &UiPreferences) -> Result<Vec<String>, String> {
         let (before, after) = (ordered(&projection(before)?), ordered(&projection(after)?));
-        let members = ["appearance", "layout", "driverId", "customDrivers", "locale", "terminology", "themeId", "customThemes", "keybindingOverrides"];
+        let members = ["appearance", "layout", "driverId", "customDrivers", "locale", "terminology", "operationRevealDelay", "themeId", "customThemes", "keybindingOverrides"];
         Ok(members.iter().filter(|member| before.get(member) != after.get(member)).map(|member| member.to_string()).collect())
     }
     //#endregion 🔖️FixtureDecode

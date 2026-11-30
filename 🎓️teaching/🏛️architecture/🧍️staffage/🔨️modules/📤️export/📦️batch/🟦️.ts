@@ -16,11 +16,12 @@
 import { createHash } from "node:crypto";
 import { mkdir, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import { LANGUAGES, type Asset, type Language, type Slug, type Text } from "../../../🧬️schema/🟦️.ts";
-import { DEFAULT_CATALOG_ROOT, assetPathsFromFiles, loadEnvironments, readStreamedAsset } from "../../🗂️catalog/📥️files/🟦️.ts";
+import { LANGUAGES, STYLE_IDS, type Asset, type Language, type Slug, type StyleId, type Text } from "../../../🧬️schema/🟦️.ts";
+import { DEFAULT_CATALOG_ROOT, assetPathsFromFiles, loadEnvironments, loadStyles, readRendition, readStreamedAsset } from "../../🗂️catalog/📥️files/🟦️.ts";
 import { resolveThermalEnvironment } from "../../🗂️catalog/🟦️.ts";
-import { VIEWS, type JobControl, type View } from "../../🔗️contracts/🟦️.ts";
-import { ModelRequestError, authoredScales, modeOf } from "../../🧊️volume/🟦️.ts";
+import { VIEWS, type JobControl, type Styling, type View } from "../../🔗️contracts/🟦️.ts";
+import { StyleError } from "../../🎨️depiction/🎭️style/🚫️error/🟦️.ts";
+import { type StyleOptions, ModelRequestError, authoredScales, modeOf } from "../../🧊️volume/🟦️.ts";
 import { writeFbxViews } from "../🎬️fbx/🟦️.ts";
 import { isEntry, watchParent } from "../🎭️cast/🟦️.ts";
 import { writeGlbDetailed } from "../🧊️glb/🟦️.ts";
@@ -34,7 +35,7 @@ export { plannedFiles, MEMBER_FOLDER, type PlannedFile } from "../🗿️model/�
 export const BATCH_SCHEMA = "semio.staffage-models/v2";
 
 /** 🔢️ The version of the file set: a change of the layout or of the names changes it, and a resume never keeps files of another version. */
-export const BATCH_GENERATOR = "staffage-models/2";
+export const BATCH_GENERATOR = "staffage-models/3";
 
 /** 📏️ The longest absolute path a Windows machine accepts without long-path opt-in. */
 export const MAX_PATH_CHARS = 256;
@@ -58,7 +59,7 @@ export type BatchFile = {
 };
 
 /** 📁️ What the last run was made with (informational: the resume decision is each file's own `key`). `producer` is the content digest of the code, schema and kernel the files are made by (see `🔏️producer`). */
-export type BatchSettings = { readonly generator: string; readonly producer: string; readonly environment: string | null; readonly presets: string; readonly thermalSpanK: number | null };
+export type BatchSettings = { readonly generator: string; readonly style: StyleId; readonly producer: string; readonly environment: string | null; readonly presets: string; readonly thermalSpanK: number | null };
 
 /** 🗃️ One asset of the manifest: the SHA-256 of its catalog document the files were made from. */
 export type BatchAsset = { readonly id: Slug; readonly source: string };
@@ -69,6 +70,7 @@ export type BatchManifest = { readonly $schema: typeof BATCH_SCHEMA; readonly se
 /** ⚙️ The options of a run: `scales` and `views` restrict the FBX files of this run (default every authored scale and all seven views); `producer` fixes the content digest of the producing code (default: computed from the tree, see `🔏️producer`) so that a tree edited while a run is in flight cannot change its resume keys. */
 export type BatchOptions = {
   readonly out: string;
+  readonly style: StyleId;
   readonly catalog?: string;
   readonly scales?: readonly number[];
   readonly views?: readonly View[];
@@ -81,7 +83,7 @@ export type BatchOptions = {
 };
 
 /** 📊️ The totals of a run over the whole manifest, and the assets that have no authored scale yet and were not exported. */
-export type BatchSummary = { readonly assets: number; readonly files: number; readonly bytes: number; readonly written: number; readonly skipped: number; readonly writtenBytes: number; readonly unauthored: readonly Slug[] };
+export type BatchSummary = { readonly assets: number; readonly files: number; readonly bytes: number; readonly written: number; readonly skipped: number; readonly writtenBytes: number; readonly unauthored: readonly Slug[]; readonly unstyled: readonly Slug[] };
 
 /** 🚫️ Thrown for a malformed command line: the message carries English then German, `reason` both. */
 export class BatchUsageError extends Error {
@@ -133,15 +135,17 @@ async function readManifest(out: string): Promise<BatchManifest | undefined> {
 }
 
 /** 🗺️ The file names of an asset in bundle order, restricted by the run's scales and views; see {@link plannedFiles}. */
-export const plannedNames = (asset: Asset, options: { readonly scales?: readonly number[]; readonly views?: readonly View[] } = {}): readonly PlannedFile[] => plannedFiles(asset, options);
+export const plannedNames = (asset: Asset, options: StyleOptions & { readonly scales?: readonly number[]; readonly views?: readonly View[] }): readonly PlannedFile[] => plannedFiles(asset, options);
 
 /** 🔑️ The content digest a file is written with: the producing code, the asset document, the environment presets and the thermal options (the one resume key of every file of an asset, whatever its scale). */
-export const keyOf = (producer: string, source: string, presets: string, environment: string | null, thermalSpanK: number | null): string => sha256(JSON.stringify([BATCH_GENERATOR, producer, source, presets, environment, thermalSpanK]));
+export const keyOf = (producer: string, source: string, presets: string, environment: string | null, thermalSpanK: number | null, style: StyleId): string => sha256(JSON.stringify([BATCH_GENERATOR, producer, source, presets, environment, thermalSpanK, style]));
 
 /** ⏳️ Writes the model set of the catalog into `options.out`; returns the manifest and the totals. Rejects with the signal's reason when cancelled (the manifest then lists the assets finished so far). */
 export async function exportModels(options: BatchOptions, control: JobControl = {}): Promise<{ readonly manifest: BatchManifest; readonly summary: BatchSummary }> {
-  const out = resolve(options.out);
+  const out = options.style === "realistic" ? resolve(options.out) : join(resolve(options.out), options.style);
   const catalog = resolve(options.catalog ?? DEFAULT_CATALOG_ROOT);
+  const registry = options.style === "realistic" ? undefined : (await loadStyles(catalog, control.signal)).find((candidate) => candidate.style.id === options.style)?.style;
+  if (options.style !== "realistic" && (registry === undefined || registry.rendition !== "file")) throw new StyleError("style-unavailable", options.style, "the catalog");
   const presetList = (await loadEnvironments(catalog, control.signal))?.presets ?? [];
   const presets = new Map(presetList.map((preset) => [preset.id, preset]));
   const presetsDigest = sha256(JSON.stringify(presetList));
@@ -155,8 +159,8 @@ export async function exportModels(options: BatchOptions, control: JobControl = 
   const selected = entries.filter((e) => wanted === undefined || wanted.has(e.folder));
   await mkdir(out, { recursive: true });
   const producer = options.producer ?? (await producerDigest(PRODUCER_ROOTS, PRODUCER_BASE, control.signal));
-  const settings: BatchSettings = { generator: BATCH_GENERATOR, producer, environment: options.environment ?? null, presets: presetsDigest, thermalSpanK: options.thermalSpanK ?? null };
-  const key = (source: string): string => keyOf(producer, source, presetsDigest, settings.environment, settings.thermalSpanK);
+  const settings: BatchSettings = { generator: BATCH_GENERATOR, style: options.style, producer, environment: options.environment ?? null, presets: presetsDigest, thermalSpanK: options.thermalSpanK ?? null };
+  const key = (source: string): string => keyOf(producer, source, presetsDigest, settings.environment, settings.thermalSpanK, options.style);
   const previous = await readManifest(out);
   const assets = new Map<Slug, BatchAsset>((previous?.assets ?? []).map((a) => [a.id, a]));
   const files = new Map<string, BatchFile>((previous?.files ?? []).map((f) => [f.file, f]));
@@ -167,6 +171,7 @@ export async function exportModels(options: BatchOptions, control: JobControl = 
   let skipped = 0;
   let writtenBytes = 0;
   const unauthored: Slug[] = [];
+  const unstyled: Slug[] = [];
   const save = async (): Promise<BatchManifest> => {
     const manifest: BatchManifest = { $schema: BATCH_SCHEMA, settings, assets: [...assets.values()].sort((a, b) => a.id.localeCompare(b.id)), files: [...files.values()].sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : 0)) };
     await writeAtomic(join(out, MANIFEST), `${JSON.stringify(manifest, null, 1)}\n`);
@@ -183,14 +188,21 @@ export async function exportModels(options: BatchOptions, control: JobControl = 
       unauthored.push(asset.id);
       continue;
     }
+    const rendition = registry === undefined ? undefined : await readRendition(streamed.categoryFolder, streamed.folder, options.style, catalog, control.signal);
+    if (registry !== undefined && (rendition === null || rendition === undefined || authoredScales(rendition.rendition.volumes).length === 0)) {
+      if (wanted !== undefined) throw new StyleError("style-unavailable", options.style, `"${asset.id}"`);
+      unstyled.push(asset.id);
+      continue;
+    }
+    const styling: Styling | undefined = registry === undefined || rendition === null || rendition === undefined ? undefined : { style: registry as Styling["style"], rendition: rendition.rendition };
     const environment = resolveThermalEnvironment(asset, presets, options.environment);
-    const shared = { ...(environment === undefined ? {} : { environment }), ...(options.thermalSpanK === undefined ? {} : { thermalSpanK: options.thermalSpanK }) };
-    const source = sha256(streamed.text);
+    const shared = { style: options.style, ...(styling === undefined ? {} : { styling }), ...(environment === undefined ? {} : { environment }), ...(options.thermalSpanK === undefined ? {} : { thermalSpanK: options.thermalSpanK }) };
+    const source = sha256(rendition === undefined || rendition === null ? streamed.text : `${streamed.text}${JSON.stringify(rendition)}`);
     const current = key(source);
     const folder = join(out, asset.id);
     await mkdir(folder, { recursive: true });
-    const full = plannedFiles(asset);
-    const plan = plannedFiles(asset, { ...(options.scales === undefined ? {} : { scales: options.scales }), ...(options.views === undefined ? {} : { views: options.views }) });
+    const full = plannedFiles(asset, shared);
+    const plan = plannedFiles(asset, { ...shared, ...(options.scales === undefined ? {} : { scales: options.scales }), ...(options.views === undefined ? {} : { views: options.views }) });
     const stage = (position: number): JobControl => ({
       ...(control.signal ? { signal: control.signal } : {}),
       progress: (done, total, label) => control.progress?.(index * 1000 + Math.min(1000, Math.round(((position + done / total) / plan.length) * 1000)), selected.length * 1000, label),
@@ -293,11 +305,11 @@ export async function exportModels(options: BatchOptions, control: JobControl = 
   }
   const manifest = await save();
   const all = [...files.values()];
-  return { manifest, summary: { assets: assets.size, files: all.length, bytes: all.reduce((n, f) => n + f.bytes, 0), written, skipped, writtenBytes, unauthored } };
+  return { manifest, summary: { assets: assets.size, files: all.length, bytes: all.reduce((n, f) => n + f.bytes, 0), written, skipped, writtenBytes, unauthored, unstyled } };
 }
 
-const FLAGS = ["lang", "out", "scale", "asset", "view", "environment", "span-k", "catalog", "parent", "force"];
-const FLAG_LIST = "--lang <en|de> [--out <dir>] [--scale <50,100,200,500>] [--asset <a,b,c>] [--view <view,view>] [--environment <preset>] [--span-k <kelvin>] [--catalog <dir>] [--parent <pid>] [--force]";
+const FLAGS = ["lang", "style", "out", "scale", "asset", "view", "environment", "span-k", "catalog", "parent", "force"];
+const FLAG_LIST = "--lang <en|de> --style <realistic|goofy|aquarell|manga|futuristic|retro> [--out <dir>] [--scale <50,100,200,500>] [--asset <a,b,c>] [--view <view,view>] [--environment <preset>] [--span-k <kelvin>] [--catalog <dir>] [--parent <pid>] [--force]";
 const USAGE: Text = { en: `usage: ${FLAG_LIST} (every authored scale, every asset and all seven FBX views by default; --scale and --view restrict the FBX files of this run and never delete the files of other scales)`, de: `Aufruf: ${FLAG_LIST} (standardmässig jeder erstellte Massstab, jedes Asset und alle sieben FBX-Ansichten; --scale und --view beschränken die FBX-Dateien dieses Laufs und löschen nie die Dateien anderer Massstäbe)` };
 const bad = (en: string, de: string): BatchUsageError => new BatchUsageError({ en: `${en}\n${USAGE.en}`, de: `${de}\n${USAGE.de}` });
 
@@ -337,6 +349,8 @@ export function parseBatchArguments(argv: readonly string[]): BatchCommand {
     if (allowed !== undefined) for (const part of parts) if (!allowed.includes(part)) throw bad(`--${key} must be among ${allowed.join(", ")}, got ${part}`, `--${key} muss unter ${allowed.join(", ")} sein, erhalten ${part}`);
     return parts;
   };
+  const style = values.get("style");
+  if (style === undefined || !(STYLE_IDS as readonly string[]).includes(style)) throw bad(`--style must be one of ${STYLE_IDS.join(", ")}`, `--style muss eines von ${STYLE_IDS.join(", ")} sein`);
   const views = list<View>("view", VIEWS, (raw) => raw as View);
   const scales = list<string>("scale", ["50", "100", "200", "500"], (raw) => raw)?.map(Number);
   const parent = number("parent");
@@ -345,6 +359,7 @@ export function parseBatchArguments(argv: readonly string[]): BatchCommand {
   const span = number("span-k");
   return {
     language: language as Language,
+    style: style as StyleId,
     out: resolve(values.get("out") ?? DEFAULT_BATCH_OUT),
     ...(assets === undefined ? {} : { assets: assets.split(",").filter((id) => id.length > 0) as Slug[] }),
     ...(scales === undefined ? {} : { scales }),
@@ -379,7 +394,7 @@ async function main(): Promise<void> {
     });
     stopWatching();
     process.stdout.write(`${command.out}\n`);
-    process.stderr.write(`[done] ${summary.assets} assets, ${summary.files} files, ${summary.bytes} bytes; wrote ${summary.written} (${summary.writtenBytes} bytes), kept ${summary.skipped}; ${summary.unauthored.length} assets without an authored scale not exported; ${((Date.now() - started) / 1000).toFixed(1)} s; [peak] ${Math.round(process.resourceUsage().maxRSS / 1024)} MB resident\n`);
+    process.stderr.write(`[done] ${summary.assets} assets, ${summary.files} files, ${summary.bytes} bytes; wrote ${summary.written} (${summary.writtenBytes} bytes), kept ${summary.skipped}; ${summary.unauthored.length} assets without an authored scale and ${summary.unstyled.length} without a styled body not exported; ${((Date.now() - started) / 1000).toFixed(1)} s; [peak] ${Math.round(process.resourceUsage().maxRSS / 1024)} MB resident\n`);
   } catch (error) {
     stopWatching();
     if (controller.signal.aborted) {

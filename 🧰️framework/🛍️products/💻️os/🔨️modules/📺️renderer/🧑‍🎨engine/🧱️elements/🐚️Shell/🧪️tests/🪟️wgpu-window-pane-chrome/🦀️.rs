@@ -17,6 +17,20 @@ fn pane_fixture() -> Value {
     serde_json::from_str(include_str!("../🧫️fixtures/🪟️window-pane-chrome/🔣️.json")).expect("window pane chrome fixture")
 }
 
+/// 🎥️ Every projection template row reads the shared en/de fixture the React templates are tested against, in the table's own order.
+#[test]
+fn projection_template_labels_match_the_shared_fixture_in_both_languages() {
+    let fixture: Value = serde_json::from_str(include_str!("../🧫️fixtures/🎥️projection-labels/🔣️.json")).expect("projection labels fixture");
+    let rows = fixture["templates"].as_array().expect("fixture templates");
+    assert_eq!(rows.len(), semio_renderer_wgpu_shell_docs::WORLD_PROJECTION_TEMPLATES.len(), "🎥️ one fixture row per template row");
+    for (declared, template) in rows.iter().zip(semio_renderer_wgpu_shell_docs::WORLD_PROJECTION_TEMPLATES) {
+        let id = declared["id"].as_str().expect("template id");
+        assert_eq!(template.label_key, format!("projection.{id}"), "🎥️ {id} key");
+        assert_eq!(template.label(false), declared["en"].as_str().expect("en"), "🎥️ {id} label (en)");
+        assert_eq!(template.label(true), declared["de"].as_str().expect("de"), "🎥️ {id} label (de)");
+    }
+}
+
 /// 🧰️ Guest assignments are idempotent while actual user presses retain their toggle behavior.
 #[test]
 fn guest_utility_assignments_preserve_armed_tools_and_window_scope() {
@@ -444,7 +458,7 @@ fn projection_template_creation_names_each_new_window_and_moving_keeps_its_chrom
                 shell.dock.dock_drag = Some(DockDragState { payload, x: 10.0, y: 10.0, drop_zone: Some(DockDropZone::RootSplit { side: semio_renderer_wgpu_dock::DockSide::Right }) });
                 semio_framework_async::block_on(PointerCtx::of(&mut shell).finish_dock_drag(10.0, 10.0, &InputState::default())).unwrap();
             } else {
-                assert!(shell.dock.open_display_window("main", Some(&template), &mut shell.settle, &shell.docs, &mut shell.windows));
+                assert!(shell.dock.open_display_window("main", Some(&template), &mut shell.settle, &shell.docs, &mut shell.windows, false));
             }
             SessionCtx::of(&mut shell).sync_dock();
             let (titles, icons) = shell.dock.dock_chrome_maps(&shell.prefs, &shell.docs, &shell.windows);

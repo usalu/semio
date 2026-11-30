@@ -190,5 +190,35 @@
       },
       "reset": true
     }
+  ],
+  "inspections": [
+    {
+      "id": "settles-after-refusals",
+      "refusals": 2,
+      "code": "EPERM",
+      "result": "opened",
+      "inspects": 3
+    },
+    {
+      "id": "refusal-exhausted",
+      "refusals": 4,
+      "code": "EPERM",
+      "result": "unsettled",
+      "inspects": 4
+    },
+    {
+      "id": "busy-exhausted",
+      "refusals": 9,
+      "code": "EBUSY",
+      "result": "unsettled",
+      "inspects": 4
+    },
+    {
+      "id": "ordinary-failure-is-final",
+      "refusals": 1,
+      "code": "EIO",
+      "result": "ordinary",
+      "inspects": 1
+    }
   ]
 }

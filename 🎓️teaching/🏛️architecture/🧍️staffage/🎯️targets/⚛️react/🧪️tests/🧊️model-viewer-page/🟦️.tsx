@@ -56,8 +56,8 @@ describe("🔗️ the address carries the viewpoint and the camera", () => {
   });
 
   it("compares in the side elevation when the viewer shows the axonometric drawing or the model", () => {
-    for (const viewpoint of ["model", "axonometric"] as const) expect(comparisonOf("sample-figure", { viewpoint, selection: null, timeS: null, scale: 100 }).panes.map((pane) => pane.viewpoint)).toEqual(["elevation", "elevation"]);
-    expect(comparisonOf("sample-figure", { viewpoint: "plan", selection: null, timeS: null, scale: 100 }).panes[0]!.viewpoint).toBe("plan");
+    for (const viewpoint of ["model", "axonometric"] as const) expect(comparisonOf("sample-figure", { style: "realistic", viewpoint, selection: null, timeS: null, scale: 100 }).panes.map((pane) => pane.viewpoint)).toEqual(["elevation", "elevation"]);
+    expect(comparisonOf("sample-figure", { style: "realistic", viewpoint: "plan", selection: null, timeS: null, scale: 100 }).panes[0]!.viewpoint).toBe("plan");
   });
 });
 

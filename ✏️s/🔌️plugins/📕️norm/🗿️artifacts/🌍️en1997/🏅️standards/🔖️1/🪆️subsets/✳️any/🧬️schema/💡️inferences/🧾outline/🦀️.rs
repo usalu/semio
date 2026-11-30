@@ -108,3 +108,9 @@ impl En1997Outline {
         }
     }
 }
+
+#[cfg(test)]
+//#region 🧪️tests
+#[path = "🧪️tests/🔬️unit/🦀️.rs"]
+mod tests;
+//#endregion 🧪️tests

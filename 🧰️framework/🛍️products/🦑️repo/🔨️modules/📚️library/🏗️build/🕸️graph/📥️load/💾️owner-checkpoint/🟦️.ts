@@ -120,8 +120,9 @@ export async function openOwnerCheckpointV1(directory:string,scope:string,format
   if(!owned(stamp))throw Error("Original owner checkpoint leaf required");
   return stamp;
  };
- const flush=()=>{
-  check();
+ const flush=(final=false)=>{
+  const verify=final?()=>undefined:check;
+  verify();
   if(pending.size===0||sequence>=Number.MAX_SAFE_INTEGER)return;
   const records=[...pending].map(([key,bytes])=>({key,bytes:bytes.length,hash:digest(bytes)}));
   const header:HeaderV1={version:1,scope,format,sequence,records};
@@ -133,18 +134,18 @@ export async function openOwnerCheckpointV1(directory:string,scope:string,format
    if(!directoryHolds(lstatSync(directory)))throw Error("Owner checkpoint directory changed");
    const previous=existing(path),staged=existing(temporary);
    if(port.publish([path,temporary],{peakBytes:bytes.length,retainedDeltaBytes:bytes.length-(previous?.size??0)-(staged?.size??0)},()=>{
-    check();
+    verify();
     if(!directoryHolds(lstatSync(directory)))throw Error("Owner checkpoint directory changed");
     if(staged)rmSync(temporary);
     const file=openSync(temporary,"wx");
     try{writeFileSync(file,bytes);fsyncSync(file);}finally{closeSync(file);}
-    check();
+    verify();
     renameSync(temporary,path);
    })){
     adopt(path,lstatSync(path),header,index.length);
     sequence++;
    }
-  }catch{check();}
+  }catch{verify();}
  };
 
  return {

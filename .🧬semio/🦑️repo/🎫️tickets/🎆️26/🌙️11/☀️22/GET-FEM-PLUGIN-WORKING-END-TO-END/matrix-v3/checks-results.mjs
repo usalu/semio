@@ -51,7 +51,8 @@ export function resultsChecks(a) {
   add("res.deformation-scale", "results", "Deformation Scale 500", "Deformation magnified: Results image changes", { 2: [126], 3: [148] }, async x => {
     const c = await ctl(x, "Deformation Scale", "deformation-scale"); if (!c) return { pass: false, observed: "control missing" };
     const h0 = await x.hash(RC); await x.setField(c, 500); const ms = await x.changed(h0, null, 45000, RC); const doc = await analysisValue(x, "Deformation Scale");
-    return { pass: ms >= 0 && same(await x.readField((await ctl(x, "Deformation Scale", "deformation-scale"))), 500) && (doc === null || doc === 500), observed: `imageChanged after ${ms} ms, document value ${doc}` };
+    const settled = d === 3 ? await x.solved(30000) : 0; const cap = d === 3 ? await x.caption() : "";
+    return { pass: ms >= 0 && settled >= 0 && same(await x.readField((await ctl(x, "Deformation Scale", "deformation-scale"))), 500) && (doc === null || doc === 500), observed: `imageChanged after ${ms} ms, document value ${doc}, caption settled after ${settled} ms "${cap}"` };
   }, { timeout: 120000 });
   add("res.modal-count", "results", "Modal Count 4", "Value kept, re-solve completes", { 2: [135], 3: [146] }, async x => {
     const c = await ctl(x, "Modal Count", "modal-count"); if (!c) return { pass: false, observed: "control missing" };

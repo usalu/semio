@@ -522,7 +522,10 @@ async fn retained_member_common_root_copies_history_under_grant_and_publishes_th
                     assert_eq!(members[lane].one_item_publication_identity(), before[lane]);
                     let returned = members[lane].return_prepared_snapshot_read_erased(&mut *publications[lane], &visibility, rejected.1, ArtifactStoreOneItemGrant { maximum_release_bytes: ErasedSnapshotRead::LEASE_ALLOCATION_BYTES, ..grant }).unwrap_or_else(|_| panic!("funded exact private lease return"));
                     assert_eq!(returned, RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, released_bytes: ErasedSnapshotRead::LEASE_ALLOCATION_BYTES, ..Default::default() }));
-                    let (returned_retirement, _) = pump_turn(grant.retained_grant(), |effect| members[lane].take_returned_snapshot_read_retirement(effect)).expect("take turn admitted").unwrap();
+                    let quote = members[lane].returned_snapshot_read_retirement_demand().unwrap();
+                    let quoted = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: quote.copy_bytes, maximum_capacity_bytes: quote.capacity_bytes, maximum_release_bytes: quote.release_bytes, maximum_depth: quote.depth };
+                    let (returned_retirement, _) = pump_turn(quoted, |effect| members[lane].take_returned_snapshot_read_retirement(effect)).expect("take turn admitted").unwrap();
+                    assert!(returned_retirement.is_some(), "the quote of a returned read must fund its own admission: {quote:?}");
                     if let Some(mut retirement) = returned_retirement {
                         for _ in 0..4096 {
                             if retirement.terminal_is_empty() { break; }

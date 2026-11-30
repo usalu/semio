@@ -5,12 +5,14 @@ import {resolve} from "node:path";
 import {isDiskFullV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🆓️free-space/💽️disk-full/🟦️.ts";
 import {refuseLowSpaceV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/💽️disk/🟦️.ts";
 import {casHostAreasV1} from "../📂️areas/🟦️.ts";
-import {collectCasV1,readCasUsageHintV1,recordCasMeasurementV1,type CasAreaSourceV1,type CasCollectionV1,type CasUsageHintV1} from "../🧹️collector/🟦️.ts";
+import {CAS_ADMISSION_V1,casAdmitVerdictV1,casEvictableBytesV1} from "../⚖️budget/🟦️.ts";
+import {collectCasV1,readCasCensusV1,readCasUsageHintV1,recordCasMeasurementV1,type CasAreaSourceV1,type CasCollectionV1,type CasUsageHintV1} from "../🧹️collector/🟦️.ts";
 import {casPartitionNeedBytesV1,casPartitionPolicyForV1,casReserveBytesV1,casPartitionUsedFractionV1,decideCasEnforcementV1,measureCasPartitionV1,type CasEnforcementDecisionV1,type CasPartitionV1} from "../🌡️partition/🟦️.ts";
 import {CAS_POLICY_V1,requireCasPolicyV1,type CasPolicyV1} from "../🧬️schema/🟦️.ts";
 import {stampCasTransientsV1} from "../📌️pins/🟦️.ts";
 import {casUsageV1} from "../🗃️store/📏️usage/🟦️.ts";
 import {casTextV1} from "../🧬️schema/🟦️.ts";
+import {casNextSweepStepV1} from "../🪜️sweep-step/🟦️.ts";
 
 /** 🔌️ What a guard touches, replaceable by tests: the clock, the partition measurement (`undefined` is "not measurable"), the collection and the scan of the store. */
 export type CasGuardPortsV1=Readonly<{
@@ -20,6 +22,7 @@ export type CasGuardPortsV1=Readonly<{
  collect?(request:Readonly<{root:string;policy:CasPolicyV1;partition:CasPartitionV1|undefined;signal?:AbortSignal}>):Promise<CasCollectionV1>;
  usage?(root:string):Promise<number>;
  relieve?(request:Readonly<{root:string;targetFreeBytes:number;freeBytes:number;signal?:AbortSignal}>):Promise<void>;
+ evicting?(line:string):void;
 }>;
 /** 🧯️ A write refused because the store stays over its cap after the bounded synchronous collection; the caller carries on without the cache. */
 export class CasCapRefusalV1 extends Error{
@@ -43,7 +46,7 @@ export type CasGuardV1=Readonly<{
 }>;
 
 type FlightV1={owner:object;scope:string;automatic:boolean;task:Promise<CasCollectionV1|undefined>};
-type StateV1={base?:number;admitted:number;hintAt?:number;checkedAt?:number;hint?:CasUsageHintV1;checking?:Promise<void>;scope?:{key:string;task:Promise<string|undefined>};critical?:CasUsageHintV1;running?:FlightV1;direct?:FlightV1;measuring?:Promise<void>;background?:Promise<void>;criticalBackground?:Promise<void>;sweeping?:Promise<CasCollectionV1|undefined>};
+type StateV1={base?:number;admitted:number;hintAt?:number;checkedAt?:number;hint?:CasUsageHintV1;checking?:Promise<void>;scope?:{key:string;task:Promise<string|undefined>};critical?:CasUsageHintV1;running?:FlightV1;direct?:FlightV1;measuring?:Promise<void>;sweptAtMs?:number;evictingToldMs?:number;background?:Promise<void>;criticalBackground?:Promise<void>;sweeping?:Promise<CasCollectionV1|undefined>};
 const nativeCollector={};
 const states=new Map<string,StateV1>();
 const stateOf=(root:string):StateV1=>{let state=states.get(root);if(!state){state={admitted:0};states.set(root,state);}return state;};
@@ -192,6 +195,19 @@ export function createCasGuardV1(options:Readonly<{root:string;policy?:CasPolicy
     const {decision,partition}=quote;
     const reserveBytes=partition===undefined?0:casReserveBytesV1(policy,partition),intoReserve=partition!==undefined&&partition.freeBytes-incomingBytes<reserveBytes;
     if(options.refuseOverCap===true&&(decision.reason==="cap-exceeded"&&(!transient||intoReserve)||intoReserve&&decision.reason==="partition-high")){
+     if(options.collect===undefined&&partition!==undefined){
+      const census=await readCasCensusV1(root).catch(()=>undefined),usedBytes=bytes()??0,verdict=casAdmitVerdictV1({freeBytes:partition.freeBytes,reserveBytes,usedBytes,capBytes:quote.effective.capBytes,incomingBytes,evictableBytes:casEvictableBytesV1(census,now(),state.sweptAtMs)});
+      if(verdict.action==="admit-evict"){
+       const sweeping=state.sweeping??=guard.sweep(undefined,Number.POSITIVE_INFINITY).finally(()=>{state.sweeping=undefined;state.sweptAtMs=now();});
+       if(options.evicting!==undefined&&(state.evictingToldMs===undefined||now()-state.evictingToldMs>=60000)){
+        state.evictingToldMs=now();const gib=(value:number):number=>Math.round(value/1073741824*100)/100,values={shortfallGib:gib(verdict.needBytes),usedGib:gib(usedBytes),capGib:gib(quote.effective.capBytes),freeGib:gib(partition.freeBytes),reserveGib:gib(reserveBytes),evictableGib:gib(casEvictableBytesV1(census,now(),undefined))};
+        options.evicting(casTextV1("admittedEvicting","en",values)+" / "+casTextV1("admittedEvicting","de",values));
+       }
+       const wait=delay(Math.min(left(),CAS_ADMISSION_V1.evictWaitMilliseconds));
+       try{await within(Promise.race([sweeping,wait.done]),signal);}finally{wait.stop();}
+       return Object.freeze({action:"collect-background" as const,reason:decision.reason});
+      }
+     }
      if(fullTried||attempts>=3||left()===0||usableCompletion(quote,state.hint))throw new CasCapRefusalV1((bytes()??0)+incomingBytes,quote.effective.capBytes,intoReserve?{role:partition!.role??policy.sizing.defaultRole,reserveBytes,freeBytes:partition!.freeBytes}:undefined);
      triedCap=true;attempts++;
      if(intoReserve&&options.collect===undefined){
@@ -270,18 +286,18 @@ export async function casEnforceTickV1(options:Readonly<{root:string;policy?:Cas
   const full=requireCasPolicyV1(options.policy??CAS_POLICY_V1),target=Math.ceil(casReserveBytesV1(full,partition)*full.volumeReliefReserveFactor);
   if(partition.freeBytes<target){await options.relieve({root:options.root,targetFreeBytes:target,freeBytes:partition.freeBytes,...options.signal===undefined?{}:{signal:options.signal}}).catch(error=>{if(options.signal?.aborted)throw error;});partition=measure();}
  }
- if(options.sweep!==false&&partition!==undefined&&partition.freeBytes<casReserveBytesV1(requireCasPolicyV1(options.policy??CAS_POLICY_V1),partition)){await guard.sweep(options.signal,Number.POSITIVE_INFINITY);sweepState.set(options.root,{atMs:(options.now??Date.now)(),more:false});}
+ if(options.sweep!==false&&partition!==undefined&&partition.freeBytes<casReserveBytesV1(requireCasPolicyV1(options.policy??CAS_POLICY_V1),partition)){await guard.sweep(options.signal,Number.POSITIVE_INFINITY);sweepState.set(options.root,{atMs:(options.now??Date.now)(),more:false,...sweepState.get(options.root)?.stepBytes===undefined?{}:{stepBytes:sweepState.get(options.root)!.stepBytes!}});}
  const policy=requireCasPolicyV1(options.policy??CAS_POLICY_V1),at=(options.now??Date.now)(),last=sweptAt.get(options.root);
  await guard.admit(0,options.signal);await guard.settle();
  if((last===undefined||at<last||at-last>=policy.transientLeaseMs)&&await stampCasTransientsV1(options.root)!==""){sweptAt.set(options.root,at);await guard.enforce(options.signal);await guard.settle();}
  const swept=sweepState.get(options.root);
  if(options.sweep!==false&&(swept===undefined||swept.more||at<swept.atMs||at-swept.atMs>=policy.sweepEveryMs)){
-  const result=await guard.sweep(options.signal);
-  sweepState.set(options.root,{atMs:at,more:result!==undefined&&result.status==="collected"&&!result.partial&&result.freedBytes>=policy.sweepStepBytes*0.9});
+  const step=swept?.stepBytes??policy.sweepStepBytes,result=await guard.sweep(options.signal,step),next=casNextSweepStepV1(step,result!==undefined&&result.status==="collected"&&!result.partial?{freedBytes:result.freedBytes,complete:true}:undefined,policy.sweepStepBytes);
+  sweepState.set(options.root,{atMs:at,more:result!==undefined&&result.status==="collected"&&!result.partial&&result.freedBytes>=step*0.9,stepBytes:next});
  }
 }
 const sweptAt=new Map<string,number>();
-const sweepState=new Map<string,{atMs:number;more:boolean}>();
+const sweepState=new Map<string,{atMs:number;more:boolean;stepBytes?:number}>();
 
 /** 🧪️ Forgets the shared state of every root; for tests that open many roots in one process. */
 export const resetCasGuardsV1=():void=>{states.clear();sweptAt.clear();sweepState.clear();};

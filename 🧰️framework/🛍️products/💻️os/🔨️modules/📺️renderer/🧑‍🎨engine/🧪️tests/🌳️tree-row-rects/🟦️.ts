@@ -135,7 +135,12 @@ describe("🧊️ the wgpu side takes the same metric from the same token", () =
   it("leaves layout as the single writer of tree row geometry", () => {
     const paint = readModuleTreeSource(resolve(wgpuRoot, "🖌️paint/🦀️.rs"));
     expect(paint).not.toContain("const TREE_ROW_HEIGHT: f32 = 24.0;");
-    expect(paint).toContain("let metrics = TreeRowMetrics::from_theme(theme);");
+    expect(paint).toContain("let metrics = TreeRowMetrics::for_presentation(theme, tree.presentation).with_inline(inline);");
+    expect(paint).not.toMatch(/row_height\s*[:=]\s*\d+(\.\d+)?\s*[,;]/);
+    const layout = readFileSync(resolve(wgpuRoot, "🧮️layout/🦀️.rs"), "utf8");
+    expect(layout).toContain("Self::for_presentation(theme, ui_contract::TreePresentation::Standard)");
+    expect(layout).toContain("row_height: theme.tree_row_height,");
+    expect(layout).toContain("TreePresentation::Touch => self.standard_row_height.max(TREE_ROW_TOUCH_MIN_PX),");
     const mounted = readModuleTreeSource(resolve(wgpuRoot, "📌️mounted_layout/🦀️.rs"));
     expect(mounted).toContain("let height = live_tree_item_height(tree, id, item, &metrics, 0);");
     expect(mounted).toContain("let lead = row_window_lead(tree, id, key, owner);");

@@ -174,7 +174,7 @@ pub fn catalog_child_handle(kinds: &[Block3dVortexKind]) -> store::os_store::art
     let child_id = store::content_id("catalog", canonical.as_bytes());
     let dialect = semio_framework_artifact_reference::ArtifactDialect { artifact_kind: "s.stdio.semio".into(), standard: "v1".into(), subset: "kit".into() };
     let target = semio_framework_artifact_reference::ArtifactRef { artifact_id: child_id.clone(), dialect };
-    store::os_store::artifact_child::ArtifactChild::new(child_id, target)
+    store::os_store::artifact_child::ArtifactChild::new(child_id, target).with_local_owner(std::sync::Arc::new(catalog))
 }
 
 /// 👁️ The one accessor every render/export/inference/mutation-diff call site funnels through to read

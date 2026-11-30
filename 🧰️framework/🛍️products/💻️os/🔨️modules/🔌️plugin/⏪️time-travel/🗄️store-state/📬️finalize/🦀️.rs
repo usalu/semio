@@ -12,8 +12,8 @@ impl<P,Mu> TimeTravelStoreState<P,Mu>where P: store::os_store::serialization::Ar
  /// 🎟️ Captures the original effect request under the original caller; expensive semantic birth waits for maintenance.
  pub fn commit_finished(&mut self,store:&mut ArtifactStore<P,Mu>,request:&mut Option<store::HistoryFinalization>,actor:Option<&str>,cx:&mut StepContext<'_>)->Result<TimeTravelCommit,Fault>{
   if self.finalizing()||request.is_none(){return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"completed replay finalization request destination is occupied").into_fault())}let invalid_actor=actor.is_some_and(|actor|actor!=store.local_actor_id().0.as_str());let cancelled=cx.is_cancelled();
-  if invalid_actor { eprintln!("[DEBUG] History finalization request actor differs from the local Store actor"); }
-  if cancelled { eprintln!("[DEBUG] History finalization request admitted during cancellation"); }
+  if invalid_actor {  }
+  if cancelled {  }
   let d=Self::commit_request_demands();let step=cx.with_original_retirement(|cx|close_original_retained_step(cx,d,|_|{self.commit_request=request.take();self.commit_stage=0;self.commit_closing=cancelled||invalid_actor;self.commit_outcome=invalid_actor.then_some(TimeTravelCommit::Failed);work(Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()})))})).map_err(|failure|{self.commit_failure=Some(failure);self.commit_closing=true;ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"original finalization request retained its complete admission failure").into_fault()})?;if step.progress().copied_items==0{return Ok(TimeTravelCommit::Pending)}Ok(TimeTravelCommit::Pending)
  }
  #[cfg(any(test, feature = "artifact-app-testing"))]
@@ -25,13 +25,6 @@ impl<P,Mu> TimeTravelStoreState<P,Mu>where P: store::os_store::serialization::Ar
  /// 🧯️ Retains the complete original refusal without replacing an earlier source or converting its cause.
  pub fn retain_commit_failure(&mut self, failure: semio_framework_job::OriginalTurnFailure) -> Result<(), semio_framework_job::OriginalTurnFailure> {
   if self.commit_failure.is_some() { return Err(failure) }
-  eprintln!(
-   "[DEBUG] History finalization refused at stage {}, preparation {:?}: {} (value {:?}, fault {:?}, domain {:?}; receipt {:?}, context {:?}, work {:?}; progress {:?})",
-   self.commit_stage, self.commit_publisher.as_ref().map(|owner| owner.preparation_phase()), failure.primary.message(),
-   failure.primary_value().map(|cause| &cause.kind), failure.primary_fault().map(|cause| &cause.code), failure.primary_domain().map(|cause| cause.code()),
-   failure.receipt_refusal.as_ref().map(|cause| &cause.kind), failure.context_refusal.as_ref().map(|cause| &cause.kind),
-   failure.work_refusal().map(|cause| &cause.kind), failure.retained_progress(),
-  );
   self.commit_failure = Some(failure);
   self.commit_closing = true;
   self.commit_outcome = Some(TimeTravelCommit::Failed);
@@ -56,7 +49,6 @@ impl<P,Mu> TimeTravelStoreState<P,Mu>where P: store::os_store::serialization::Ar
   let result=(||->Result<TimeTravelCommit,semio_framework_job::OriginalTurnFailure>{
    if !self.finalizing(){return Ok(TimeTravelCommit::Pending)}
     if cx.is_cancelled() && !self.commit_closing {
-     eprintln!("[DEBUG] History finalization cancelled at stage {}", self.commit_stage);
      self.commit_closing = true;
     }
    if self.commit_closing{

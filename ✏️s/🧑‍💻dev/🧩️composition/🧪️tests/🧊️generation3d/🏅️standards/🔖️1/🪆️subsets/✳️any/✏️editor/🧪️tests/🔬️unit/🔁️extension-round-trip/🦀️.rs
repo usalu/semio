@@ -78,14 +78,12 @@ async fn host_pushed_contribution_pages_install_the_registry_the_served_chain_ne
         let counted: usize = page.chars().map(semio_framework::public_invocation_char_cost).sum();
         assert!(counted <= semio_framework::PUBLIC_INVOCATION_STRING_BYTES, "page {index} costs {counted} against the public-invocation string bound");
     }
-    let decoded = <Generation3dPlayApp as ArtifactEditor>::command_from_action(
-        "setContributions",
-        Some(&semio_framework_value::DslValue::object([
-            ("json".to_string(), semio_framework_value::DslValue::String(pages[0].clone())),
-            ("page".to_string(), semio_framework_value::DslValue::uint(0)),
-            ("pageCount".to_string(), semio_framework_value::DslValue::uint(pages.len() as u64)),
-        ])),
-    )
+    let mut args = Some(semio_framework_value::DslValue::object([
+        ("json".to_string(), semio_framework_value::DslValue::String(pages[0].clone())),
+        ("page".to_string(), semio_framework_value::DslValue::uint(0)),
+        ("pageCount".to_string(), semio_framework_value::DslValue::uint(pages.len() as u64)),
+    ]));
+    let decoded = <Generation3dPlayApp as ArtifactEditor>::command_from_action("setContributions", &mut args, &mut None)
     .expect("the host's own argument shape decodes into the typed command");
     assert_eq!(decoded, Generation3dCommand::SetContributions(set_contributions::SetContributions { json: pages[0].clone(), page: 0, page_count: pages.len() as u64 }));
 
@@ -503,6 +501,30 @@ async fn a_resumable_phase_answer_costs_the_requester_a_bounded_number_of_clock_
     assert!(worst_work <= u128::from(work_per_delivery), "folding one extension answer cost the requester {worst_work} work units (limit {work_per_delivery}): a silent turn must be a parked job, not a spin; per delivery {:?}", receipt.deliveries);
     assert!(worst_turns as u64 <= turns_per_delivery, "folding one extension answer took {worst_turns} host turns (limit {turns_per_delivery}); per delivery {:?}", receipt.deliveries);
     assert!(worst <= clock_reads_per_step, "a requester step read the clock {worst} times (limit {clock_reads_per_step}); per step {:?}", reads.iter().map(|(count, _)| *count).collect::<Vec<_>>());
+}
+
+/// ⚖️ LAW: only a moved roster, document or owed window wakes a parked run job (`parkedRun` in the fixture beside this file).
+#[test]
+fn a_poll_that_changed_nothing_never_wakes_a_parked_run_job() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🔣️.json")).expect("run fixture");
+    let text = |value: &serde_json::Value| value.as_str().expect("fixture text").to_string();
+    let (port, mut session, mut link) = (semio_plugin::ToolRunJobPort::default(), semio_os_flow::FlowEvalSession::new(), semio_s_artifact_procedural_3d_preview_eval::PreviewEvalRunLink::default());
+    link.attach_port(port.clone());
+    for row in fixture["parkedRun"]["rows"].as_array().unwrap() {
+        for (index, step) in row["steps"].as_array().unwrap().iter().enumerate() {
+            let roster: Vec<String> = step["roster"].as_array().unwrap().iter().map(text).collect();
+            let windows: Vec<(&str, &'static str)> = roster.iter().map(|window| (window.as_str(), "procedural-preview")).collect();
+            let stamp = semio_s_artifact_procedural_3d_preview_eval::PreviewEvalDocumentStamp { content_revision: [step["content"].as_u64().unwrap() as u8; 32], provisional_generation: 0 };
+            let owed = step["oweBefore"].as_bool().unwrap();
+            for (window, _) in &windows {
+                session.note_window_tick_outcome(window, owed, crate::preview_reply::TURN).expect("owed");
+            }
+            port.wait();
+            semio_s_artifact_procedural_3d_preview_eval::preview_eval_run_effects(&mut session, &mut link, &windows, None, true, stamp);
+            assert_eq!(!port.is_waiting(), step["expectWoken"].as_bool().unwrap(), "{}#{index}", text(&row["id"]));
+        }
+    }
+    session.retire_cold();
 }
 
 /// 📈 The preview window's published tessellation phase.

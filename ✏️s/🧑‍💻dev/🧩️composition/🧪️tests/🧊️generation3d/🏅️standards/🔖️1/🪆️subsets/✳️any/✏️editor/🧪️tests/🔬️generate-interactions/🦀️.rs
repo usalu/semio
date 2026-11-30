@@ -205,7 +205,7 @@ fn the_rename_bridge_reads_every_spelling_the_commit_can_arrive_under() {
     let fixture = generate_interactions_fixture();
     for spelling in &fixture.rename_commit_argument.guest_reads {
         let args: semio_framework_value::DslValue = serde_json::json!({ "id": "generation-1", spelling.as_str(): "Balcony Study" }).into();
-        let command = <semio_s_artifact_procedural_3d_editor::Generation3dPlayApp as semio_plugin::ArtifactEditor>::command_from_action("renameGeneration", Some((args).clone()), None).expect("renameGeneration bridges");
+        let command = <semio_s_artifact_procedural_3d_editor::Generation3dPlayApp as semio_plugin::ArtifactEditor>::command_from_action("renameGeneration", &mut Some((args).clone()), &mut None).expect("renameGeneration bridges");
         let semio_s_artifact_procedural_3d_editor::Generation3dCommand::RenameGeneration(payload) = command else { panic!("renameGeneration must bridge to its own row") };
         assert_eq!(payload.name, "Balcony Study", "the guest must read the rename text under `{spelling}`");
     }

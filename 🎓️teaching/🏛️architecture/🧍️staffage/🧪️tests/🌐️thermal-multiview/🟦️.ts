@@ -53,7 +53,7 @@ const CASES: { readonly name: string; readonly asset: string; readonly query: Ev
 ];
 
 const thermalScenes = (asset: Asset, query: EvaluationQuery, range: { mode: "shared" } | { mode: "auto" }) =>
-  Object.fromEntries(VIEWPOINTS.map((viewpoint) => [viewpoint, depict(evaluate(asset, query, select), { ...defaultDepictionOptions("thermal", "en", DENOMINATOR, viewpoint, "light"), range })])) as Record<Viewpoint, DrawingScene>;
+  Object.fromEntries(VIEWPOINTS.map((viewpoint) => [viewpoint, depict(evaluate(asset, query, select), { ...defaultDepictionOptions("realistic", "thermal", "en", DENOMINATOR, viewpoint, "light"), range })])) as Record<Viewpoint, DrawingScene>;
 
 const valuesByRegion = (scene: DrawingScene): Map<string, number[]> => {
   const out = new Map<string, number[]>();
@@ -112,7 +112,7 @@ describe("🌐️ flow view in elevation, front and plan", () => {
         const marks = marksOf(field, viewpoint);
         expect(marks.trails.length).toBeGreaterThan(0);
         expect(marks.ribbons.length).toBeGreaterThan(0);
-        const scene = depict(state, { ...defaultDepictionOptions("light-solid", "en", DENOMINATOR, viewpoint), flow: FLOW_LAYERS }, { transport: field });
+        const scene = depict(state, { ...defaultDepictionOptions("realistic", "light-solid", "en", DENOMINATOR, viewpoint), flow: FLOW_LAYERS }, { transport: field });
         const drawnClouds = clouds(scene);
         expect(drawnClouds.map(puffIndex)).toEqual(moist(marks));
         drawnClouds.forEach((item) => {
@@ -147,7 +147,7 @@ describe("🌐️ flow view in elevation, front and plan", () => {
     const state = evaluate(asset, query, select);
     const direct = solveTransport(asset, query, asset.thermal.environment, { maxAgeS: 30, flow: true });
     const parcels = (scene: DrawingScene) => [...new Set(itemsOf(scene).filter((i) => i.id.startsWith("flow-path:")).map(parcelOf))].sort();
-    const scenes = VIEWPOINTS.map((viewpoint) => depict(state, { ...defaultDepictionOptions("light-solid", "en", DENOMINATOR, viewpoint), flow: ["pathlines", "moisture"] }));
+    const scenes = VIEWPOINTS.map((viewpoint) => depict(state, { ...defaultDepictionOptions("realistic", "light-solid", "en", DENOMINATOR, viewpoint), flow: ["pathlines", "moisture"] }));
     const kept = VIEWPOINTS.map((viewpoint) => marksOf(direct, viewpoint));
     expect(kept[1]!.trails.map((trail) => trail.parcel)).toEqual(kept[0]!.trails.map((trail) => trail.parcel));
     expect(kept[2]!.trails.map((trail) => trail.parcel)).toEqual(kept[0]!.trails.map((trail) => trail.parcel));
@@ -163,7 +163,7 @@ describe("🌐️ flow view in elevation, front and plan", () => {
     const asset = assetOf("jogger");
     const query: EvaluationQuery = { kind: "clip", clip: "run-cycle", timeS: 2.3 };
     const state = evaluate(asset, query, select);
-    const legends = VIEWPOINTS.map((viewpoint) => depict(state, { ...defaultDepictionOptions("light-solid", "en", DENOMINATOR, viewpoint), flow: FLOW_LAYERS }).legends);
+    const legends = VIEWPOINTS.map((viewpoint) => depict(state, { ...defaultDepictionOptions("realistic", "light-solid", "en", DENOMINATOR, viewpoint), flow: FLOW_LAYERS }).legends);
     expect(legends[1]).toEqual(legends[0]);
     expect(legends[2]).toEqual(legends[0]);
     expect(legends[0]!.length).toBeGreaterThan(1);
@@ -179,7 +179,7 @@ describe("🌐️ flow view in elevation, front and plan", () => {
     const arrows = arrowsOf("plan");
     const upright = arrows.filter((arrow) => Math.abs(arrow.direction.x) + Math.abs(arrow.direction.z) < 0.2);
     expect(upright.length).toBeGreaterThan(0);
-    const drawn = (viewpoint: Viewpoint) => new Set(itemsOf(depict(state, { ...defaultDepictionOptions("light-solid", "en", DENOMINATOR, viewpoint), flow: ["streams"] }, { transport: field })).filter((i) => i.id.startsWith("flow-arrow:")).map((i) => i.id));
+    const drawn = (viewpoint: Viewpoint) => new Set(itemsOf(depict(state, { ...defaultDepictionOptions("realistic", "light-solid", "en", DENOMINATOR, viewpoint), flow: ["streams"] }, { transport: field })).filter((i) => i.id.startsWith("flow-arrow:")).map((i) => i.id));
     const plan = drawn("plan");
     const elevation = drawn("elevation");
     const side = new Set(arrowsOf("elevation").map((arrow) => arrow.id));
@@ -289,7 +289,7 @@ describe("🌐️ one environment, one clock, one weighting", () => {
 
   it("states the clamped neutral grey in the legend instead of the unclamped air temperature", () => {
     const query: EvaluationQuery = { kind: "pose", pose: jogger.presentation.defaultPose, timeS: 0 };
-    const hot = depict(evaluate(jogger, query, select), { ...defaultDepictionOptions("thermal", "en", DENOMINATOR, "plan", "light"), range: { mode: "fixed", min: 30, max: 40 } });
+    const hot = depict(evaluate(jogger, query, select), { ...defaultDepictionOptions("realistic", "thermal", "en", DENOMINATOR, "plan", "light"), range: { mode: "fixed", min: 30, max: 40 } });
     const legend = hot.legends[0]!;
     expect(legend.convention.en).toContain("30.0 °C");
     expect(legend.convention.en).toContain("outside the fixed range");
@@ -300,14 +300,14 @@ describe("🌐️ one environment, one clock, one weighting", () => {
     const query: EvaluationQuery = { kind: "pose", pose: jogger.presentation.defaultPose, timeS: 0 };
     const state = evaluate(jogger, query, select);
     for (const viewpoint of VIEWPOINTS) {
-      const on = depict(state, { ...defaultDepictionOptions("thermal", "en", DENOMINATOR, viewpoint, "light"), patterns: true }).legends[0]!;
+      const on = depict(state, { ...defaultDepictionOptions("realistic", "thermal", "en", DENOMINATOR, viewpoint, "light"), patterns: true }).legends[0]!;
       expect(on.convention.en).toContain("unhatched = within ±35 %");
       expect(on.convention.de).toContain("unschraffiert = innerhalb von ±35 %");
-      const off = depict(state, { ...defaultDepictionOptions("thermal", "en", DENOMINATOR, viewpoint, "light"), patterns: false }).legends[0]!;
+      const off = depict(state, { ...defaultDepictionOptions("realistic", "thermal", "en", DENOMINATOR, viewpoint, "light"), patterns: false }).legends[0]!;
       expect(off.convention.en).toContain("Hatching is off");
       expect(off.convention.de).toContain("Schraffur ist aus");
       const field = solveTransport(jogger, { kind: "clip", clip: "run-cycle", timeS: 2.3 }, jogger.thermal.environment, { maxAgeS: 4, flow: true });
-      const air = depict(evaluate(jogger, { kind: "clip", clip: "run-cycle", timeS: 2.3 }, select), { ...defaultDepictionOptions("light-solid", "en", DENOMINATOR, viewpoint), flow: ["moisture"] }, { transport: field }).legends.find((l) => l.quantity === "flow-vapour-excess")!;
+      const air = depict(evaluate(jogger, { kind: "clip", clip: "run-cycle", timeS: 2.3 }, select), { ...defaultDepictionOptions("realistic", "light-solid", "en", DENOMINATOR, viewpoint), flow: ["moisture"] }, { transport: field }).legends.find((l) => l.quantity === "flow-vapour-excess")!;
       expect(air.convention.en).toContain("dotted lines");
       expect(air.convention.de).toContain("gepunktete Linien");
     }
@@ -385,7 +385,7 @@ describe("🌐️ numpy reference", () => {
     const k = 1000 / DENOMINATOR;
     const state = evaluate(jogger, query, select);
     const points = marksOf(field, "elevation").puffs.map((p) => [p.at.x, p.at.y, p.at.z]);
-    const scenesByView = Object.fromEntries(VIEWPOINTS.map((viewpoint) => [viewpoint, depict(state, { ...defaultDepictionOptions("light-solid", "en", DENOMINATOR, viewpoint), flow: ["moisture"] }, { transport: field })])) as Record<Viewpoint, DrawingScene>;
+    const scenesByView = Object.fromEntries(VIEWPOINTS.map((viewpoint) => [viewpoint, depict(state, { ...defaultDepictionOptions("realistic", "light-solid", "en", DENOMINATOR, viewpoint), flow: ["moisture"] }, { transport: field })])) as Record<Viewpoint, DrawingScene>;
     const thermal = solveThermalAt(jogger, query, undefined);
     const values = jogger.thermal.regions.map((r) => thermal.regions[r.id]!.surfaceTempC);
     const ranges = [{ centre: thermal.environment.airTempC, minSpan: 1, values }];

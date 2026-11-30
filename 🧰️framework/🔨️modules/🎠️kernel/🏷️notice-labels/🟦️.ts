@@ -44,6 +44,8 @@ export const FRAMEWORK_FAULT_NOTICE_LABELS = [
   { code: "toolTransaction.slot-poisoned", en: "The tool could not continue this gesture — release and try again.", de: "Das Werkzeug konnte diese Geste nicht fortsetzen — loslassen und erneut versuchen." },
   { code: "mutation.target-missing", en: "The target no longer exists.", de: "Das Ziel existiert nicht mehr." },
   { code: "mutation.target-mismatch", en: "The change does not fit the target's current state.", de: "Die Änderung passt nicht zum aktuellen Zustand des Ziels." },
+  { code: "mutation.target-referenced", en: "The item is still used by other items — change or remove those first.", de: "Das Element wird noch von anderen Elementen verwendet — diese zuerst ändern oder entfernen." },
+  { code: "mutation.invariant", en: "Nothing was changed: this edit would make the document invalid.", de: "Nichts wurde geändert: Diese Bearbeitung würde das Dokument ungültig machen." },
   { code: "mutation.too-large", en: "This change is too large to record at once — split it into smaller steps.", de: "Diese Änderung ist zu groß, um sie auf einmal aufzuzeichnen — in kleinere Schritte aufteilen." },
   { code: "plugin.media.schema-mismatch", en: "This input is a {found} document, but only {expected} documents can be loaded here.", de: "Diese Eingabe ist ein {found}-Dokument, hier lassen sich aber nur {expected}-Dokumente laden." },
   { code: "plugin.channel-mismatch", en: "This plugin was built for app channel {guest}, but this app speaks app channel {host} — rebuild the plugin.", de: "Dieses Plugin wurde für App-Kanal {guest} gebaut, diese App spricht aber App-Kanal {host} — Plugin neu bauen." },
@@ -131,6 +133,9 @@ export const FRAMEWORK_FAULT_NOTICE_LABELS = [
   { code: "interaction.domain-undeclared", en: "This window does not offer the selection domain \"{domain}\".", de: "Dieses Fenster bietet die Auswahldomäne \"{domain}\" nicht an." },
   { code: "interaction.granularity-undeclared", en: "The selection domain does not offer the granularity \"{granularity}\".", de: "Die Auswahldomäne bietet die Granularität \"{granularity}\" nicht an." },
   { code: "interaction.mode-undeclared", en: "The selection domain does not offer the selection mode \"{mode}\".", de: "Die Auswahldomäne bietet den Auswahlmodus \"{mode}\" nicht an." },
+  { code: "file-import.envelope", en: "This file is too large to open here, or it arrived damaged. Pick it again.", de: "Diese Datei ist zu groß, um sie hier zu öffnen, oder sie ist beschädigt angekommen. Wähle sie erneut aus." },
+  { code: "file-import.chunk", en: "One part of this file is too large to transfer. Pick the file again.", de: "Ein Teil dieser Datei ist zu groß für die Übertragung. Wähle die Datei erneut aus." },
+  { code: "file-import.gap", en: "A part of this file arrived out of order. Pick the file again.", de: "Ein Teil dieser Datei ist in falscher Reihenfolge angekommen. Wähle die Datei erneut aus." },
 ] as const;
 
 /** 🪧️ The `{en, de}` notice of a framework-namespace refusal `code`; `undefined` for any other code. */

@@ -9,7 +9,7 @@ import { revisionOfText, validateAsset } from "@teaching/staffage";
 import { staffageAssetPayload, staffageAssetVitePlugin, type StaffageServedPayload } from "../../🌐️vite/🟦️.ts";
 
 const catalog = resolve(import.meta.dirname, "../../../../🗂️catalog");
-const assetFiles = readdirSync(catalog, { withFileTypes: true }).flatMap((group) => (group.isDirectory() ? readdirSync(resolve(catalog, group.name), { withFileTypes: true }).filter((item) => item.isDirectory()).map((item) => resolve(catalog, group.name, item.name, "🔣️.json")) : []));
+const assetFiles = readdirSync(catalog, { withFileTypes: true }).flatMap((group) => (group.isDirectory() && group.name !== "🎭️styles" ? readdirSync(resolve(catalog, group.name), { withFileTypes: true }).filter((item) => item.isDirectory()).map((item) => resolve(catalog, group.name, item.name, "🔣️.json")) : []));
 const file = assetFiles.find(path => basename(dirname(path)) === "toaster")!;
 const slug = basename(dirname(file));
 const served = import.meta.glob<StaffageServedPayload>("../../../../🗂️catalog/*/*/🔣️.json", { query: "?staffage-asset", import: "default" });

@@ -57,8 +57,21 @@ function crosses(a: Face, b: Face, points: readonly V3[]): boolean {
   return oppositeEdgeHits(a, pb, nb) || oppositeEdgeHits(b, pa, na);
 }
 
-/** 🧭 Returns the invalid field, or null for a consistently oriented embedded boundary. */
+const verdicts = new WeakMap<object, WeakMap<object, "vertices" | "triangles" | null>>();
+
+/** 🧭 Returns the invalid field, or null for a consistently oriented embedded boundary. The verdict is remembered per pair of arrays (instances of one sphere share them, and every scene of a document is validated again), so one shape is checked once. */
 export function polyhedronFault(vertices: unknown, triangles: unknown, pace?: Pace): "vertices" | "triangles" | null {
+  if (typeof vertices !== "object" || vertices === null || typeof triangles !== "object" || triangles === null) return checked(vertices, triangles, pace);
+  const known = verdicts.get(vertices)?.get(triangles);
+  if (known !== undefined) return known;
+  const verdict = checked(vertices, triangles, pace);
+  const perTriangles = verdicts.get(vertices) ?? new WeakMap<object, "vertices" | "triangles" | null>();
+  verdicts.set(vertices, perTriangles);
+  perTriangles.set(triangles, verdict);
+  return verdict;
+}
+
+function checked(vertices: unknown, triangles: unknown, pace?: Pace): "vertices" | "triangles" | null {
   if (!Array.isArray(vertices) || vertices.length < 4 || !vertices.every((p) => Array.isArray(p) && p.length === 3 && p.every(Number.isFinite))) return "vertices";
   if (!Array.isArray(triangles) || triangles.length < 4 || !triangles.every((t) => Array.isArray(t) && t.length === 3 && t.every((i) => Number.isInteger(i) && i >= 0 && i < vertices.length))) return "triangles";
   const verts = vertices as V3[], faces = triangles as Face[];

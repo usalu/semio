@@ -44,7 +44,7 @@ pub(super) fn admit_cad_config(config: &CadConfig) -> Result<usize, String> {
     Ok(retained_bytes)
 }
 
-pub(super) fn admit_cad_config_mutation(mutation: &CadConfigMutation) -> Result<store::os_store::one_item::ArtifactStoreOneItemFootprint, String> {
+pub fn admit_cad_config_mutation(mutation: &CadConfigMutation) -> Result<store::os_store::one_item::ArtifactStoreOneItemFootprint, String> {
     let retained_bytes = match mutation {
         CadConfigMutation::Set(SetEdit { config }) => admit_cad_config(config)?,
         CadConfigMutation::SetContributions(SetContributionsEdit { json }) if json.len() <= CAD_CONFIG_STORE_MAXIMUM_BYTES => json.len(),
@@ -57,7 +57,7 @@ pub(super) fn cad_refusal(message: impl Into<String>) -> semio_framework_value::
     semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, message.into())
 }
 
-pub(super) fn prepare_cad_config(base: &CadConfig, mutation: &CadConfigMutation) -> Result<(CadConfig, Vec<CadConfigMutation>), semio_framework_value::ValueError> {
+pub fn prepare_cad_config(base: &CadConfig, mutation: &CadConfigMutation) -> Result<(CadConfig, Vec<CadConfigMutation>), semio_framework_value::ValueError> {
     admit_cad_config(base).map_err(cad_refusal)?;
     admit_cad_config_mutation(mutation).map_err(cad_refusal)?;
     let inverse = <CadConfigMutation as protocol::ColdMutation<CadConfig>>::inverse(mutation, base)?;

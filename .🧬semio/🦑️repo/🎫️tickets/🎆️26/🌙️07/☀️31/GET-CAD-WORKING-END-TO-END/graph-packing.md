@@ -1,0 +1,53 @@
+# Graph packing: owner memo and taken memo hold row numbers, not row objects
+
+Date 2026-11-29. Every run went through `admit.sh` (`repo test-file`, 1536 MB, 2 cores). No cargo, no cold graph load. Paths below are relative to `$B` = `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build`.
+
+## 1. What was done (small verified steps)
+1. `👁️observation/🔢️row-table/🟨️.mjs` (+ `.d.mts`): `createRowTableV1` takes an injectable text table; new `createArenaStringTableV1` (UTF-8 arena + typed offsets/lengths/open-addressing index, no string object stays alive); new `put` (intern without weak view or pool slot), `unpack` (fresh row, nested analysis rows fresh, no WeakRef), `kindOf`, `pathOf`. Defaults and all other callers unchanged.
+2. New `🧠️memory/🗜️packed-rows/` (schema-first): `🧬️schema/🔣️.json` declares the memory law; `🟨️.mjs` has `createPackedRowStoreV1` (never clears, no `clear` exposed), `sharedPackedRowStoreV1` (one store per process), `packRowListV1` (a row list as `Uint32Array` ids; one WeakRef per list, none per row; `some(kind,path)` without making any row).
+3. `🕸️graph/📥️load/📚️owner-facts-pages/🟦️.ts`: option `rows` (a packed store). `admit` packs the entry rows and replaces `entry.rows` by an accessor that makes a fresh array on demand; new `rowCount`, `references`, `stats.packedEntries/packedRows`. Every existing consumer of `entry.rows` keeps working unchanged.
+4. `🕸️graph/📥️load/🟦️.ts`: the owner memo pages use the shared packed store; the slice report counts ids instead of walking 175 k rows; `forgetOwnerFactsReferencingV1` asks the numbers (`references`) instead of making rows; `priorRows` uses `rowCount`; `selectedAdmissionFactsV1.entries` exposes `rows` as a getter, so the memo publish streams one owner's rows at a time.
+5. `🕸️graph/📥️inference/📦️project-nodes/♻️taken-memo/🟨️.mjs` (+ `.d.mts`): the taken memo (the project-nodes layer) keeps its rows as packed ids (`store` port, default the shared store); replay makes the rows from the columns, eviction matches on numbers.
+
+## 2. Laws and results
+- `🧠️memory/🗜️packed-rows/🧪️tests/🟦️.ts` (5 tests, passed 1/1 file, 24 s):
+  - round trip of 8 owners x 24 rows (all shapes: flat stamps, listings, analysis with nested rows, bool/null/text/number, non-ASCII paths) against the independent Python oracle `🐍️oracle/🐍️.py` (sha256 of the compact text of every row, number of distinct rows): byte-equal;
+  - plan bytes: the admission memo written from packed entries equals the committed fixture `🧫️fixtures/🔣️.json` (sha256 `b34aeed3...183c`, 99,681 bytes). The fixture was captured from the HEAD copy of the owner facts pages (`graph-packing-head-pages.ts`, `git show HEAD:`, i.e. before my change) by `graph-packing-fixture.ts`; the test also re-runs the unpacked path and requires the same digest;
+  - reference check on numbers equals `rows.some` on objects; release; a pages without store answers nothing;
+  - taken memo replay/retain/hold/evict on numbers;
+  - memory law, `bun:jsc` heapStats on a synthetic 200 owners x 100 rows + 20 shared (26,826 table rows incl. nested): declared `maximumHeapBytesPerRow` 640, `maximumObjectsPerThousandRows` 40, `minimumObjectShrinkFactor` 50.
+- Measured (probe `graph-packing-probe.ts`): 203 bytes per packed row (extraMemory 200 + heap ~0, 532 heap objects for all 26,826 rows = 20 per thousand); an earlier Map-based text table measured 489 B/row, the arena table 203 B/row. Same rows as live objects: 202 to 245 B/row (heapSize noise) and roughly 5 objects per row.
+- Existing suites, all passed (11 files: owner-facts-pages, admission-memo, inventory, taken-memo x3, row-table, repair-rounds, stale-facts, seal-under-churn, candidate; plus a second batch of 12 load-layer files: owner-vouch, forgotten-paths, discovery-round, membership-follow, settle-churn, sibling-seed, selected-exchange (+attempt), inventory-rounds, pass-reuse, owner-checkpoint, owner-isolation; 12 passed, 0 failed).
+
+## 3. Honest reading
+- Bytes per row are NOT smaller than live objects in the synthetic measure (strings dominate); what packing removes is objects (about 50 times fewer), the per-row WeakRef/Map-key/finalizer holders for the memo, and the duplicated references (432 k references become 4-byte ids; 175 k distinct rows are stored once). The 1,536 MB cold-load target is NOT met and NOT measured: no cold load was started.
+- Trade-offs: a memo hit makes its rows again (fresh objects, kept weakly per list), so replay and `hold` cost allocation instead of nothing; the store never clears, so rows of old file versions accumulate until the slice worker recycles (the worker is recycled at the heap threshold anyway); the arena text table encodes UTF-8, so a path with a lone surrogate would be stored as U+FFFD (JSON texts are well-formed; a Node path cannot carry one). `rowBytes` 160 in the taken-memo budget is unchanged (conservative).
+- Plan digests: proven byte-identical only at the layer I could drive safely (admission memo bytes on the synthetic workspace plus the existing admission/inventory/settle suites). A full `graph-plan` byte comparison on a real workspace was not run (needs the full graph load).
+
+## 4. What is left (not converted, with file:line)
+- Capture layer: `👁️observation/🟨️.mjs:280` `retainObservationsV1` and `:875` `retainObservedRowsV1` hold row objects (Map id -> row, `layers` arrays) for the life of a scope; `🕸️graph/📥️load/🟦️.ts:289-291` `captured.observations` stay live for the whole load.
+- Row table and pool: `👁️observation/🟨️.mjs:334` `rowTableV1` (bounded, clears, WeakRef view and WeakMap slot per row) and `:342` `rowPoolV1` (`🔢️row-table/🟨️.mjs` `createRowPoolV1`, one WeakRef plus FinalizationRegistry entry plus key string per row); both are still fed by every capture.
+- Inference/verification: `🕸️graph/🧮️derived-nodes/🧩️closure-kinds/🟨️.mjs:122-124` (own row pool with WeakRef per row), `👁️observation/🟨️.mjs:232,360,605,1014` (`rowTableV1.id(row)` on objects in verification), `:1616` verified blocks.
+- Fresh rows of a discovery still pass `shareObservationRowsV1` (`🕸️graph/📥️load/🟦️.ts` `observeOwnerFactsMemoizedV1`) before being packed.
+- Not touched: owner facts streamed per owner beyond the existing page file; the 175 k rows could additionally share path prefixes (directory ids) and store sha256 as 32 raw bytes to cut bytes per row below the live objects.
+- Not measured: heap of a real load (needs a cold load under the memory law).
+
+## 6. Continuation (2026-11-29, evening)
+### Done
+- Shared path prefixes and raw sha256 bytes: `createArenaStringTableV1` (`👁️observation/🔢️row-table/🟨️.mjs`) now stores a text that starts with a slash as parent directory (itself a stored text) plus its last segment, and a lowercase 64-character hex text as 32 bytes. Unit test (round trip of edge texts: empty, root, double and trailing slashes, non-ASCII, BOM, upper-case hex, 5,000-character name; compactness against the plain table) and the packed-row suite pass. Probe on the synthetic workspace: 203 to 176 bytes per packed row (synthetic paths are short; real paths gain more).
+- Defect found by the live load and fixed: the slice memory report sampled owner memo entries with `JSON.stringify`, which read the new `rows` accessor and made rows of 64 entries again on every report (it also printed a false 602 MB for `graph:ownerFactsMemo`). `🕸️graph/📥️load/🟦️.ts` (`registerSliceCollectionsV1("owner-facts"`) now reports counts and packed megabytes in the name with an empty sample.
+### Not converted (each needs its own digest law and a design of its own; stopped on purpose)
+- Capture/scope layer (`👁️observation/🟨️.mjs:280,875`, `DetachedScopeV1` line 302, `projectImages`): scopes are Maps of row objects consumed by identity (`rowChecks`, `observationJsons` are WeakMaps keyed by row object; verification, authority encoding and the final seal read them). Packing them means changing the identity contract of ~15 functions of the 182 KB module.
+- `rowTableV1` / `rowPoolV1` (`:334,342`): the pool is what makes equal rows one live instance across the scopes above; removing it before the scopes hold ids would raise memory, not lower it.
+- Derived-nodes closure parts (`🕸️graph/🧮️derived-nodes/🧩️closure-kinds/🟨️.mjs:108,109,122,191`): small surface (3 `table.get`, 2 `table.set`) but `verified`/`broken` are Sets of row objects shared across parts through `internRow`; with fresh rows per read, verification would repeat per part. Needs the verified/broken marks keyed by row number first.
+### Measured: live cold loads with the packed code (no change to the sealed code between samples)
+Two complete-looking cold loads ran in the resident service while I worked (started by other sessions; `repo graph` shares the one service, so my queued `admit.sh 3072 1 repo graph` run was cancelled before it started instead of loading twice). Sampled every 10 to 15 s from `.cache/f/slice-memory.json` (`graph-packing-peak.sh`, `graph-packing-sample.sh`):
+| worker | uptime | footprint (charged) | RSS | heapUsed | objects | outcome |
+|---|---|---|---|---|---|---|
+| 97579 | 486 s | peak 3,783 MB | 5,960 MB | 3,098 MB | 19.2 M | ended after about 8.5 min, load not finished |
+| 15579 | 618 s | peak 4,289 MB (at 249 s), 3,382 MB at 618 s | 5,662 MB | 3,261 MB | 20.5 M | handed to a new worker (recycle) at about 10 min, load continuing |
+Both are above the earlier baseline (4.4 to 5.1 GB RSS, 11 to 17 M objects) in objects and RSS, and far from the 1,536 MB target: the owner memo packing does not move the peak, because the memo was about 24 MB of 2.6 GB heap. At 150 s the live collection report showed: settledReads 174 MB, sourceAnalysisImages 172 MB, rowPool 295 k entries, rowTable 135 k rows (44 MB), scopes 556 k entries, 5.0 M strings, 2.8 M objects, 430 k WeakRef. The heavy parts are source observations (214 k distinct rows in the capture of one attempt, repeated for attempts 1 to 4), settled read bytes and source analysis images, i.e. the layers listed as not converted plus two byte stores (`observation:settledReads`, `observation:sourceAnalysisImages`) that are not row objects at all.
+### What the data says to do next
+1. Source analysis images and settled reads (about 350 MB estimated, 2 collections): page them to the same append-only file as the owner facts (they are bytes, not identity-shared objects, so this is safe).
+2. The capture and scopes layer, as one change with a numbered scope (`Map<number,row>` to `Set<number>` over the shared store) and `observationRowsHoldV1` working on numbers; the digest law is then the existing admission/settle suites plus the fixture of section 2.
+3. Only then drop `rowPoolV1` and the closure `internRow` pool.

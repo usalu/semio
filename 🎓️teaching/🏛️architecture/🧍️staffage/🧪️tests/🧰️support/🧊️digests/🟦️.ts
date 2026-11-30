@@ -29,8 +29,8 @@ export const fbxDigestOf = (result: Awaited<ReturnType<typeof writeFbxDetailed>>
 /** 🧬️ The digests of an asset: a GLB per named pose, an FBX per clip, authored scale and {@link DIGEST_VIEWS}. */
 export async function digestsOf(asset: Asset): Promise<Digests> {
   const glb: Digests["glb"] = {};
-  for (const pose of asset.poses.filter((p) => p.key !== true)) glb[pose.id] = glbDigestOf(await writeGlb(asset, { pose: pose.id }));
+  for (const pose of asset.poses.filter((p) => p.key !== true)) glb[pose.id] = glbDigestOf(await writeGlb(asset, { style: "realistic", pose: pose.id }));
   const fbx: Digests["fbx"] = {};
-  for (const clip of asset.clips) for (const scale of authoredScales(asset.volumes)) for (const view of DIGEST_VIEWS) fbx[fbxName(asset.id, clip.id, scale, view)] = fbxDigestOf(await writeFbxDetailed(asset, { clip: clip.id, scale, view }));
+  for (const clip of asset.clips) for (const scale of authoredScales(asset.volumes)) for (const view of DIGEST_VIEWS) fbx[fbxName(asset.id, clip.id, scale, view, "realistic")] = fbxDigestOf(await writeFbxDetailed(asset, { style: "realistic", clip: clip.id, scale, view }));
   return { glb, fbx };
 }

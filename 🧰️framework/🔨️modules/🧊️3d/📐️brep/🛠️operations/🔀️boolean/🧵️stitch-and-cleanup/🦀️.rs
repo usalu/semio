@@ -117,9 +117,15 @@ pub(super) fn separate_contact_lumps(body: &mut Body, selected: &[FaceId], tol: 
                 continue;
             }
             let (Some(a), Some(b)) = (body.edges.get(keep).cloned(), body.edges.get(other).cloned()) else { continue };
-            let same_sense = a.v0 == b.v0 && a.v1 == b.v1;
-            let opposite_sense = a.v0 == b.v1 && a.v1 == b.v0;
-            if a.v0 == a.v1 || !(same_sense || opposite_sense) {
+            let closed = a.v0 == a.v1 && b.v0 == b.v1 && a.v0 == b.v0;
+            let same_sense = if closed {
+                let (Some(ca), Some(cb)) = (body.curves3.get(a.curve), body.curves3.get(b.curve)) else { continue };
+                ca.tangent(a.range.0).zip(cb.tangent(b.range.0)).is_some_and(|(x, y)| x.dot(y) >= 0.0)
+            } else {
+                a.v0 == b.v0 && a.v1 == b.v1
+            };
+            let opposite_sense = if closed { !same_sense } else { a.v0 == b.v1 && a.v1 == b.v0 };
+            if (a.v0 == a.v1 && !closed) || !(same_sense || opposite_sense) {
                 continue;
             }
             let (Some(ca), Some(cb)) = (body.curves3.get(a.curve), body.curves3.get(b.curve)) else { continue };
@@ -159,6 +165,9 @@ pub(super) fn separate_contact_lumps(body: &mut Body, selected: &[FaceId], tol: 
     }
 }
 
+/// 🧵 Angular distance below which two wedge faces around one edge lie in the same direction (two surfaces tangent along the edge: a cylinder resting against a plane); the one whose material turns towards decreasing angle comes first, so each wedge's neighbour on its material side is the wedge it truly pairs with.
+const WEDGE_TIE: f64 = 1e-9;
+
 /// 🧵 Pairs the coedges meeting at one non-manifold `edge` into material wedges: each coedge pairs with the neighbour, in angular order around the edge, on the side its solid material lies, when that neighbour's material faces back. `None` when the wedges do not tile (a degenerate contact), leaving the edge alone.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 fn pair_coedges_around_edge(body: &Body, edge: EdgeId, uses: &[(CoedgeId, FaceId)]) -> Option<Vec<[CoedgeId; 2]>> {
@@ -184,7 +193,7 @@ fn pair_coedges_around_edge(body: &Body, edge: EdgeId, uses: &[(CoedgeId, FaceId
         let sense = if direction.cross(material).dot(along) >= 0.0 { 1.0 } else { -1.0 };
         wedges.push((angle, sense, coedge));
     }
-    wedges.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
+    wedges.sort_by(|a, b| if (a.0 - b.0).abs() <= WEDGE_TIE { a.1.total_cmp(&b.1) } else { a.0.total_cmp(&b.0) });
     let count = wedges.len();
     let neighbour = |i: usize| if wedges[i].1 > 0.0 { (i + 1) % count } else { (i + count - 1) % count };
     let mut taken = vec![false; count];

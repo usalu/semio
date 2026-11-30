@@ -77,6 +77,8 @@ impl QueryableGraph for CadTopologyGraph<'_> {
     fn node_property(&self, id: &str, key: &str) -> Option<PropertyValue> {
         let g = self.geometry;
         match key {
+            "id" | "name" => self.node_kind(id).map(|_| PropertyValue::String(id.to_string())),
+            "kind" => self.node_kind(id).map(PropertyValue::String),
             "position" => g.vertices.iter().find(|v| v.id == id).map(|v| PropertyValue::Array(v.position.iter().map(|c| PropertyValue::Number(*c)).collect())),
             "curveKind" => g.edges.iter().find(|e| e.id == id).map(|e| PropertyValue::String(e.curve.kind.clone())),
             "surfaceKind" => g.faces.iter().find(|f| f.id == id).map(|f| PropertyValue::String(f.surface.kind.clone())),

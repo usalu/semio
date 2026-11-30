@@ -15,7 +15,7 @@
       }
     },
     "DiscoveryHold": {
-      "description": "How long the gateway holds a discovery request (tools/list, resources/list, resources/templates/list, prompts/list) while a native server is being started, so the client receives the real lists in the reply instead of empty ones it may never refetch. It stays well below a client's connect and request timeouts. Past the bound, or when no native server can be ready soon, the empty lists of WarmDiscovery answer and list_changed follows.",
+      "description": "How long the gateway holds a discovery request (tools/list, resources/list, resources/templates/list, prompts/list) while a native server is being started, so the client receives the real lists in the reply instead of empty ones it may never refetch. It stays well below a client's connect and request timeouts. Past the bound, or when no native server can be ready soon, the empty lists of WarmDiscovery answer and list_changed follows. The bound holds in every state: it starts when the request arrives and also covers a request already forwarded to a native server (or held during a restart), so a native server that never answers cannot leave the client without lists; the late real answer is dropped and list_changed follows when it arrives.",
       "const": {
         "maximumMilliseconds": 20000
       }
@@ -45,7 +45,7 @@
       }
     },
     "Models": {
-      "description": "How a gateway that relays a typed missing-model refusal from the serving native server (schema 📦️component-models, definition MissingModel) reacts: it asks its launcher to build that plugin's component model once per plugin and session (one build at a time, cancelled with the session), logs the stages with these prefixes, and, when the launcher published a changed model set, swaps a freshly handshaken server in behind the client, which sees the model through its environment. A failed build is logged, remembered with its reason and retried by the next refusal; until a build succeeds every relayed refusal of that plugin is rewritten so the client reads the truth (cause `model-build-failed`, the reason, en + de summary with `{pluginId}` and `{reason}` replaced, at most `maximumReasonCharacters` of the reason) instead of the promise that the launcher is preparing it.",
+      "description": "How a gateway that relays a typed missing-model refusal from the serving native server (schema 📦️component-models, definition MissingModel) reacts: it asks its launcher to build that plugin's component model once per plugin and session (one build at a time, cancelled with the session), logs the stages with these prefixes, and, when the launcher published a changed model set, swaps a freshly handshaken server in behind the client, which sees the model through its environment. A build is retried by the next refusal whatever its outcome (a missing model always triggers a real build, one at a time per plugin); a failed build, a build that published nothing loadable and a published model the swapped-in server still reports missing are logged and remembered with their reason, and refusals relayed by a server older than the last publication are passed on untouched; until a build succeeds every relayed refusal of that plugin is rewritten so the client reads the truth (cause `model-build-failed`, the reason, en + de summary with `{pluginId}` and `{reason}` replaced, at most `maximumReasonCharacters` of the reason) instead of the promise that the launcher is preparing it.",
       "const": {
         "preparingPrefix": "[semio-os-mcp] building the component model of plugin",
         "readyPrefix": "[semio-os-mcp] component model published for plugin",
@@ -53,6 +53,8 @@
         "failedPrefix": "[semio-os-mcp] component model failed for plugin",
         "failedCause": "model-build-failed",
         "maximumReasonCharacters": 300,
+        "unchangedReason": "the build finished without publishing a model the server can load",
+        "invisibleReason": "the model was published but the new server still reports it missing",
         "failedSummary": {
           "en": "Plugin `{pluginId}` has no component model: its last build failed ({reason}); the launcher is building it again, retry in a moment.",
           "de": "Das Plugin `{pluginId}` hat kein Komponentenmodell: der letzte Bau ist fehlgeschlagen ({reason}); der Starter baut es erneut, gleich erneut versuchen."

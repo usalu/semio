@@ -1,0 +1,14 @@
+not ready, nothing to land: the H275 chain (SP/H275/stage-s1, stage-s3) is superseded by the H219 chain (SP/H219/stage-capacity then stage-ownership, H262); land only the H219 chain.
+
+Decision (coordinator 17:1x): one chain only. File-by-file comparison of the H275 cumulative tree (114 files) with the H219 chain (121 files): 0 files only in H275, 83 byte-identical, 31 differ. Read of the differences: the H219 versions are the newer ones (they carry live's later landings: idle/foreground drain modes, estimateUnitStorageV1, evictOverflowVariantsV1 with all-variants lookup, requested vs unrequested sweep, compilerTemporaryEnvironmentV1) and already hold the 32 GiB image cap, lane-held unit eviction, plannedBytes in the doctor storage probe, the tools-image born test on the need-based model, and the local-outputs placeholder values. The only H275 difference with no H219 twin is `lastResort` in the shared retention order (young entries last); the H219 retention test derives the same order from the guarded list, so no thin stage is needed.
+
+H275 fixes found this session (all inside the superseded stage, so they are only worth knowing for the H219 chain):
+- t34 elastic growth test: passed 24/0 on a worker once rerun (the red in p1 did not recur); the tools-born test is rewritten on pinnedBornCapacityV1 (H219 has an equivalent).
+- Proof overlay trap: `also.txt` replaced three staged test files by their live versions (contract, ticket-generated, doctor probes), which produced false reds; fixed in overlay.sh/also.txt, plus fixroot.py for `resolve(import.meta.dir, "../..rust-toolchain.toml")` in overlays.
+- Strict catalog placeholders in live (`unknown-placeholder`) break H275's local-outputs fault/verdict text and sweep.age; H219 already passes only the named placeholders.
+
+Proven on workers: 54-file run on p3 overlay (t1..t151): all passed except the overlay artefacts above and t50 (spill bound reads host free disk: worker has none, environment) and t96 (timer count, load flake). Never ran: typecheck of the H275 chain, Go test.
+
+Scratch image experiment on the coordinator (macOS 27.2.1, 130 GiB free): cancel test (child SIGTERM, image detached, folder gone) PASSED locally and earlier on g1-m14. The 32/33/40 GiB experiment ran for 32 GiB only and I stopped it with SIGTERM (images detached and deleted, verified): a `hdiutil create -type UDIF` image of 32 GiB is allocated in full at creation on this host (createdAllocatedBytes 34359738368, fill 4.2 s/GiB, `hdiutil compact` of a UDIF raw image fails "Function not implemented", whole-image copy 77 s); 33 and 40 GiB would have taken the host below the 74 GiB CAS reserve (copy doubles it), so they were not run. Finding for H219/H197 design: a UDIF raw image cannot return blocks by compact and costs its full size when created.
+
+Cleaned: proof overlays, generated folder, slots. Scripts kept in T/scripts/H275.

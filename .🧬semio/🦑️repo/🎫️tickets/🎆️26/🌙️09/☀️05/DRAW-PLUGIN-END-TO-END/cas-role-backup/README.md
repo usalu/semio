@@ -1,0 +1,2 @@
+# 🧊️ cache-host role record moved aside (2026-11-29 18:01)
+The user approved changing this machine's cache-host role. `~/.cache/semio/cas/v1/r/cache-host.json` (declared 04:06 by a cache server that is no longer running) was moved here. Measured with the repo's own code: with the record role cache-host, reserve 27.39 GiB; without it role builder, reserve 16.00 GiB. Undo: move `cache-host.moved-2026-11-29.json` back to `~/.cache/semio/cas/v1/r/cache-host.json`. A cache server started here declares it again.

@@ -15,26 +15,6 @@ workspace = true
 [lib]
 path = "../../🦀️.rs"
 
-[[test]]
-name = "cad_pane_smoke"
-path = "../../🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🪧️pane-smoke-target/🦀️.rs"
-
-[[test]]
-name = "cad_transform_tool"
-path = "../../🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🧭️transform/🧪️tests/🔬️unit/🦀️.rs"
-
-[[test]]
-name = "cad_panels_inspection"
-path = "../../🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🔬️unit/🦀️.rs"
-
-[[test]]
-name = "cad_panels_artifact"
-path = "../../🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/🧪️tests/🔬️unit/🦀️.rs"
-
-[[test]]
-name = "cad_panels_catalogue"
-path = "../../🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🛍️catalogue/🧪️tests/🔬️unit/🦀️.rs"
-
 [dependencies]
 semio-framework-dsl = { workspace = true }
 semio-plugin = { workspace = true }

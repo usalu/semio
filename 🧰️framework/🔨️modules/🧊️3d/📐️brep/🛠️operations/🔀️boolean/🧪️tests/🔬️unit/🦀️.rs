@@ -477,3 +477,56 @@ async fn wide_thin_disc_cuts_a_flat_recess_off_the_box_top() {
     let vol = solid_volume(&body, recessed, 1e-4).unwrap();
     assert!((vol - (0.2 * 0.18 * 0.048)).abs() < 1e-7, "recessed volume {vol}");
 }
+
+/// 🧪️ Boolean chains on a fused solid: every later boolean after a fuse of overlapping or stacked boxes must succeed, validate and measure the volume the language-agnostic fixture `slit-union` declares (independent coordinate-compressed oracle).
+#[semio_framework_async_macros::async_test]
+async fn booleans_after_a_fuse_keep_their_volume_and_validate() {
+    let fixture: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(fixture_path!("../../../🧫️fixtures/slit-union/🔣️.json")).unwrap()).unwrap();
+    let triple = |value: &serde_json::Value| {
+        let v = value.as_array().unwrap();
+        Vec3::new(v[0].as_f64().unwrap(), v[1].as_f64().unwrap(), v[2].as_f64().unwrap())
+    };
+    let mut failures = Vec::new();
+    for case in fixture["cases"].as_array().unwrap() {
+        let name = case["name"].as_str().unwrap();
+        let mut body = Body::new();
+        let mut rec = OpRecorder::new();
+        let mut solids = std::collections::HashMap::new();
+        for (key, value) in case["boxes"].as_object().unwrap() {
+            let (min, max) = (triple(&value["min"]), triple(&value["max"]));
+            let size = max - min;
+            let solid = make_box(&mut body, size.x, size.y, size.z, &mut rec).unwrap();
+            solids.insert(key.clone(), translate_solid(&mut body, solid, min, &mut rec).unwrap());
+        }
+        let mut failed = None;
+        for step in case["steps"].as_array().unwrap() {
+            let op = match step["operation"].as_str().unwrap() { "union" => BooleanOp::Unite, "intersection" => BooleanOp::Intersect, _ => BooleanOp::Cut };
+            let (left, right) = (solids[step["left"].as_str().unwrap()], solids[step["right"].as_str().unwrap()]);
+            match boolean_solid(&mut body, left, right, op, 1e-6, &mut rec) {
+                Ok(id) => {
+                    solids.insert(step["as"].as_str().unwrap().to_string(), id);
+                }
+                Err(error) => {
+                    failed = Some(format!("step {}: {error}", step["as"]));
+                    break;
+                }
+            }
+        }
+        if let Some(message) = failed {
+            failures.push(format!("{name}: {message}"));
+            continue;
+        }
+        let result = solids[case["result"].as_str().unwrap()];
+        let issues = validate_body(&body);
+        if !issues.is_empty() {
+            failures.push(format!("{name}: validate_body {:?}", issues.iter().map(|i| format!("{}:{}", i.code, i.message)).collect::<Vec<_>>()));
+            continue;
+        }
+        let volume = solid_volume(&body, result, 1e-6).unwrap();
+        let expected = case["volume"].as_f64().unwrap();
+        if (volume - expected).abs() > 1e-6 {
+            failures.push(format!("{name}: volume {volume} expected {expected}"));
+        }
+    }
+    assert!(failures.is_empty(), "{} of {} slit-union cases failed:\n{}", failures.len(), fixture["cases"].as_array().unwrap().len(), failures.join("\n"));
+}

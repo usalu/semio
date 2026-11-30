@@ -1,4 +1,5 @@
 use crate::panels::document::*;
+use semio_plugin::FRAMEWORK_PANEL_TAB_ARTIFACT_ID;
 use crate::unit_tests::context;
 
 #[semio_framework_async_macros::async_test]

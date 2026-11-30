@@ -49,3 +49,9 @@ impl Default for En1999Outline {
         Self::compute(&En1999Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De))
     }
 }
+
+#[cfg(test)]
+//#region 🧪️tests
+#[path = "🧪️tests/🔬️unit/🦀️.rs"]
+mod tests;
+//#endregion 🧪️tests

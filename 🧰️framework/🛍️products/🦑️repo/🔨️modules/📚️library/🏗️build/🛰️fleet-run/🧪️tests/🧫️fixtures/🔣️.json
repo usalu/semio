@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "cases": [
+    {"id": "plain", "request": {"command": "typecheck", "flags": [], "words": [], "local": false}, "decision": {"where": "fleet", "reason": "auto", "detail": ""}},
+    {"id": "json-only", "request": {"command": "typecheck", "flags": ["--json"], "words": [], "local": false}, "decision": {"where": "fleet", "reason": "auto", "detail": ""}},
+    {"id": "auto-mode", "request": {"command": "typecheck", "flags": [], "words": [], "local": false, "mode": "auto"}, "decision": {"where": "fleet", "reason": "auto", "detail": ""}},
+    {"id": "always-mode", "request": {"command": "typecheck", "flags": ["--json"], "words": [], "local": false, "mode": "always"}, "decision": {"where": "fleet", "reason": "auto", "detail": ""}},
+    {"id": "forced", "request": {"command": "typecheck", "flags": ["--json"], "words": [], "local": true}, "decision": {"where": "local", "reason": "forced", "detail": "--local"}},
+    {"id": "forced-beats-disabled", "request": {"command": "typecheck", "flags": [], "words": [], "local": true, "mode": "never"}, "decision": {"where": "local", "reason": "forced", "detail": "--local"}},
+    {"id": "worker-child", "request": {"command": "typecheck", "flags": [], "words": [], "local": false, "mode": "never"}, "decision": {"where": "local", "reason": "disabled", "detail": "SEMIO_TEST_FILE_OFFLOAD=never"}},
+    {"id": "disabled-beats-options", "request": {"command": "typecheck", "flags": ["--all-errors"], "words": [], "local": false, "mode": "never"}, "decision": {"where": "local", "reason": "disabled", "detail": "SEMIO_TEST_FILE_OFFLOAD=never"}},
+    {"id": "no-importers", "request": {"command": "typecheck", "flags": ["--json", "--no-importers"], "words": [], "local": false}, "decision": {"where": "local", "reason": "options", "detail": "--no-importers"}},
+    {"id": "all-errors", "request": {"command": "typecheck", "flags": ["--all-errors"], "words": [], "local": false}, "decision": {"where": "local", "reason": "options", "detail": "--all-errors"}},
+    {"id": "declarations", "request": {"command": "typecheck", "flags": ["--declarations"], "words": [], "local": false}, "decision": {"where": "local", "reason": "options", "detail": "--declarations"}},
+    {"id": "dry-run", "request": {"command": "typecheck", "flags": ["--dry-run"], "words": [], "local": false}, "decision": {"where": "local", "reason": "options", "detail": "--dry-run"}},
+    {"id": "first-option-named", "request": {"command": "typecheck", "flags": ["--declarations", "--no-importers"], "words": [], "local": false}, "decision": {"where": "local", "reason": "options", "detail": "--declarations"}}
+  ]
+}

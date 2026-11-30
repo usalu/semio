@@ -833,6 +833,7 @@ fn the_utilisation_factors_reproduce_the_independent_mpmath_vectors() {
 
 #[test]
 fn the_zone_heat_capacity_follows_the_thermal_mass_class_or_the_explicit_value_of_the_oracle_vectors() {
+    use crate::zone_heat_capacity_wh_k;
     use semio_s_artifact_norm_din18599_model::ThermalMassClass;
     let doc: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/🔮️cross-checks/🔣️.json")).expect("cross-check vectors");
     let mut zone = semio_s_artifact_norm_din18599_model::subjects::compliant_detached_house().zones[0].clone();

@@ -1,68 +1,42 @@
-# Read watch (H211), pids 22030/22037/22300, started 04:22; one line per ~10 min
-- 05:06 waves#4 wave 11014/15851 gen261 farm=0 parentMB=6408; owners 426/5093 phase=owners; RSS(22300) 5.2GB vs grant 3072MB; graph image free 613MiB; collector pid25812 [25812 43:12 7:42.18] journal-lines=0; alive=[22030 22037 22300 ] status=None
-- 05:16 waves#4 wave 11014/15851 gen261 farm=0 parentMB=6408; owners 426/5093 phase=owners; RSS(22300) 3.0GB vs grant 3072MB; graph image free 557MiB; collector pid25812 [25812 53:23 9:47.24] journal-lines=0; alive=[22030 22037 22300 ] status=None
-- 05:28 waves#4 wave 11014/15851 gen261 farm=0 parentMB=6408; owners 426/5093 phase=owners; RSS(22300) 5.1GB vs grant 3072MB; graph image free 535MiB; collector pid25812 [gone] journal-lines=0; alive=[22030 22037 22300 ] status=None
-- 05:40 waves#5 wave 11462/16187 gen261 farm=0 parentMB=5988; owners ?; RSS(22300) 2.4GB vs grant 3072MB; graph image free 554MiB; collector pid25812 [gone] journal-lines=0; alive=[22030 22037 22300 ] status=None
-## new read (sidecar started 05:40:58, runner 54377, read 54384, current code H112+H151+journal collector+H200 A/B)
-- 05:42 (1) journal collector RAN at read start: graph image free 570 MiB (05:41) -> 20877 MiB at 05:42; generations/j 28625 -> 715 entries. Log line for it: pending check.
-- 05:44 read=54384 status=None waves#0 wave none; phase=facts 389120/841640; finish 0/0 beats=0; RSS 0.1GB vs grant 3072MB; graph image free 20877MiB; journal-log-lines=0
-- 05:48 read=54384 status=None waves#0 wave none; phase=inference 324/363; finish 375/5471 beats=96511; RSS 2.9GB(tree) vs grant 3072MB; graph image free 20863MiB; journal-log-lines=0
-- 05:50 read=54384 status=None waves#0 wave none; phase=owners 425/5471; finish 425/5471 beats=488096; RSS 2.7GB(tree) vs grant 3072MB; graph image free 20843MiB; journal-log-lines=0
-- 05:53 read=54384 status=None waves#1 wave 5411/10456 farm=0 parentMB=2783; phase=inference 28/48; finish 426/5093 beats=598541; RSS 3.2GB(tree) vs grant 3072MB; graph image free 20646MiB; journal-log-lines=0
-- 05:54 read=54384 status=None waves#1 wave 5411/10456 farm=0 parentMB=2783; phase=inference 48/48; finish 426/5093 beats=631296; RSS 3.3GB(tree) vs grant 3072MB; graph image free 20651MiB; journal-log-lines=0
-- 05:55 ANSWERS to coordinator (new read 54384): (1) journal collector: ran at read start, no log line (journal-log-lines=0), effect seen on disk: graph image free 570 MiB (05:41) -> 8029 MiB (05:41:26) -> 20877 MiB (05:42); generations/j 28625 -> 715 entries; generations/o still 536 325 files, 3.7 GiB (rows files, kept: not older than the rule or named by a live key; not freed); members.jsonl 0.58 GiB remains. Left to free later when the read publishes: `o` of dead attempts (retire at publish).
-  (2) farm: still workers 0 in wave 1 (5411/10456). Log lines 1421 and 3328 of read.log: `graph: inferring 363 projects in this process (memory)` and `graph: inferring 48 projects in this process (memory)`. Code: openProjectFarmV1 (`inference/📦️project-nodes/🏊️project-farm/🟨️.mjs` line 115) calls planGraphFarmV1 with `maximumWorkers=planFarmWorkersV1(...)` (project-nodes/🟨️.mjs line 790, `availableMegabytes` = hostAvailableMegabytesV1() sampled once per project batch); `planFarmWorkersV1`/`farmWidthV1` (`🧠️memory/🪜️plan-stage/🟨️.mjs`): free = hostMB x treeShare 0.4 x hardPercent 85 % - parentFootprint 1300 - reserved; a worker needs free >= child cap 1400 else 0 -> `serial(memory)`. hostMB = granted 3072/0.4 = 7680 plus (spare above the 4096 floor)/0.4. With no spare above the floor at the batch start (the collector and 20 GB of deletes were running; leases status showed 1098 MB spare at 05:06): free = 7680 x 0.4 x 0.85 - 1300 = 1311 MB < 1400 -> 0 workers, by 89 MB. Spare is 4203 MB now (05:54), which gives free about 4880 MB -> 3 workers; the decision is taken per batch (start of each wave's inference), so a later wave can engage the farm, and then the lazy hub still opens only after `minimumProjects` misses and `missBasisPoints` of the processed count (line 297): a read where most owners are present misses little. Not proven which sample the batches saw; the sample is not logged.
-- 05:56 read=54384 status=None waves#2 wave 5795/10792 farm=0 parentMB=3273; phase=prime 0/50; finish 426/5093 beats=682995; RSS 3.5GB(tree) vs grant 3072MB; graph image free 20461MiB; journal-log-lines=0
-- 06:02 read=54384 status=None waves#3 wave 5858/10807 farm=0 parentMB=3526; phase=owners 426/5093; finish 426/5093 beats=809423; RSS 3.8GB(tree) vs grant 3072MB; graph image free 20420MiB; journal-log-lines=0
-- 06:14 read=54384 status=None waves#4 wave 6386/11143 farm=0 parentMB=3887; phase=owners 456/5093; finish 456/5093 beats=1483106; RSS 3.6GB(tree) vs grant 3072MB; graph image free 20218MiB; journal-log-lines=0
-- 06:22 read=54384 status=None waves#4 wave 6386/11143 farm=0 parentMB=3887; phase=owners 527/5093; finish 527/5093 beats=2330216; RSS 4.5GB(tree) vs grant 3072MB; graph image free 20160MiB; journal-log-lines=0
-- 06:25 read=54384 status=None waves#5 wave 6594/11159 farm=0 parentMB=5227; phase=owners 635/5093; finish 635/5093 beats=2543458; RSS 4.8GB(tree) vs grant 3072MB; graph image free 20124MiB; journal-log-lines=0
-- 06:31 read=54384 status=None waves#5 wave 6594/11159 farm=0 parentMB=5227; phase=owners 719/5093; finish 719/5093 beats=2619378; RSS 2.6GB(tree) vs grant 3072MB; graph image free 20124MiB; journal-log-lines=0
-- 06:43 read=54384 status=None waves#6 wave 6801/11174 farm=0 parentMB=5450; phase=prime 0/50; finish 720/5093 beats=2658743; RSS 5.1GB(tree) vs grant 3072MB; graph image free 20099MiB; journal-log-lines=0
-- 06:55 read=54384 status=None waves#9 wave 6990/11219 farm=0 parentMB=5591; phase=owners 888/5093; finish 888/5093 beats=2796625; RSS 5.2GB(tree) vs grant 3072MB; graph image free 20033MiB; journal-log-lines=0
-- 07:06 read=54384 status=None waves#10 wave 7053/11234 farm=0 parentMB=6459; phase=owners 937/5093; finish 937/5093 beats=2937982; RSS 1.4GB(tree) vs grant 3072MB; graph image free 20005MiB; journal-log-lines=0
-- 07:18 read=54384 status=None waves#11 wave 7116/11249 farm=0 parentMB=6041; phase=owners 960/5093; finish 960/5093 beats=3136137; RSS 2.4GB(tree) vs grant 3072MB; graph image free 19974MiB; journal-log-lines=0
-- 07:30 read=54384 status=None waves#12 wave 7179/11264 farm=0 parentMB=6892; phase=owners 1055/5093; finish 1055/5093 beats=3565412; RSS 6.1GB(tree) vs grant 3072MB; graph image free 19918MiB; journal-log-lines=0
-- 07:41 read=54384 status=None waves#14 wave 7305/11294 farm=0 parentMB=8093; phase=owners 1104/5093; finish 1104/5093 beats=3840564; RSS 5.4GB(tree) vs grant 3072MB; graph image free 19878MiB; journal-log-lines=0
-- 07:44 read=54384 status=None waves#14 wave 7305/11294 farm=0 parentMB=8093; phase=prime 50/50; finish 1104/5093 beats=3846515; RSS 7.4GB(tree) vs grant 3072MB; graph image free 19878MiB; journal-log-lines=0
-- 07:45 read=54384 status=None waves#14 wave 7305/11294 farm=0 parentMB=8093; phase=owners 1105/5093; finish 1105/5093 beats=3847858; RSS 5.8GB(tree) vs grant 3072MB; graph image free 19878MiB; journal-log-lines=0
-- 07:45 read=54384 status=None waves#14 wave 7305/11294 farm=0 parentMB=8093; phase=owners 1105/5093; finish 1105/5093 beats=3847858; RSS 5.5GB(tree) vs grant 3072MB; graph image free 19878MiB; journal-log-lines=0
-- 07:55 read=54384 status=None waves#14 wave 7305/11294 farm=0 parentMB=8093; phase=owners 1134/5093; finish 1134/5093 beats=4003463; RSS 4.8GB(tree) vs grant 3072MB; graph image free 19873MiB; journal-log-lines=0
-- 08:05 read=54384 status=None waves#14 wave 7305/11294 farm=0 parentMB=8093; phase=owners 1143/5093; finish 1143/5093 beats=4063786; RSS 3.8GB(tree) vs grant 3072MB; graph image free 19872MiB; journal-log-lines=0
-- 08:15 read=54384 status=None waves#14 wave 7305/11294 farm=0 parentMB=8093; phase=owners 1151/5093; finish 1151/5093 beats=4336820; RSS 1.6GB(tree) vs grant 3072MB; graph image free 19867MiB; journal-log-lines=0
-- 08:25 read=54384 status=None waves#14 wave 7305/11294 farm=0 parentMB=8093; phase=owners 1151/5093; finish 1151/5093 beats=4353372; RSS 3.0GB(tree) vs grant 3072MB; graph image free 19867MiB; journal-log-lines=0
-- 08:32 read=41605 status=None waves#0 wave none; phase=closures 3520/5101; finish 0/0 beats=0; RSS 1.5GB(tree) vs grant 3072MB; graph image free 20084MiB; journal-log-lines=0
-- 08:42 read=41605 status=None waves#0 wave none; phase=owners 396/5471; finish 396/5471 beats=5308; RSS 0.6GB(tree) vs grant 3072MB; graph image free 20300MiB; journal-log-lines=0
-- 08:52 read=41605 status=None waves#0 wave none; phase=fragments 945/5411; finish 426/5471 beats=56082; RSS 1.3GB(tree) vs grant 3072MB; graph image free 20256MiB; journal-log-lines=0
-- 08:54 read=41605 status=None waves#1 wave 5411/10456 farm=9 parentMB=2623; phase=owners 426/5093; finish 426/5093 beats=89172; RSS 2.6GB(tree) vs grant 3072MB; graph image free 20078MiB; journal-log-lines=0
-- 08:55 read=41605 status=None waves#1 wave 5411/10456 farm=9 parentMB=2623; phase=owners 426/5093; finish 426/5093 beats=89172; RSS 2.7GB(tree) vs grant 3072MB; graph image free 20078MiB; journal-log-lines=0
-- 09:05 read=41605 status=None waves#2 wave 5474/10471 farm=8 parentMB=6122; phase=owners 426/5093; finish 426/5093 beats=136707; RSS 1.0GB(tree) vs grant 3072MB; graph image free 20064MiB; journal-log-lines=0
-- 09:15 read=41605 status=None waves#3 wave 5537/10486 farm=8 parentMB=6175; phase=owners 426/5093; finish 426/5093 beats=179455; RSS 1.2GB(tree) vs grant 3072MB; graph image free 20019MiB; journal-log-lines=0
-- 10:10 read=26175 status=None waves#3 wave 5568/10486 farm=9 parentMB=8177; phase=owners 426/5093; finish 426/5093 beats=219299; RSS 2.2GB(tree) vs grant 3072MB; graph image free 19834MiB; journal-log-lines=0
-- 10:12 H230: watch loop had hung 09:25-10:10 (one watch.sh run blocked, cause not reproducible; loop now bounds each run to 30 s); resumed on read 26175
-- 10:10 read=26175 status=None waves#3 wave 5568/10486 farm=9 parentMB=8177; phase=owners 426/5093; finish 426/5093 beats=219304; RSS 2.2GB(tree) vs grant 3072MB; graph image free 19834MiB; journal-log-lines=0
-- 10:20 read=26175 status=None waves#3 wave 5568/10486 farm=9 parentMB=8177; phase=owners 426/5093; finish 426/5093 beats=219533; RSS 1.8GB(tree) vs grant 3072MB; graph image free 19809MiB; journal-log-lines=0
-- 10:37 read=24232 status=None waves#0 wave none; progress ?; finish ?; RSS 0.2GB(tree) vs grant 3072MB; graph image free 19924MiB; journal-log-lines=0
-- 10:47 read=24232 status=None waves#0 wave none; phase=owners 40/5473; finish 40/5473 beats=5232; RSS 0.6GB(tree) vs grant 3072MB; graph image free 19901MiB; journal-log-lines=0
-- 10:57 read=24232 status=None waves#0 wave none; phase=owners 153/5473; finish 153/5473 beats=5367; RSS 0.7GB(tree) vs grant 3072MB; graph image free 19888MiB; journal-log-lines=0
-- 11:08 read=24232 status=None waves#0 wave none; phase=owners 226/5473; finish 226/5473 beats=5555; RSS 0.2GB(tree) vs grant 3072MB; graph image free 19865MiB; journal-log-lines=0
-- 11:18 read=24232 status=None waves#0 wave none; phase=owners 368/5473; finish 368/5473 beats=5874; RSS 1.2GB(tree) vs grant 3072MB; graph image free 19849MiB; journal-log-lines=0
-- 11:29 read=24232 status=None waves#1 wave 5413/10458 farm=9 parentMB=6887; phase=owners 428/5093; finish 428/5093 beats=91631; RSS 0.4GB(tree) vs grant 3072MB; graph image free 19609MiB; journal-log-lines=0
-- 11:39 read=24232 status=None waves#1 wave 5413/10458 farm=9 parentMB=6887; phase=inference 39/48; finish 428/5093 beats=91683; RSS 0.8GB(tree) vs grant 3072MB; graph image free 19574MiB; journal-log-lines=0
-- 11:49 read=24232 status=None waves#2 wave 5461/10458 farm=9 parentMB=10477; phase=inference 11/48; finish 428/5093 beats=128839; RSS 0.5GB(tree) vs grant 3072MB; graph image free 19546MiB; journal-log-lines=0
-- 12:00 read=24232 status=None waves#2 wave 5461/10458 farm=9 parentMB=10477; phase=owners 428/5093; finish 428/5093 beats=128874; RSS 0.3GB(tree) vs grant 3072MB; graph image free 19546MiB; journal-log-lines=0
-- 12:10 read=24232 status=None waves#2 wave 5461/10458 farm=9 parentMB=10477; phase=fragments 209/407; finish 428/5093 beats=136118; RSS 1.1GB(tree) vs grant 3072MB; graph image free 19448MiB; journal-log-lines=0
-- 12:20 read=24232 status=None waves#3 wave 5868/10817 farm=9 parentMB=3521; phase=owners 428/5093; finish 428/5093 beats=173760; RSS 1.8GB(tree) vs grant 3072MB; graph image free 19340MiB; journal-log-lines=0
-- 12:33 read=70770 status=None waves#0 wave none; progress ?; finish ?; RSS 0.2GB(tree) vs grant 3072MB; graph image free 19443MiB; journal-log-lines=0
-- 12:43 read=70770 status=None wave none; phase=facts 110592/841640 finish 0/0; busy-children since last line none; graph image free 18 GiB
-- 12:53 [coordinator] read=70770 wave(done total s treeMB farm)=None None None None None busy=[]
-- 13:03 [coordinator] read=70770 wave(done total s treeMB farm)=None None None None None busy=[  48 children busy 1;  48 children busy 2;  24 children busy 3;]
-- 13:13 [coordinator] read=70770 wave(done total s treeMB farm)=None None None None None busy=[  80 children busy 1;  80 children busy 2;  40 children busy 3;]
-- 13:23 [coordinator] read=70770 wave(done total s treeMB farm)=None None None None None busy=[  80 children busy 1;  80 children busy 2;  40 children busy 3;]
-- 13:33 [coordinator] read=70770 wave(done total s treeMB farm)=None None None None None busy=[  80 children busy 1;  92 children busy 2;  28 children busy 3;]
-- 13:43 [coordinator] read=70770 wave(done total s treeMB farm)=None None None None None busy=[  80 children busy 1;  86 children busy 2;  34 children busy 3;]
-- 13:54 [coordinator] read=70770 wave(done total s treeMB farm)=None None None None None busy=[   2 children busy 0;  82 children busy 1;  76 children busy 2;  40 children busy 3;]
-- 14:04 [coordinator] read=70770 wave(done total s treeMB farm)=None None None None None busy=[  80 children busy 1;  80 children busy 2;  40 children busy 3;]
-- 14:14 [coordinator] read=70770 wave(done total s treeMB farm)=None None None None None busy=[  40 children busy 0; 102 children busy 1;  18 children busy 2;  40 children busy 3;]
-- 14:24 [coordinator] read=70770 wave(done total s treeMB farm)=None None None None None busy=[  14 children busy 0;  94 children busy 1;  66 children busy 2;  26 children busy 3;]
-- 14:35 [coordinator] read=70770 wave(done total s treeMB farm)=None None None None None busy=[  38 children busy 0;  66 children busy 1;  60 children busy 2;  36 children busy 3;]
+# Read watch H318 (read started 21:23 by H315: repo show projects --graph-policy=fresh, runner pid 43336; grant 3072 MB)
+```
+21:34 alive True treeRSS_MB 1209 procs 4 phase source.served last ('facts', '544768', '841640') owners None
+  top: [(49134, 1096, '/Users/ueli/Documents/semio/.cache/b/t/m/bun/90987'), (49135, 17, '/Users/ueli/Documents/semio/.cache/b/t/m/bun/90987'), (49244, 15, '/Users/ueli/Documents/semio/.cache/b/t/m/bun/90987')]
+```
+```
+21:41 alive True treeRSS_MB 2823 procs 11 phase source.served last ('facts', '841640', '841640') owners ('70', '376')
+  top: [(59343, 684, '/Users/ueli/Documents/semio/.cache/b/t/m/bun/90987'), (59595, 632, '/Users/ueli/Documents/semio/.cache/b/t/m/bun/90987'), (61503, 604, '/Users/ueli/Documents/semio/.cache/b/t/m/bun/90987')]
+```
+## Analysis 21:46 (H318)
+- Tree RSS of the read (runner 43336) 1.2 GB (facts verification) -> 2.1-3.7 GB while 9-20 `graph-farm-worker` children run; the parent alone (pid 49134) holds 0.2-1.4 GB, far under its 3072 MB grant.
+- The farm is host-funded ("the host gate admits the children one by one"): every child is booked 1536 MB (capacity row `projects` 6396-7458 MB = parent grant + booked children) and measures only 270-400 MB. So the tree sum is not compared to the 3072 MB grant by design (see `farmHeldV1`, `funded`): the read does respect it. No staged fix.
+- Real limit of the read: children are admitted 1-2 at a time ("not enough free memory ... short by 6-1400 MB", behind the host's own use, `cargo rPP_bK` 3584 MB booking of pid 24443 etc.): 82 of 376 projects inferred after 21 min, owners 94 of 5491. Waiting for host memory, not a grant breach.
+## Samples
+```
+21:45 alive True treeRSS_MB 4946 procs 14 phase source.served last ('facts', '841640', '841640') owners ('82', '376')
+  top: [(59343, 839, '06566a7204f32ee03765d611716fc944ad0dd505a545c0d5005b0997748 --semio-role=graph-farm-worker'), (60569, 648, '06566a7204f32ee03765d611716fc944ad0dd505a545c0d5005b0997748 --semio-role=graph-farm-worker'), (49134, 621, '6a7204f32ee03765d611716fc944ad0dd505a545c0d5005b0997748 show projects --graph-policy=fresh'), (70616, 556, '06566a7204f32ee03765d611716fc944ad0dd505a545c0d5005b0997748 --semio-role=graph-farm-worker')]
+```
+```
+21:54 alive True treeRSS_MB 3253 procs 25 phase source.served last ('facts', '841640', '841640') owners ('149', '376')
+  top: [(59595, 566, '06566a7204f32ee03765d611716fc944ad0dd505a545c0d5005b0997748 --semio-role=graph-farm-worker'), (60569, 518, '06566a7204f32ee03765d611716fc944ad0dd505a545c0d5005b0997748 --semio-role=graph-farm-worker'), (69523, 469, '06566a7204f32ee03765d611716fc944ad0dd505a545c0d5005b0997748 --semio-role=graph-farm-worker'), (49134, 401, '6a7204f32ee03765d611716fc944ad0dd505a545c0d5005b0997748 show projects --graph-policy=fresh')]
+```
+```
+22:01 alive True treeRSS_MB 3728 procs 16 phase source.served last ('facts', '841640', '841640') owners ('326', '376')
+  top: [(49134, 701, '6a7204f32ee03765d611716fc944ad0dd505a545c0d5005b0997748 show projects --graph-policy=fresh'), (69528, 515, '06566a7204f32ee03765d611716fc944ad0dd505a545c0d5005b0997748 --semio-role=graph-farm-worker'), (59595, 497, '06566a7204f32ee03765d611716fc944ad0dd505a545c0d5005b0997748 --semio-role=graph-farm-worker'), (82811, 430, '06566a7204f32ee03765d611716fc944ad0dd505a545c0d5005b0997748 --semio-role=graph-farm-worker')]
+```
+```
+22:10 alive True treeRSS_MB 1184 procs 4 phase source.served last ('facts', '841640', '841640') owners ('369', '376')
+  top: [(49134, 1088, '6a7204f32ee03765d611716fc944ad0dd505a545c0d5005b0997748 show projects --graph-policy=fresh'), (49244, 3, 'i/Documents/semio/framework/modules/process/termination/reaper/script.ts 49134'), (49135, 2, 'i/Documents/semio/framework/modules/process/termination/reaper/script.ts 43336')]
+```
+```
+22:23 alive True treeRSS_MB 2900 procs 19 phase source.served last ('facts', '841640', '841640') owners ('0', '48')
+```
+```
+22:58 alive True treeRSS_MB 2629 procs 22 phase source.served last ('facts', '841640', '841640') owners ('32', '48')
+graph-phase:owners:446:5491
+[owners] owners 32 of 48 done: 3 present, 0 fetched from the fleet, 29 inferred here (16 running), 16 wanted from the fleet, 0 stale in the fleet
+```
+## H326 sample 23:12 (11/29)
+```
+23:12 read 1h49 (runner 43336 / read 49134), source.served, owners 446/5491 unchanged; wave 2 44 of 48 (3 present, 0 fetched, 41 inferred here); host: load 44.7, CPU 27 % user / 72 % sys / 0.8 % idle, swap 41.6 of 43.0 GB used, compressor 16 GB, fseventsd 41 GB (top) / 2.1 GB RSS at 86 % CPU; farm children (nice 5) at 8-17 % CPU each (TIME/etime), parent 22 min CPU in 100 min.
+```

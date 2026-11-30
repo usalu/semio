@@ -122,15 +122,8 @@ async fn committed_diff_is_canonical() {
     assert_eq!(reencoded, original, "delete-building-model/vacates-the-building-slot: committed diff JSON is not canonical");
 }
 
-/// 🩹 Applying the committed diff to `before`. ⚠️ `CadDiff::buildingModel` is
-/// `Option<Option<CadModelChild>>` with a plain serde derive: `Some(None)` ("vacate the slot") and
-/// `None` ("leave the slot alone") BOTH serialize to `null`, and JSON `null` decodes back to the
-/// OUTER `None`. So `delete-building-model`'s vacate intent does not survive a JSON round trip, and the
-/// decoded diff is inert. This test pins that hole rather than papering over it: the in-memory diff
-/// DOES carry `before` to `after`; the JSON-decoded one is indistinguishable from an empty diff.
-/// See `📓️census/📓️fixtures-layout-cad.md`. Fixing the wire shape (a `double_option` helper, or
-/// `skip_serializing_if` so an untouched slot is OMITTED rather than `null`) must flip this test to
-/// the plain `assert_eq!(produced, expected_after())` every other case uses.
+/// 🩹 Applying the committed diff to `before`: `CadModelSlot { child: None }` keeps the vacate intent on the wire, so the
+/// JSON-decoded diff carries `before` to `after` exactly like the in-memory one.
 #[semio_framework_async_macros::async_test]
 async fn committed_diff_applies_to_after() {
     let base = before();
@@ -138,8 +131,7 @@ async fn committed_diff_applies_to_after() {
     assert_eq!(protocol::apply_diff_cold(&in_memory, &base).expect("the in-memory diff applies"), expected_after(), "delete-building-model/vacates-the-building-slot: the in-memory diff must carry before to after");
 
     let decoded: semio_s_artifact_cad_cad_model_diff::CadDiff = semio_framework_pack_json::from_json_str(*DIFF, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("committed diff decodes into the artifact's diff type");
-    assert_eq!(decoded, semio_s_artifact_cad_cad_model_diff::CadDiff::default(), "delete-building-model/vacates-the-building-slot: a `null` buildingModel is indistinguishable from an untouched one, so the decoded diff is empty");
-    assert_eq!(protocol::apply_diff_cold(&decoded, &base).expect("the decoded diff applies"), base, "delete-building-model/vacates-the-building-slot: the JSON-decoded diff is inert — the vacate intent is lost on the wire");
+    assert_eq!(protocol::apply_diff_cold(&decoded, &base).expect("the decoded diff applies"), expected_after(), "delete-building-model/vacates-the-building-slot: the JSON-decoded diff carries before to after, the slot wrapper keeps the vacate intent on the wire");
 }
 
 /// ⚖️ The concrete inverse's diffs sum to exactly the negative of the forward diff, restoring the committed before-snapshot.

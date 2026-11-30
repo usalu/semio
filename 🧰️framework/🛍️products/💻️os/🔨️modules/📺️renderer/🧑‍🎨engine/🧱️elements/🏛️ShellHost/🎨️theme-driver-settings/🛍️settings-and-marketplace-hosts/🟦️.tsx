@@ -1,7 +1,7 @@
 /** 🛍️ Settings, app extensions and task manager tabs for the active shell. */
 import { useEffect, useMemo, useRef } from "../../../⚛️react-port/🟦️.ts";
 import { type VideoRenderJobRow } from "@semio-tech/framework";
-import { setAppearance, setLayout, setLocale, setTerminology } from "@semio-tech/framework/config/mutations";
+import { setAppearance, setLayout, setLocale, setOperationRevealDelay, setTerminology } from "@semio-tech/framework/config/mutations";
 import { type ElementsSurfaceAppearance, UI_TERMINOLOGY_NATIVE, type UiChromeLayout, type UiLocale } from "@semio-tech/ui-react";
 import { appBreadcrumb, resolveAppBreadcrumb } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
 import { resolveManifestLabel } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
@@ -19,7 +19,7 @@ import { cancelSpawnedJobV1, pluginRuntimeActivationRegistryV1, spawnedJobsSnaps
 import type { useThemeAndDriverState, useThemeSaveAndSettingsHostRef } from "../🎨️theme-and-driver-state/🟦️.tsx";
 
 /** ⚙ Builds the settings host and display tabs. */
-export function useSettingsHost({ session, uiTerminology, uiDriverId, uiDriverBase, uiDriverDirty, uiDriverList, setDriverId, setDriverField, saveDriver, deleteDriver, driverSaveLabel, setDriverSaveLabel, uiAppearance, commitUiPreference, noteOsCommand, uiLayout, mobile, dispatch, dockLayoutStore, dockUiStateStore, uiLocale, uiThemeBase, uiThemeId, uiThemeDirty, uiThemeList, setThemeId, setThemeColor, setThemeSpacing, setThemeFontStack, setThemeStroke, setThemeRadius, setThemeOpacity, setThemeMetric, setThemeAppearancePaint, saveTheme, deleteTheme, resetTheme, exportTheme, importTheme, themeSaveLabel, setThemeSaveLabel, controlKeybindings, controlKeybindingLabel, keybindingCaptureControlId, setKeybindingCaptureControlId, setKeybindingOverride, resetKeybindingOverride, locks, mergePolicy, dispatchSetMergePolicy, settingsHostRef, displayHostRef, displayHost, defaultAppsHostRef, conflictsHostRef, defaultAppsHost, conflictsHost }: Pick<ReturnType<typeof useThemeAndDriverState>, "session" | "uiTerminology" | "uiDriverId" | "uiDriverList" | "uiAppearance" | "commitUiPreference" | "noteOsCommand" | "uiLayout" | "mobile" | "dispatch" | "dockLayoutStore" | "dockUiStateStore" | "uiLocale" | "uiThemeBase" | "uiThemeId" | "uiThemeDirty" | "uiThemeList" | "setThemeId" | "setThemeColor" | "setThemeSpacing" | "setThemeFontStack" | "setThemeStroke" | "setThemeRadius" | "setThemeOpacity" | "setThemeMetric" | "setThemeAppearancePaint" | "resetTheme" | "controlKeybindings" | "controlKeybindingLabel" | "locks" | "mergePolicy" | "dispatchSetMergePolicy" | "displayHostRef" | "displayHost" | "defaultAppsHostRef" | "conflictsHostRef" | "defaultAppsHost" | "conflictsHost"> & Pick<ReturnType<typeof useThemeSaveAndSettingsHostRef>, "uiDriverBase" | "uiDriverDirty" | "setDriverId" | "setDriverField" | "saveDriver" | "deleteDriver" | "driverSaveLabel" | "setDriverSaveLabel" | "saveTheme" | "deleteTheme" | "exportTheme" | "importTheme" | "themeSaveLabel" | "setThemeSaveLabel" | "keybindingCaptureControlId" | "setKeybindingCaptureControlId" | "setKeybindingOverride" | "resetKeybindingOverride" | "settingsHostRef">) {
+export function useSettingsHost({ operationRevealDelay, operationRevealDelayBounds, session, uiTerminology, uiDriverId, uiDriverBase, uiDriverDirty, uiDriverList, setDriverId, setDriverField, saveDriver, deleteDriver, driverSaveLabel, setDriverSaveLabel, uiAppearance, commitUiPreference, noteOsCommand, uiLayout, mobile, dispatch, dockLayoutStore, dockUiStateStore, uiLocale, uiThemeBase, uiThemeId, uiThemeDirty, uiThemeList, setThemeId, setThemeColor, setThemeSpacing, setThemeFontStack, setThemeStroke, setThemeRadius, setThemeOpacity, setThemeMetric, setThemeAppearancePaint, saveTheme, deleteTheme, resetTheme, exportTheme, importTheme, themeSaveLabel, setThemeSaveLabel, controlKeybindings, controlKeybindingLabel, keybindingCaptureControlId, setKeybindingCaptureControlId, setKeybindingOverride, resetKeybindingOverride, locks, mergePolicy, dispatchSetMergePolicy, settingsHostRef, displayHostRef, displayHost, defaultAppsHostRef, conflictsHostRef, defaultAppsHost, conflictsHost }: Pick<ReturnType<typeof useThemeAndDriverState>, "operationRevealDelay" | "operationRevealDelayBounds" | "session" | "uiTerminology" | "uiDriverId" | "uiDriverList" | "uiAppearance" | "commitUiPreference" | "noteOsCommand" | "uiLayout" | "mobile" | "dispatch" | "dockLayoutStore" | "dockUiStateStore" | "uiLocale" | "uiThemeBase" | "uiThemeId" | "uiThemeDirty" | "uiThemeList" | "setThemeId" | "setThemeColor" | "setThemeSpacing" | "setThemeFontStack" | "setThemeStroke" | "setThemeRadius" | "setThemeOpacity" | "setThemeMetric" | "setThemeAppearancePaint" | "resetTheme" | "controlKeybindings" | "controlKeybindingLabel" | "locks" | "mergePolicy" | "dispatchSetMergePolicy" | "displayHostRef" | "displayHost" | "defaultAppsHostRef" | "conflictsHostRef" | "defaultAppsHost" | "conflictsHost"> & Pick<ReturnType<typeof useThemeSaveAndSettingsHostRef>, "uiDriverBase" | "uiDriverDirty" | "setDriverId" | "setDriverField" | "saveDriver" | "deleteDriver" | "driverSaveLabel" | "setDriverSaveLabel" | "saveTheme" | "deleteTheme" | "exportTheme" | "importTheme" | "themeSaveLabel" | "setThemeSaveLabel" | "keybindingCaptureControlId" | "setKeybindingCaptureControlId" | "setKeybindingOverride" | "resetKeybindingOverride" | "settingsHostRef">) {
   const settingsHost: SettingsHostApi = useMemo(
     () => ({
       appId: session?.app.id,
@@ -64,6 +64,15 @@ export function useSettingsHost({ session, uiTerminology, uiDriverId, uiDriverBa
         noteOsCommand("os.setTerminology", { terminology: value });
       },
       terminologies: [UI_TERMINOLOGY_NATIVE, ...(session?.app.terminologies ?? [])],
+      ...(operationRevealDelayBounds === undefined
+        ? {}
+        : {
+            operationRevealDelay: {
+              value: operationRevealDelay,
+              bounds: operationRevealDelayBounds,
+              set: (value: number | null) => commitUiPreference(setOperationRevealDelay(value)),
+            },
+          }),
       theme: uiThemeBase,
       themeId: uiThemeId,
       themeDirty: uiThemeDirty,
@@ -117,6 +126,8 @@ export function useSettingsHost({ session, uiTerminology, uiDriverId, uiDriverBa
       mobile,
       uiLocale,
       uiTerminology,
+      operationRevealDelay,
+      operationRevealDelayBounds,
       uiThemeBase,
       uiThemeId,
       uiThemeDirty,

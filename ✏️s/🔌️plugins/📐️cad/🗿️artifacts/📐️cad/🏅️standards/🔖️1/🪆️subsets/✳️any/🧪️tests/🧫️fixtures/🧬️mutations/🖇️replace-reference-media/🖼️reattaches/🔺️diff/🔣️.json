@@ -23,7 +23,12 @@
             },
             "opacity": {
               "value": 0.25
-            }
+            },
+            "origin": null,
+            "orientation": null,
+            "widthWorld": null,
+            "hidden": null,
+            "locked": null
           }
         }
       ]

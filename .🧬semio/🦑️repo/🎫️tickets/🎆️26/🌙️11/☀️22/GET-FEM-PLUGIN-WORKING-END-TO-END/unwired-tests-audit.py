@@ -4,6 +4,7 @@
 Writes fem-unwired-tests-audit.md next to this script. Reads only; runs no cargo, no git.
 Related: https://doc.rust-lang.org/reference/items/modules.html#the-path-attribute
 """
+import json
 import os
 import posixpath
 import re
@@ -18,6 +19,7 @@ SKIP_DIRS = {"node_modules", "target", ".git", ".cache", ".🧬semio"}
 TEXT_EXT = {".rs", ".toml", ".json", ".md", ".py", ".sh", ".ts", ".js", ".ps1", ".yml", ".yaml", ".txt"}
 TEST_DIR = "🧪️tests"
 RS = "🦀️.rs"
+FEATURE = "🥒️.feature"
 MAX_TEXT = 2_000_000
 LEAD_TERMS = [
     "set-result-display",
@@ -34,6 +36,36 @@ TOKEN = re.compile(r'[^\s"\'`()\[\],;<>=]*' + re.escape(RS))
 
 CACHE = {}
 UNPARSABLE = []
+
+
+SEPARATORS = " \t\r\n\"'`()[],;<>="
+MENTION_CACHE = os.path.join(HERE, "🗑️generated", "unwired-tests-audit.cache.json")
+
+
+def load_cache():
+    try:
+        with open(MENTION_CACHE, encoding="utf-8") as fh:
+            return json.load(fh)
+    except (OSError, ValueError):
+        return {}
+
+
+def save_cache(data):
+    os.makedirs(os.path.dirname(MENTION_CACHE), exist_ok=True)
+    with open(MENTION_CACHE, "w", encoding="utf-8") as fh:
+        json.dump(data, fh, ensure_ascii=False)
+
+
+def mention_tokens(txt):
+    out = []
+    i = txt.find(RS)
+    while i != -1:
+        j = i
+        while j > 0 and len(txt) - j < 4096 and i - j < 300 and txt[j - 1] not in SEPARATORS:
+            j -= 1
+        out.append(txt[j:i + len(RS)].replace("\\", "/"))
+        i = txt.find(RS, i + len(RS))
+    return out
 
 
 def read(rel):
@@ -222,30 +254,44 @@ def main():
 
     manifest_set = set(manifests)
     mentions = defaultdict(set)
+    cache = load_cache()
+    fresh = {}
     for n, t in enumerate(texts):
         if n % 20000 == 0:
             print("mention scan %d/%d" % (n, len(texts)), flush=True)
         try:
-            txt = read(t)
+            st = os.stat(os.path.join(REPO, t.replace("/", os.sep)))
         except OSError:
             continue
-        if RS not in txt:
-            continue
+        key = [st.st_mtime_ns, st.st_size]
+        hit = cache.get(t)
+        if hit is not None and hit[0] == key:
+            toks = hit[1]
+        else:
+            try:
+                txt = read(t)
+            except OSError:
+                continue
+            toks = mention_tokens(txt) if RS in txt else []
+        fresh[t] = [key, toks]
         d = posixpath.dirname(t)
-        i = txt.find(RS)
-        while i != -1:
-            j = i
-            while j > 0 and len(txt) - j < 4096 and i - j < 300 and txt[j - 1] not in " \t\r\n\"'`()[],;<>=":
-                j -= 1
-            tok = txt[j:i + len(RS)].replace("\\", "/")
+        for tok in toks:
             for base_ in {d, ""}:
                 c = norm(posixpath.join(base_, tok)) if base_ else norm(tok)
                 if c in rs and c != t:
                     mentions[c].add(t)
-            i = txt.find(RS, i + len(RS))
+    save_cache(fresh)
+
+    def feature_driven(f):
+        d = posixpath.dirname(f)
+        while d and posixpath.basename(d) != TEST_DIR:
+            if os.path.exists(os.path.join(REPO, d.replace("/", os.sep), FEATURE)):
+                return True
+            d = posixpath.dirname(d)
+        return False
 
     def is_reached(f):
-        return f in reach or f in manifest_set
+        return f in reach or f in manifest_set or feature_driven(f)
 
     def classify(c):
         srcs = sorted(mentions.get(c, ()))
@@ -292,7 +338,7 @@ def main():
 
     rows_unwired, rows_und, wired_n, helpers = [], [], 0, 0
     for c, n in cands:
-        if c in reach:
+        if c in reach or feature_driven(c):
             wired_n += 1
             continue
         if TEST_DIR not in c.split("/")[:-1] and n == 0:
@@ -316,7 +362,7 @@ def main():
         if not hit:
             continue
         n = len(TEST_ATTR.findall(strip_comments(txt)))
-        if p in reach:
+        if p in reach or feature_driven(p):
             st = "wired: " + chain(p, parent)
         elif in_scope(p):
             st = classify(p)[0]

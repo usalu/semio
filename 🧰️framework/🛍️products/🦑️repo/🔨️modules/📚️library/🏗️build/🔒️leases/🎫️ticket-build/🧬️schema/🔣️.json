@@ -1,0 +1,63 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "description": "EN: One heavy build per ticket at a time. A ticket is worked on by several agents at once and each starts cargo, whole-graph or run-many builds; together they starve the machine. A heavy build takes the lease of its ticket, every further heavy build of the same ticket queues in arrival order and says so, a build nested inside the holder passes, and a lease whose holder is gone is taken over. A build outside any ticket is not limited here. DE: Pro Ticket läuft immer nur ein schwerer Build. An einem Ticket arbeiten mehrere Agenten gleichzeitig, und jeder startet cargo-, Gesamtgraph- oder run-many-Builds; zusammen erschöpfen sie den Rechner. Ein schwerer Build nimmt die Lease seines Tickets, jeder weitere schwere Build desselben Tickets reiht sich in Ankunftsreihenfolge ein und sagt es, ein im Halter verschachtelter Build läuft durch, und eine Lease, deren Halter fort ist, wird übernommen. Ein Build außerhalb jedes Tickets wird hier nicht begrenzt.",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "version": 1,
+        "directory": [".cache", "ticket-build-leases"],
+        "ticketsDirectory": [".🧬semio", "🦑️repo", "🎫️tickets"],
+        "ticketLevels": 4,
+        "environment": {"ticket": "SEMIO_TICKET", "token": "SEMIO_TICKET_BUILD_LEASE"},
+        "heavyCommands": ["cargo", "run-many", "affected"],
+        "lightFlags": ["--help", "-h", "--dry-run", "--graph"],
+        "pollMilliseconds": 500,
+        "progressMilliseconds": 30000,
+        "maximumWaitMilliseconds": 3600000,
+        "maximumHoldMilliseconds": 43200000
+      }
+    },
+    "Messages": {
+      "const": {
+        "version": 1,
+        "id": "ticket-build-lease",
+        "languages": ["en", "de"],
+        "messages": {
+          "queue.waiting": {
+            "en": "[lease] The ticket {ticket} already runs a heavy build ({operation}, pid {holder}, {seconds} s); this {command} is queued at position {position} and starts when it ends.",
+            "de": "[lease] Das Ticket {ticket} führt bereits einen schweren Build aus ({operation}, pid {holder}, {seconds} s); dieses {command} steht an Position {position} und startet, wenn er endet."
+          },
+          "queue.acquired": {
+            "en": "[lease] The heavy build lease of the ticket {ticket} is yours after {seconds} s.",
+            "de": "[lease] Die Lease für den schweren Build des Tickets {ticket} gehört dir nach {seconds} s."
+          },
+          "queue.taken-over": {
+            "en": "[lease] The holder of the lease of the ticket {ticket} (pid {holder}) is gone; the lease is taken over.",
+            "de": "[lease] Der Halter der Lease des Tickets {ticket} (pid {holder}) ist fort; die Lease wird übernommen."
+          },
+          "queue.timeout": {
+            "en": "The heavy build of the ticket {ticket} did not start within {minutes} minutes because another heavy build of the same ticket (pid {holder}) still runs; try again when it ends.",
+            "de": "Der schwere Build des Tickets {ticket} startete nicht innerhalb von {minutes} Minuten, weil ein anderer schwerer Build desselben Tickets (pid {holder}) noch läuft; versuche es erneut, wenn er endet."
+          },
+          "queue.cancelled": {
+            "en": "The queued heavy build of the ticket {ticket} was cancelled.",
+            "de": "Der wartende schwere Build des Tickets {ticket} wurde abgebrochen."
+          }
+        }
+      }
+    },
+    "Holder": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "ticket", "pid", "token", "operation", "startedAtMs"],
+      "properties": {
+        "version": {"const": 1},
+        "ticket": {"type": "string", "minLength": 1},
+        "pid": {"type": "integer", "minimum": 1},
+        "token": {"type": "string", "pattern": "^[0-9a-f]{32}$"},
+        "operation": {"type": "string", "minLength": 1},
+        "startedAtMs": {"type": "integer", "minimum": 0}
+      }
+    }
+  }
+}

@@ -226,7 +226,6 @@ pub async fn call_plugin(registration: &PluginRegistration, kind: &'static str, 
     if std::env::var_os("SEMIO_DEBUG_GUEST_RELAY_REFUSAL").is_some_and(|enabled| enabled == "1") {
         if let Err(error) = &outcome {
             let message = error.to_string();
-            eprintln!("[DEBUG] guest relay phase=receive primary={:?}", &message[..message.floor_char_boundary(256)]);
         }
     }
     if operation.close().await != GuestRelayOperationStatus::Complete {

@@ -124,4 +124,4 @@ pub mod viewer {
         }
     }
 }
-semio_s_artifact_stdio_semio_base::semio_member_owner!(schema::snapshot::SemioBrepSnapshot, schema::mutations::SemioBrepMutation);
+semio_s_artifact_stdio_semio_base::semio_prepared_member_owner!(schema::snapshot::SemioBrepSnapshot, schema::mutations::SemioBrepMutation);

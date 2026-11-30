@@ -37,6 +37,12 @@ export type Language = (typeof LANGUAGES)[number];
 /** 🔖️ The document version of every catalog file. */
 export const SCHEMA_VERSION = "semio.staffage/v2" as const;
 
+/** 🎭️ The depiction styles, realistic first: realistic is the asset itself, every other style is a handcrafted rendition on the rig of the asset (`🎭️style/🟦️.ts`). Mirrors `$defs.StyleId` of the JSON Schema. */
+export const STYLE_IDS = ["realistic", "goofy", "aquarell", "manga", "futuristic", "retro"] as const;
+
+/** 🎨️ One of {@link STYLE_IDS}. */
+export type StyleId = (typeof STYLE_IDS)[number];
+
 /** 🗂️ The nine archive categories. */
 export const CATEGORIES = ["humans", "animals", "vegetation", "furniture", "appliances", "objects", "vehicles", "machinery", "components"] as const;
 
@@ -274,7 +280,7 @@ export type ShapeGeometry = CapsuleShape | EllipseShape | RectShape | PolyShape 
  * `extruded`: a prismatic part swept along the bone-local axis `sweep` (`u` along the bone, with the profile in the (v, w) plane; `w` lateral, with the profile in the (u, v) plane; `v` along the bone normal, with the profile in the (u, w) plane; required, never defaulted), here described for the lateral sweep: a part (blind slat, damper flap, door panel, boom, board) spanning `z0`..`z1` (left is +); the front is `z0`..`z1` by the height range of the profile, the plan the forward range of the profile by `z0`..`z1`. The optional `zTip` is the span at the bone tip in the same order as `z0`..`z1` (`zTip[0] < zTip[1]`); the span interpolates from `z0`..`z1` along the first profile coordinate divided by bone length (u for v and w sweeps, v for a u sweep), so a tapered limb, blade or branch is one extruded solid. */
 export type Solid = { readonly kind: "revolved"; readonly axisBone: Slug; readonly axis: "u" | "v" | "w"; readonly axisX: number; readonly axisZ?: number; readonly lateralScale?: number; readonly mirror?: boolean } | { readonly kind: "extruded"; readonly sweep: "u" | "v" | "w"; readonly z0: number; readonly z1: number; readonly zTip?: readonly [number, number]; readonly weights?: VolumeSolidBase["weights"] };
 
-/** ✏️ An authored shape of one representation, bound to a bone. `region` binds it to one thermal region; a shape that merges several
+/** ✏️ An authored shape of one representation, bound to a bone. `swatch` names the palette colour of a style rendition (required there, forbidden in the representations of an asset); `region` binds it to one thermal region; a shape that merges several
  * surfaces at a small scale lists them in `regions` instead and is painted with their area-weighted value (labelled as merged). `hatch`
  * names a hatch of the representation drawn inside the shape. `pen` overrides the representation's pen of the role (paper mm).
  * Fill rule, one for every filled shape and every renderer and check: even-odd. A ring inside another is a hole, and the overlap of two rings of one shape is a hole too, so parts that overlap are separate shapes (or one union outline), never overlapping subpaths. */
@@ -289,6 +295,7 @@ export type Shape = ShapeGeometry & {
   readonly regions?: readonly Slug[];
   readonly material?: Slug;
   readonly hatch?: Slug;
+  readonly swatch?: Slug;
   readonly penMm?: number;
   readonly solid?: Solid;
 };
@@ -331,13 +338,14 @@ export const SECTION_FACES = ["-u", "+u", "-v", "+v", "-w", "+w"] as const;
 /** 🧭️ One of {@link SECTION_FACES}. */
 export type SectionFace = (typeof SECTION_FACES)[number];
 
-/** 🕸️ The fields every {@link VolumeSolid} carries: `bone` frames its coordinates and carries it (or, with `weights`, blends it over up to four bones that sum to 1), `material` an entry of the asset's materials, `role` the line-hierarchy role, `tone` the grey 0..1 of the solid views, `slender` a cord, wire or rod at least 20 times as long as thick (a structure member from 5 times and two smallest features of length), `sheet` a declared thin sheet (vane, membrane, fabric, board, panel) at least 20 times as broad as thick that keeps its physical thickness below the smallest feature, `envelope` the envelope prism that replaces a finer lattice, `texture` a sheet-like texture part excluded from the silhouette comparisons, `sectionFaces` the faces that are section cuts and count for no thermal area. */
+/** 🕸️ The fields every {@link VolumeSolid} carries: `bone` frames its coordinates and carries it (or, with `weights`, blends it over up to four bones that sum to 1), `material` an entry of the asset's materials, `role` the line-hierarchy role, `tone` the grey 0..1 of the solid views, `swatch` the palette colour of a style (required in a rendition's styled body, forbidden in the volumes of an asset), `slender` a cord, wire or rod at least 20 times as long as thick (a structure member from 5 times and two smallest features of length), `sheet` a declared thin sheet (vane, membrane, fabric, board, panel) at least 20 times as broad as thick that keeps its physical thickness below the smallest feature, `envelope` the envelope prism that replaces a finer lattice, `texture` a sheet-like texture part excluded from the silhouette comparisons, `sectionFaces` the faces that are section cuts and count for no thermal area. */
 export type VolumeSolidBase = {
   readonly id: Slug;
   readonly bone: Slug;
   readonly material: Slug;
   readonly role: ShapeRole;
   readonly tone: number;
+  readonly swatch?: Slug;
   readonly slender?: boolean;
   readonly sheet?: boolean;
   readonly envelope?: boolean;
@@ -868,6 +876,7 @@ export type AssetDocument = { readonly $schema: string; readonly version: typeof
 export type ManifestEntry = {
   readonly id: Slug;
   readonly category: CategoryId;
+  readonly styles: readonly StyleId[];
   readonly title: Text;
   readonly heightM: number;
   readonly widthM: number;

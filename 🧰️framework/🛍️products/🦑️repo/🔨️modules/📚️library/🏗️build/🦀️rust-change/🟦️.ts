@@ -2,15 +2,17 @@ import {posix} from "node:path";
 import policy from "./🔣️.json" with {type:"json"};
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {validateJsonSchemaSubset} from "../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
-import {brokenIndexCratesV1,brokenCrateOfV1,type BrokenIndexV1} from "../💥️broken/🟦️.ts";
+import {rustOwnerOfPathV1,rustOwnersV1,rustReadCratesV1,type RustCrateRowV1} from "./🧭️ownership/🟦️.ts";
 import {interfaceDigestV1} from "../../⚡️caching/🦀️cargo/🗃️unit-cache/🔭️interface/🟦️.ts";
 import {rustChangedNamesV1,rustExposedNamesV1,rustMentionsV1,rustSurfaceV1,rustTaintedNamesV1,type RustItemV1} from "./🔭️surface/🟦️.ts";
 
 /** 📐️ The closed policy of the Rust change gate: which folders hold crates, how the check runs and is split over workers, the crate cap, what makes a crate shared, where held changes are published.
  * @see ./🧬️schema/🔣️.json */
 export type RustPolicyV1=Readonly<typeof policy>;
-/** 🗺️ The crates of a checkout: name to directory, directory to name, the crates each one depends on (every dependency table) and the crates that depend on each one. */
-export type RustGraphV1=Readonly<{directories:ReadonlyMap<string,string>;byDirectory:ReadonlyMap<string,string>;dependencies:ReadonlyMap<string,readonly string[]>;reverse:ReadonlyMap<string,readonly string[]>}>;
+/** 🗂️ The crates of a checkout before they are linked: directory to name, the crates each one depends on, the manifest of the Cargo workspace of each crate and the directories that own sources mounted from outside a crate directory. */
+export type RustIndexV1=Readonly<{byDirectory:ReadonlyMap<string,string>;dependencies:ReadonlyMap<string,readonly string[]>;workspaces?:ReadonlyMap<string,string>;owners?:ReadonlyMap<string,string>}>;
+/** 🗺️ The crates of a checkout: name to directory, directory to name, the crates each one depends on (every dependency table, path dependencies by directory), the crates that depend on each one, the manifest of the Cargo workspace that owns each crate and the directory to crate table of paths (manifest directories and mounted source roots). */
+export type RustGraphV1=Readonly<{directories:ReadonlyMap<string,string>;byDirectory:ReadonlyMap<string,string>;dependencies:ReadonlyMap<string,readonly string[]>;reverse:ReadonlyMap<string,readonly string[]>;workspaces:ReadonlyMap<string,string>;owners:ReadonlyMap<string,string>}>;
 /** 🔁️ A crate reached from the touched crates: how many dependency steps away and through which touched crate. */
 export type RustReachV1=Readonly<{crate:string;depth:number;via:string}>;
 /** 🧾️ What a changeset does to one crate: its files, whether only unobservable bodies changed, whether the changed names are known (`resolved`; a manifest, a build script or an unreadable file is not), the names a dependant can see changed, and why it is not body-only. */
@@ -18,7 +20,7 @@ export type RustChangeV1=Readonly<{crate:string;files:readonly string[];bodyOnly
 /** 🎯️ The crates to check: the touched ones, the dependents that can be affected and how they were found (`touched` only body edits, `callers` the dependents that mention a changed name, `closure` every dependent), or why the set cannot be verified. */
 export type RustScopeV1=Readonly<{touched:readonly string[];dependents:readonly RustReachV1[];mode:"touched"|"callers"|"closure";unverified?:string}>;
 /** 🧱️ A share of the check handed to one worker. */
-export type RustGroupV1=Readonly<{id:number;crates:readonly string[];jobs:number}>;
+export type RustGroupV1=Readonly<{id:number;crates:readonly string[];jobs:number;workspace:string}>;
 /** 🧮️ The first compile error of a crate. */
 export type RustErrorV1=Readonly<{code?:string;message:string;file?:string;line?:number;target?:string}>;
 /** 🚨️ A crate that no longer compiles: which role it has in the change, which touched crates it depends on, whether it was already broken before the change, and its first error. */
@@ -41,8 +43,8 @@ export function validateRustDocumentV1(definition:"Verdict"|"Held"|"Failure"|"Er
  return validateJsonSchemaSubset({$ref:"#/definitions/"+definition},value,schema as never).map(error=>String(typeof error==="string"?error:(error as {message?:string}).message??JSON.stringify(error)));
 }
 
-/** 🗺️ Builds the graph from an index of manifests: only edges between crates of the checkout are kept, in sorted order. */
-export function rustGraphOfIndexV1(index:BrokenIndexV1):RustGraphV1{
+/** 🗺️ Builds the graph from an index of manifests: only edges between crates of the checkout are kept, in sorted order; a crate without a declared workspace belongs to the root manifest. */
+export function rustGraphOfIndexV1(index:RustIndexV1):RustGraphV1{
  const directories=new Map([...index.byDirectory].map(([directory,name])=>[name,directory] as const)),dependencies=new Map<string,readonly string[]>(),reverse=new Map<string,string[]>();
  for(const [crate,needs] of [...index.dependencies].sort((a,b)=>a[0]<b[0]?-1:1)){
   const known=[...new Set(needs)].filter(need=>directories.has(need)&&need!==crate).sort();
@@ -50,21 +52,25 @@ export function rustGraphOfIndexV1(index:BrokenIndexV1):RustGraphV1{
   for(const need of known){const list=reverse.get(need)??[];list.push(crate);reverse.set(need,list);}
  }
  for(const list of reverse.values())list.sort();
- return {directories,byDirectory:index.byDirectory,dependencies,reverse};
+ const workspaces=new Map([...directories.keys()].sort().map(crate=>[crate,index.workspaces?.get(crate)??rules.rootManifest] as const));
+ return {directories,byDirectory:index.byDirectory,dependencies,reverse,workspaces,owners:index.owners??index.byDirectory};
 }
 
-/** 🗺️ The graph of the crates below the policy roots of a checkout. */
-export const rustGraphV1=(root:string):RustGraphV1=>rustGraphOfIndexV1(brokenIndexCratesV1(root));
+/** 🗺️ The graph of the crates below the policy roots of a checkout: manifests read as TOML, each crate linked to its Cargo workspace and to the sources mounted for it from outside its directory. */
+export function rustGraphV1(root:string):RustGraphV1{
+ const crates=rustReadCratesV1(root,rules) as ReadonlyMap<string,RustCrateRowV1>;
+ return rustGraphOfIndexV1({byDirectory:new Map([...crates].map(([directory,row])=>[directory,row.name] as const)),dependencies:new Map([...crates.values()].map(row=>[row.name,row.needs] as const)),workspaces:new Map([...crates.values()].map(row=>[row.name,row.workspace] as const)),owners:rustOwnersV1(crates)});
+}
 
 /** 🔀️ The union of two graphs (the checkout before and after a changeset): an edge of either counts, so a removed dependency still names the crates that used it. */
 export function rustGraphUnionV1(one:RustGraphV1,two:RustGraphV1):RustGraphV1{
- const byDirectory=new Map([...one.byDirectory,...two.byDirectory]),dependencies=new Map<string,string[]>();
+ const byDirectory=new Map([...one.byDirectory,...two.byDirectory]),dependencies=new Map<string,string[]>(),workspaces=new Map([...one.workspaces,...two.workspaces]),owners=new Map([...one.owners,...two.owners]);
  for(const graph of [one,two])for(const [crate,needs] of graph.dependencies)dependencies.set(crate,[...new Set([...dependencies.get(crate)??[],...needs])]);
- return rustGraphOfIndexV1({byDirectory,dependencies});
+ return rustGraphOfIndexV1({byDirectory,dependencies,workspaces,owners});
 }
 
-/** 🎯️ The crate a path belongs to: the nearest ancestor directory with a package manifest. */
-export const rustCrateOfPathV1=(path:string,graph:RustGraphV1):Readonly<{crate:string;dir:string}>|undefined=>brokenCrateOfV1(path,{byDirectory:graph.byDirectory,dependencies:graph.dependencies});
+/** 🎯️ The crate a path belongs to: the nearest ancestor directory that holds a package manifest or is the source root a crate mounts from outside its own directory (`[lib] path = "../../x.rs"`). */
+export const rustCrateOfPathV1=(path:string,graph:RustGraphV1):Readonly<{crate:string;dir:string}>|undefined=>rustOwnerOfPathV1(path,graph.owners);
 
 /** 🔁️ Every crate that depends on a seed, directly or not, with its distance and the seed it was reached through, nearest first then by name; the seeds are not listed. */
 export function rustClosureV1(graph:RustGraphV1,seeds:Iterable<string>):readonly RustReachV1[]{
@@ -151,18 +157,28 @@ export function rustJobsV1(freeMegabytes?:number,limits:RustPolicyV1=rules):numb
  return Math.max(1,Math.min(memory.jobsMaximum,Math.floor(room/memory.ceilingMegabytes)));
 }
 
-/** 🧱️ Splits the scope into groups for the workers: touched crates first (a failure there is found first), then the dependents sorted by directory so crates that share dependencies share a worker, at most `groupCrates` each. */
+/** 🧱️ Splits the scope into groups for the workers: touched crates first (a failure there is found first), then the dependents sorted by directory so crates that share dependencies share a worker; every group holds the crates of one Cargo workspace (one `cargo` call has one manifest), at most `groupCrates` each. */
 export function rustPlanV1(graph:RustGraphV1,scope:RustScopeV1,freeMegabytes?:number,limits:RustPolicyV1=rules):readonly RustGroupV1[]{
  const jobs=rustJobsV1(freeMegabytes,limits),size=limits.gate.groupCrates,groups:RustGroupV1[]=[];
- const chunk=(crates:readonly string[]):void=>{for(let at=0;at<crates.length;at+=size)groups.push({id:groups.length,crates:crates.slice(at,at+size),jobs});};
+ const chunk=(crates:readonly string[]):void=>{
+  const byWorkspace=new Map<string,string[]>();
+  for(const crate of crates){const workspace=graph.workspaces.get(crate)??limits.rootManifest;byWorkspace.set(workspace,[...byWorkspace.get(workspace)??[],crate]);}
+  for(const [workspace,members] of [...byWorkspace].sort((x,y)=>x[0]<y[0]?-1:1))for(let at=0;at<members.length;at+=size)groups.push({id:groups.length,crates:members.slice(at,at+size),jobs,workspace});
+ };
  chunk([...scope.touched].sort());
  chunk(scope.dependents.map(row=>row.crate).sort((a,b)=>(graph.directories.get(a)??a)<(graph.directories.get(b)??b)?-1:1));
  return groups;
 }
 
-/** 🧮️ The command line of one group, after the `repo` binary: `cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs N -p crate ...`; the suites phase swaps in the test arguments. */
+/** 🏷️ The way a workspace is checked: the first workspace kind whose prefix its manifest path starts with (an artifact workspace ships as a wasm component, so it is checked as the library the plugin route builds), else the plain `check` of the gate policy. */
+export function rustKindOfWorkspaceV1(workspace:string,limits:RustPolicyV1=rules):Readonly<{kind:string;checkArguments:readonly string[]}>{
+ const row=limits.workspaceKinds.find(kind=>workspace.startsWith(kind.prefix));
+ return row===undefined?{kind:"native",checkArguments:limits.gate.checkArguments}:{kind:row.kind,checkArguments:row.checkArguments};
+}
+
+/** 🧮️ The command line of one group, after the `repo` binary: `cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json [--manifest-path <workspace manifest>] --jobs N -p crate ...`; a workspace other than the root one is named by its manifest, an artifact workspace is checked as its library, the suites phase swaps in the test arguments. */
 export function rustArgumentsV1(group:RustGroupV1,phase:"check"|"suites",limits:RustPolicyV1=rules):readonly string[]{
- return [...limits.gate.prefix,...(phase==="check"?limits.gate.checkArguments:limits.gate.suiteArguments),"--jobs",String(group.jobs),...group.crates.flatMap(crate=>["-p",crate])];
+ return [...limits.gate.prefix,...(phase==="check"?rustKindOfWorkspaceV1(group.workspace,limits).checkArguments:limits.gate.suiteArguments),...group.workspace===limits.rootManifest?[]:[limits.manifestArgument,group.workspace],"--jobs",String(group.jobs),...group.crates.flatMap(crate=>["-p",crate])];
 }
 
 /** 🧾️ Merges what the groups said into one verdict. `errors` are the first compile errors by crate, `built` the crates that produced an artifact, `faults` the groups that failed without naming a crate (cargo itself failed: manifest, lock file, resolution). A failing crate is `preexisting` when `known` (the broken board) lists it with the same error code and file; only other failures fail the verdict. A scope that cannot be verified is `unverified`. A planned crate that neither failed nor built is `blocked`. */

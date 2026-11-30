@@ -547,3 +547,23 @@ fn a_finished_trace_commits_one_trace_layer_of_its_source_and_no_source_commits_
     sourceless.press(pointer("trace", [3.0, 4.0])).unwrap();
     assert!(sourceless.traced(base(&document), None).unwrap().artifact_mutations.is_empty(), "no image source yields nothing");
 }
+
+/// 🔎️ A trace continuation that cannot continue says why (a silent `Emit::default()` made a trace press after an image import vanish without a trace): a continuation whose base revision is not the document's names `drawing.trace.stale-document`, one for another utility names `drawing.trace.utility-changed`.
+#[test]
+fn an_abandoned_trace_continuation_is_a_named_fault_not_a_silent_nothing() {
+    let document = semio_s_artifact_draw_drawing_model::default_drawing_document("trace-continuation", None);
+    let history = semio_plugin::HistoryView::empty();
+    let operation = base(&document).operation.expect("admitted operation");
+    let view = ArtifactView::with_operation(&document, &history, operation.clone());
+    let config = NoConfig::default();
+    let config_view = ConfigView { snapshot: &config, window: None };
+    let payload = CanvasPointerDown { x: 1.0, y: 1.0, width: 10.0, height: 10.0, generation: Some(1), base_revision: Some("0".repeat(64)), app_instance_id: Some(operation.app_instance_id), parent_document_id: Some(operation.parent_document_id.to_string()), operation_id: Some(operation.operation_id), ..Default::default() };
+    let mut session = admitted_session("trace", "trace-seed");
+    session.window_transient.trace_pointer_generation = 1;
+    let stale = handle(&payload, &view, &config_view, &mut session).expect_err("a stale base is refused by name");
+    assert!(format!("{stale:?}").contains("drawing.trace.stale-document"), "{stale:?}");
+    let mut moved = admitted_session("selectDirect", "trace-seed");
+    moved.window_transient.trace_pointer_generation = 1;
+    let utility = handle(&payload, &view, &config_view, &mut moved).expect_err("a changed utility is refused by name");
+    assert!(format!("{utility:?}").contains("drawing.trace.utility-changed"), "{utility:?}");
+}

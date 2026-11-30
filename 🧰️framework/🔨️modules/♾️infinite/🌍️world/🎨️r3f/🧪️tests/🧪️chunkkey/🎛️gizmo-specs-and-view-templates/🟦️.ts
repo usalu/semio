@@ -1,10 +1,12 @@
 /** 🎛️ The projection gizmo spec, the orbit view and kind switch specs, the template selection and mode options, the rig seed and the orbit view templates and layout descriptors suites of the infinite world r3f module. */
+import { uiI18n } from "@semio-tech/ui-react";
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 
 export async function registerGizmoSpecAndViewTemplateTests(vitest: NonNullable<ImportMeta["vitest"]>, dependencies: import("../../../🟦️.tsx").WorldR3fTestDependencies): Promise<void> {
   const { ORBIT_CAMERA_VIEW_COMMAND, ThreePerspectiveCamera, Vector3, WORLD_PROJECTION_KINDS, WorldOrbitCameraViewRigSeedApply, applyOrbitProjectionToCameraState, computeWorldProjectionPose, createOrbitCameraViewLayoutDescriptors, createOrbitCameraViewTemplates, createWorldProjectionTemplates, dispatchProjectionGizmoHit, orbitCameraViewRigApplyToken, orbitViewToWorldProjectionSpec, resolveOrbitCameraViewFromTemplateId, resolveProjectionGizmoSpec, shouldApplyOrbitCameraViewRigSeed, worldProjectionDefaults, worldProjectionFamily, worldProjectionKindSwitchSpec, worldProjectionModeOptions, worldProjectionSpecToOrbitView, worldProjectionSwitchTreeItems, worldProjectionTemplateApplySpec, worldProjectionTemplateSelectionId } = dependencies;
   const { describe, expect, it, vi } = vitest;
+  await uiI18n.changeLanguage("en");
 
   type OrbitCameraViewId = import("../../../🟦️.tsx").OrbitCameraViewId;
   type WorldProjectionSpec = import("../../../🟦️.tsx").WorldProjectionSpec;

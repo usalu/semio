@@ -1,7 +1,5 @@
 extern crate semio_os_kernel as protocol;
 extern crate semio_os_kernel as store;
-#[path = "../../../../🧪️tests/🧰️support/🦀️.rs"]
-mod context;
 use semio_s_artifact_cad_cad_panels::inspection::*;
 use semio_s_artifact_cad_cad_picking;
 use semio_s_artifact_cad_cad_kit::{editor::cad::terminology::typology_label, editor::cad::terminology::CadLabels};
@@ -45,6 +43,7 @@ fn forest_object_panel(view_state: &ViewModel, ids: &[&str]) -> String {
 
 #[semio_framework_async_macros::async_test]
 async fn summary_counts_every_pane_object_without_a_selection() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let scene = forest_play_scene();
     let expected: usize = CadPaneId::all().into_iter().map(|pane| forest_view().panes.pane(pane).objects.len()).sum();
     assert!(expected > 20, "the forest document lists objects in every pane");
@@ -57,6 +56,7 @@ async fn summary_counts_every_pane_object_without_a_selection() {
 
 #[semio_framework_async_macros::async_test]
 async fn live_object_selection_renders_its_fields() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let working = forest_working_scene();
     let object = &working.building_objects[0];
     let json = forest_object_panel(&ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native), &[object.id.as_str()]);
@@ -70,6 +70,7 @@ async fn live_object_selection_renders_its_fields() {
 
 #[semio_framework_async_macros::async_test]
 async fn multi_selection_inspector_titles_the_count() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let working = forest_working_scene();
     let ids: Vec<&str> = working.building_objects.iter().take(3).map(|object| object.id.as_str()).collect();
     let json = forest_object_panel(&ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native), &ids);
@@ -81,12 +82,14 @@ async fn multi_selection_inspector_titles_the_count() {
 
 #[semio_framework_async_macros::async_test]
 async fn unknown_selection_ids_fall_back_to_the_summary() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let json = forest_object_panel(&ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native), &["object-that-was-deleted"]);
     assert!(json.contains("Objects:"), "{json}");
 }
 
 #[semio_framework_async_macros::async_test]
 async fn selected_reference_renders_fields_and_bounded_patch_rows() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let scene = forest_play_scene();
     let reference = scene.references_by_model_definition_id.get(CAD_MODEL_DEFINITION_ENERGY).and_then(|references| references.first()).expect("energy reference").clone();
     let runtime = CadPlayRuntime { selected_reference_model_definition_id: Some(CAD_MODEL_DEFINITION_ENERGY.into()), selected_reference_id: Some(reference.id.clone()), ..CadPlayRuntime::default() };
@@ -101,6 +104,7 @@ async fn selected_reference_renders_fields_and_bounded_patch_rows() {
 
 #[semio_framework_async_macros::async_test]
 async fn selected_node_renders_read_only_rows() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let scene = forest_play_scene();
     let node = scene.nodes.first().expect("forest node").clone();
     let runtime = CadPlayRuntime { selected_node_ids: vec![node.id.clone()], ..CadPlayRuntime::default() };
@@ -115,6 +119,7 @@ async fn selected_node_renders_read_only_rows() {
 /// object's own (author-fixed) field group out of the panel.
 #[semio_framework_async_macros::async_test]
 async fn a_wide_selection_windows_its_ids_by_raw_id_without_starving_the_field_group() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let working = forest_working_scene();
     let ids: Vec<&str> = working.building_objects.iter().map(|object| object.id.as_str()).collect();
     assert!(ids.len() >= 4, "this law needs a multi-object pane, found {}", ids.len());
@@ -145,6 +150,7 @@ async fn a_wide_selection_windows_its_ids_by_raw_id_without_starving_the_field_g
 
 #[semio_framework_async_macros::async_test]
 async fn cad_labels_resolve_native_by_default() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let working = forest_working_scene();
     let json = forest_object_panel(&ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native), &[working.objects[0].id.as_str()]);
     assert!(json.contains("\"Object\""), "{json}");
@@ -153,6 +159,7 @@ async fn cad_labels_resolve_native_by_default() {
 
 #[semio_framework_async_macros::async_test]
 async fn cad_labels_resolve_reuse_terminology_in_english() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let working = forest_working_scene();
     let view_state = ViewModel { terminology: Terminology::Reuse, locale: Locale::En, ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) };
     let json = forest_object_panel(&view_state, &[working.objects[0].id.as_str()]);
@@ -162,6 +169,7 @@ async fn cad_labels_resolve_reuse_terminology_in_english() {
 
 #[semio_framework_async_macros::async_test]
 async fn cad_labels_resolve_reuse_terminology_in_german() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let working = forest_working_scene();
     let view_state = ViewModel { terminology: Terminology::Reuse, locale: Locale::De, ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) };
     assert!(forest_object_panel(&view_state, &[working.objects[0].id.as_str()]).contains("Baukomponente"));
@@ -169,6 +177,7 @@ async fn cad_labels_resolve_reuse_terminology_in_german() {
 
 #[semio_framework_async_macros::async_test]
 async fn cad_labels_resolve_native_terminology_in_german() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let working = forest_working_scene();
     let view_state = ViewModel { terminology: Terminology::Native, locale: Locale::De, ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) };
     let json = forest_object_panel(&view_state, &[working.objects[0].id.as_str()]);
@@ -177,6 +186,7 @@ async fn cad_labels_resolve_native_terminology_in_german() {
 
 #[semio_framework_async_macros::async_test]
 async fn cad_labels_resolve_reuse_terminology_for_primitive() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let working = forest_working_scene();
     let view_state = ViewModel { terminology: Terminology::Reuse, locale: Locale::De, ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) };
     let json = forest_object_panel(&view_state, &[working.objects[0].id.as_str()]);

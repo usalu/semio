@@ -157,7 +157,26 @@ def wait_label(label):
 
 if not os.path.exists(REPORT):
     open(REPORT, "w").write("# Draw native tests (2026-11-28)\n\nSteps run serially, one capacity request at a time; green means `test result: ok` with more than zero tests.\n")
-if "--from-a2" in sys.argv or "--from-a4" in sys.argv:
+if "--post-patch" in sys.argv:
+    F1 = ["panels::", "window_laws", "envelope_laws", "command_laws", "delete_follows_the_armed_utility", "two_windows_with_different_armed_utilities_delete_different_things", "delete_selection_is_a_document_command_and_no_id_is_both_command_and_action", "original_export_read_returns_under_exact_physical_grants"]
+    p1, t1, r1, c1 = run_step("pp1", ["test", "--no-fail-fast", "-p", PKG + "-editor-interaction-tests", "-p", PKG + "-editor-tests", "-p", PKG + "-editor-tests-2", "-p", PKG + "-editor-commands-tests", "--"] + F1 + ["--nocapture", "--test-threads=1"], extra_env={"A2_OUT": "1"})
+    report("Step (pp1) after the patch batch: panel, window, envelope, delete, command and export-read laws", [("interaction-tests + editor-tests + editor-tests-2 + editor-commands-tests", p1, t1, r1, c1)])
+    coverage("(pp1) post-patch laws", p1, F1)
+    fault_lines = sorted(set(re.findall(r"\[TRACE\] Drawing live envelope load faulted: .*", t1)))
+    open(REPORT, "a").write("\n".join(["", "Envelope refusal text (verbatim, distinct):"] + ([f"- `{l[:900]}`" for l in fault_lines] or ["- none printed"]) + work_close_report(t1) + ["", "`[returned-pump` lines in this request:"] + ([f"- `{l[:600]}`" for l in dict.fromkeys(l for l in t1.splitlines() if "[returned-pump" in l)][:12] or ["- none printed"])) + "\n")
+    WL = ["drawing_owned_serializer_original_routes", "drawing_owned_cad_text_and_json_routes_emit_independently_readable_bytes", "drawing_compressed_png_original_funding", "original_export_blocked_font_reservation_returns_to_the_same_caller"]
+    p2, t2, r2, c2 = run_step("pp2", ["test", "--no-fail-fast", "-p", PKG + "-write", "--"] + WL + ["--nocapture", "--test-threads=1"])
+    report("Step (pp2) write crate laws after the patch batch", [(PKG + "-write", p2, t2, r2, c2)])
+    coverage("(pp2) write laws", p2, WL)
+    open(REPORT, "a").write("\n".join(pump_report(t2, WL[:3])) + "\n")
+    for rnd_, ws_, crates_ in (("8", ".", "semio-plugin-ownership,semio-plugin-document-media,semio-plugin-instance-docs"), ("9", "🧰️framework", "semio-framework-job")):
+        subprocess.run([sys.executable, os.path.join(T, "native-check-fw-2026-11-28.py"), rnd_, ws_, crates_])
+    lab3, text3, results3, ce3 = run_step("a3w", ["test", "--no-fail-fast", "-p", "semio-plugin-ownership", "--", "eight_pending_worker_admissions_on_one_source", "a_second_pending_worker_is_admitted", "--nocapture"], ws=".")
+    report("Step (a3) worker admission laws, semio-plugin-ownership (repo-root workspace)", [("semio-plugin-ownership", lab3, text3, results3, ce3)])
+    coverage("(a3) worker admission laws", lab3, ["eight_pending_worker_admissions_on_one_source", "a_second_pending_worker_is_admitted"])
+    stranded = [l for l in text3.splitlines() if re.search(r"stranded|STRANDED|phase", l)][:20]
+    open(REPORT, "a").write("\n" + ("Verbatim stranded-phase lines:\n" + "\n".join(f"- `{l[:700]}`" for l in stranded) if stranded else "Verbatim stranded-phase lines: none printed") + "\n")
+elif "--from-a2" in sys.argv or "--from-a4" in sys.argv:
     lab = "a2f-r0"
     if "--from-a2" in sys.argv:
         FILTERS = ["layers_panel_lists_default_layer", "catalogue_panel_lists_the_ten_draggable_layer_kinds_and_no_boolean_operation_rows", "drawing_labels_translate_panels_in_german", "export_document_downloads_png_dxf_and_dwg", "eight_concurrently_admitted", "original_export_read_returns_under_exact_physical_grants", "envelope_laws"]
@@ -188,8 +207,8 @@ if "--from-a2" in sys.argv or "--from-a4" in sys.argv:
     LAWS_W = ["drawing_owned_serializer_original_routes", "drawing_owned_cad_text_and_json_routes_emit_independently_readable_bytes", "drawing_compressed_png_original_funding"]
     logs = sorted(glob.glob(os.path.join(G, f"g28-{lab}-a*.txt")))[-1:] + sorted(glob.glob(os.path.join(G, f"g28-{labw}-a*.txt")))[-1:]
     open(REPORT, "a").write("\n".join(pump_report(textw, LAWS_W) + rebuild_evidence(logs)) + "\n")
-    lab3, text3, results3, ce3 = run_step("a3w", ["test", "--no-fail-fast", "-p", "semio-plugin-ownership", "--", "eight_pending_worker_admissions_on_one_source", "a_second_pending_worker_is_admitted", "--nocapture"], ws="🧰️framework")
-    report("Step (a3) worker admission laws, semio-plugin-ownership (WS=🧰️framework)", [("semio-plugin-ownership", lab3, text3, results3, ce3)])
+    lab3, text3, results3, ce3 = run_step("a3w", ["test", "--no-fail-fast", "-p", "semio-plugin-ownership", "--", "eight_pending_worker_admissions_on_one_source", "a_second_pending_worker_is_admitted", "--nocapture"], ws=".")
+    report("Step (a3) worker admission laws, semio-plugin-ownership (repo-root workspace)", [("semio-plugin-ownership", lab3, text3, results3, ce3)])
     coverage("(a3) worker admission laws", lab3, ["eight_pending_worker_admissions_on_one_source", "a_second_pending_worker_is_admitted"])
     stranded = [l for l in text3.splitlines() if re.search(r"stranded|STRANDED|phase", l)][:20]
     open(REPORT, "a").write("\n" + ("Verbatim stranded-phase lines:\n" + "\n".join(f"- `{l[:700]}`" for l in stranded) if stranded else "Verbatim stranded-phase lines: none printed") + "\n")
@@ -212,7 +231,7 @@ b = [c for c in b if c in members_all]
 done = set(b) | {PKG + "-editor-tests", PKG + "-editor-tests-2"}
 c = [m for m in members_all if m not in done]
 for step, crates in (("Step (b) write, editor-io-commands, editor lib", b), ("Step (c) remaining drawing crates", c)):
-    if ("--from-a2" in sys.argv or "--from-a4" in sys.argv) and step.startswith("Step (b)"): crates = [x for x in crates if not x.endswith("-write")]
+    if ("--from-a2" in sys.argv or "--from-a4" in sys.argv or "--post-patch" in sys.argv) and step.startswith("Step (b)"): crates = [x for x in crates if not x.endswith("-write")]
     labs = []
     for crate in crates:
         lab, text, results, ce = run_step("d-" + crate.replace("semio-s-artifact-draw-drawing", "dd"), ["test", "--no-fail-fast", "-p", crate] + (["--lib"] if crate.endswith("-editor") else []))

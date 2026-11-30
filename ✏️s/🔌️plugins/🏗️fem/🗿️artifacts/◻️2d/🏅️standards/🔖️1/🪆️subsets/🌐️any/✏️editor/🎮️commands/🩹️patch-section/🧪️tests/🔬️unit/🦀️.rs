@@ -77,3 +77,25 @@ async fn patch_section_with_the_current_value_emits_nothing_2d() {
     let emitted = emit(&demo(), PatchSection { id: "rafter".into(), field: "name".into(), value: "Timber Rafter 80x180".into() }).expect("handle");
     assert!(emitted.artifact_mutations.is_empty());
 }
+
+/// 🛡️ LAW: a section area of zero passes the command (it only parses the number) and the mounted commit refuses it on the diff's own `Fatal` message: typed refusal (`mutation.invariant`), no history row, no change to the document, EN and DE notices.
+#[semio_framework_async_macros::async_test]
+async fn a_section_patch_the_diff_guard_rejects_commits_nothing_2d() {
+    use semio_plugin::PluginApp as _;
+    let mut app = crate::context::fem2d_app();
+    let id = app.snapshot_ref().sections.iter().next().expect("a section").id.as_str().to_string();
+    let rows = |patch: semio_framework::kernel::HistoryPatch| patch.upserts.into_iter().map(|row| (row.seq, row.action_id, row.applied)).collect::<Vec<_>>();
+    let history_before = rows(app.history_snapshot().await.expect("history"));
+    let document_before = format!("{:?}", app.snapshot_ref().sections);
+    let outcome = crate::context::dispatch_outcome(&mut app, Fem2dCommand::PatchSection(PatchSection { id, field: "area".into(), value: "0".into() })).await;
+    let rows_after = rows(app.history_snapshot().await.expect("history"));
+    assert!(outcome.as_ref().is_err_and(|refusal| refusal.contains("mutation.invariant")), "typed refusal expected: {outcome:?}, history {history_before:?} -> {rows_after:?}, document {:?}", app.snapshot_ref().sections);
+    assert_eq!(rows(app.history_snapshot().await.expect("history")), history_before, "a refused commit leaves no history row");
+    assert_eq!(format!("{:?}", app.snapshot_ref().sections), document_before, "a refused commit leaves the document unchanged");
+    let table = semio_framework::fault_notice_definitions(<semio_s_artifact_fem_2d_editor::editor::fem2d::Fem2dPlayApp as semio_plugin::ArtifactEditor>::fault_notices());
+    assert!(semio_framework::validate_fault_notices(&table).is_empty());
+    for (locale, expected) in [(semio_ui_locale::Locale::En, "Nothing was changed"), (semio_ui_locale::Locale::De, "Nichts wurde geändert")] {
+        let shown = semio_framework::fault_notice_text(&table, "mutation.invariant", None, semio_ui_locale::Terminology::Native, locale).expect("notice");
+        assert!(shown.contains(expected), "{locale:?}: {shown}");
+    }
+}

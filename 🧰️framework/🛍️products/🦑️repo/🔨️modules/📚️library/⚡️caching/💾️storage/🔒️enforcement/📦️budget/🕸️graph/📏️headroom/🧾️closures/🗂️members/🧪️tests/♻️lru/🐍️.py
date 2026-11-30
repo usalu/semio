@@ -28,7 +28,7 @@ def unit(name):
 
 
 def accelerator(name):
-    return re.search(r"\.records/|^mr/", name) is not None
+    return re.search(r"\.records/|^(?:mr|oc)/", name) is not None
 
 
 def retire_entries(case):
@@ -48,22 +48,30 @@ def retire_entries(case):
     remaining = sum(leaf["bytes"] for leaf in case["leaves"]) + case["otherBytes"]
     order = sorted(units.values(), key=lambda r: (r["newest"], r["key"]))
     shed, retired = [], []
+    held = lambda row: case.get("pinned", False) and row["key"].startswith("oc/")
     for row in order:
         if remaining <= case["targetBytes"]:
             break
-        if not row["has_fast"] or case["now"] - row["newest"] < case["protectedMs"]:
+        if not row["has_fast"] or held(row) or case["now"] - row["newest"] < case["protectedMs"]:
             continue
         shed.append(row["key"])
         remaining -= row["fast"]
     for row in order:
         if remaining <= case["targetBytes"]:
             break
-        if not row["has_rest"] or case["now"] - row["newest"] < case["protectedMs"]:
+        if not row["has_rest"] or held(row) or case["now"] - row["newest"] < case["protectedMs"]:
             continue
         retired.append(row["key"])
         remaining -= row["rest"]
     return {"shed": sorted(shed), "retired": sorted(retired), "remainingBytes": max(0, remaining)}
 
 
-handler = retire_entries if len(sys.argv) > 2 and sys.argv[2] == "entries" else retire
+def retire_group(case):
+    held = lambda leaf: case.get("pinned", False) and leaf["name"].startswith("oc/")
+    free = sum(leaf["bytes"] for leaf in case["leaves"] if not held(leaf))
+    return {"retiredFiles": sorted(leaf["name"] for leaf in case["leaves"] if not held(leaf)), "remainingBytes": sum(leaf["bytes"] for leaf in case["leaves"]) - free}
+
+
+mode = sys.argv[2] if len(sys.argv) > 2 else ""
+handler = retire_group if mode == "group" else retire_entries if mode == "entries" else retire
 print(json.dumps([handler(case) for case in json.load(open(sys.argv[1], encoding="utf8"))["cases"]]))

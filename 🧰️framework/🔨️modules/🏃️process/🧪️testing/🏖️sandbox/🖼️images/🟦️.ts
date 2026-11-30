@@ -1,7 +1,17 @@
 import { requireNativeStorageRootCapabilityV1 } from "../../../📦️artifacts/🏗️native-build/💾️storage/🛂️root-capability/🟦️.ts";
+import { parseNativeImageHoldersV1 } from "../../../📦️artifacts/🏗️native-build/💾️storage/🍎️image/🔁️detach/🟦️.ts";
 import { spawnSync } from "node:child_process";
 import { readdirSync, realpathSync } from "node:fs";
 import { join, resolve, sep } from "node:path";
+
+/** 🛟️ Detaches a disk image politely and forces it only when nothing holds a file open on it: a busy image is looked at with `lsof` on its mount point and is never force-detached while a process still has open files there (its writers would lose data); when the holders cannot be read the answer is `false` as well. `device` is what `hdiutil` detaches (a device or the mount point), `mount` is what `lsof` looks at. */
+export function detachDiskImageGuardedV1(device: string, mount: string = device, run: (program: string, args: readonly string[]) => Readonly<{ status: number | null; stdout?: string | null; error?: Error }> = (program, args) => spawnSync(program, [...args], { encoding: "utf8" })): boolean {
+  if (run("/usr/bin/hdiutil", ["detach", device]).status === 0) return true;
+  const listing = run("lsof", ["-F", "pc", "+f", "--", mount]);
+  if (listing.error !== undefined || (listing.status !== 0 && listing.status !== 1)) return false;
+  if (parseNativeImageHoldersV1(listing.status === 0 ? listing.stdout ?? "" : "").length > 0) return false;
+  return run("/usr/bin/hdiutil", ["detach", "-force", device]).status === 0;
+}
 
 /** 🧲️ Lists the attached macOS disk images through the system tool, deepest backing file first. */
 export function attachedDiskImagesV1(): readonly Readonly<{ image: string; target: string; device: string }>[] {
@@ -47,8 +57,7 @@ export function detachDiskImagesUnderV1(root: string): readonly string[] {
   const prefix = real + sep, detached: string[] = [];
   for (const { image, target } of attachedDiskImagesV1()) {
     if (!image.startsWith(prefix)) continue;
-    const plain = spawnSync("/usr/bin/hdiutil", ["detach", target], { encoding: "utf8" });
-    if (plain.status === 0 || spawnSync("/usr/bin/hdiutil", ["detach", "-force", target], { encoding: "utf8" }).status === 0) detached.push(image);
+    if (detachDiskImageGuardedV1(target)) detached.push(image);
   }
   return detached;
 }

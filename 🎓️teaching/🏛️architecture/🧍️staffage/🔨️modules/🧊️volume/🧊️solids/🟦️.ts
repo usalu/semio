@@ -10,8 +10,10 @@
  * @see ../../../🧬️schema/🟦️.ts — `AuthoredVolume`, `VolumeSolid`, `ThermalSolid`, `StructuralSolid`
  * @see ../../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🧬️schema/🟦️.ts — `Solid`
  */
-import type { AuthoredVolume, RepresentationKey, ScaleVolume, Slug, StructuralPart, VolumeList, VolumeSolid } from "../../../🧬️schema/🟦️.ts";
-import type { Solid } from "../../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🟦️.ts";
+import type { Asset, AuthoredVolume, RepresentationKey, ScaleVolume, Slug, StructuralPart, VolumeList, VolumeSolid } from "../../../🧬️schema/🟦️.ts";
+import type { StyleVolume } from "../../../🧬️schema/🎭️style/🟦️.ts";
+import type { Shell, Solid } from "../../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🟦️.ts";
+import type { Styling } from "../../🔗️contracts/🟦️.ts";
 import { mirrorRepeat, mirrorTransform } from "../🧭️frame/🟦️.ts";
 import { ModelRequestError } from "../🚫️refusal/🟦️.ts";
 
@@ -32,6 +34,25 @@ export function authoredAt(volumes: Readonly<Record<string, ScaleVolume>> | unde
   return found;
 }
 
+const STYLED = new WeakMap<StyleVolume, AuthoredVolume>();
+
+/** 🎭️ The styled body of a rendition at a scale as an authored volume: the swatch solids as `body`, no thermal and no structural solids (those scenes are measured and come from the realistic asset), the four decisions as notes. The same object for the same styled volume, so the caches keyed by volume hold. Throws `model-style-scale-unavailable` for a scale the rendition does not model: no fallback to the realistic volume or to another scale. */
+export function styledAt(styling: Styling, scale: number, asset: Slug): AuthoredVolume {
+  if (!SCALE_KEYS.includes(`${scale}` as RepresentationKey)) throw new ModelRequestError("model-scale-unknown", `${asset} 1:${scale}`);
+  const found = styling.rendition.volumes?.[`${scale}` as RepresentationKey];
+  if (found === undefined || found.status !== "authored") throw new ModelRequestError("model-style-scale-unavailable", `${asset} ${styling.style.id} 1:${scale}`);
+  let made = STYLED.get(found);
+  if (made === undefined) {
+    const { essence, proportions, simplified, omitted } = found.decisions;
+    made = { status: "authored", denominator: found.denominator, body: found.body, thermal: [], structure: [], decisions: [essence, proportions, simplified, omitted] };
+    STYLED.set(found, made);
+  }
+  return made;
+}
+
+/** 🪞️ The asset whose volume at a scale is the styled body of the rendition: the one asset every pipeline that reads `asset.volumes[scale]` (the posed soup of the axonometric depiction, its caches keyed by volume) draws the style from, the asset otherwise untouched. Throws like {@link styledAt}. */
+export const styledAssetOf = (asset: Asset, styling: Styling, scale: number): Asset => ({ ...asset, volumes: { ...asset.volumes, [`${scale}`]: styledAt(styling, scale, asset.id) } as Asset["volumes"] });
+
 /** 🔗️ The solids of a list with the `{ of }` references resolved to the geometry of their body solid (the reference keeps its own id and binding); throws `model-bad-reference` for a reference that names no body solid. */
 export function listOf(volume: AuthoredVolume, list: VolumeList): readonly ListSolid[] {
   const body = new Map<Slug, VolumeSolid>(volume.body.map((solid) => [solid.id, solid]));
@@ -49,11 +70,12 @@ export function listOf(volume: AuthoredVolume, list: VolumeList): readonly ListS
 const tagsOf = (solid: ListSolid): readonly Slug[] => [solid.role, ...(solid.region === undefined ? [] : [`region-${solid.region}`]), ...(solid.layer === undefined ? [] : [`layer-${solid.layer}`]), ...(solid.member === undefined ? [] : [`member-${solid.member}`]), ...(solid.part === undefined ? [] : [`part-${solid.part}`]), ...(solid.tags ?? [])];
 
 /** 🔺️ One volume solid as a kernel solid on node `node` (default its bone) with material `material`. */
-export function solidOf(solid: ListSolid, material: Slug, node: Slug = solid.bone): Solid {
+export function solidOf(solid: ListSolid, material: Slug, node: Slug = solid.bone, shell?: Shell): Solid {
   const common = {
     id: solid.id,
     node,
     material,
+    ...(shell === undefined ? {} : { shell }),
     tags: tagsOf(solid),
     transform: mirrorTransform(solid.transform),
     ...(solid.repeat === undefined ? {} : { repeat: mirrorRepeat(solid.repeat)! }),

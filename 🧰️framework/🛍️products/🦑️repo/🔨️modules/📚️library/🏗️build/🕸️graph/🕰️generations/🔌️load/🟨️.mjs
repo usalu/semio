@@ -7,6 +7,8 @@ import{GENERATION_POLICY_V1,carriedStagesV1,canonicalJsonV1,compareCodePointsV1,
 import{createGraphPhaseClockV1}from"../../⏱️phases/🟨️.mjs";
 import{decodeVerifiedScopeV1}from"../🔭️coverage/🟨️.mjs";
 import{readPinnedGenerationV1}from"../🧷️pin/🟨️.mjs";
+import{createOwnerRecordsWiringV1}from"../🧾️owner-records/🔌️wiring/🟨️.mjs";
+import{ownerFactDigestsV1}from"../🧾️owner-records/📌️env-pins/🟨️.mjs";
 import{CUSTODY_POLICY_V1}from"../🔐️custody/🟨️.mjs";
 import{closureMissingErrorV1}from"../../🩹️closure-repair/🟨️.mjs";
 import{prepareClosureRepairV1,readClosureRepairV1,recoverClosureRepairV1,verifyClosureRepairCandidateV1}from"../🩹️closure-repair/🟨️.mjs";
@@ -598,7 +600,7 @@ async function discoverWithCustodyV1(claim,signal,discover){
 /** 🕰️ Loads the all-workspace graph (a command whose front door offered a yield ticket and that only waits for a peer's build ends instead of waiting: see `../🛌️yield`), the closure of some projects, or the slice of a selected scope (tasks or literal owners) from the newest sealed generation; `lean` answers only project and target names. A shared reader verifies and serves it without ever taking a writer; only a stale or missing generation enters the builder custody, where a holder that finds the work done by a peer serves that generation. Complete derived answers stay within this load and store root; each fresh attempt rechecks their support and compares them to its current rows.
  * `host` binds the repository: `release()` (optional: drops the in-process caches a construction filled, called once the graph is assembled so a process that goes on to run for hours keeps only the graph), `identity()`, `implementationRows()`, `withShared(body)`, `withBuilder(body)`, `storeOptions(store, control)`, `membership(previous, signal)`, `discoverPart(spec, signal)`, `expand(projects, control)`, `expansionLimits`, `readGraph(value)`, `readLean(value)`, `clock(control)`, `say(key, fields)` and the constants `workspaceRoot`, `namedInputs`, `registryDigest`, `signal`.
  */
-export async function loadGenerationGraphV1(host,{policy="fresh",closure,sealedOnly=false,selection,slice,lean,pin,externalInputs=[]}={}){
+export async function loadGenerationGraphV1(host,{policy="fresh",closure,sealedOnly=false,selection,slice,lean,pin,externalInputs=[],rowsOnly=false}={}){
  externalInputs=readGenerationExternalInputsV1(externalInputs);
  await host.preflight?.();
  const requestedAt=graphQueueRequestedAtV1()??Date.now(),identity=await host.identity(),roots=slice?[...new Set(slice.roots)]:closure?[...new Set(closure)]:undefined,rows=pin===undefined?await host.implementationRows():[],implementation=implementationDigestV1(rows),scoped=scopeImplementationRowsV1(rows),limits=host.expansionLimits??{maximumProjects:GENERATION_POLICY_V1.expansionMaximumProjects,maximumBytes:GENERATION_POLICY_V1.expansionMaximumBytes};
@@ -615,7 +617,7 @@ export async function loadGenerationGraphV1(host,{policy="fresh",closure,sealedO
   }
   if(!localHead&&!sealedOnly&&!builder&&host.exchange?.ahead&&pin===undefined&&!wholeCurrent&&await host.exchange.ahead({root:options.root,fs:options.fs??createNodeFilePortV1(),signal:host.signal,implementation}).catch(()=>false))return{needsBuild:true,pending:{generation:-1,dirty:[],roots:{},structural:true},generation:-1};
   let answers=answersByRoot.get(options.root);if(!answers)answersByRoot.set(options.root,answers=createAnswersV1({root:options.root,fs:options.fs,durable:options.durableAnswers!==false,workspaceRoot:host.workspaceRoot}));
-  const engine=createGenerationStoreV1({...options,answers,workspaceRoot:host.workspaceRoot,say:(key,fields)=>host.say(key,fields)}),progress=custodyProgressV1(builder,createGenerationProgressV1(host.clock(control)));
+  const records=createOwnerRecordsWiringV1({fs:options.fs??createNodeFilePortV1(),root:options.root,implementation,language:host.language}),engine=records.wrap(createGenerationStoreV1({...options,answers,workspaceRoot:host.workspaceRoot,onWave:records.onWave,say:(key,fields)=>host.say(key,fields)})),progress=custodyProgressV1(builder,createGenerationProgressV1(host.clock(control)));
    const closeStore={root:options.root,fs:options.fs??createNodeFilePortV1(),signal:host.signal,progress:(done,total)=>done%64===0||done===total?progress({phase:"closures",done,total}):undefined},verifyClosure=host.verifyClosure?.bind(host);
    let stagedDelta;
    const prepare=async(expected,missing)=>{
@@ -683,9 +685,10 @@ export async function loadGenerationGraphV1(host,{policy="fresh",closure,sealedO
    if(current.pointer.manifest!==localHead.manifest&&(!result.published||current.manifest.parent!==localHead.manifest))return;
   }
   if(result.needsBuild)return{needsBuild:true,pending:result.pending,planned:result.planned,generation:(await engine.read(host.signal))?.pointer.generation??-1};
+  if(rowsOnly){const sealed=await engine.read(host.signal),manifest=result.current.manifest,index=await engine.readIndex(manifest.factIndex);return{result:{...result,base:sealed?.pointer.generation??-1,facts:index?ownerFactDigestsV1(index,result.names??Object.keys(manifest.owners)):{}}};}
   const generation=result.current.manifest.generation;
   if(result.ephemeral)host.say("overlay",{generation:result.current.manifest.generation-1,computed:result.computed,seconds:Math.round((Date.now()-started)/1000)});
-  else if(result.served==="current"){host.say(result.current.manifest.implementation===implementation?"current":"stale",{generation});if(roots===undefined&&sealedAgeSeconds!==undefined)host.say("sealedAge",{generation,owners:Object.keys(result.current.manifest.owners).length,age:generationAgeTextV1(sealedAgeSeconds)});}
+  else if(result.served==="current"||result.served==="records"){host.say(result.current.manifest.implementation===implementation?"current":"stale",{generation});if(roots===undefined&&sealedAgeSeconds!==undefined)host.say("sealedAge",{generation,owners:Object.keys(result.current.manifest.owners).length,age:generationAgeTextV1(sealedAgeSeconds)});}
   else if(result.served==="covered")host.say("covered",{generation});
   else if(result.served==="pinned")host.say("pinned",{generation,count:result.names?result.names.size:Object.keys(result.current.manifest.owners).length});
   else if(result.served==="built"&&result.published){host.say(result.merged===undefined?"published":"merged",{generation,computed:result.computed,carried:result.carried??0,seconds:Math.round((Date.now()-started)/1000),theirs:result.merged??0});if(result.index)host.say("indexed",{generation,rows:result.index.rows,owners:result.index.owners,expanded:(result.index.expandedBytes/1048576).toFixed(1),percent:(100*result.index.expandedBytes/GENERATION_POLICY_V1.maximumIndexBytes).toFixed(1),limit:GENERATION_POLICY_V1.maximumIndexBytes/1048576,packed:(result.index.packedBytes/1048576).toFixed(1)});}
@@ -725,6 +728,10 @@ export async function loadGenerationGraphV1(host,{policy="fresh",closure,sealedO
    repairs--;
    first=await readShared();
   }
+ }
+ if(rowsOnly){
+  if(first.needsBuild){const overlaid=await host.withOverlay((store,control)=>attempt(true,store,control,undefined,undefined,undefined,true));if(overlaid.needsBuild)throw Object.assign(Error("The owner rows of "+(roots??[]).length+" owners need a structural build"),{code:"GENERATION_ROWS_STRUCTURAL"});await host.release?.();return{result:overlaid.result};}
+  await host.release?.();return{result:first.result};
  }
  if(!first.needsBuild){await host.release?.();if(!sealedOnly)await publishRemoteGenerationV1(host,true);return{graph:first.graph,stats:first.stats};}
  if(wholeCurrent||sealedOnly){

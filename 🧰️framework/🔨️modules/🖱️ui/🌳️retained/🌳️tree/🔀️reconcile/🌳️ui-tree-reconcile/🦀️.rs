@@ -64,6 +64,7 @@ impl UiTree {
                 }
                 self.root = None;
                 cursor.stack.push((root_id, None));
+                cursor.reveal.begin_pass();
                 cursor.phase = UiDocumentReconcilePhase::Plan;
                 UiDocumentReconcileStep::Pending
             }
@@ -76,15 +77,21 @@ impl UiTree {
                 if cursor.plan.len() >= UI_DOCUMENT_NODES || cursor.stack.len() > UI_DOCUMENT_NODES {
                     return cursor.refuse(UiDocumentReconcileFault::Depth);
                 }
-                let children: Vec<UiNodeId> = {
+                let (children, held): (Vec<UiNodeId>, bool) = {
                     let Some(document) = self.document() else { return cursor.refuse(UiDocumentReconcileFault::MissingRecord) };
                     let Some(record) = document.record(id) else { return cursor.refuse(UiDocumentReconcileFault::MissingRecord) };
-                    if record_consumes_subtree(record) {
-                        Vec::new()
+                    let mounted = self.document_node(id).is_some_and(|node| self.contains(node));
+                    if cursor.reveal.holds(record.key.as_str(), mounted) {
+                        (Vec::new(), true)
+                    } else if record_consumes_subtree(record) {
+                        (Vec::new(), false)
                     } else {
-                        record.children.iter().rev().copied().collect()
+                        (record.children.iter().rev().copied().collect(), false)
                     }
                 };
+                if held {
+                    return UiDocumentReconcileStep::Pending;
+                }
                 let index = cursor.plan.len();
                 cursor.plan.push(PlannedNode { id, parent, node: None });
                 cursor.remember_planned(id);
@@ -274,6 +281,7 @@ impl UiTree {
                 UiDocumentReconcileStep::Pending
             }
             UiDocumentReconcilePhase::Publish => {
+                cursor.reveal.end_pass();
                 if let Some(root) = self.root {
                     self.mark_dirty(root, NodeFlags::DIRTY_LAYOUT);
                 }

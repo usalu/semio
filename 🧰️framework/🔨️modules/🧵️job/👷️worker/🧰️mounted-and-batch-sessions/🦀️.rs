@@ -25,7 +25,7 @@ impl<J: InteractiveJob + 'static> MountedWorkerJobSession<J> {
         let before=cx.retained_progress();let held=cx.reserved_return_progress();
         let granted=cx.retained_grant();
         let Some((ticket,poll))=self.session.try_step_on_original_caller(cx)?else{return Ok(WorkerJobPoll::Idle)};
-        if poll==WorkerJobPoll::Idle{return Ok(poll)}
+        if poll==WorkerJobPoll::Idle{cx.note_silent_gate("pump:job-idle",Some(ticket.step_sequence));return Ok(poll)}
         let owner=if poll==WorkerJobPoll::Terminal{self.session.take_terminal()}else{self.session.take_outcome(ticket)};
         self.checked_out=Some(owner.map_err(|_|ValueError::literal(ValueRefusalKind::InvariantViolated,"original callback lost its exact checked-out producer"))?);
         let (issued,progress)=self.checked_out_retained_step_receipt().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"original callback omitted its physical receipt"))?;

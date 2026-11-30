@@ -276,5 +276,19 @@
         }
       ]
     ]
+  },
+  "notes": {
+    "50": {
+      "silhouette": {
+        "en": "Drawn as the body solids themselves, the same solid in the three views: the fingers, hands, heels of the hand and thumbs, hood and hood roll, the shoes with soles and toe boxes. Added as shapes of their own, because the body has them and no shape drew them: the fingers, hood and hood roll, the shoes with soles and toe boxes, hands, heels of the hand and thumbs. Left out, because the shapes above take their place or their pen width covered a gap of the body: . Shortened to end on the body: the sole lines.",
+        "de": "Als die Körper selbst gezeichnet, derselbe Körper in den drei Ansichten: die Finger, Hände, Handballen und Daumen, Kapuze und Kapuzenwulst, die Schuhe mit Sohlen und Zehenkappen. Als eigene Formen ergänzt, weil der Körper sie hat und keine Form sie zeichnete: die Finger, Kapuze und Kapuzenwulst, die Schuhe mit Sohlen und Zehenkappen, Hände, Handballen und Daumen. Entfallen, weil die Formen oben an ihre Stelle treten oder ihre Strichbreite einen Spalt des Körpers überdeckte: . Gekürzt, sodass sie auf dem Körper enden: die Sohlenlinien."
+      }
+    },
+    "100": {
+      "silhouette": {
+        "en": "Drawn as the body solids themselves, the same solid in the three views: the hair, the head with nose and ears, shanks and knees. Added as shapes of their own, because the body has them and no shape drew them: the head with nose and ears, the socks. Left out, because the shapes above take their place or their pen width covered a gap of the body: .",
+        "de": "Als die Körper selbst gezeichnet, derselbe Körper in den drei Ansichten: das Haar, der Kopf mit Nase und Ohren, Unterschenkel und Knie. Als eigene Formen ergänzt, weil der Körper sie hat und keine Form sie zeichnete: der Kopf mit Nase und Ohren, die Socken. Entfallen, weil die Formen oben an ihre Stelle treten oder ihre Strichbreite einen Spalt des Körpers überdeckte: ."
+      }
+    }
   }
 }

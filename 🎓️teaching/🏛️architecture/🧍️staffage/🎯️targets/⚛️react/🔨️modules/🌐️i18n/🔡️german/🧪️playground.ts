@@ -52,6 +52,7 @@ export const PLAYGROUND_DE: Record<keyof typeof PLAYGROUND_EN, string> = {
   "playground.said.lateral": "{title} seitlich nach z {z} m verschoben.",
   "playground.said.turned": "{title} auf {yaw} Grad gedreht.",
   "playground.mirrorOnlySide": "Spiegeln gibt es nur in der Seitenansicht und im Grundriss; eine gespiegelte Vorderansicht oder ein gespiegeltes 3D-Modell wäre eine andere Zeichnung. Gespiegelte Platzierungen werden dort ungespiegelt gezeichnet.",
+  "playground.styleFallback": "{count} platzierte Assets haben kein 3D-Modell im Stil {name} bei 1:{scale} und werden realistisch gezeigt.",
   "playground.mirroredIgnored": "{count} gespiegelte Platzierungen werden hier ungespiegelt gezeichnet, weil Spiegeln nur in der Seitenansicht und im Grundriss gilt.",
   "playground.duplicate": "Duplizieren",
   "playground.remove": "Entfernen",

@@ -14,7 +14,8 @@ import type { Shape } from "../../../🧬️schema/🟦️.ts";
 import type { Fill, Legend, StructuralResult, ThermalField, LayerId, PathCommand } from "../../🔗️contracts/🟦️.ts";
 import { formatNumber } from "../../📐️units/🟦️.ts";
 import { type Analytic, Slots, frameDataOf, glyphPaintOf } from "../../🧊️volume/🧷️frames/🟦️.ts";
-import { lineLook, solidLook } from "../../🧊️volume/🎨️looks/🟦️.ts";
+import { lineLook, solidLook, styleLineLook, styleSolidLook } from "../../🧊️volume/🎨️looks/🟦️.ts";
+import { styledAssetOf } from "../../🧊️volume/🧊️solids/🟦️.ts";
 import { memberLook } from "../../🧊️volume/🏗️structure/🟦️.ts";
 import { thermalLook } from "../../🧊️volume/🌡️thermal/🟦️.ts";
 import { eligibleBones, forceList, longestArrowMm, memberView, momentList } from "../🏗️structural-view/🟦️.ts";
@@ -99,20 +100,25 @@ type Segment = readonly [number, number, number, number];
 /** 🖌️ Draws the figure of the context's state into the canvas: the fills per solid, the visible lines and the ground outline. A generator that yields a {@link Checkpoint} between its steps (every few hundred triangles). Throws `ViewMissingError` for a scale whose volume is not authored: the solids are those of the list of the view's mode (tone views `body`, `thermal`, forces and moments `structure`) at that scale, never another scale's. */
 export function* drawAxonometric(canvas: Canvas, ctx: Ctx, source: Source, analytic: Analysis3d, figure: FigureOptions): Generator<Checkpoint, AxonometricFigure> {
   const { state, options, k, theme, colours } = ctx;
-  const asset = state.asset;
   const camera = ctx.camera;
   if (camera === undefined) throw new Error("an axonometric depiction needs ctx.camera");
   const view = options.view;
   const denominator = options.scale.denominator;
   const mode = modeOf(view);
-  if (asset.volumes[`${denominator}` as "50"]?.status !== "authored") throw new ViewMissingError(asset.id, "axonometric");
+  const styled = state.styled !== undefined && mode === "body" ? state.styled : undefined;
+  const style = styled?.style;
+  if (styled === undefined && state.asset.volumes[`${denominator}` as "50"]?.status !== "authored") throw new ViewMissingError(state.asset.id, "axonometric");
+  const asset = styled === undefined ? state.asset : styledAssetOf(state.asset, styled, denominator);
   const mm = denominator / 1000;
   const heightM = asset.dimensions.heightM;
   const surfaces = surfacesAt(asset, denominator, mode);
   const slots = new Slots();
   const eligible = eligibleBones(asset, heightM);
   const range = options.range;
-  const fixed = view === "dark-solid" || view === "light-solid" ? { [view]: solidLook(view === "dark-solid" ? "dark" : "light", view, surfaces) } : view === "dark-line" || view === "light-line" ? { [view]: lineLook(view === "dark-line" ? "dark" : "light", view) } : {};
+  const fixed =
+    view === "dark-solid" || view === "light-solid" ? { [view]: style === undefined ? solidLook(view === "dark-solid" ? "dark" : "light", view, surfaces) : styleSolidLook(style, view === "dark-solid" ? "dark" : "light", view, surfaces) }
+    : view === "dark-line" || view === "light-line" ? { [view]: style === undefined ? lineLook(view === "dark-line" ? "dark" : "light", view) : styleLineLook(style, view === "dark-line" ? "dark" : "light", view) }
+    : {};
   const frame = frameDataOf(
     {
       asset,
@@ -137,7 +143,7 @@ export function* drawAxonometric(canvas: Canvas, ctx: Ctx, source: Source, analy
   const parts = soup.parts;
   const pens = source.pens;
   const drawn = parts.map((p) => p.kind === "glyph" || pens[p.role] !== null);
-  const glazing = parts.map((p) => p.kind === "solid" && p.role === "glazing");
+  const glazing = parts.map((p) => style === undefined && p.kind === "solid" && p.role === "glazing");
 
   const nrm = camera.normalisation;
   const { right, up, toward } = camera;
@@ -172,7 +178,7 @@ export function* drawAxonometric(canvas: Canvas, ctx: Ctx, source: Source, analy
     }
   }
 
-  const banded = view.endsWith("-solid") && options.shading !== "flat";
+  const banded = view.endsWith("-solid") && options.shading !== "flat" && (style === undefined || style.look.shading === "lit");
   const pieces: Map<number, Map<number, number[][]>> = new Map();
   for (let start = 0; start < triangleCount; start += STEP) {
     yield { done: Math.round(100 + (500 * start) / Math.max(1, triangleCount)), total: PERMILLE, label: LABELS.surfaces };
@@ -226,7 +232,11 @@ export function* drawAxonometric(canvas: Canvas, ctx: Ctx, source: Source, analy
       if (max > 0) legends.push(arcLegend(ctx, max));
     }
   }
-  const styleOf: (p: Prepared) => Style = analyticView ? analyticView.styleOf : baseStyle(view, theme, denominator <= 100);
+  const swatches = new Map(parts.flatMap((p) => (p.kind === "solid" && p.solid?.swatch !== undefined ? [[p.id, p.solid.swatch] as const] : [])));
+  const styleOf: (p: Prepared) => Style =
+    style !== undefined ? (p) => ({ fill: { color: view.endsWith("-line") ? style.paper[theme] : style.swatches[swatches.get(p.shape.id)!]![theme] }, outlineMm: null })
+    : analyticView ? analyticView.styleOf
+    : baseStyle(view, theme, denominator <= 100);
 
   yield { done: 600, total: PERMILLE, label: LABELS.paint };
   const order = [...pieces.keys()].sort((a, b) => Number(glazing[a]) - Number(glazing[b]) || a - b);
@@ -264,11 +274,16 @@ export function* drawAxonometric(canvas: Canvas, ctx: Ctx, source: Source, analy
   }
 
   yield { done: 600, total: PERMILLE, label: LABELS.lines };
-  const multiplier = view.endsWith("-line") ? 1 : view.endsWith("-solid") ? (denominator <= 100 ? 0.5 : 0) : 0.5;
+  const outline = style?.look.outline?.widthMm;
+  const multiplier = view.endsWith("-line") ? 1 : view.endsWith("-solid") ? (style === undefined ? (denominator <= 100 ? 0.5 : 0) : outline === undefined ? 0 : 1) : 0.5;
   const include = (part: number): boolean => drawn[part] === true && (parts[part]!.kind === "solid" || figure.glyphEdges === true);
   const candidates: Candidate[] = multiplier === 0 ? [] : [...edgesOf({ vertices, indices: soup.indices, part: soup.part }, include), ...joinsOf({ vertices, indices: soup.indices, part: soup.part }, include, parts.length)];
   const groups = new Map<string, { id: string; layer: LayerId; widthMm: number; segments: Segment[]; bone: Slug | null }>();
-  const penOf = (part: number): number => (parts[part]!.kind === "glyph" ? GLYPH_PEN_MM : (pens[parts[part]!.role] ?? 0));
+  const penOf = (part: number): number => {
+    if (parts[part]!.kind === "glyph") return GLYPH_PEN_MM;
+    const pen = pens[parts[part]!.role] ?? 0;
+    return pen > 0 && outline !== undefined && view.endsWith("-solid") ? outline : pen;
+  };
   const group = (key: string, id: string, layer: LayerId, widthMm: number, bone: Slug | null): Segment[] => (groups.get(key) ?? groups.set(key, { id, layer, widthMm, segments: [], bone }).get(key)!).segments;
   for (let i = 0; i < candidates.length; i++) {
     if (i % STEP === 0) yield { done: Math.round(600 + (300 * i) / Math.max(1, candidates.length)), total: PERMILLE, label: LABELS.lines };

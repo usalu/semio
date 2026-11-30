@@ -43,6 +43,8 @@ const VECTOR_DIR: Record<string, readonly [string, string]> = {
   "keeps-locale": ["🗣️set-locale", "🟰️keeps-locale"],
   "sets-terminology": ["📖️set-terminology", "✏️sets-terminology"],
   "keeps-terminology": ["📖️set-terminology", "🟰️keeps-terminology"],
+  "sets-operation-reveal-delay": ["⏳️set-operation-reveal-delay", "✏️sets-operation-reveal-delay"],
+  "keeps-operation-reveal-delay": ["⏳️set-operation-reveal-delay", "🟰️keeps-operation-reveal-delay"],
   "sets-theme": ["🖼️set-theme", "✏️sets-theme"],
   "keeps-theme": ["🖼️set-theme", "🟰️keeps-theme"],
   "sets-custom-theme": ["🎨️set-custom-theme", "✏️sets-custom-theme"],
@@ -51,7 +53,7 @@ const VECTOR_DIR: Record<string, readonly [string, string]> = {
   "keeps-keybinding": ["⌨️set-keybinding-override", "🟰️keeps-keybinding"],
 };
 
-const MEMBERS = ["appearance", "layout", "driverId", "customDrivers", "locale", "terminology", "themeId", "customThemes", "keybindingOverrides"] as const;
+const MEMBERS = ["appearance", "layout", "driverId", "customDrivers", "locale", "terminology", "operationRevealDelay", "themeId", "customThemes", "keybindingOverrides"] as const;
 
 type Vectors = { before: UiPreferences; mutation: UiPreferencesConfigMutation; after: UiPreferences; outcome: { status: string } };
 type Row = { vector: string; kind: string; field: string; status: string };

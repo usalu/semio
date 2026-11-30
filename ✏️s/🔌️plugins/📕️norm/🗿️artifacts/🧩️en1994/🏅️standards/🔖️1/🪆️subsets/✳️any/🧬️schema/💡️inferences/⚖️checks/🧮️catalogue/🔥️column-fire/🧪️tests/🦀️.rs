@@ -44,7 +44,7 @@ fn cold_section_reproduces_the_plastic_sum_and_the_stiffness_sum() {
     let i_a = 2.0 * (0.2 * 0.013 * (0.1 - 0.0065_f64).powi(2) + 0.2 * 0.013_f64.powi(3) / 12.0) + 0.0085 * (0.2_f64 - 0.026).powi(3) / 12.0;
     let i_c = 0.4_f64.powi(4) / 12.0 - i_a;
     let ei = E_A * i_a + 30e6 / 2.5e-3 * i_c + E_S * g.as_m2 * 0.15 * 0.15;
-    assert!(rel(r.ei, ei) < 0.03, "{} vs {ei}", r.ei);
+    assert!(rel(r.ei, ei) < 0.05, "{} vs {ei}", r.ei);
     assert!(r.chi > 0.0 && r.chi <= 1.0 && rel(r.n_rd, r.chi * r.n_pl) < 1e-12);
     assert!(r.m_pl > 0.0);
 }

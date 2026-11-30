@@ -313,7 +313,7 @@ impl<'ctx> PointerCtx<'ctx> {
                 return Ok(());
             }
             if drag.payload.kind == DockDragKind::NewWindow {
-                self.dock.seed_new_window_projection(&drag.payload.window_id, drag.payload.template_id.as_deref(), &self.docs, &mut self.windows);
+                self.dock.seed_new_window_projection(&drag.payload.window_id, drag.payload.template_id.as_deref(), &self.docs, &mut self.windows, self.prefs.locale_id == "de");
             }
             self.windows.active_window_id = Some(drag.payload.window_id.clone());
             self.dock.dock.sync_active_window(&drag.payload.window_id);

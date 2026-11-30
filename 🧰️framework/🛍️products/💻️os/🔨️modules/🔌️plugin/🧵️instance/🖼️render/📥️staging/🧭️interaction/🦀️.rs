@@ -3,7 +3,7 @@
 //! 🧭️ Interaction state: topology resolution, selection persistence, inline interaction verbs and the interaction action.
 use semio_framework::{ActionKind, Fault, FaultCode, FaultFrom, FaultOrigin, InteractionDefinition, InteractionVerb};
 use semio_plugin_decl_emission::{ActionMeta, Emit, InteractionWrite};
-use semio_plugin_interaction::interaction_topology::{AppliedInteractionVerb, INLINE_INTERACTION_VERB_DIAGNOSTIC_CODE, InlineInteractionFold, InteractionRevalidateOrigin, derive_path_delimited_topology, interaction_after_document_change_v1, interaction_domain_id_arg, interaction_selection_loss_v1, leftover_after_app_selection_write_v1, leftover_gumball_active_v1, leftover_selected_ids_of, parse_interaction_hover_targets, parse_interaction_targets, parse_merge_mode, parse_selection_mode, report_interaction_selection_loss, resolve_interaction_hover_group};
+use semio_plugin_interaction::interaction_topology::{AppliedInteractionVerb, INLINE_INTERACTION_VERB_DIAGNOSTIC_CODE, InlineInteractionFold, InteractionRevalidateOrigin, derive_path_delimited_topology, interaction_after_document_change_v1, interaction_without_undeclared_domains_v1, interaction_domain_id_arg, interaction_readback_of_dispatched_domains_v1, interaction_selection_loss_v1, leftover_after_app_selection_write_v1, leftover_gumball_active_v1, leftover_selected_ids_of, parse_interaction_hover_targets, parse_interaction_targets, parse_merge_mode, parse_selection_mode, report_interaction_selection_loss, resolve_interaction_hover_group};
 use semio_plugin_decl_app::ArtifactApp;
 use store::os_store::store_schema::{ArtifactCommand, HistoryLane};
 use semio_plugin_store_lifecycle::store_lifecycle::ArtifactOwnedDisposer;
@@ -200,33 +200,42 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
     /// just named and may never drop them silently — see [`interaction_selection_loss_v1`].
     async fn revalidate_and_persist_interaction_state(&mut self, combined: protocol::InteractionState, origin: InteractionRevalidateOrigin, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<protocol::InteractionState, Fault> {
         let mut outlines: Vec<protocol::InteractionOutline> = Vec::new();
+        let mut declared_ids: Vec<String> = Vec::new();
         for def in self.tools.registry.interactions().await {
+            declared_ids.push(def.id.clone());
             outlines.push(def.outline().await);
         }
-        let mut combined = combined;
+        let mut combined = if declared_ids.is_empty() { combined } else { interaction_without_undeclared_domains_v1(combined, &declared_ids) };
+        let mut stored = self.interaction.interaction_pruned_selection.take().unwrap_or_default();
+        let mut injected: Vec<String> = Vec::new();
         if origin == InteractionRevalidateOrigin::DocumentChange {
-            if let Some(pruned) = self.interaction.interaction_pruned_selection.clone() {
-                for (domain, selection) in pruned {
-                    if combined.selection.get(&domain).is_none_or(|current| current.ids.is_empty()) {
-                        combined.selection.insert(domain, selection);
-                    }
+            for (domain, selection) in std::mem::take(&mut stored) {
+                if combined.selection.get(&domain).is_none_or(|current| current.ids.is_empty()) {
+                    combined.selection.insert(domain.clone(), selection.clone());
+                    injected.push(domain.clone());
+                    stored.insert(domain, selection);
                 }
             }
-        } else {
-            self.interaction.interaction_pruned_selection = None;
         }
         let original_selection = combined.selection.clone();
         let topology = self.build_full_interaction_topology(&combined, origin).await?;
         let validated = protocol::validate_state(&outlines, &topology, &combined).await;
         if origin == InteractionRevalidateOrigin::DocumentChange {
-            let lost: BTreeMap<String, protocol::DomainSelection> = original_selection.iter().filter(|(domain, selection)| !selection.ids.is_empty() && validated.selection.get(*domain).is_none_or(|kept| kept.ids.len() < selection.ids.len())).map(|(domain, selection)| (domain.clone(), selection.clone())).collect();
-            let restored = original_selection.iter().any(|(domain, selection)| !selection.ids.is_empty() && validated.selection.get(domain).is_some_and(|kept| kept.ids.len() == selection.ids.len()));
-            if !lost.is_empty() {
-                self.interaction.interaction_pruned_selection = Some(lost);
-            } else if restored {
-                self.interaction.interaction_pruned_selection = None;
+            for domain in &injected {
+                let restored = original_selection.get(domain).zip(validated.selection.get(domain)).is_some_and(|(wanted, kept)| kept.ids.len() == wanted.ids.len());
+                if restored {
+                    stored.remove(domain);
+                }
+            }
+            for (domain, selection) in &original_selection {
+                let declared = outlines.iter().any(|outline| &outline.id == domain);
+                let pruned = validated.selection.get(domain).is_none_or(|kept| kept.ids.len() < selection.ids.len());
+                if declared && !selection.ids.is_empty() && pruned {
+                    stored.insert(domain.clone(), selection.clone());
+                }
             }
         }
+        self.interaction.interaction_pruned_selection = if stored.is_empty() { None } else { Some(stored) };
         let validated = if origin == InteractionRevalidateOrigin::DocumentChange {
             let declared: Vec<String> = self.tools.registry.interactions().await.map(|def| def.id.clone()).collect();
             let (pruned, overlay, leftover_ids) = interaction_after_document_change_v1(&validated, &declared, self.interaction.interaction_leftover_selection.as_ref(), &self.interaction.interaction_leftover_ids);
@@ -247,7 +256,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             self.stores.interaction_store.dispatch(ArtifactCommand::ApplyInLane { mutations: vec![InteractionConfigMutation::set_state(persisted.clone())], lane: HistoryLane::Interaction, transaction: None }, identity).await.map_err(|error| error.into_fault())?;
         }
         if origin == InteractionRevalidateOrigin::Pick {
-            let readback = interaction_selection_witness(&self.interaction.interaction_selection_snapshot(&*self.stores));
+            let readback = interaction_selection_witness(&interaction_readback_of_dispatched_domains_v1(self.interaction.interaction_selection_snapshot(&*self.stores), &combined));
             if let Some(reason) = interaction_selection_loss_v1(&dispatched, &requested, &readback, minted) {
                 report_interaction_selection_loss(reason, &dispatched, &requested, &readback, &topology);
             }
@@ -350,6 +359,9 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         self.refresh_cache().await?;
         let mut state = self.interaction.interaction_selection_snapshot(&*self.stores);
         let verb = InteractionVerb::of_action(action).ok_or_else(|| plugin_sdk_fault(format!("{action} is not one of the six framework interaction verbs")))?;
+        if permit.is_some() && matches!(verb, InteractionVerb::Select | InteractionVerb::ClearSelection | InteractionVerb::SelectAll) {
+            self.interaction.interaction_pruned_selection = None;
+        }
         let mut retire_leftover_domains: Vec<String> = Vec::new();
         match verb {
             InteractionVerb::Select => {

@@ -81,7 +81,7 @@ where
     fn owned_publication_birth_bytes(&self, request: &MemberStoreOwnedBatchRequest) -> Result<usize, String> {
         if request.mutations.mutations::<Mutation>().is_none() { return Err("member batch mutation type does not match its exact store".into()); }
         let factory = self.owners.one_item_preparation_factory.as_ref().filter(|_| self.owners.snapshot_retirement_factory.is_some() && self.owners.mutation_retirement_factory.is_some() && self.wire.backbone.is_none() && !self.owners.owned_disposer_terminal)
-            .ok_or_else(|| "member requires its exact retained typed preparation and retirement authority".to_string())?;
+            .ok_or_else(|| format!("member requires its exact retained typed preparation and retirement authority (preparation={}, snapshot_retirement={}, mutation_retirement={}, backbone={}, disposer_terminal={})", self.owners.one_item_preparation_factory.is_some(), self.owners.snapshot_retirement_factory.is_some(), self.owners.mutation_retirement_factory.is_some(), self.wire.backbone.is_some(), self.owners.owned_disposer_terminal))?;
         if request.actor.is_empty() || request.actor.len() > ARTIFACT_STORE_ONE_ITEM_ID_BYTES || request.group_id.as_ref().is_some_and(|id| id.is_empty() || id.len() > ARTIFACT_STORE_ONE_ITEM_ID_BYTES) {
             return Err("member batch metadata exceeds its fixed identity capacity".into());
         }
@@ -100,7 +100,7 @@ where
         if grant.maximum_copy_bytes < metadata_copy_bytes { return Ok(None); }
         if request.mutations.mutations::<Mutation>().is_none() { return Err("member batch mutation type does not match its exact store".into()); }
         let factory = self.owners.one_item_preparation_factory.as_ref().filter(|_| self.owners.snapshot_retirement_factory.is_some() && self.owners.mutation_retirement_factory.is_some() && self.wire.backbone.is_none() && !self.owners.owned_disposer_terminal)
-            .ok_or_else(|| "member requires its exact retained typed preparation and retirement authority".to_string())?;
+            .ok_or_else(|| format!("member requires its exact retained typed preparation and retirement authority (preparation={}, snapshot_retirement={}, mutation_retirement={}, backbone={}, disposer_terminal={})", self.owners.one_item_preparation_factory.is_some(), self.owners.snapshot_retirement_factory.is_some(), self.owners.mutation_retirement_factory.is_some(), self.wire.backbone.is_some(), self.owners.owned_disposer_terminal))?;
         if request.actor.is_empty() || request.actor.len() > ARTIFACT_STORE_ONE_ITEM_ID_BYTES || request.group_id.as_ref().is_some_and(|id| id.is_empty() || id.len() > ARTIFACT_STORE_ONE_ITEM_ID_BYTES) {
             return Err("member batch metadata exceeds its fixed identity capacity".into());
         }

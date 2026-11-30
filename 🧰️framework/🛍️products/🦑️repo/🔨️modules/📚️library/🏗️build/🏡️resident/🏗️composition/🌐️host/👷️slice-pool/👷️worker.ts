@@ -66,6 +66,8 @@ process.on("message",(message:{type?:string})=>{
  if(message?.type==="slice-report"){const text=reporter.read();if(text!==undefined&&Buffer.byteLength(text)<=READY_SLICE_REPORT_POLICY_V1.fileBytes)parentPort!.postMessage({type:"slice-report",report:text});}
 });
 process.channel?.unref?.();
+const{preloadSliceWorkerModulesV1}=await import("./🧱️preload/🟨️.mjs");
+await preloadSliceWorkerModulesV1();
 leaveBoot();
 try{
   await withImplementationPinV1(()=>routing.receiveScriptProcessInvocation(process.env,async(original:any)=>{

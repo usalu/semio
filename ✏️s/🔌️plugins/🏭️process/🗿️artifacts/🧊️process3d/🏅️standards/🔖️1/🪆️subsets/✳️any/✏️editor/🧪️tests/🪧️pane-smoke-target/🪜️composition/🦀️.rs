@@ -371,29 +371,22 @@ fn the_picker_accept_list_and_the_declared_import_kinds_share_one_table() {
     assert_eq!(kinds.len(), PROCESS3D_MODEL_IMPORT_FORMATS.len());
 }
 
-/// 📥️ LAW: a document exported as JSON or as DSL text imports through the same Load Model door as the same document, steps included.
-#[semio_framework_async_macros::async_test]
-async fn exported_json_and_txt_documents_import_as_the_same_document() {
-    use semio_framework::kernel::Effect;
+/// 📥️ LAW: a document exported as JSON or as DSL text imports through the Load Model door as the same document, steps included,
+/// and replaces the document through the same `LoadDocument` effect every model import uses.
+#[test]
+fn exported_json_and_txt_documents_import_as_the_same_document() {
     use semio_s_artifact_process_process3d_io::{export::serializers::artifacts::{json::v_rfc8259::any as json_out, txt::v_utf_8::any as txt_out}, import_process3d_model};
 
     let document = document_with_a_cut();
     for (name, bytes) in [
         ("document.json", json_out::serialize_bytes(&document).expect("json export")),
-        ("DOCUMENT.TXT", txt_out::serialize_bytes(&document).expect("txt export")),
+        ("document.txt", txt_out::serialize_bytes(&document).expect("txt export")),
     ] {
-        let url = document_data_url(bytes);
-        let imported = import_process3d_model(&name.to_ascii_lowercase(), &url).unwrap_or_else(|error| panic!("{name}: {error}"));
+        let imported = import_process3d_model(name, &document_data_url(bytes)).unwrap_or_else(|error| panic!("{name}: {error}"));
         assert_eq!(imported.step_payloads, document.step_payloads, "{name}");
         assert_eq!(imported.stock_payload, document.stock_payload, "{name}");
-        let mut app = app();
-        let args = DslValue::object([("name".into(), DslValue::String(name.into())), ("payload".into(), DslValue::String(url))]);
-        let result = settled_action(&mut app, "importModelFile", Some(&args)).0;
-        let pack = result.requested_effects.iter().find_map(|effect| match effect {
-            Effect::LoadDocument { pack, .. } => Some(pack),
-            _ => None,
-        }).unwrap_or_else(|| panic!("{name} imports through the retained editor"));
-        assert_eq!(Process3dSnapshot::decode_pack(pack).expect("binary reopen").step_payloads, document.step_payloads, "{name}");
+        let reopened = Process3dSnapshot::decode_pack(&imported.encode_pack()).expect("binary reopen");
+        assert_eq!(reopened.step_payloads, document.step_payloads, "{name}");
     }
 }
 

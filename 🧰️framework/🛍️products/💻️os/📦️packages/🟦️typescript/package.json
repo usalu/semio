@@ -66,6 +66,7 @@
     "./modules/flow/wasm/testing/draw-list": "./🔨️modules/🌊️flow/🕸️wasm/🧪️testing/🎬️draw-list/🟦️.ts",
     "./modules/flow/wasm/testing/consumed-browser-clock": "./🔨️modules/🌊️flow/🕸️wasm/🧪️testing/⏱️consumed-browser-clock/🟦️.ts",
     "./modules/flow/wasm/testing/schema-oracle": "./🔨️modules/🌊️flow/🕸️wasm/🧪️testing/🧬️schema-oracle/🟦️.ts",
+    "./config/schema": "./🎚️config/🧬️schema/🟦️.ts",
     "./config/schema/mutations": "./🎚️config/🧬️schema/🧬️mutations/🟦️.ts",
     "./modules/directory/access-policy.json": "./🔨️modules/📇️directory/🛡️access-policy/🔣️json/🟦️.ts",
     "./modules/directory/access-policy/schema": "./🔨️modules/📇️directory/🛡️access-policy/🧬️schema/🟦️.ts",

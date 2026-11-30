@@ -1,0 +1,57 @@
+{
+ "aliases": [
+  [
+   "m/📚️library/🏗️build/🏷️claims",
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏷️claims"
+  ],
+  [
+   "m/📚️library/🏗️build/⚙️operations",
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⚙️operations"
+  ],
+  [
+   "m/📚️library/🏗️build/🔌️backends/📋️registry",
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔌️backends/📋️registry"
+  ],
+  [
+   "m/🔌️mcp/🖼️assets",
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️assets"
+  ],
+  [
+   "m/🔌️mcp/🧪️tests/🏗️build-surface",
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🧪️tests/🏗️build-surface"
+  ],
+  [
+   "m/🔌️mcp/🧪️tests/🧫️fixtures/🏗️build-surface.json",
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🧪️tests/🧫️fixtures/🏗️build-surface.json"
+  ],
+  [
+   "fc",
+   "🧰️framework/🔨️modules/📁️filesystem/🏷️file-claims"
+  ],
+  [
+   "m/📚️library/🏗️build/🧭️selection",
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️selection"
+  ],
+  [
+   "m/📚️library/🏗️build/📜️script.ts",
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📜️script.ts"
+  ],
+  [
+   "m/📚️library/🏗️build/⌨️command/🏃️task/🤝️shared/🟦️.ts",
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🏃️task/🤝️shared/🟦️.ts"
+  ]
+ ],
+ "tests": [
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏷️claims/🧪️tests/🟦️.ts",
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⚙️operations/🧪️tests/🟦️.ts",
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⚙️operations/🧪️tests/🛗️requires/🟦️.ts",
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🧪️tests/🏗️build-surface/🟦️.ts"
+ ],
+ "patches": [
+  [
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⚙️operations/🧪️tests/🟦️.ts",
+   "join(import.meta.dir,\"../../../../../../../..\")",
+   "join(import.meta.dir,\"{ROOTUPS}\")"
+  ]
+ ]
+}

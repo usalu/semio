@@ -189,7 +189,7 @@ async function render(id: string, cast: Cast, asset: Asset, revision: Revision, 
   const { canonical, schedule, queries } = framesOf(cast, asset, lod);
   const environment = environmentOf(cast, presets);
   const selector = { kind: "scale", scale: { denominator: cast.scale } } as const;
-  const base = { ...textlessDepictionOptions(cast.view, cast.scale, cast.viewpoint, cast.theme), patterns: lod.level.patterns, roles: lod.level.roles, ...(cast.thermalSpanK === undefined ? {} : { range: { mode: "span", spanK: cast.thermalSpanK } as const }), transparent: true, marginMm: MARGIN_MM, annotations: { dimensions: false, scaleBar: false, legend: false, labels: false, ground: false } as const };
+  const base = { ...textlessDepictionOptions("realistic", cast.view, cast.scale, cast.viewpoint, cast.theme), patterns: lod.level.patterns, roles: lod.level.roles, ...(cast.thermalSpanK === undefined ? {} : { range: { mode: "span", spanK: cast.thermalSpanK } as const }), transparent: true, marginMm: MARGIN_MM, annotations: { dimensions: false, scaleBar: false, legend: false, labels: false, ground: false } as const };
   const air = cast.flow === undefined ? {} : { flow: cast.flow, flowDevelopS: cast.flowDevelopS!, flowDetail: { spacingMm: (cast.flowSpacingMm ?? FLOW_SPACING_MM) * lod.level.flowSpacingFactor, ...(cast.flowTrailS === undefined ? {} : { trailS: cast.flowTrailS }), ...(cast.flowStrokeMm === undefined ? {} : { strokeMm: cast.flowStrokeMm }) } };
   const options = { ...base, ...air, ...(environment === undefined ? {} : isTimeline(environment) ? { environmentTimeline: environment } : { environment }) };
   const drawn: Drawn[] = [];

@@ -1,0 +1,25 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "title": "Implementation components of owner records",
+ "description": "The implementation an owner record was derived by is not the whole build library but the components that derived it: each component is the content digest of the import closure of its entry modules (see 🪪️read-identity for the closure rule). A language uses a fixed list of components; the implementation id of a record is the SHA-256 of the canonical JSON of the sorted [component, digest] pairs of its language, so a landing outside the closure of a language's components moves no record of that language. Deutsch: Die Implementierung eines Owner-Eintrags ist nicht die ganze Build-Bibliothek, sondern die Komponenten, die ihn abgeleitet haben: jede Komponente ist der Inhaltsdigest des Import-Abschlusses ihrer Einstiegsmodule. Eine Sprache nutzt eine feste Liste von Komponenten; ein Eintrag ausserhalb dieser Abschlüsse bewegt keinen Eintrag der Sprache. Entries are relative to the build library folder.",
+ "definitions": {
+  "Components": {
+   "type": "object",
+   "const": {
+    "components": {
+     "analysis": ["🕸️graph/📥️inference/🧬️source-analyses/🟨️.mjs"],
+     "facts": ["🕸️graph/🕰️generations/🧮️fact-codec/🟨️.mjs"],
+     "edges": ["🕸️graph/📥️inference/🕸️dependency-edges/🟨️.mjs", "🕸️graph/🕰️generations/🧵️edge-reads/🟨️.mjs"],
+     "closure": ["🕸️graph/🕰️generations/🧩️environment-components/🟨️.mjs", "🕸️graph/🕰️generations/🌍️environment/🟨️.mjs"],
+     "rust": ["🕸️graph/📥️inference/🦀️native-manifests/🟨️.mjs", "🕸️graph/🦀️rust/🟦️.ts"],
+     "node": ["🕸️graph/📥️inference/🪢️revision-graph/🟨️.mjs", "🕸️graph/📥️inference/🧶️bun-lock/🟨️.mjs"]
+    },
+    "languages": {
+     "rust": ["analysis", "closure", "edges", "facts", "rust"],
+     "node": ["analysis", "closure", "edges", "facts", "node"],
+     "other": ["analysis", "closure", "edges", "facts"]
+    }
+   }
+  }
+ }
+}

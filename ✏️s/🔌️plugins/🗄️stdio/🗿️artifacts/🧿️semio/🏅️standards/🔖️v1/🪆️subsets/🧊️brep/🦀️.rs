@@ -60,6 +60,9 @@ pub use semio_s_artifact_stdio_semio_brep_examples::examples;
 pub mod editor {
     pub use semio_s_artifact_stdio_semio_brep_io::editor::*;
 
+    #[path = "✏️editor/🪆️child/🦀️.rs"]
+    pub mod child_editor;
+
     pub use semio_s_artifact_stdio_semio_brep_examples::editor::presence;
     pub use semio_s_artifact_stdio_semio_brep_examples::editor::config;
     #[path = "."]

@@ -302,7 +302,9 @@ if stage==0{return match self.shared().maintenance_tool_selection(){MaintenanceT
         let publication = self.roster.peer_roster_publications.get_mut(generation).ok_or_else(authority)?;
         let faulted = publication.is_faulted();
         let ready = !faulted && publication.stage == PeerRosterPublicationStage::Ready;
-        let step = if faulted {
+        let step = if faulted && publication.decode_parked() {
+            publication.abandon_decode(cx, grant)?
+        } else if faulted {
             match Self::effected(cx, grant, |effect| publication.close_step(effect))? { Some(result) => result?, None => PluginLifecycleStep::Progress(RetainedCloneProgress::default()) }
         } else if ready {
             PluginLifecycleStep::Complete(RetainedCloneProgress::default())

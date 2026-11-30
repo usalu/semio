@@ -140,26 +140,30 @@ fn original_controlled_cold_paged_list_releases_exactly_its_physical_backing(){
  let mut ladder=ControlledRetirement::new(warm).map_err(|(error,_)|error).unwrap();
  let mut turns=0;while !ladder.terminal_is_empty(){turns+=1;assert!(turns<4096);stepped(&mut ladder,wide);}
 }
-/// ❄️ LAW: a cold quote is offered only while it fits the body bound the caller passes, and the step at that body agrees with the quote: cold bodies release exactly the quote in one item, smaller bodies keep the page-wise ladder.
+/// ❄️ LAW: the cold decision depends on the owner alone, never on the body or the grant: at every body the demand and its work are identical, cold exactly when the quote is within the release ceiling, the step does exactly what was quoted and the heap equals the receipt.
 #[test]
-fn original_controlled_cold_quote_fits_the_body_bound_and_the_step_agrees_with_it(){
- let large=||(0..12).map(|_|String::with_capacity(1000)).collect::<Vec<String>>();
- let quote=large().retirement_cold_bytes().unwrap();
- assert!(quote>4096&&quote<65536,"the owner must straddle the 4096-byte turn: {quote}");
- for body in [1usize,4096,quote-1,quote,65536]{
-  let mut owner=ControlledRetirement::new(large()).map_err(|(error,_)|error).unwrap();
-  let cold=quote<=body;
-  let demand=owner.next_demand(body).unwrap();
-  assert_eq!(demand.release_bytes==quote,cold,"quote at body {body}");
-  assert_eq!(demand.depth==1&&demand.copy_bytes==quote,cold,"cold quote shape at body {body}: the quote charges its release against the copy body so a grant derived from it keeps quoting cold");
-  if cold{assert_eq!(owner.next_demand(demand.copy_bytes).unwrap(),demand,"re-quoting at the derived grant body is a fixed point at body {body}");}
-  let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:body.max(demand.copy_bytes),maximum_capacity_bytes:demand.capacity_bytes.max(1<<16),maximum_release_bytes:demand.release_bytes.max(1<<16),maximum_depth:demand.depth.max(8)};
-  let(outcome,heap)=drove(grant,|effect|owner.step(body,effect));
-  let step=outcome.result.unwrap();
-  assert!(step.progress().fits(grant),"step fits its grant at body {body}");
-  assert_eq!(owner.terminal_is_empty(),cold,"one item retires the owner exactly when the quote was cold at body {body}");
-  if cold{assert_eq!(step.progress(),RetainedCloneProgress{copied_items:1,released_bytes:quote,..Default::default()});assert_eq!(heap,(0,quote));}
-  else{assert!(step.progress().released_bytes<quote,"a page-wise step never releases the whole quote at body {body}");let mut turns=0;while !owner.terminal_is_empty(){turns+=1;assert!(turns<4096);let wide=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:body.max(1<<12),maximum_capacity_bytes:1<<20,maximum_release_bytes:1<<20,maximum_depth:64};let(outcome,_)=drove(wide,|effect|owner.step(body.max(1<<12),effect));assert!(outcome.result.unwrap().progress().released_bytes<quote);}}
+fn original_controlled_cold_quote_is_body_independent_and_the_step_agrees_with_it(){
+ let ceiling=semio_framework_value_retirement::retirement::COLD_RELEASE_CEILING_BYTES;
+ let build=|count:usize|(0..count).map(|_|String::with_capacity(1000)).collect::<Vec<String>>();
+ for(count,cold)in [(3usize,true),(12,false)]{
+  let quote=build(count).retirement_cold_bytes().unwrap();
+  assert_eq!(quote<=ceiling,cold,"fixture of {count} texts quotes {quote} against the ceiling {ceiling}");
+  assert!(if cold{quote>2000}else{quote<65536},"fixture of {count} texts quotes {quote}");
+  let mut reference=None;
+  for body in [0usize,1,quote-1,quote,ceiling,65536,1<<20]{
+   let mut owner=ControlledRetirement::new(build(count)).map_err(|(error,_)|error).unwrap();
+   let demand=owner.next_demand(body).unwrap();let work=owner.next_computational_work(body).unwrap();
+   assert_eq!(*reference.get_or_insert((demand,work)),(demand,work),"demand and work at body {body} for {count} texts");
+   assert_eq!(demand.release_bytes==quote&&demand.depth==1&&demand.copy_bytes==0,cold,"cold quote shape at body {body} for {count} texts");
+   let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:demand.copy_bytes,maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth};
+   let(outcome,heap)=drove(grant,|effect|owner.step(body,effect));
+   let step=outcome.result.unwrap();
+   assert!(step.progress().fits(grant),"step fits the quoted grant at body {body} for {count} texts");
+   assert_eq!((step.progress().retained_capacity_bytes,step.progress().released_bytes),heap,"heap equals receipt at body {body} for {count} texts");
+   assert_eq!(owner.terminal_is_empty(),cold,"one item retires the owner exactly when the quote was cold at body {body} for {count} texts");
+   if cold{assert_eq!(step.progress(),RetainedCloneProgress{copied_items:1,released_bytes:quote,..Default::default()});assert_eq!(heap,(0,quote));assert_eq!(outcome.work as u64,work);}
+   else{assert!(step.progress().released_bytes<quote,"a page-wise step never releases the whole quote at body {body}");let mut turns=0;while !owner.terminal_is_empty(){turns+=1;assert!(turns<4096);let wide=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:body.max(1<<12),maximum_capacity_bytes:1<<20,maximum_release_bytes:1<<20,maximum_depth:64};let(outcome,_)=drove(wide,|effect|owner.step(body.max(1<<12),effect));assert!(outcome.result.unwrap().progress().released_bytes<quote);}}
+  }
  }
 }
 #[test]

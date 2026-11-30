@@ -20,7 +20,15 @@
               1.0,
               2.0,
               3.0
-            ]
+            ],
+            "sourceUrl": null,
+            "mediaKind": null,
+            "orientation": null,
+            "scale": null,
+            "widthWorld": null,
+            "hidden": null,
+            "locked": null,
+            "opacity": null
           }
         }
       ]

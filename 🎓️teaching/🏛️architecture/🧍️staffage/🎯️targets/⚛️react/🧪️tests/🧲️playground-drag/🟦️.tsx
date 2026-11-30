@@ -19,7 +19,7 @@ const walker: Asset = JSON.parse(readFileSync(resolve(import.meta.dirname, "../.
 
 vi.mock("../../🔨️modules/🧮️pipeline/🟦️.ts", async (original) => {
   const real = await original<typeof import("../../🔨️modules/🧮️pipeline/🟦️.ts")>();
-  const scene = { widthMm: 20, heightMm: 40, background: null, layers: [], legends: [], metadata: { asset: "reference-walker", title: { en: "Reference walker", de: "Referenz-Fußgänger" }, query: { kind: "pose", pose: "stand" }, timeS: 0, view: "dark-line", viewpoint: "elevation", scale: { denominator: 100 }, paperUnits: "mm", modelUnits: "m", mmPerMetre: 10, origin: { xMm: 10, yMm: 36 } } };
+  const scene = { widthMm: 20, heightMm: 40, background: null, layers: [], legends: [], metadata: { asset: "reference-walker", title: { en: "Reference walker", de: "Referenz-Fußgänger" }, query: { kind: "pose", pose: "stand" }, timeS: 0, view: "dark-line", style: "realistic", viewpoint: "elevation", scale: { denominator: 100 }, paperUnits: "mm", modelUnits: "m", mmPerMetre: 10, origin: { xMm: 10, yMm: 36 } } };
   return { ...real, frameOf: () => ({ scene }), inlineSvg: () => "<svg></svg>" };
 });
 
@@ -27,7 +27,7 @@ vi.mock("@semio-tech/ui-react/chrome", async (original) => ({ ...(await original
 
 afterEach(cleanup);
 
-const manifest = { $schema: "", version: "semio.staffage/v2", categories: [{ id: "humans", emoji: "", title: { en: "Humans", de: "Menschen" }, description: { en: "h", de: "h" }, folder: "humans" }], collections: [], entries: [{ id: walker.id, category: "humans", title: walker.title, heightM: walker.dimensions.heightM, widthM: walker.dimensions.widthM, powerW: 0, poses: [], clips: [], representations: { "500": "unavailable", "200": "authored", "100": "authored", "50": "authored" }, symbols: [], analytics: ["thermal", "structural"], exports: [], distinction: walker.summary, completion: "authored" }] } as unknown as Manifest;
+const manifest = { $schema: "", version: "semio.staffage/v2", categories: [{ id: "humans", emoji: "", title: { en: "Humans", de: "Menschen" }, description: { en: "h", de: "h" }, folder: "humans" }], collections: [], entries: [{ id: walker.id, category: "humans", title: walker.title, heightM: walker.dimensions.heightM, widthM: walker.dimensions.widthM, powerW: 0, poses: [], clips: [], representations: { "500": "unavailable", "200": "authored", "100": "authored", "50": "authored" }, symbols: [], styles: ["realistic"], analytics: ["thermal", "structural"], exports: [], distinction: walker.summary, completion: "authored" }] } as unknown as Manifest;
 const catalog = () => new CatalogStore({ manifest: async () => manifest, category: async () => ({ assets: [walker], revisions: {} }) satisfies CategoryDocument });
 
 async function setup() {

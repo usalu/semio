@@ -1,0 +1,146 @@
+diff --git a/✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧵️canonical/🧪️tests/🦀️.rs b/✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧵️canonical/🧪️tests/🦀️.rs
+--- a/✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧵️canonical/🧪️tests/🦀️.rs
++++ b/✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧵️canonical/🧪️tests/🦀️.rs
+@@ -45,7 +45,7 @@
+     fixture_text!("../../../../../../../🧪️tests/🧫️fixtures/🧬️mutations/🌍️region/🪦delete-target-region/🪦️removes-middle-region/🦠️mutation/🔣️.json"),
+ ]);
+ fn birth_grant(demand:RetainedCloneBirthDemand)->RetainedCloneGrant{
+- RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:RetainedCloneSource::<Puzzle2dMutation>::constructor_copy_bytes(),maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:0,maximum_depth:demand.depth}
++ RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:RetainedCloneSource::<Puzzle2dMutation>::admission_copy_bytes(),maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:0,maximum_depth:demand.depth}
+ }
+ fn grant(demand:RetirementDemand)->RetainedCloneGrant{
+  assert!(demand.copy_bytes+demand.capacity_bytes<=4096);
+diff --git a/🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🔗️source/🎟️admission/🧭️projection.rs b/🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🔗️source/🎟️admission/🧭️projection.rs
+--- a/🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🔗️source/🎟️admission/🧭️projection.rs
++++ b/🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🔗️source/🎟️admission/🧭️projection.rs
+@@ -103,9 +103,18 @@
+  /// 📐️ Quotes one whole staged admission before it exists: the copy bytes of every stage summed, the deepest stage, one item per stage and the Work of every stage, so a constructor funds the admission it creates and not only its first stage. Every stage sits at its own quote; the projection producer quotes its owner's one bounded unit and its own record.
+  /// @see [`Self::next_demand`], [`Self::projection_stage_quote`], [`Self::advance_work_demand`]
+  pub fn staged_admission_quote()->Result<(RetirementDemand,usize,u64),ValueError>{
++  let stages=Self::staged_admission_stage_quotes()?;
++  let overflow=||ValueError::literal(crate::ValueRefusalKind::OwnershipLimit,"original staged admission quote overflows");
++  let steps=stages.len();let mut total=RetirementDemand::default();let mut work=0u64;
++  for(stage,stage_work) in stages{total.copy_bytes=total.copy_bytes.checked_add(stage.copy_bytes).ok_or_else(overflow)?;total.depth=total.depth.max(stage.depth);work=work.checked_add(stage_work).ok_or_else(overflow)?;}
++  Ok((total,steps,work))
++ }
++ /// 📋️ Lists the quote and Work of every stage of one staged admission in the order its turns run.
++ /// @see [`Self::staged_admission_quote`]
++ pub fn staged_admission_stage_quotes()->Result<[(RetirementDemand,u64);17],ValueError>{
+   use crate::shared_issuance::SealedSharedBirth;
+   let unit=|copy_bytes:usize|RetirementDemand{copy_bytes,depth:1,..Default::default()};
+-  let stages=[
++  Ok([
+    (SealedShared::<A>::source_admission_demand()?,SealedShared::<A>::source_admission_work_demand()),
+    (unit(SealedShared::<A>::duplicate_copy_bytes()),SealedShared::<A>::DUPLICATE_WORK),
+    (unit(size_of::<Option<NonNull<SourcePayload<A,B>>>>()),1),
+@@ -123,12 +132,11 @@
+    (unit(size_of::<Option<SealedShared<A>>>()+size_of::<Option<SealedShared<RetainedCloneLeaseOwner>>>()+size_of::<Option<Result<NonNull<T>,ValueError>>>()+size_of::<Option<RetainedCloneSource<T,A>>>()),4),
+    (unit(size_of::<Option<RetainedCloneSource<T,A>>>()+size_of::<Option<u64>>()),1),
+    (unit(2*size_of::<Option<SealedShared<A>>>()+2*size_of::<Option<RetainedCloneBinding>>()+2*size_of::<Option<u64>>()),1),
+-  ];
+-  let overflow=||ValueError::literal(crate::ValueRefusalKind::OwnershipLimit,"original staged admission quote overflows");
+-  let steps=stages.len();let mut total=RetirementDemand::default();let mut work=0u64;
+-  for(stage,stage_work) in stages{total.copy_bytes=total.copy_bytes.checked_add(stage.copy_bytes).ok_or_else(overflow)?;total.depth=total.depth.max(stage.depth);work=work.checked_add(stage_work).ok_or_else(overflow)?;}
+-  Ok((total,steps,work))
++  ])
+  }
++ /// 📏️ Quotes the largest copy of any single stage, the least a per-turn grant must carry to admit every stage turn.
++ /// @see [`Self::staged_admission_stage_quotes`]
++ pub fn staged_admission_stage_copy_bytes()->Result<usize,ValueError>{Ok(Self::staged_admission_stage_quotes()?.iter().map(|(stage,_)|stage.copy_bytes).max().unwrap_or(0))}
+  /// 🧭️ Runs one staged projection stage; a driven producer left unsettled reports Pending with its performed Work.
+  pub fn project_staged(&mut self,frame:&mut Option<OriginalProjectionFrame<T,A>>,action:&mut Option<crate::retained_clone::OriginalEffectAction<crate::RetainedCloneStep,ValueError>>,stage:u8,effect:&mut RetainedAllocationEffect<'_>)->crate::RetainedWorkPoll<crate::RetainedCloneStep,ValueError>{
+   use crate::{RetainedCloneStep,RetainedWorkPoll::{Complete,Pending}};
+diff --git a/🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🔗️source/🦀️.rs b/🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🔗️source/🦀️.rs
+--- a/🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🔗️source/🦀️.rs
++++ b/🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🔗️source/🦀️.rs
+@@ -193,10 +193,22 @@
+ impl<T:Sync+'static,A:RetireOwned+Sync> RetainedCloneSource<T,A>{
+  /// 🎟️ Retains the exact projected authority in a caller-driven staged admission.
+  pub fn admission_borrowed(authority:A)->RetainedCloneSourceAdmission<T,A> where A:OriginalSourceProjection<T>{RetainedCloneSourceAdmission::new(authority,())}
++ /// 📐️ Measures every copy of the whole staged admission that borrows a projection from an original authority of another type: the sum of its stage quotes, so one grant funds the admission.
++ /// @see [`RetainedCloneSourceAdmission::staged_admission_quote`]
++ pub fn borrowed_admission_copy_bytes<X:OriginalSourceProjection<T>>()->usize{RetainedCloneSourceAdmission::<T,X>::staged_admission_quote().map_or(0,|(quote,..)|quote.copy_bytes)}
++ /// 📏️ Measures the largest single stage copy of the borrowing admission, the least a per-turn grant must carry.
++ pub fn borrowed_admission_stage_copy_bytes<X:OriginalSourceProjection<T>>()->usize{RetainedCloneSourceAdmission::<T,X>::staged_admission_stage_copy_bytes().unwrap_or(0)}
+ }
+ impl<A:RetireOwned+Sync> RetainedCloneSource<A,A>{
+  /// 🧳️ Retains both original inputs before any real source allocation.
+  pub fn admission_owned<B:RetireOwned>(owner:A,authority:B)->RetainedCloneSourceAdmission<A,A,B>{RetainedCloneSourceAdmission::new(owner,authority)}
++ /// 📐️ Measures every copy of the whole staged owned admission with a distinct authority: the sum of its stage quotes, so one grant funds the admission.
++ /// @see [`RetainedCloneSourceAdmission::staged_admission_quote`]
++ pub fn owned_admission_copy_bytes<B:RetireOwned>()->usize{RetainedCloneSourceAdmission::<A,A,B>::staged_admission_quote().map_or(0,|(quote,..)|quote.copy_bytes)}
++ /// 📐️ Measures every copy of the whole staged owned admission without a distinct authority.
++ pub fn admission_copy_bytes()->usize{Self::owned_admission_copy_bytes::<()>()}
++ /// 📏️ Measures the largest single stage copy of the owned admission, the least a per-turn grant must carry.
++ pub fn owned_admission_stage_copy_bytes<B:RetireOwned>()->usize{RetainedCloneSourceAdmission::<A,A,B>::staged_admission_stage_copy_bytes().unwrap_or(0)}
+ }
+ impl<T:Sync+'static,A:RetireOwned+Sync> RetainedCloneSource<T,A>{
+  /// 🧾️ Closes a source whose whole custody is its lease binding in one compact funded item, see [`RetainedCloneBinding::close_compact`]; `None` while any other owner, route or handback state remains or nothing can run, so the stepwise close continues.
+diff --git a/🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🔗️source/🧪️tests/🎟️header/🦀️.rs b/🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🔗️source/🧪️tests/🎟️header/🦀️.rs
+--- a/🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🔗️source/🧪️tests/🎟️header/🦀️.rs
++++ b/🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🔗️source/🧪️tests/🎟️header/🦀️.rs
+@@ -36,3 +36,22 @@
+         let(source,receipt,quoted)=bank.source_quoted(admission);assert_eq!(receipt.retained_capacity_bytes,demand.capacity_bytes);assert_eq!(receipt,RetainedCloneProgress{copied_items:law["headerAdmission"]["turns"].as_u64().unwrap()as usize,copied_bytes:quoted.expect("every admission turn quotes exactly the bytes it places"),retained_capacity_bytes:demand.capacity_bytes,..Default::default()});close_original_header_source(source,pointers.0,body,factory.0+receipt.retained_capacity_bytes,factory.1+receipt.released_bytes,&mut bank);
+     }
+ }
++
++/// ✂️ LAW: the full staged admission accessors equal the real sum of the copies the traced admission places, and the per-stage accessor is the largest single stage, for the owned and the borrowed constructor alike.
++#[test]
++fn original_full_admission_copy_accessors_equal_the_real_receipt_sum(){
++    let law:serde_json::Value=serde_json::from_str(include_str!("../🧫️fixtures/🎟️header.json")).unwrap();
++    let mut bank=Bank::new();
++    let((owner,authority),factory)=observe_retirement_allocations(||(law["owner"].as_str().unwrap().to_owned(),law["authority"].as_str().unwrap().to_owned()));let original=owner.as_ptr();
++    let(source,receipt,quoted)=bank.source_quoted(RetainedCloneSource::admission_owned(owner,authority));
++    assert_eq!(RetainedCloneSource::<String>::owned_admission_copy_bytes::<String>(),receipt.copied_bytes,"owned admission accessor equals the receipt sum");
++    assert_eq!(Some(receipt.copied_bytes),quoted);
++    assert!(0<RetainedCloneSource::<String>::owned_admission_stage_copy_bytes::<String>()&&RetainedCloneSource::<String>::owned_admission_stage_copy_bytes::<String>()<receipt.copied_bytes);
++    assert_eq!(RetainedCloneSource::<String>::admission_copy_bytes(),RetainedCloneSource::<String>::owned_admission_copy_bytes::<()>());
++    close_original_header_source(source,original,0,factory.0+receipt.retained_capacity_bytes,factory.1+receipt.released_bytes,&mut bank);
++    let((owner,authority),factory)=observe_retirement_allocations(||(law["owner"].as_str().unwrap().to_owned(),law["authority"].as_str().unwrap().to_owned()));let pointer=owner.as_ptr();
++    let(source,receipt,_)=bank.source_quoted(RetainedCloneSource::<String,Pair>::admission_borrowed(Pair{owner,authority}));
++    assert_eq!(RetainedCloneSource::<String>::borrowed_admission_copy_bytes::<Pair>(),receipt.copied_bytes,"borrowed admission accessor equals the receipt sum");
++    assert!(0<RetainedCloneSource::<String>::borrowed_admission_stage_copy_bytes::<Pair>()&&RetainedCloneSource::<String>::borrowed_admission_stage_copy_bytes::<Pair>()<receipt.copied_bytes);
++    close_original_header_source(source,pointer,0,factory.0+receipt.retained_capacity_bytes,factory.1+receipt.released_bytes,&mut bank);
++}
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📬️paged-one-item/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📬️paged-one-item/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📬️paged-one-item/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📬️paged-one-item/🦀️.rs
+@@ -542,7 +542,7 @@
+             }
+             Phase::MutationSource => {
+                 let demand=RetainedCloneSource::<M>::borrowed_constructor_demand::<FactoryOwnedSourceAuthority<M>>();
+-                if demand.admit(clone_grant).is_err() || clone_grant.maximum_copy_bytes<RetainedCloneSource::<M>::borrowed_constructor_copy_bytes::<FactoryOwnedSourceAuthority<M>>(){return Ok(ArtifactStoreOneItemPreparationStep::Blocked);}
++                if demand.admit(clone_grant).is_err() || clone_grant.maximum_copy_bytes<RetainedCloneSource::<M>::borrowed_admission_stage_copy_bytes::<FactoryOwnedSourceAuthority<M>>(){return Ok(ArtifactStoreOneItemPreparationStep::Blocked);}
+                 if self.mutation_admission.is_none(){
+                     let authority=self.mutation_authority.take().ok_or_else(||fault(prefix,"mutation-authority"))?;
+                     self.coordinated=true;
+@@ -559,7 +559,7 @@
+             }
+             Phase::Source => {
+                 let demand = RetainedCloneSource::<S>::borrowed_constructor_demand::<SnapshotRead<S>>();
+-                if demand.admit(clone_grant).is_err() || clone_grant.maximum_copy_bytes < RetainedCloneSource::<S>::borrowed_constructor_copy_bytes::<SnapshotRead<S>>() {
++                if demand.admit(clone_grant).is_err() || clone_grant.maximum_copy_bytes < RetainedCloneSource::<S>::borrowed_admission_stage_copy_bytes::<SnapshotRead<S>>() {
+                     return Ok(ArtifactStoreOneItemPreparationStep::Blocked);
+                 }
+                 if self.source_admission.is_none() {
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧬️snapshot-clone/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧬️snapshot-clone/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧬️snapshot-clone/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧬️snapshot-clone/🦀️.rs
+@@ -447,7 +447,7 @@
+             RetainedClonePreparationPhase::Source => {
+                 let bytes=RetainedCloneSource::<P>::borrowed_constructor_capacity_bytes::<SnapshotRead<P>>();
+                 if (RetainedCloneBirthDemand{capacity_bytes:bytes,depth:1}).admit(clone_grant).is_err(){{return Ok(ArtifactStoreOneItemPreparationStep::Blocked)};}
+-                if clone_grant.maximum_copy_bytes<RetainedCloneSource::<P>::borrowed_constructor_copy_bytes::<SnapshotRead<P>>(){{return Ok(ArtifactStoreOneItemPreparationStep::Blocked)};}
++                if clone_grant.maximum_copy_bytes<RetainedCloneSource::<P>::borrowed_admission_stage_copy_bytes::<SnapshotRead<P>>(){{return Ok(ArtifactStoreOneItemPreparationStep::Blocked)};}
+                 if self.source_admission.is_none() {
+                     let base=self.pending_base.take().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"retained clone preparation lost its original captured base").with_retained_progress(self.ownership))?;
+                     match base.source_admission(){
+@@ -472,7 +472,7 @@
+             RetainedClonePreparationPhase::MutationSource => {
+                 let demand=RetainedCloneSource::<M>::owned_constructor_demand::<ArcLease<ArtifactStoreOneItemLiveAuthority>>();
+                 if demand.admit(clone_grant).is_err(){{return Ok(ArtifactStoreOneItemPreparationStep::Blocked)};}
+-                if clone_grant.maximum_copy_bytes<RetainedCloneSource::<M>::constructor_copy_bytes(){{return Ok(ArtifactStoreOneItemPreparationStep::Blocked)};}
++                if clone_grant.maximum_copy_bytes<RetainedCloneSource::<M>::owned_admission_stage_copy_bytes::<ArcLease<ArtifactStoreOneItemLiveAuthority>>(){{return Ok(ArtifactStoreOneItemPreparationStep::Blocked)};}
+                 if self.mutation_admission.is_none() {
+                     let mutation=self.pending_mutation.take().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"retained clone preparation lost its original owned mutation").with_retained_progress(self.ownership))?;
+                     let authority=match self.pending_mutation_authority.take(){Some(authority)=>authority,None=>ArcLease::new(Arc::clone(self.authority.as_ref().ok_or_else(||ValueError::invariant("retained original mutation publication authority"))?))};

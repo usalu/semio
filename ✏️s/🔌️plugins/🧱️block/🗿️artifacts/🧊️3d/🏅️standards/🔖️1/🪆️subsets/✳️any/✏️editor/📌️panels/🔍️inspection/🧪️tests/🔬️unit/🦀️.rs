@@ -47,8 +47,9 @@ fn window_view(open: Option<bool>, offset: u32, rows: u32) -> ViewModel {
 
 /// ⚖️ LAW (a): the summary section stamps its full field count, materialises at most that slice, and
 /// never summarises a remainder as a `+n` / `…more` continuation row.
-#[test]
-fn the_inspector_summary_stamps_its_total_and_publishes_no_continuation_row() {
+#[semio_framework_async_macros::async_test]
+async fn the_inspector_summary_stamps_its_total_and_publishes_no_continuation_row() {
+    let _app = crate::unit_tests::context::new_app().await;
     let json = project(&Block3dSnapshot::default(), &TreeWindows::unhosted());
     let (total, offset, rows) = container_of(&json, BLOCK3D_INSPECTOR_SUMMARY);
     assert_eq!(total, 4, "name, label, representation picker and the vortex count: {json}");
@@ -59,8 +60,9 @@ fn the_inspector_summary_stamps_its_total_and_publishes_no_continuation_row() {
 }
 
 /// ⚖️ LAW (b): a closed section states its extent and materialises nothing.
-#[test]
-fn a_closed_inspector_summary_stamps_its_total_with_no_rows() {
+#[semio_framework_async_macros::async_test]
+async fn a_closed_inspector_summary_stamps_its_total_with_no_rows() {
+    let _app = crate::unit_tests::context::new_app().await;
     let view = window_view(Some(false), 0, 0);
     let json = project(&Block3dSnapshot::default(), &TreeWindows::for_body(&view, BLOCK3D_BODY_INSPECTOR));
     let (total, offset, rows) = container_of(&json, BLOCK3D_INSPECTOR_SUMMARY);
@@ -71,8 +73,9 @@ fn a_closed_inspector_summary_stamps_its_total_with_no_rows() {
 }
 
 /// ⚖️ LAW (c): a host window request materialises exactly `[offset, offset + rows)`.
-#[test]
-fn an_inspector_window_request_materialises_exactly_its_slice() {
+#[semio_framework_async_macros::async_test]
+async fn an_inspector_window_request_materialises_exactly_its_slice() {
+    let _app = crate::unit_tests::context::new_app().await;
     let view = window_view(Some(true), 2, 2);
     let json = project(&Block3dSnapshot::default(), &TreeWindows::for_body(&view, BLOCK3D_BODY_INSPECTOR));
     let (total, offset, rows) = container_of(&json, BLOCK3D_INSPECTOR_SUMMARY);
@@ -85,8 +88,9 @@ fn an_inspector_window_request_materialises_exactly_its_slice() {
 /// declares no `interactionDomain` and no tree-level `interactionSelect`, so its rows legitimately
 /// keep the control bindings that commit their own edits (the domain-pick form of law (d) is pinned
 /// on `📌️panels/🗿️artifact`, the panel that does bind a domain).
-#[test]
-fn the_inspector_tree_binds_no_interaction_domain_and_its_rows_keep_their_controls() {
+#[semio_framework_async_macros::async_test]
+async fn the_inspector_tree_binds_no_interaction_domain_and_its_rows_keep_their_controls() {
+    let _app = crate::unit_tests::context::new_app().await;
     let json = project(&Block3dSnapshot::default(), &TreeWindows::unhosted());
     let projection: serde_json::Value = serde_json::from_str(&json).expect("inspector projection json");
     assert!(projection["component"]["interactionDomain"].as_str().is_none(), "an inspector declares no interaction domain: {json}");

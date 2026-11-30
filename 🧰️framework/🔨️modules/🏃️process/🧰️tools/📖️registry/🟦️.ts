@@ -27,6 +27,7 @@ export type ToolLocatorV1 =
   | Readonly<{ kind: "runtime" }>
   | Readonly<{ kind: "native-compiler" }>
   | Readonly<{ kind: "provisioned"; partition: string; segments: readonly string[]; executable: string }>
+  | Readonly<{ kind: "managed-python"; interpreter: string }>
   | Readonly<{ kind: "package-script"; package: string; script: string; via: string; prefix?: readonly string[] }>
   | Readonly<{ kind: "script"; path: string; via: string; prefix?: readonly string[] }>
   | Readonly<{ kind: "path"; directories: readonly string[]; names?: readonly string[] }>;

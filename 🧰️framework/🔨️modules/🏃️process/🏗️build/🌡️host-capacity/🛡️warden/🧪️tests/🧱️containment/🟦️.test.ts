@@ -33,36 +33,51 @@ test("granted subjects and the foreign holders equal the independent oracle and 
  expect(result.find(subject=>subject.pid===60)!.megabytes,"the whole tree of the grant is the subject").toBe(4150);
 });
 
+test("a capped kind below a granted run is judged by the grant, not by its kind cap (2026-11-29 wasm-opt cancel)",()=>{
+ const incident=fixture.granted.find(row=>row.name.startsWith("a subject without a grant of its own below a granted process"))!;
+ const subjects=grantedWardenSubjectsV1(incident.rows as unknown as HostWardenRowV1[],incident.subjects as unknown as HostWardenSubjectV1[],incident.grants,incident.nowMs);
+ const host={totalMegabytes:16384,availableMegabytes:3442,swapUsedMegabytes:1295,swapOutMegabytesPerSecond:0,compressedMegabytes:1852,pressure:"warn",swapFreeMegabytes:2000,swapVolumeFreeMegabytes:35000} as HostWardenHostV1;
+ const decision=decideHostWardenV1(HOST_WARDEN_POLICY_V1,host,subjects,{level:"calm",calmTicks:3});
+ expect(decision.actions.filter(action=>action.id==="p120"),"the sheltered wasm-opt draws no cap action and keeps running").toEqual([]);
+ const bare=decideHostWardenV1(HOST_WARDEN_POLICY_V1,host,incident.subjects as unknown as HostWardenSubjectV1[],{level:"calm",calmTicks:3});
+ expect(bare.actions.find(action=>action.id==="p120"),"without the shelter the kind cap of 4915 MB is crossed").toMatchObject({reason:"cap",capMegabytes:4915});
+});
+
 test("the swap that is nearly used up is a danger by itself (17:30 incident), a mostly empty or ample swap is not",()=>{
- const base={totalMegabytes:16384,availableMegabytes:3000,swapUsedMegabytes:3060,swapOutMegabytesPerSecond:11,compressedMegabytes:4500,pressure:"normal",swapFreeMegabytes:160,swapVolumeFreeMegabytes:35000,swapFileMegabytes:1024} as HostWardenHostV1;
+ const base={totalMegabytes:16384,availableMegabytes:1500,swapUsedMegabytes:3060,swapOutMegabytesPerSecond:11,compressedMegabytes:4500,pressure:"normal",swapFreeMegabytes:160,swapVolumeFreeMegabytes:35000,swapFileMegabytes:1024} as HostWardenHostV1;
  const level=(host:HostWardenHostV1)=>decideHostWardenV1(HOST_WARDEN_POLICY_V1,host,[],{level:"calm",calmTicks:0});
  expect(level(base)).toMatchObject({level:"danger",trigger:"swap-free",hold:true});
- expect(level({...base,swapFreeMegabytes:900})).toMatchObject({level:"guard",trigger:"swap-free"});
- expect(level({...base,swapFreeMegabytes:1670,swapUsedMegabytes:1400}).level,"the resting state of this machine: 1400 of 3072 MB used").toBe("calm");
- expect(level({...base,swapUsedMegabytes:4,swapFreeMegabytes:16}).level).toBe("calm");
- expect(level({...base,swapUsedMegabytes:603,swapFreeMegabytes:420}).level,"less than one swap file in use after a reboot, the volume can grow the swap").toBe("calm");
- expect(level({...base,swapUsedMegabytes:1197,swapFreeMegabytes:850}).level,"under one and a half swap files in use with 14 GB headroom: the second file is filling, the volume grows the swap").toBe("calm");
- expect(level({...base,swapFreeMegabytes:null,swapUsedMegabytes:null}).level).toBe("calm");
- const compressed=(megabytes:number,live:Partial<HostWardenHostV1>={pressure:"warn"})=>level({...base,swapFreeMegabytes:2000,swapUsedMegabytes:1000,compressedMegabytes:megabytes,...live}).level;
+ expect(level({...base,availableMegabytes:2000,swapFreeMegabytes:900})).toMatchObject({level:"guard"});
+ expect(level({...base,availableMegabytes:5664,swapUsedMegabytes:2650,swapFreeMegabytes:421,swapOutMegabytesPerSecond:0,compressedMegabytes:null,swapVolumeFreeMegabytes:20000}),"the live sample: memory to spare and a volume that can grow, allocated swap pages are no danger").toMatchObject({level:"calm",hold:false,trigger:null});
+ expect(level({...base,availableMegabytes:5664,swapUsedMegabytes:2650,swapFreeMegabytes:421,swapOutMegabytesPerSecond:0,compressedMegabytes:null,swapVolumeFreeMegabytes:5000}),"the same swap on a volume that cannot grow is a danger").toMatchObject({level:"danger",trigger:"swap-free"});
+ expect(level({...base,availableMegabytes:2000,swapUsedMegabytes:2650,swapFreeMegabytes:421,swapOutMegabytesPerSecond:0,compressedMegabytes:null}),"tight memory and a low free swap").toMatchObject({level:"guard"});
+ expect(level({...base,availableMegabytes:3000,swapFreeMegabytes:1670,swapUsedMegabytes:1400}).level,"the resting state of this machine: 1400 of 3072 MB used").toBe("calm");
+ expect(level({...base,availableMegabytes:3000,swapUsedMegabytes:4,swapFreeMegabytes:16}).level).toBe("calm");
+ expect(level({...base,availableMegabytes:3000,swapUsedMegabytes:603,swapFreeMegabytes:420}).level,"less than one swap file in use after a reboot, the volume can grow the swap").toBe("calm");
+ expect(level({...base,availableMegabytes:3000,swapUsedMegabytes:1197,swapFreeMegabytes:850}).level,"under one and a half swap files in use with 14 GB headroom: the second file is filling, the volume grows the swap").toBe("calm");
+ expect(level({...base,availableMegabytes:3000,swapFreeMegabytes:null,swapUsedMegabytes:null}).level).toBe("calm");
+ const compressed=(megabytes:number,live:Partial<HostWardenHostV1>={pressure:"warn"})=>level({...base,availableMegabytes:3000,swapFreeMegabytes:2000,swapUsedMegabytes:1000,compressedMegabytes:megabytes,...live}).level;
  expect([compressed(4800),compressed(4950),compressed(5900),compressed(8260)],"with kernel pressure warn: 4.8 GB guard (the pressure alone), 4.9 GB guard, 5.9 GB danger, 8.26 GB (the incident peak) danger").toEqual(["guard","guard","danger","danger"]);
  expect([compressed(4800,{}),compressed(8260,{}),compressed(11000,{})],"sticky compressed memory with available memory, no swap-out and normal pressure (18:40-19:10) is calm").toEqual(["calm","calm","calm"]);
  expect(compressed(8260,{swapOutMegabytesPerSecond:300})).toBe("danger");
 });
 
-test("a subject far above its grant is suspended before danger once the host has no spare memory, and is only counted while memory is spare",()=>{
+test("a subject far above its grant raises the level once the host has no spare memory, is suspended only while a pause can still relieve (up to the footprint maximum) and is only counted while memory is spare",()=>{
  const host={totalMegabytes:16384,availableMegabytes:2300,swapUsedMegabytes:500,swapOutMegabytesPerSecond:0,compressedMegabytes:1000,pressure:"normal",swapFreeMegabytes:2500,swapVolumeFreeMegabytes:35000} as HostWardenHostV1;
  const subject={id:"g",pid:5,kind:"granted",rank:70,elapsedSeconds:300,megabytes:11600,suspended:false,suspendedSeconds:0,canSuspend:true,canCancel:true,lastResort:true,grantMegabytes:3600} as HostWardenSubjectV1;
  const decide=(sample:HostWardenHostV1,item=subject)=>decideHostWardenV1(HOST_WARDEN_POLICY_V1,sample,[item],{level:"calm",calmTicks:3});
- expect(decide(host)).toMatchObject({level:"guard",trigger:"grant",actions:[{action:"suspend",id:"g",reason:"guard"}]});
+ const smaller={...subject,megabytes:1000,grantMegabytes:100};
+ expect(decide(host,smaller)).toMatchObject({level:"guard",actions:[{action:"suspend",id:"g",reason:"guard"}]});
+ expect(decide(host),"11600 MB are far too large to pause: a stopped process keeps its footprint, the level holds admissions and nothing is signalled").toMatchObject({level:"guard",actions:[]});
  expect(decide({...host,availableMegabytes:9000}).actions,"spare memory: admission already counts what it holds").toEqual([]);
  expect(decide(host,{...subject,megabytes:4000}).actions,"inside the tolerance").toEqual([]);
- expect(decide({...host,availableMegabytes:600},{...subject,suspended:true,suspendedSeconds:HOST_WARDEN_POLICY_V1.pauseDeadlineSeconds}).actions).toContainEqual({action:"cancel",id:"g",reason:"danger"});
+ expect(decide({...host,availableMegabytes:600}).actions,"at danger the large subject is ended, never paused").toContainEqual({action:"cancel",id:"g",reason:"danger"});
 });
 
 const rows=(extra:readonly HostWardenRowV1[]):readonly HostWardenRowV1[]=>[{pid:1,parent:0,group:1,memoryKilobytes:1000,stopped:false,elapsedSeconds:9999,start:"S1",command:"/sbin/launchd"},...extra];
 const row=(pid:number,parent:number,megabytes:number,command:string,stopped=false):HostWardenRowV1=>({pid,parent,group:pid,memoryKilobytes:megabytes*1024,stopped,elapsedSeconds:600,start:`S${pid}`,command});
 const calm:HostWardenHostV1={totalMegabytes:16384,availableMegabytes:9000,swapUsedMegabytes:500,swapOutMegabytesPerSecond:0,compressedMegabytes:1000,pressure:"normal",swapFreeMegabytes:2500,swapVolumeFreeMegabytes:35000};
-const policy:HostWardenPolicyV1={...HOST_WARDEN_POLICY_V1,calmMilliseconds:1,tightMilliseconds:1};
+const policy:HostWardenPolicyV1={...HOST_WARDEN_POLICY_V1,calmMilliseconds:1,tightMilliseconds:1,suspendFootprintMaximumMegabytes:20000};
 const portsOf=(directory:string,table:()=>readonly HostWardenRowV1[],sample:()=>HostWardenHostV1,signals:string[],written:string[]):HostWardenPortsV1=>({directory,now:Date.now,write:line=>written.push(line),mode:()=>"enforce",sample:async()=>sample(),table:async()=>table(),signal:(pid,name)=>{signals.push(`${name}.${pid}`);},sleep:async()=>{await Bun.sleep(2);}});
 const tables={roots:["^/never"],never:[],kinds:[]};
 
@@ -82,7 +97,7 @@ test("MOUNTED: a grant on a process no kind knows is throttled when it runs over
  expect(state.foreign).toEqual({megabytes:3000,processes:1,heavy:1});
  expect(state.grants).toEqual({count:1,megabytes:3600});
  expect(foreignHostMegabytesV1(base)).toBe(3000);
- expect(state.trigger).toBe("grant");
+ expect(["grant","headroom"],"the bounded swap room reads the tight host first").toContain(state.trigger);
  expect(written.some(line=>line.includes("above its grant of 3600 MB"))&&written.some(line=>line.includes("über seiner Zusage")||line.includes("seiner Zusage von 3600")),"the reason is printed in both languages").toBe(true);
 });
 

@@ -67,8 +67,9 @@ fn oversized_document() -> Block3dSnapshot {
 
 /// ⚖️ LAW (a)/(d): an oversized document states each section's full extent, materialises at most that
 /// slice, and never summarises a remainder as a `+n`.
-#[test]
-fn an_oversized_document_stamps_every_sections_total() {
+#[semio_framework_async_macros::async_test]
+async fn an_oversized_document_stamps_every_sections_total() {
+    let _app = crate::unit_tests::context::new_app().await;
     let document = oversized_document();
     let json = project(&document, &TreeWindows::unhosted());
     let (kinds_total, kinds_offset, kinds_rows) = container_of(&json, BLOCK3D_DOCUMENT_REPRESENTATIONS);
@@ -83,8 +84,9 @@ fn an_oversized_document_stamps_every_sections_total() {
 }
 
 /// ⚖️ LAW (b): a closed section states its extent and materialises nothing.
-#[test]
-fn a_closed_document_section_stamps_its_total_with_no_rows() {
+#[semio_framework_async_macros::async_test]
+async fn a_closed_document_section_stamps_its_total_with_no_rows() {
+    let _app = crate::unit_tests::context::new_app().await;
     let document = oversized_document();
     let view = window_view(BLOCK3D_DOCUMENT_VORTICES, Some(false), 0, 0);
     let json = project(&document, &TreeWindows::for_body(&view, BLOCK3D_BODY_ARTIFACT));
@@ -96,8 +98,9 @@ fn a_closed_document_section_stamps_its_total_with_no_rows() {
 
 /// ⚖️ LAW (c): a host window request materialises exactly `[offset, offset + rows)`, keyed by the raw
 /// canonical domain target id.
-#[test]
-fn a_document_window_request_materialises_exactly_its_slice() {
+#[semio_framework_async_macros::async_test]
+async fn a_document_window_request_materialises_exactly_its_slice() {
+    let _app = crate::unit_tests::context::new_app().await;
     let document = oversized_document();
     let view = window_view(BLOCK3D_DOCUMENT_VORTICES, Some(true), 90, 7);
     let json = project(&document, &TreeWindows::for_body(&view, BLOCK3D_BODY_ARTIFACT));
@@ -110,8 +113,9 @@ fn a_document_window_request_materialises_exactly_its_slice() {
 
 /// ⚖️ LAW (d): every row is a domain pick target that costs no argument arena — it declares its
 /// `granularity` and the TREE carries the one `interactionSelect` binding.
-#[test]
-fn document_rows_declare_their_granularity_and_carry_no_row_binding() {
+#[semio_framework_async_macros::async_test]
+async fn document_rows_declare_their_granularity_and_carry_no_row_binding() {
+    let _app = crate::unit_tests::context::new_app().await;
     let document = oversized_document();
     let json = project(&document, &TreeWindows::unhosted());
     let projection: serde_json::Value = serde_json::from_str(&json).expect("document projection json");

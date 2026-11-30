@@ -803,7 +803,7 @@ test("a fetched remote ref or object does not hold the git reading back, an unpu
  expect(clock-(await taken())!).toBeLessThan(10_000);
 });
 
-test("a view that differs on one of three replicas is named by origin and view.digest, fleet --diff lists the lines on both sides, and equal views exit 0",async()=>{
+test("a view that differs on one of three replicas is a view warning and not a divergence, fleet --diff lists the lines on both sides, and equal views exit 0",async()=>{
  const lines=["?? shared.log"],extra=["?? local-only.txt"," M tracked.txt"];
  const {store,runners}=await fleet(["a1","a2","a3"],name=>({gitView:async()=>viewOf(name==="a3"?[...lines,...extra]:lines)}));
  const run=async(who:Runner,args:string[])=>{
@@ -813,26 +813,28 @@ test("a view that differs on one of three replicas is named by origin and view.d
  };
  try{
   await until(async()=>{const report=await fleetReportV1(store);return report.rows.length===3&&report.rows.every(row=>row.settled&&row.view!==null);});
-  await until(async()=>{const report=await fleetReportV1(store);return report.differing.length>0&&report.rows.filter(row=>row.verdict==="ok").length===2;});
+  await until(async()=>{const report=await fleetReportV1(store);return report.warnings.some(item=>item.kind==="view")&&report.rows.filter(row=>row.verdict==="ok").length===3;});
   const report=await fleetReportV1(store);
-  expect(report.ok).toBe(false);
-  expect(report.differing.map(item=>[item.originId,item.field])).toEqual([["a3","view.digest"]]);
-  expect(report.differing[0]!.value).toMatch(/^#\d+=[0-9a-f]{4}/u);
-  expect(report.rows.find(row=>row.originId==="a3")).toMatchObject({verdict:"diverged",differs:["view.digest"],view:{untracked:3}});
+  expect(report.ok).toBe(true);
+  expect(report.differing).toEqual([]);
+  expect(report.warnings.filter(item=>item.kind==="view").map(item=>item.originId)).toEqual(["a3"]);
+  expect(report.warnings.find(item=>item.kind==="view")!.detail).toMatch(/^#\d+=[0-9a-f]{4}/u);
+  expect(report.rows.find(row=>row.originId==="a3")).toMatchObject({verdict:"ok",differs:[],view:{untracked:3}});
   expect(validator("Report")(report)).toBe(true);
   const table=await run(runners[0]!,[]);
-  expect(table.exitCode).toBe(1);
-  expect(table.text).toContain("a3 differs in view.digest");
+  expect(table.exitCode).toBe(0);
+  expect(table.text).toContain("the `git status` view of a3 differs");
+  expect(table.text).not.toContain("differs in view.digest");
   expect(table.text).toMatch(/a1 \S+ \S+ \S+ cp:\d+s \S+ \S+ 0\/0\/1 \S+ ok/u);
-  expect(table.text).toMatch(/a3 \S+ \S+ \S+ cp:\d+s \S+ \S+ 0\/0\/3 \S+ diverged/u);
+  expect(table.text).toMatch(/a3 \S+ \S+ \S+ cp:\d+s \S+ \S+ 0\/0\/3 \S+ ok/u);
   const there=await run(runners[0]!,["--diff"]);
-  expect(there.exitCode).toBe(1);
+  expect(there.exitCode).toBe(0);
   expect(there.text).toContain("a3 differs from this machine: 2 lines only there, 0 lines only here");
   expect(there.text).toContain("only on a3: ?? local-only.txt");
   expect(there.text).toContain("only on a3:  M tracked.txt");
   expect(there.text).not.toContain("a2 differs");
   const here=await run(runners[2]!,["--diff"]);
-  expect(here.exitCode).toBe(1);
+  expect(here.exitCode).toBe(0);
   expect(here.text).toContain("a1 differs from this machine: 0 lines only there, 2 lines only here");
   expect(here.text).toContain("only on a3 (here): ?? local-only.txt");
   const refused=await runReplicaCommandV1(["fleet","--diff","--json","--worktree",runners[0]!.options.worktree,"--store",store],{root:runners[0]!.options.worktree,environment:{},signal:new AbortController().signal,write:()=>{},notice:()=>{}}).catch(error=>String(error));
@@ -935,7 +937,8 @@ test("a stale view is not settled, so the fleet waits instead of reporting a div
  expect(validator("Attestation")({...attestations.c!,view:stale})).toBe(true);
  expect(validator("Attestation")({...attestations.c!,view:{...stale,stale:"yes"}})).toBe(false);
  const fresh=judgeFleetV1({now:base.now,heads:headsOf(base.heads),attestations:{a:{...attestations.a!,view},b:{...attestations.b!,view},c:{...attestations.c!,view:{...stale,stale:false}}},retirements:{}});
- expect(fresh.differing).toHaveLength(1);
+ expect(fresh.differing).toEqual([]);
+ expect(fresh.warnings.filter(item=>item.kind==="view").map(item=>item.originId)).toEqual(["c"]);
 });
 
 test("workers that cannot resolve HEAD while another origin has one are diverged even when that origin is not settled, and a git-broken failure names its reason",()=>{

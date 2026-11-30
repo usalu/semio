@@ -53,7 +53,7 @@ async fn engagement_steps_are_window_state_until_the_one_committing_edit() {
         let cfg = ConfigView { snapshot: &config, window: None };
         let mut ctx = CadDispatchCtx::new(CadInteractionSnapshot::default(), None, transient.clone());
         let emit = command_from_action(action, Some(&args)).dispatch(&doc, &cfg, &mut ctx).unwrap_or_else(|fault| panic!("{what}: {fault:?}"));
-        if let Some(next) = ctx.next_window_transient {
+        if let Some(next) = ctx.next_window_transient.take() {
             transient = next;
         }
         emit

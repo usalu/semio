@@ -10,11 +10,11 @@ import { evaluate } from "../../🔨️modules/🧮️evaluation/🟦️.ts";
 
 const asset = (JSON.parse(readFileSync(new URL("../../🧫️fixtures/👤️sample-figure/🔣️.json", import.meta.url), "utf8")) as AssetDocument).asset;
 const state = evaluate(asset, { kind: "pose", pose: "stand" }, { kind: "scale", scale: { denominator: 100 } });
-const options = defaultDepictionOptions("light-line", "en", 100, "axonometric");
+const options = defaultDepictionOptions("realistic", "light-line", "en", 100, "axonometric");
 
 describe("🦥️ the axonometric depiction loads on demand", () => {
   it("draws the planar viewpoints before anything is loaded", () => {
-    expect(depict(state, defaultDepictionOptions("light-line", "en", 100, "elevation")).metadata.viewpoint).toBe("elevation");
+    expect(depict(state, defaultDepictionOptions("realistic", "light-line", "en", 100, "elevation")).metadata.viewpoint).toBe("elevation");
     expect(modelScene(state, { viewpoint: "plan" }).layers.length).toBeGreaterThan(0);
   });
 

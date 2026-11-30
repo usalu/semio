@@ -3,17 +3,17 @@ import {join} from "node:path";
 import {UNIT_CACHE_POLICY_V1} from "../../../🔏️key/🟦️.ts";
 import {sleepV1,tryClaimV1} from "../../../🔒️lock/🟦️.ts";
 import {laneMessageV1} from "../../../🚪️launch/🟦️.ts";
-import {crateKeyV1,enterLaneV1,lanePathsV1,type LaneOwnerV1} from "../../🟦️.ts";
+import {crateKeyV1,enterLaneV1,laneAffinityV1,lanePathsV1,workspaceKeyV1,type LaneOwnerV1} from "../../🟦️.ts";
 import {admitNewLaneV1,boundedPoolV1,laneHoldersV1,poolBoundsV1,pruneLaneUnitsBeforeBuildV1,readPoolV1,trimPoolV1,type PoolReportV1,type PoolTrimContextV1} from "../🟦️.ts";
 import {ensureLaneImageV1,laneImagePortsV1,reclaimLeakedLaneImagesV1,repairLaneImagesV1,retireClampedLaneImagesV1,retireIdleLaneImagesV1} from "../🧩️image/🟦️.ts";
 
 const policy=UNIT_CACHE_POLICY_V1.pool,layout=UNIT_CACHE_POLICY_V1.layout;
 /** 🎯️ A stable product workspace remains exclusively held by its current caller, never by a waiter's authority. A retained product lane (idle, inside its retention window) is never a trim victim, so it is not counted against the live bound either (`boundedPoolV1`): counting it let thirty-two retained products fill the pool for twelve hours and every later product wait here for ever without a word (the artifact-plan receiver stalled its whole loan in `cargo.product.claim`); a pool full of lanes that are really live now says so once (`poolBusy`) and keeps waiting, cancellable. */
-export async function acquireProductLaneV1(root:string,request:Readonly<{key:string;crates:readonly string[];quotaBytes:number;commitmentBytes?:number;owner:LaneOwnerV1;flavour?:string}>,options:Readonly<{signal:AbortSignal;report?:PoolReportV1;volume?:PoolTrimContextV1["volume"];onHeld?:"wait"|"refuse"}>):Promise<Readonly<{paths:ReturnType<typeof lanePathsV1>;release():void}>>{
+export async function acquireProductLaneV1(root:string,request:Readonly<{key:string;workspace?:string;crates:readonly string[];quotaBytes:number;commitmentBytes?:number;owner:LaneOwnerV1;flavour?:string}>,options:Readonly<{signal:AbortSignal;report?:PoolReportV1;volume?:PoolTrimContextV1["volume"];onHeld?:"wait"|"refuse"}>):Promise<Readonly<{paths:ReturnType<typeof lanePathsV1>;release():void}>>{
  if(!/^[a-f0-9]{64}$/u.test(request.key))throw Error("Full Cargo product namespace identity required");
  const id=policy.product.prefix+request.key.slice(0,policy.product.digestDigits),paths=lanePathsV1(root,id),locks=join(root,layout.locks),bounds=poolBoundsV1(request.quotaBytes),trimContext:PoolTrimContextV1={requested:[id],...request.flavour===undefined?{}:{flavour:request.flavour},...options.volume===undefined?{}:{volume:options.volume}};let poll=policy.pollMilliseconds,reported=false;const started=Date.now();let noticed=started;
  mkdirSync(join(root,layout.lanes),{recursive:true});
- const lanePorts=await laneImagePortsV1(root,options.signal,request.commitmentBytes,crateKeyV1(request.crates));
+ const lanePorts=await laneImagePortsV1(root,options.signal,request.commitmentBytes,laneAffinityV1(request.workspace===undefined?undefined:workspaceKeyV1(request.workspace),crateKeyV1(request.crates)));
  if(lanePorts!==undefined)try{await repairLaneImagesV1(lanePorts);}catch{}
  if(lanePorts!==undefined)try{await reclaimLeakedLaneImagesV1(root,lanePorts,Date.now());}catch{}
  if(lanePorts!==undefined)try{await retireIdleLaneImagesV1(root,lanePorts,Date.now());await retireClampedLaneImagesV1(root,lanePorts,Date.now());}catch{}
@@ -35,7 +35,7 @@ export async function acquireProductLaneV1(root:string,request:Readonly<{key:str
    }else{
     mkdirSync(paths.base,{recursive:true});const file=openSync(receipt,"wx");try{writeFileSync(file,JSON.stringify({version:1,key:request.key})+"\n");fsyncSync(file);}finally{closeSync(file);}
    }
-   await pruneLaneUnitsBeforeBuildV1(root,id,options.signal,options.report);const entered=enterLaneV1(root,id,request.owner,request.crates,request.flavour);try{trimPoolV1(root,bounds,Date.now(),options.report,trimContext);}catch(error){entered.release();throw error;}
+   await pruneLaneUnitsBeforeBuildV1(root,id,options.signal,options.report);const entered=enterLaneV1(root,id,request.owner,request.crates,request.flavour,request.workspace);try{trimPoolV1(root,bounds,Date.now(),options.report,trimContext);}catch(error){entered.release();throw error;}
    return Object.freeze({paths:entered.paths,release(){try{entered.release();}finally{claim.release();}}});
   }catch(error){claim.release();throw error;}
   }finally{catalog.release();}})();

@@ -4,6 +4,7 @@
  * {@link modelOf} builds the procedural model of one scale and one view: the nodes are the rig bones at rest in the neutral frame (right-handed, +Y up, +Z ahead, +X left, metres, radians, quaternions) with the joints as mechanism, the solids are the list of the view's mode carried from the bone-local `(u, v, w)` frame (see ./🧊️solids),
  * the poses are the asset poses, the animations the asset clips sampled with `evaluateDrawing` (the projections and kinematics nobody reads are never built), and the variants are the views of that mode as looks of one geometry. {@link modelOfAsset} builds one document with one kernel scene per authored scale and mode (`s50-body`, `s50-thermal`, `s50-structure`, `s100-body`, …) over the one skeleton, the seven views as variants over all scenes.
  * A scale that is not authored is refused by name (`model-scale-unavailable`), never answered by another scale.
+ * Style: `style` is required and `styling` carries the rendition; the graphic views of a style other than realistic build the `body` scene from the styled body of the rendition (`styledAt`, swatch colours and the `look` of the style, see ./🎨️looks), the measured views stay realistic, and a scale the rendition does not model is refused by name (`model-style-scale-unavailable`), see {@link StyleOptions}.
  * One source of truth: bone frames, thermal fields, structural results and the flow field come from `evaluateDrawing`, `solveThermalAt`, `solveStructure` and `developTransport`, and the colours from the shared `thermalPaint`, `memberPaint` and `flowPaint` of the 2D views; nothing is solved twice or differently, and the analyses are solved once per instant for every scale and mode.
  *
  * Progress and cancellation flow through the kernel `Operation`: every evaluated frame and every slice of the developing air flow reports and checks, and the work yields to the event loop between them.
@@ -12,10 +13,11 @@
  * @see ../../🧬️schema/🟦️.ts — `Volumes`
  * @see ../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🟦️.ts — the neutral kernel
  */
-import type { Asset, AuthoredVolume, Slug, Text } from "../../🧬️schema/🟦️.ts";
+import type { Asset, AuthoredVolume, Slug, StyleId, Text } from "../../🧬️schema/🟦️.ts";
+import type { FileStyle } from "../../🧬️schema/🎭️style/🟦️.ts";
 import { CancelledError, silentOperation, type Animation, type Channel, type Material, type ModelDocument, type Node, type Operation, type Pose, type Primitive, type Scene, type Solid, type TransformPatch, type Variant } from "../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🟦️.ts";
 import { scopedId } from "./🪪️ids/🟦️.ts";
-import { MODES, VIEWS, VIEWS_OF, modeOf, sceneIdOf, type DisplayRange, type EvaluatedState, type EvaluationQuery, type FlowField, type ForceQuantity, type Mode, type ThermalQuantity, type Vec3, type View } from "../🔗️contracts/🟦️.ts";
+import { MODES, VIEWS, VIEWS_OF, authoredScales as scalesOf, modeOf, sceneIdOf, type DisplayRange, type EvaluatedState, type EvaluationQuery, type FlowField, type ForceQuantity, type Mode, type Styling, type ThermalQuantity, type Vec3, type View } from "../🔗️contracts/🟦️.ts";
 import { THEMES, type Theme } from "../🎨️depiction/🖍️palette/🟦️.ts";
 import { FLOW_DEVELOP_S, VIEW_TITLES } from "../🎨️depiction/🟦️.ts";
 import { eligibleBones, longestArrowMm } from "../🎨️depiction/🏗️structural-view/🟦️.ts";
@@ -24,20 +26,20 @@ import { solveThermalAt, thermalSession, type EnvironmentInput } from "../🌡�
 import { developTransport, developedTimeS } from "../💨️transport/🟦️.ts";
 import { evaluateDrawing } from "../🧮️evaluation/🟦️.ts";
 import { type Local, animationOf, colourChannel, frameTimes, nodeChannels } from "./🎞️clips/🟦️.ts";
-import { type LookSpec, type Paint, type Surface, baseMaterial, linearOf, lineLook, materialIds, materialOf, solidLook, surfacesOf, variantOf } from "./🎨️looks/🟦️.ts";
+import { type LookSpec, type Paint, type Surface, baseMaterial, linearOf, lineLook, materialIds, materialOf, solidLook, styleBaseMaterial, styleEdgeVisible, styleLineLook, styleSolidLook, surfacesOf, variantOf } from "./🎨️looks/🟦️.ts";
 import { type Triple } from "./🧭️frame/🟦️.ts";
 import { FLOW_TAG, flowParts } from "./🌊️flow/🟦️.ts";
 import { type Analytic, type FrameData, type FrameSetup, Slots, frameDataOf, glyphOf, glyphPaintOf } from "./🧷️frames/🟦️.ts";
 import { ModelRequestError } from "./🚫️refusal/🟦️.ts";
 import { HIDDEN, glyphEdgeOf, modelSizing } from "./🪧️glyphs/🟦️.ts";
-import { authoredAt, authoredScales, listOf, solidOf } from "./🧊️solids/🟦️.ts";
+import { authoredAt, authoredScales, listOf, solidOf, styledAt } from "./🧊️solids/🟦️.ts";
 import { skeletonOf, placementsOf, type Placement } from "./🦴️skeleton/🟦️.ts";
 import { memberLook } from "./🏗️structure/🟦️.ts";
 import { thermalLook } from "./🌡️thermal/🟦️.ts";
 
 export { ModelRequestError, MODEL_REFUSALS, type ModelRefusal } from "./🚫️refusal/🟦️.ts";
 export { frameTimes, eventsOf } from "./🎞️clips/🟦️.ts";
-export { SCALE_KEYS, authoredAt, authoredScales, listOf, solidOf, type ListSolid } from "./🧊️solids/🟦️.ts";
+export { SCALE_KEYS, authoredAt, authoredScales, listOf, solidOf, styledAt, type ListSolid } from "./🧊️solids/🟦️.ts";
 export { MODES, VIEWS_OF, modeOf, sceneIdOf, type Mode } from "../🔗️contracts/🟦️.ts";
 export { toNeutral, pseudoToNeutral, basisOf, quaternionOf } from "./🧭️frame/🟦️.ts";
 export { skeletonOf, restPlacements, placementsOf, outOfPlaneBones, jointOf } from "./🦴️skeleton/🟦️.ts";
@@ -62,11 +64,22 @@ export type SharedModelOptions = {
   readonly flowGeometry?: boolean;
 };
 
-/** ⚙️ What one model contains: the preset denominator `scale` (1:`scale`, a key of `asset.volumes`; it sizes the glyphs in paper millimetres) and the `view` whose mode, and with it whose list of solids, the model is made of; the model carries every view of that mode as a variant. */
-export type ModelOptions = SharedModelOptions & { readonly scale: number; readonly view: View };
+/** 🎭️ Which style a model is of: `style` has no default (as in `DepictionCommon`); `styling` is the registry entry and the rendition of the asset that a style other than realistic needs (the value `evaluate` takes). The graphic views (`dark-line`, `dark-solid`, `light-line`, `light-solid`) of a style other than realistic are built from the styled body `styling.rendition.volumes[scale].body`, coloured by swatch with the `look` of the style; the analytic views (`thermal`, `forces`, `moments`) are measured and always build the realistic scenes, whatever the style. A scale the rendition does not model is refused (`model-style-scale-unavailable`). */
+export type StyleOptions = { readonly style: StyleId; readonly styling?: Styling };
 
-/** ⚙️ What the one document of an asset contains: the authored `scales` to include (default every authored scale; an unavailable one is refused) besides the {@link SharedModelOptions}. */
-export type AssetModelOptions = SharedModelOptions & { readonly scales?: readonly number[] };
+/** ⚙️ What one model contains: the preset denominator `scale` (1:`scale`, a key of `asset.volumes`; it sizes the glyphs in paper millimetres) and the `view` whose mode, and with it whose list of solids, the model is made of; the model carries every view of that mode as a variant. The {@link StyleOptions} name the style of the graphic views. */
+export type ModelOptions = SharedModelOptions & StyleOptions & { readonly scale: number; readonly view: View };
+
+/** ⚙️ What the one document of an asset contains: the authored `scales` to include (default every authored scale, or for a style other than realistic every scale its rendition models that the asset authors; an unavailable one is refused) besides the {@link SharedModelOptions} and the {@link StyleOptions}: the body scenes are the styled bodies, the thermal and structure scenes stay realistic. */
+export type AssetModelOptions = SharedModelOptions & StyleOptions & { readonly scales?: readonly number[] };
+
+/** 🎭️ The styling a model is built with: none for realistic; for another style the styling named by the options, refused (`model-style-missing`, `model-style-mismatch`) when absent or of another style. */
+function stylingOf(options: StyleOptions): Styling | undefined {
+  if (options.style === "realistic" && options.styling === undefined) return undefined;
+  if (options.styling === undefined) throw new ModelRequestError("model-style-missing", options.style);
+  if (options.styling.style.id !== options.style) throw new ModelRequestError("model-style-mismatch", `${options.style} / ${options.styling.style.id}`);
+  return options.styling;
+}
 
 const yieldToLoop = (): Promise<void> => new Promise((done) => setTimeout(done, 0));
 
@@ -114,6 +127,20 @@ type DevelopedFlow = { readonly field: FlowField; readonly travel: Vec3 };
 
 /** 💨️ The flow field of the static instant, developed as the drawings develop theirs: `FLOW_DEVELOP_S` seconds of history before the instant (whole periods of a looping clip, so the pose stays; none for a clip that plays once, whose air is still at its first instant), in the environment of the thermal colours, slice by slice with `report` and the cancellation of the operation. */
 async function developedFlow(asset: Asset, at: EvaluationQuery, state: EvaluatedState, environment: EnvironmentInput, operation: Operation, report: (fraction: number) => void): Promise<DevelopedFlow | null> {
+  const known = flowCache.get(asset) ?? new Map<string, Promise<DevelopedFlow | null>>();
+  flowCache.set(asset, known);
+  const key = JSON.stringify([at, environment]);
+  const cached = known.get(key);
+  if (cached !== undefined) return cached.then((flow) => flow, () => developedFlowOf(asset, at, state, environment, operation, report));
+  const pending = developedFlowOf(asset, at, state, environment, operation, report);
+  known.set(key, pending);
+  pending.catch(() => known.delete(key));
+  return pending;
+}
+
+const flowCache = new WeakMap<Asset, Map<string, Promise<DevelopedFlow | null>>>();
+
+async function developedFlowOf(asset: Asset, at: EvaluationQuery, state: EvaluatedState, environment: EnvironmentInput, operation: Operation, report: (fraction: number) => void): Promise<DevelopedFlow | null> {
   const clip = at.kind === "clip" ? asset.clips.find((c) => c.id === at.clip) : undefined;
   const periodS = clip?.loop === true && clip.durationS > 0 ? clip.durationS : 0;
   const query = { ...at, timeS: developedTimeS(Math.max(0, at.timeS ?? 0), clip !== undefined && periodS === 0 ? 0 : FLOW_DEVELOP_S, periodS) } as EvaluationQuery;
@@ -193,7 +220,7 @@ function titleOfSurface(asset: Asset, surface: Surface): Text {
 }
 
 /** 🏭️ The fragment of a scale and mode: the list of solids, its surfaces and base materials, the looks of the mode's views bound as variants, the glyphs the mode's analyses need and their placements at every instant, and in the thermal mode the flow parts of the scale. */
-function fragmentOf(asset: Asset, volume: AuthoredVolume, mode: Mode, instants: Instants, options: SharedModelOptions): Fragment {
+function fragmentOf(asset: Asset, volume: AuthoredVolume, mode: Mode, instants: Instants, options: SharedModelOptions, style?: FileStyle): Fragment {
   const scale = volume.denominator;
   const theme: Theme = options.theme ?? "light";
   const views = VIEWS_OF[mode];
@@ -203,7 +230,10 @@ function fragmentOf(asset: Asset, volume: AuthoredVolume, mode: Mode, instants: 
   const range: DisplayRange = options.thermalSpanK === undefined ? { mode: "shared" } : { mode: "span", spanK: options.thermalSpanK };
   const eligible = eligibleBones(asset, asset.dimensions.heightM);
   const longestMm = longestArrowMm(asset.dimensions.heightM / mm);
-  const fixed: Partial<Record<"dark-solid" | "light-solid" | "dark-line" | "light-line", LookSpec>> = mode === "body" ? { "dark-solid": solidLook("dark", "dark-solid", surfaces), "light-solid": solidLook("light", "light-solid", surfaces), "dark-line": lineLook("dark", "dark-line"), "light-line": lineLook("light", "light-line") } : {};
+  const fixed: Partial<Record<"dark-solid" | "light-solid" | "dark-line" | "light-line", LookSpec>> =
+    mode !== "body" ? {}
+    : style === undefined ? { "dark-solid": solidLook("dark", "dark-solid", surfaces), "light-solid": solidLook("light", "light-solid", surfaces), "dark-line": lineLook("dark", "dark-line"), "light-line": lineLook("light", "light-line") }
+    : { "dark-solid": styleSolidLook(style, "dark", "dark-solid", surfaces), "light-solid": styleSolidLook(style, "light", "light-solid", surfaces), "dark-line": styleLineLook(style, "dark", "dark-line"), "light-line": styleLineLook(style, "light", "light-line") };
   const thermal = mode === "thermal" ? thermalLook(asset, { quantity: options.thermalQuantity ?? "surface-temperature", range, theme }, surfaces) : undefined;
   const forces = mode === "structure" ? memberLook(asset, { view: "forces", quantity: options.forceQuantity ?? "axial", range: { mode: "shared" }, theme, eligible }, surfaces) : undefined;
   const moments = mode === "structure" ? memberLook(asset, { view: "moments", quantity: "moment", range: { mode: "shared" }, theme, eligible }, surfaces) : undefined;
@@ -215,8 +245,10 @@ function fragmentOf(asset: Asset, volume: AuthoredVolume, mode: Mode, instants: 
   const clipFrames = instants.clips.map((c) => ({ clip: c.clip, times: c.times, frames: c.instants.map(frameOf) }));
 
   const nodes: Node[] = [];
-  const solids: Solid[] = list.map((s) => solidOf(s, of.get(s.id)!.id));
-  const materials: Material[] = surfaces.map((s) => baseMaterial(s, titleOfSurface(asset, s)));
+  const hullBase = "hull";
+  const shell = style?.look.outline === undefined ? undefined : { material: hullBase, offsetM: style.look.outline.widthMm * mm };
+  const solids: Solid[] = list.map((s) => solidOf(s, of.get(s.id)!.id, undefined, shell));
+  const materials: Material[] = surfaces.map((s) => (style === undefined ? baseMaterial(s, titleOfSurface(asset, s)) : styleBaseMaterial(style, s, titleOfSurface(asset, s))));
   const hidden = { hex: "#000000", alpha: 0 } as const;
   const addGlyphMaterial = (id: Slug, title: Text): void => {
     if (!materials.some((m) => m.id === id)) materials.push(materialOf(id, title, hidden, true));
@@ -236,8 +268,9 @@ function fragmentOf(asset: Asset, volume: AuthoredVolume, mode: Mode, instants: 
     for (const m of flow.materials) materials.push(materialOf(m.id, m.title, hidden, true));
   }
 
+  if (shell !== undefined) materials.push(materialOf(hullBase, { en: "Outline shell", de: "Konturhülle" }, { hex: style!.ink.light, alpha: 1 }, true));
   const edgeBase = "edge";
-  materials.push(materialOf(edgeBase, { en: "Feature edge", de: "Kante" }, { hex: THEMES.light.ink, alpha: scale <= 100 ? 1 : 0 }, true));
+  materials.push(materialOf(edgeBase, { en: "Feature edge", de: "Kante" }, { hex: style === undefined ? THEMES.light.ink : style.ink.light, alpha: (style === undefined ? scale <= 100 : style.look.outline !== undefined) ? 1 : 0 }, true));
 
   const lookOf = (view: View): LookSpec<never> => (view === "thermal" ? thermal : view === "forces" ? forces : view === "moments" ? moments : fixed[view as "dark-solid"]) as unknown as LookSpec<never>;
   const variants = views.map((view) => {
@@ -250,11 +283,16 @@ function fragmentOf(asset: Asset, volume: AuthoredVolume, mode: Mode, instants: 
       const rep = surfaces.find((s) => look.keyOf(s) === key)!;
       materials.push(materialOf(id, look.titleOf(key, rep), paints!.get(key)!, look.unlit));
     }
-    const edgeVisible = view.endsWith("-line") || ANALYTIC_VIEWS.has(view) || scale <= 100;
+    const edgeVisible = style === undefined ? view.endsWith("-line") || ANALYTIC_VIEWS.has(view) || scale <= 100 : styleEdgeVisible(style, view);
     const edgeTheme: Theme = view.startsWith("dark") ? "dark" : view.startsWith("light") ? "light" : theme;
     const edgeId = `${view}-edge`;
-    materials.push(materialOf(edgeId, { en: "Feature edge", de: "Kante" }, { hex: THEMES[edgeTheme].ink, alpha: edgeVisible ? 1 : 0 }, true));
+    materials.push(materialOf(edgeId, { en: "Feature edge", de: "Kante" }, { hex: style === undefined ? THEMES[edgeTheme].ink : style.ink[edgeTheme], alpha: edgeVisible ? 1 : 0 }, true));
     bindings[edgeBase] = edgeId;
+    if (shell !== undefined) {
+      const hullId = `${view}-hull`;
+      materials.push(materialOf(hullId, { en: "Outline shell", de: "Konturhülle" }, { hex: style!.ink[edgeTheme], alpha: 1 }, true));
+      bindings[hullBase] = hullId;
+    }
     for (const root of slots.order) {
       const s = slots.map.get(root)!;
       const mine = (view === "forces" && (s.kind === "arrow" || s.kind === "mass")) || (view === "moments" && s.kind === "arc");
@@ -339,7 +377,7 @@ function scoped(fragment: Fragment, scene: Slug, bones: ReadonlySet<Slug>): { re
   const used = new Set<Slug>();
   const solids: Solid[] = fragment.solids.map((s) => {
     used.add(s.node);
-    return { ...s, id: p(s.id), node: p(s.node), material: p(s.material) } as Solid;
+    return { ...s, id: p(s.id), node: p(s.node), material: p(s.material), ...(s.shell === undefined ? {} : { shell: { ...s.shell, material: p(s.shell.material) } }) } as Solid;
   });
   const meshNodes: Node[] = [...used].filter((n) => bones.has(n)).map((bone) => ({ id: p(bone), parent: bone, translation: [0, 0, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1], tags: ["scene-mesh", scene] }));
   const glyphs: Node[] = fragment.nodes.map((n) => ({ ...n, id: p(n.id), parent: n.parent === null ? null : p(n.parent) }));
@@ -361,12 +399,14 @@ const MODE_TITLES: Readonly<Record<Mode, Text>> = { body: { en: "body", de: "Kö
 /** 🗿️ The procedural neutral model of one scale and mode of an asset; see {@link ModelOptions}. Throws {@link ModelRequestError} for a scale that is not authored, an unknown pose or clip, `CancelledError` when the operation was cancelled. */
 export async function modelOf(asset: Asset, options: ModelOptions, operation: Operation = silentOperation): Promise<ModelDocument> {
   if (!(options.scale > 0) || !Number.isFinite(options.scale)) throw new ModelRequestError("model-bad-option", "scale");
-  const volume = authoredAt(asset.volumes, options.scale, asset.id);
+  const styling = stylingOf(options);
   const mode = modeOf(options.view);
+  const styled = styling !== undefined && mode === "body" ? styling : undefined;
+  const volume = styled === undefined ? authoredAt(asset.volumes, options.scale, asset.id) : styledAt(styled, options.scale, asset.id);
   const request = resolveRequest(asset, options);
   const instants = await instantsOf(asset, request, options, { thermal: mode === "thermal", structure: mode === "structure" }, operation);
   const skeleton = skeletonModel(asset, instants);
-  const fragment = fragmentOf(asset, volume, mode, instants, options);
+  const fragment = fragmentOf(asset, volume, mode, instants, options, styled?.style);
   const poses: Pose[] = instants.poses.map(({ pose }) => ({ id: pose, title: titleOfPose(asset, pose), nodes: { ...skeleton.poseBones.get(pose)!, ...fragment.poses.get(pose)! } }));
   const animations: Animation[] = instants.clips.map(({ clip }) => animationOf(asset.clips.find((c) => c.id === clip)!, [...skeleton.clipBones.get(clip)!, ...(fragment.channels.get(clip) ?? [])]));
   operation.report(1);
@@ -387,10 +427,13 @@ export async function modelOf(asset: Asset, options: ModelOptions, operation: Op
 }
 
 /** 🏛️ The one procedural model of an asset with every requested authored scale: one kernel scene per scale and mode (`s50-body`, `s50-thermal`, `s50-structure`, …) over the one skeleton, all seven views as variants over every scene (a view recolours the scenes of its mode and leaves the other scenes at their base look), the poses and clips once. Throws {@link ModelRequestError} for a requested scale that is not authored (`model-scale-unavailable`) and for an asset with no authored scale (`model-no-authored-scale`). */
-export async function modelOfAsset(asset: Asset, options: AssetModelOptions = {}, operation: Operation = silentOperation): Promise<ModelDocument> {
-  const scales = options.scales ?? authoredScales(asset.volumes);
+export async function modelOfAsset(asset: Asset, options: AssetModelOptions, operation: Operation = silentOperation): Promise<ModelDocument> {
+  const styling = stylingOf(options);
+  const realistic = authoredScales(asset.volumes);
+  const scales = options.scales ?? (styling === undefined ? realistic : scalesOf(styling.rendition.volumes).filter((scale) => realistic.includes(scale)));
   if (scales.length === 0) throw new ModelRequestError("model-no-authored-scale", asset.id);
   const volumes = scales.map((scale) => authoredAt(asset.volumes, scale, asset.id));
+  const bodies = new Map(scales.map((scale) => [scale, styling === undefined ? undefined : styledAt(styling, scale, asset.id)] as const));
   const request = resolveRequest(asset, options);
   const instants = await instantsOf(asset, request, options, { thermal: true, structure: true }, operation);
   const skeleton = skeletonModel(asset, instants);
@@ -409,7 +452,8 @@ export async function modelOfAsset(asset: Asset, options: AssetModelOptions = {}
       if (operation.cancelled()) throw new CancelledError();
       await yieldToLoop();
       const id = sceneIdOf(volume.denominator, mode);
-      const fragment = fragmentOf(asset, volume, mode, instants, options);
+      const styledBody = mode === "body" ? bodies.get(volume.denominator) : undefined;
+      const fragment = fragmentOf(asset, styledBody ?? volume, mode, instants, options, styledBody === undefined ? undefined : styling!.style);
       const scene = scoped(fragment, id, bones);
       for (const node of scene.nodes) (node.tags?.includes("glyph") === true ? glyphNodes : nodes).push(node);
       solids.push(...scene.solids);

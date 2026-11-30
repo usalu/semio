@@ -168,6 +168,10 @@ use retained_command_tools::*;
 mod media_export_job;
 use media_export_job::*;
 
+#[path = "📂️picked-import-job/🦀️.rs"]
+mod picked_import_job;
+use picked_import_job::CadPickedImportWork;
+
 #[path = "🔧️config-store-preparation/🦀️.rs"]
 mod config_store_preparation;
 use config_store_preparation::*;
@@ -285,15 +289,14 @@ pub fn default_working_scene() -> CadWorkingScene {
 //#region 🪢️TaxonomyMounts
 #[path = "📚️examples/🎬️demo-session/🦀️.rs"]
 pub mod demo_session;
-#[cfg(test)]
-#[path = "📚️examples/🎬️demo-session/🧪️tests/🧩️example/🦀️.rs"]
-mod example;
-#[cfg(test)]
-#[path = "🧪️tests/📥️import-and-progress/🦀️.rs"]
-mod import_and_progress;
-#[cfg(test)]
-extern crate self as semio_s_artifact_cad_cad_editor;
-#[cfg(test)]
-#[path = "🧪️tests/🔬️unit/🦀️.rs"]
-mod unit;
+
+/// 🧪️ The narrow seam of the editor test executables (`🧪️tests/🧩️suites/*`): the few crate-private items their laws read.
+pub mod testing {
+    pub use crate::artifact_store_preparation::{admit_cad_artifact_mutation, prepare_cad_artifact};
+    pub use crate::command_from_action::cad_command_from_action;
+    pub use crate::config_store_preparation::{admit_cad_config_mutation, prepare_cad_config};
+    pub use crate::editor_and_interaction_scope::{cad_interaction_scope, CAD_WORLD_BODY_KEYS};
+    pub use crate::media_export_job::CadMediaWork;
+    pub use crate::retained_command_tools::{cad_child_edit_fault, CadRetainedCommandJobFactory, CAD_CHILD_EDIT_AUTHORITY_REFUSED, CAD_CHILD_EDIT_CHILD_STALE, CAD_CHILD_EDIT_PANE_UNCOMPOSED, CAD_RETAINED_CHILD_EDIT_TOOL_IDS, CAD_CONFIG_STORE_MAXIMUM_BYTES, CAD_RETAINED_COMMAND_SCHEMA, CAD_RETAINED_PUBLICATION_CONTRACTS, CAD_RETAINED_RAW_BYTES, CAD_RETAINED_TOOL_IDS};
+}
 //#endregion 🪢️TaxonomyMounts

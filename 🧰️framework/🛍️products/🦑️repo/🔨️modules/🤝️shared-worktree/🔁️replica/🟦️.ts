@@ -35,6 +35,7 @@ import {maintainServiceDefinitionV1,realServiceDefinitionPortsV1,serviceDefiniti
 import {createTrustTrackerV1,trustPolicyV1,type TrustTrackerV1} from "../🔏️trust/🟦️.ts";
 import {blamesCheckV1,blamesStartV1,blamesWatchdogV1,maximumWaitMsV1,transientStartV1,canaryLimitsV1,canaryReasonV1,createCanaryTrackerV1,decideCanaryV1,publishRefusalV1,readRefusalsV1,refusalProofMsV1,watchdogWindowMsV1,withdrawRefusalV1,type CanaryLimitsV1,type CanaryPeerV1,type CanaryTrackerV1,type CanaryVerdictV1} from "../🚦️canary/🟦️.ts";
 import {readOthersWantsV1,wantsLimitV1,writeWantsV1} from "./🩹️blobs/🟦️.ts";
+import {createReplicaClaimNotifierV1,type ReplicaClaimNotifierV1} from "./🏷️claims/🟦️.ts";
 import {CompactTableV1,ReplicaBookV1,encoder,hashText,localPathsV1,pageBytes,racyMilliseconds,settleHeap,widen,type LocalPathsV1,type ReplicaStateEntryV1} from "./📇️book/🟦️.ts";
 export {CompactTableV1,ReplicaBookV1,localPathsV1,type LocalPathsV1} from "./📇️book/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
@@ -44,7 +45,7 @@ import {parseProcessIdentityV1,processHolderAliveV1,ownProcessIdentityV1} from "
 export type ReplicaOptionsV1=Readonly<{concurrentEditMilliseconds?:number;storeStuckRestartMilliseconds?:number;rescueMilliseconds?:number;rescueAgeMilliseconds?:number;gitCheckMilliseconds?:number;gitHealMilliseconds?:number;worktree:string;storeRoot:string;originId:string;groupId:string;pollMilliseconds?:number;scanSeconds?:number;debounceMilliseconds?:number;retentionDays?:number;concurrency?:number;persistMilliseconds?:number;modeless?:boolean;symlinks?:boolean;caseInsensitive?:boolean;lock?:boolean;now?:()=>number;space?:(directory:string)=>Promise<ApplySpaceV1|undefined>;attestMilliseconds?:number;restartStableMilliseconds?:number;codeRoot?:string;gitState?:(worktree:string,signal?:AbortSignal)=>Promise<AttesterGitV1>;gitGuards?:(worktree:string,signal?:AbortSignal)=>Promise<FleetGuardsV1|null>;guardsMilliseconds?:number;guardsMinimumMilliseconds?:number;gitView?:(worktree:string,signal?:AbortSignal)=>Promise<AttesterViewV1|null>;viewMilliseconds?:number;viewDebounceMilliseconds?:number;deltaDebounceMilliseconds?:number;deltaLimit?:number;watch?:boolean;hintMilliseconds?:number;hotMilliseconds?:number;sweepMilliseconds?:number;walkSeconds?:number;watchRoot?:string;selfCheck?:(digest:string,signal?:AbortSignal)=>Promise<RestartCheckV1>;selfCheckMilliseconds?:number;restartJitterMilliseconds?:number;minimumUptimeMilliseconds?:number;storeDeadlineMilliseconds?:number;storeProbe?:(storeRoot:string)=>Promise<boolean>;storeGate?:()=>Promise<void>;logFiles?:readonly string[];compaction?:CompactionSettingsV1;fallback?:FleetFallbackV1;admit?:(digest:string,signal?:AbortSignal)=>Promise<Readonly<{ok:true}>|Readonly<{ok:false;reason:string}>>;publishCodeMilliseconds?:number;entryDirectory?:string;entryMilliseconds?:number;codeKeep?:number;returnMilliseconds?:number;driftMilliseconds?:number;opened?:(replica:ReplicaV1)=>void;sidecars?:SidecarSettingsV1}>;
 
 /** 📡️ One NDJSON progress line, shaped by `ProgressEvent` of the schema. */
-export type ReplicaEventV1=Readonly<{version:1;event:"started"|"stopped"|"scan"|"progress"|"published"|"applied"|"overwritten"|"merged"|"kept"|"linearised"|"repaired"|"state-rebuilt"|"state-missing"|"refused"|"skipped"|"blocked"|"unstable"|"store-unreachable"|"store-reachable"|"ignore-reloaded"|"clock-refused"|"clock-skew"|"blob-missing"|"rejoin-required"|"relayed"|"snapshot"|"compacted"|"sync"|"restarting"|"store-stuck"|"restart-refused"|"code-reverted"|"journal-repaired"|"retired"|"superseded"|"stale-republish"|"stale-base"|"drift"|"blob-repaired"|"error";stage?:string;path?:string;origin?:string;originId?:string;groupId?:string;hlc?:string;reason?:string;message?:string;lost?:string;winner?:string;loser?:string;result?:string;count?:number;done?:number;total?:number;bytes?:number;seconds?:number}>;
+export type ReplicaEventV1=Readonly<{version:1;event:"started"|"stopped"|"scan"|"progress"|"published"|"applied"|"overwritten"|"merged"|"kept"|"linearised"|"repaired"|"state-rebuilt"|"state-missing"|"refused"|"skipped"|"blocked"|"unstable"|"store-unreachable"|"store-reachable"|"ignore-reloaded"|"clock-refused"|"clock-skew"|"blob-missing"|"rejoin-required"|"relayed"|"snapshot"|"compacted"|"sync"|"restarting"|"store-stuck"|"restart-refused"|"code-reverted"|"journal-repaired"|"retired"|"superseded"|"stale-republish"|"stale-base"|"drift"|"blob-repaired"|"error"|"claimed";stage?:string;path?:string;origin?:string;originId?:string;groupId?:string;hlc?:string;reason?:string;message?:string;lost?:string;winner?:string;loser?:string;result?:string;count?:number;done?:number;total?:number;bytes?:number;seconds?:number}>;
 
 /** 🚰️ Receives progress events; it must not throw. */
 export type ReplicaSinkV1=(event:ReplicaEventV1)=>void;
@@ -967,6 +968,18 @@ function requeue(replica:ReplicaV1):void{
  for(const id of manifest.ids())if(!queue.hasId(id)&&(!files.live(id)||!files.sameHlcAs(manifest,id)))enqueueId(replica,id);
 }
 
+const claimNotifiers=new WeakMap<ReplicaV1,ReplicaClaimNotifierV1>();
+/** 🏷️ Says a `claimed` event for every published or applied path that another live agent claimed (a published change meets the claims of other machines, an applied change the claims of this machine); the claims are read through a notifier that refreshes at most every few seconds, and nothing here can stop or delay a publication.
+ * @see ./🏷️claims/🟦️.ts */
+function noteClaimsV1(replica:ReplicaV1,direction:"applied"|"published",paths:readonly string[]):void{
+ if(paths.length===0)return;
+ try{
+  let notifier=claimNotifiers.get(replica);
+  if(notifier===undefined){notifier=createReplicaClaimNotifierV1({worktree:replica.settings.worktree,storeRoot:replica.settings.storeRoot,originId:replica.settings.originId,now:replica.settings.now,say:event=>{replica.say(event);}});claimNotifiers.set(replica,notifier);}
+  notifier.note(direction,paths);
+ }catch{}
+}
+
 function noteOnce(replica:ReplicaV1,key:string,event:Omit<ReplicaEventV1,"version">,incomingWorktree?:boolean,nativeCode?:TargetSharingCodeV1,operation?:TargetSharingOperationV1,target?:RenameEpermTargetV1):void{
  if(event.event==="refused"&&event.path!==undefined){replica.refusedPaths.record=noteRefusedPathV1(replica.refusedPaths.record,event.path,event.reason??"-",replica.settings.now());replica.refusedPaths.dirty=true;}
  const {announce,count}=replica.failures.note(key,event.message??event.reason??key,incomingWorktree,nativeCode,operation,target);
@@ -1803,6 +1816,7 @@ export async function publishOnceV1(replica:ReplicaV1,signal?:AbortSignal,paths?
   for(const dir of new Set(events.map(event=>dirname(absolute(worktree,event.path)))))await prune(replica,dir);
  }
  replica.hot.noteMany(noted,noted.length,replica.settings.now());
+ noteClaimsV1(replica,"published",noted);
  noteViewDirtV1(replica,noted);
  if(published>0||deleted>0)replica.activity++;
  if(published>0)replica.say({event:"published",count:published,bytes});
@@ -2542,7 +2556,7 @@ async function applyQueueWork(replica:ReplicaV1,signal:AbortSignal|undefined,sta
   }
  }else if(!paused)packWaits.delete(replica);
  if(stage!==undefined)replica.say({event:"progress",stage,done:items.length,total:items.length});
- if(applied>0){replica.activity++;replica.hot.noteMany(appliedPaths,applied,replica.settings.now());noteViewDirtV1(replica,appliedPaths);replica.say({event:"applied",count:applied});}
+ if(applied>0){replica.activity++;replica.hot.noteMany(appliedPaths,applied,replica.settings.now());noteClaimsV1(replica,"applied",appliedPaths);noteViewDirtV1(replica,appliedPaths);replica.say({event:"applied",count:applied});}
  return {applied,dropped,kept};
 }
 

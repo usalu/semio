@@ -19,7 +19,7 @@ import { defaultQuery } from "../../🧮️pipeline/🟦️.ts";
 import { SHEET_ORDER, VIEWPOINT_NAMES, VIEWPOINT_PHRASES, sheetOf, viewpointWord, type Sheet } from "../🟦️.ts";
 
 /** 🎛️ What the three figures share beyond asset, instant and scale. */
-export type SheetFigureOptions = Pick<StaffageFigureProps, "theme" | "transparent" | "annotations" | "thermalQuantity" | "forceQuantity" | "range" | "patterns" | "diagrams" | "environment" | "flow" | "flowConditions" | "flowDetail" | "onFlow" | "onInspect">;
+export type SheetFigureOptions = Pick<StaffageFigureProps, "style" | "styling" | "theme" | "transparent" | "annotations" | "thermalQuantity" | "forceQuantity" | "range" | "patterns" | "diagrams" | "environment" | "flow" | "flowConditions" | "flowDetail" | "onFlow" | "onInspect">;
 
 /** ⚙️ The props of {@link ThreeViewSheet}. */
 export type ThreeViewSheetProps = {

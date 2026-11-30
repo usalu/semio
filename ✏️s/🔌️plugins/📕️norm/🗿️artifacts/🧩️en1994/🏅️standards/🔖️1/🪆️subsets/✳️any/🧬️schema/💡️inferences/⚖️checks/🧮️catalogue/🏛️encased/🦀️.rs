@@ -82,15 +82,16 @@ impl EncasedI {
     pub fn resultant(&self, s: &Strengths, y_na: f64) -> (f64, f64) {
         let (_, h_ext) = self.concrete_extent();
         let top = h_ext.max(self.h) / 2.0;
-        let dy = 2.0 * top / STRIPS as f64;
         let bar_area = self.as_m2 / 2.0;
         let net = self.concrete_area() / self.concrete_gross().max(1e-12);
+        let (half, web, ext) = (self.h / 2.0, self.h / 2.0 - self.tf, h_ext / 2.0);
+        let mut cuts: Vec<f64> = [-top, top, -half, half, -web, web, -ext, ext, y_na].into_iter().filter(|y| (-top..=top).contains(y)).collect();
+        cuts.sort_by(f64::total_cmp);
         let (mut n, mut m) = (0.0, 0.0);
-        for k in 0..STRIPS {
-            let y = -top + (k as f64 + 0.5) * dy;
+        for span in cuts.windows(2) {
+            let (len, y) = (span[1] - span[0], 0.5 * (span[0] + span[1]));
             let (steel, concrete) = self.widths(y);
-            let compressed = y > y_na;
-            let f = (if compressed { steel * s.fyd + concrete * net * s.fcd } else { -steel * s.fyd }) * dy;
+            let f = (if y > y_na { steel * s.fyd + concrete * net * s.fcd } else { -steel * s.fyd }) * len;
             n += f;
             m += f * y;
         }

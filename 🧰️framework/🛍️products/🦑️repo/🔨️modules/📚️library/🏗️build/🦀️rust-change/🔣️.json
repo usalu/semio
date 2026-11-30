@@ -1,9 +1,16 @@
 {
   "version": 1,
-  "roots": ["✏️s", "🧰️framework"],
+  "roots": ["✏️s", "🧰️framework", "🌎️hub", "🎓️teaching"],
+  "dependencyTables": ["dependencies", "dev-dependencies", "build-dependencies"],
+  "workspaceKinds": [
+    {"prefix": "✏️s/🔌️plugins/", "kind": "artifact", "checkArguments": ["check", "--keep-going", "--lib", "--message-format=json"]}
+  ],
+  "rootManifest": "Cargo.toml",
+  "manifestArgument": "--manifest-path",
   "excludedSegments": ["target", "node_modules", ".cache", ".git", "🗑️generated", "🤖️generated"],
   "observableExclusions": ["tests", "benches", "examples"],
   "rustExtension": ".rs",
+  "limits": {"maximumMountedFiles": 64},
   "manifestName": "Cargo.toml",
   "buildScriptName": "build.rs",
   "gate": {

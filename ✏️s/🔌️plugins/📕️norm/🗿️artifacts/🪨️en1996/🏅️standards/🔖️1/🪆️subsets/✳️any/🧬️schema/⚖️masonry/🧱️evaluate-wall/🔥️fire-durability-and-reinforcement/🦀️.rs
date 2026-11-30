@@ -105,13 +105,18 @@ pub(super) fn check_durability(annex: AnnexChoice, wall: &MasonryWall, out: &mut
     if !need.is_finite() {
         let admissible = [ExposureClass::Mx1, ExposureClass::Mx2, ExposureClass::Mx3, ExposureClass::Mx4]
             .into_iter()
-            .filter(|e| required_mortar_mpa(*e, wall.unit_material).is_finite())
+            .filter(|e| required_mortar_mpa(*e, wall.unit_material) <= have)
             .map(|e| format!("{e:?}"))
             .collect::<Vec<_>>();
+        let target = wall_subject(wall, &wall_path(wall, "exposure"));
         b = b
             .status(CheckStatus::Fail)
             .explanation(loc("Material/exposure combination inadmissible.", "Material/Exposition unzulässig."))
-            .remedy(Remedy::one_of(wall_subject(wall, &wall_path(wall, "exposure")), admissible, loc("Select an admissible exposure class.", "Zulässige Expositionsklasse wählen.")));
+            .remedy(if admissible.is_empty() {
+                Remedy::advisory(target, loc("No exposure class is admissible for this unit material and mortar class: change the unit material or upgrade the mortar class.", "Keine Expositionsklasse ist für dieses Steinmaterial und diese Mörtelklasse zulässig: Steinmaterial ändern oder Mörtelklasse erhöhen."))
+            } else {
+                Remedy::one_of(target, admissible, loc("Select an exposure class the mortar class suffices for.", "Eine Expositionsklasse wählen, für die die Mörtelklasse ausreicht."))
+            });
     } else {
         b = b
             .utilization(Quantity::new(QuantityKind::Stress, need * 1e6), Quantity::new(QuantityKind::Stress, have * 1e6))

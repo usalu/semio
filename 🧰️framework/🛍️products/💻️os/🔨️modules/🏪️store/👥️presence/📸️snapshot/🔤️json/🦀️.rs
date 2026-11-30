@@ -12,10 +12,14 @@ const TURN_UNITS: usize = 1024;
 fn unfunded() -> NativeSnapshotFailure { ValueError::literal(ValueRefusalKind::WorkLimit, "presence original effect work quote was not admitted").into() }
 fn stalled() -> NativeSnapshotFailure { ValueError::literal(ValueRefusalKind::WorkLimit, "presence admission made no progress under its own demand").into() }
 fn pending_refusal() -> NativeSnapshotFailure { pending() }
+/// ⏸️ A spent item grant suspends a resumable receive instead of refusing it.
+fn spent(resumable: bool, body: &NativeSnapshotBodyWallet, error: NativeSnapshotFailure) -> NativeSnapshotFailure { if resumable && body.remaining_grant().maximum_items == 0 { NativeSnapshotFailure::suspended() } else { error } }
+/// ⏸️ An unfunded effect suspends a resumable receive: its frame parks and the next turn funds it.
+fn unfunded_in(resumable: bool) -> NativeSnapshotFailure { if resumable { NativeSnapshotFailure::suspended() } else { unfunded() } }
 fn pending() -> NativeSnapshotFailure { ValueError::literal(ValueRefusalKind::WorkLimit, "presence receiving effect stayed pending on a synchronous recipient").into() }
 type EffectFrame = NativeReceivingEffect<ValueError>;
-fn effect_step<E: Into<NativeSnapshotFailure>>(native: &mut NativeDecodeControl<'_>, frame: &mut EffectFrame, work: &mut NativeSnapshotWork, body: &NativeSnapshotBodyWallet, demand: RetirementDemand, operation: impl FnOnce(&mut NativeDecodeControl<'_>, &mut RetainedAllocationEffect<'_>) -> RetainedWorkOutcome<RetainedCloneStep, E>) -> Result<Option<RetainedCloneStep>, NativeSnapshotFailure> {
-    admit_turn(body, demand)?;
+fn effect_step<E: Into<NativeSnapshotFailure>>(native: &mut NativeDecodeControl<'_>, frame: &mut EffectFrame, work: &mut NativeSnapshotWork, body: &NativeSnapshotBodyWallet, resumable: bool, demand: RetirementDemand, operation: impl FnOnce(&mut NativeDecodeControl<'_>, &mut RetainedAllocationEffect<'_>) -> RetainedWorkOutcome<RetainedCloneStep, E>) -> Result<Option<RetainedCloneStep>, NativeSnapshotFailure> {
+    admit_turn(body, demand).map_err(|error| spent(resumable, body, error.into()))?;
     let mut refused = None;
     let polled = native.receive_effect(demand, TURN_UNITS as u64, frame, |control, effect| {
         let turn = operation(control, effect);
@@ -35,8 +39,8 @@ fn staged_advance<I: RetireOwned + Sync + 'static>(projection: &mut StagedProjec
         RetainedWorkPoll::Pending { work } => RetainedWorkOutcome { result: Err(ValueError::literal(ValueRefusalKind::WorkLimit, "presence projection stayed pending on a synchronous recipient")), work },
     }
 }
-fn effect_poll<E: Into<NativeSnapshotFailure>>(native: &mut NativeDecodeControl<'_>, frame: &mut EffectFrame, work: &mut NativeSnapshotWork, body: &NativeSnapshotBodyWallet, demand: RetirementDemand, operation: impl FnOnce(&mut RetainedAllocationEffect<'_>) -> RetainedWorkPoll<RetainedCloneStep, E>) -> Result<Option<RetainedCloneStep>, NativeSnapshotFailure> {
-    effect_step(native, frame, work, body, demand, |_, effect| match operation(effect) {
+fn effect_poll<E: Into<NativeSnapshotFailure>>(native: &mut NativeDecodeControl<'_>, frame: &mut EffectFrame, work: &mut NativeSnapshotWork, body: &NativeSnapshotBodyWallet, resumable: bool, demand: RetirementDemand, operation: impl FnOnce(&mut RetainedAllocationEffect<'_>) -> RetainedWorkPoll<RetainedCloneStep, E>) -> Result<Option<RetainedCloneStep>, NativeSnapshotFailure> {
+    effect_step(native, frame, work, body, resumable, demand, |_, effect| match operation(effect) {
         RetainedWorkPoll::Complete(turn) => RetainedWorkOutcome { result: turn.result.map_err(Into::<NativeSnapshotFailure>::into), work: turn.work },
         RetainedWorkPoll::Pending { work } => RetainedWorkOutcome { result: Err(pending()), work },
     })
@@ -67,8 +71,8 @@ fn close_step<'reply, P: NativeReceive<DslValue>>(receiver: &mut NativeReceiving
     }
 }
 /// 🧯️ Drives one receiver close turn through its original action; a producer left pending is refused on a synchronous recipient.
-fn close_poll<P: NativeReceive<DslValue>>(native: &mut NativeDecodeControl<'_>, frame: &mut NativeReceivingEffect<OriginalRetirementFailure>, authority: &mut OriginalEffectAuthority<ReceiverClose<P>>, work: &mut NativeSnapshotWork, body: &NativeSnapshotBodyWallet, demand: RetirementDemand, receiver: &mut NativeReceivingOriginal<DslValue, P>, copy: usize) -> Result<Option<RetainedCloneStep>, NativeSnapshotFailure> {
-    admit_turn(body, demand)?;
+fn close_poll<P: NativeReceive<DslValue>>(native: &mut NativeDecodeControl<'_>, frame: &mut NativeReceivingEffect<OriginalRetirementFailure>, authority: &mut OriginalEffectAuthority<ReceiverClose<P>>, work: &mut NativeSnapshotWork, body: &NativeSnapshotBodyWallet, resumable: bool, demand: RetirementDemand, receiver: &mut NativeReceivingOriginal<DslValue, P>, copy: usize) -> Result<Option<RetainedCloneStep>, NativeSnapshotFailure> {
+    admit_turn(body, demand).map_err(|error| spent(resumable, body, error.into()))?;
     let polled = native.receive_original_effect(demand, TURN_UNITS as u64, frame, authority, |_, effect, authority, action| authority.drive(&mut (&mut *receiver, copy), effect, action))?;
     match polled {
         NativeReceivingEffectPoll::Complete(turn) => work.take(RetainedWorkOutcome { result: turn.result.map_err(|failure| failure.child.map_or_else(|| failure.receiving.into(), NativeSnapshotFailure::from)), work: turn.work }).map(Some),
@@ -82,54 +86,57 @@ fn admit_turn(body: &NativeSnapshotBodyWallet, demand: RetirementDemand) -> Resu
 fn ceiling(owned: usize, body: &NativeSnapshotBodyWallet) -> Result<usize, ValueError> { owned.checked_add(body.remaining_grant().maximum_capacity_bytes).ok_or_else(|| ValueError::literal(ValueRefusalKind::OwnershipLimit, "presence JSON capacity ceiling overflow")) }
 fn typed_receipt<T>(charged: usize) -> RetainedCloneProgress { RetainedCloneProgress { copied_items: 1, copied_bytes: size_of::<T>(), retained_capacity_bytes: charged, released_bytes: 0 } }
 
-/// 🛬️ Parses the borrowed presence pack through the original grammar cursor, then binds it into the original typed owner.
-pub fn decode_presence_json<P: semio_framework_value_native_owned::native_decoding::NativeReceive<DslValue>>(bytes:&[u8],owner:&mut NativeSnapshotDecodeOwner<'_,'_>)->RetainedWorkOutcome<P,NativeSnapshotFailure>{
+/// 🛬️ Parses the borrowed presence pack through the original grammar cursor, then binds it into the original typed owner; with a resumable owner a spent turn grant parks the whole partial decode and the next call with the same bytes resumes it.
+pub fn decode_presence_json<P:semio_framework_value_native_owned::native_decoding::NativeReceive<DslValue>>(bytes:&[u8],owner:&mut NativeSnapshotDecodeOwner<'_,'_>)->RetainedWorkOutcome<P,NativeSnapshotFailure>{
     use semio_framework_value::retained_clone::RetainedCloneSource;
+    use semio_framework_value::retained_clone::StagedSourceAdmission;
     use semio_framework_value_native_receiving_original::NativeReceivingOriginal;
     type Source=RetainedCloneSource<DslValue>;
-    type Receiving<P>=(JsonGrammarCursor<DslValue>,Option<DslValue>,Option<JsonError>,Option<NativeReceivingOriginal<DslValue,P>>,Option<Source>,EffectFrame);
+    type Staged=StagedSourceAdmission<DslValue,DslValue>;
+    type Receiving<P>=(JsonGrammarCursor<DslValue>,Option<DslValue>,Option<JsonError>,Option<NativeReceivingOriginal<DslValue,P>>,Option<Source>,EffectFrame,Option<Staged>);
     let Ok(text)=std::str::from_utf8(bytes) else{return RetainedWorkOutcome{result:Err(ValueError::literal(ValueRefusalKind::InvalidValue,"presence pack is not UTF-8 JSON").into()),work:0}};
+    let resumable=owner.is_resumable();
     let mut output=None;
-    let turn=owner.receive::<Receiving<P>,P,NativeSnapshotFailure>(&mut output,&mut |slot,result,_marker,_failure,native,body|native_snapshot_turn(|work|{admit_inline::<Receiving<P>>(body)?;*slot=Some((JsonGrammarCursor::new(JsonMemberPolicy::Reject),None,None,None,None,EffectFrame::default()));record_inline::<Receiving<P>>(body)?;
-        let(cursor,tree,refusal,receiving,_,effects)=slot.as_mut().ok_or_else(||ValueError::invariant("slot absent"))?;
-        loop{
-            let demand=match cursor.normal_step_demands(text){Ok(demand)=>demand,Err(JsonError::Native(error))=>return Err(error.into()),Err(error)=>{let kind=error.kind();*refusal=Some(error);return Err(ValueError::literal(kind,"presence JSON source was refused").into())}};
-            let mut result=Ok(None);effect_step(native,effects,work,body,demand,|control,effect|{result=cursor.step(text,1,control,effect);RetainedWorkOutcome{result:Ok::<_,ValueError>(RetainedCloneStep::Progress(cursor.normal_step_progress())),work:effect.performed_work()}})?.ok_or_else(unfunded)?;let performed=cursor.normal_step_progress();
-            let ready=match result{Ok(Some(value))=>{*tree=Some(value);Ok(true)},Ok(None)=>Ok(false),Err(JsonError::Native(error))=>Err(error),Err(error)=>{let kind=error.kind();*refusal=Some(error);Err(ValueError::literal(kind,"presence JSON grammar refused the original pack"))}};body.record_progress(performed)?;
-            if ready?{break;}if performed==RetainedCloneProgress::default(){return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit,"presence JSON parser has no funded frontier").into());}
-        }
-        let mut projection=StagedProjection::<DslValue>::default();let mut admission=Source::admission_owned(tree.take().ok_or_else(||ValueError::invariant("tree absent"))?,());let mut original=None;
-        let admitted=(||->Result<(),NativeSnapshotFailure>{
-            let mut idle=0u8;while admission.phase()!="ready"{let phase=admission.phase();let staged=projection.quote(&admission)?;let demand=match staged{Some((demand,_))=>demand,None=>admission.next_demand()?};let step=effect_step(native,effects,work,body,demand,|_,effect|if staged.is_some(){staged_advance(&mut projection,&mut admission,effect)}else{admission.advance(effect)})?.ok_or_else(unfunded)?;body.record_progress(step.progress())?;idle=if step.progress()==RetainedCloneProgress::default()&&admission.phase()==phase{idle+1}else{0};if idle>=2{return Err(stalled())}}
-            loop{let step=effect_step(native,effects,work,body,admission.take_output_demand(),|_,effect|admission.take_output(&mut original,effect))?.ok_or_else(unfunded)?;body.record_progress(step.progress())?;if !original.as_ref().is_some_and(RetainedCloneSource::publication_pending){break}}Ok(())
-        })();
-        if let Err(error)=admitted{
-            let mut back=None;
-            while !admission.terminal_is_empty()||!projection.terminal_is_empty(){
-                let closing=match projection.close_quote(&admission){Ok(quote)=>quote,Err(_)=>break};
-                let demand=match closing{Some((demand,_))=>demand,None=>admission.next_return_demand().unwrap_or_default()};
-                let stepped=effect_step(native,effects,work,body,demand,|_,effect|if closing.is_some(){RetainedWorkOutcome{result:projection.close(&mut admission,effect).map(RetainedCloneStep::Progress),work:effect.performed_work()}}else{admission.return_inputs(&mut back,effect)});
-                match stepped{Ok(Some(step))=>{if body.record_progress(step.progress()).is_err(){break}},_=>break}
+    let turn=owner.receive::<Receiving<P>,P,NativeSnapshotFailure>(&mut output,&mut |slot,result,_marker,_failure,native,body:&mut NativeSnapshotBodyWallet|native_snapshot_turn(|work|{
+        if slot.is_none(){admit_inline::<Receiving<P>>(body)?;*slot=Some((JsonGrammarCursor::new(JsonMemberPolicy::Reject),None,None,None,None,EffectFrame::default(),None));record_inline::<Receiving<P>>(body)?;}
+        let(cursor,tree,refusal,receiving,source,effects,staged)=slot.as_mut().ok_or_else(||ValueError::invariant("slot absent"))?;
+        if tree.is_none()&&staged.is_none()&&source.is_none()&&receiving.is_none()&&result.is_none(){
+            loop{
+                let demand=match cursor.normal_step_demands(text){Ok(demand)=>demand,Err(JsonError::Native(error))=>return Err(error.into()),Err(error)=>{let kind=error.kind();*refusal=Some(error);return Err(ValueError::literal(kind,"presence JSON source was refused").into())}};
+                let mut parsed=Ok(None);effect_step(native,effects,work,body,resumable,demand,|control,effect|{parsed=cursor.step(text,1,control,effect);RetainedWorkOutcome{result:Ok::<_,ValueError>(RetainedCloneStep::Progress(cursor.normal_step_progress())),work:effect.performed_work()}})?.ok_or_else(||unfunded_in(resumable))?;let performed=cursor.normal_step_progress();
+                let ready=match parsed{Ok(Some(value))=>{*tree=Some(value);Ok(true)},Ok(None)=>Ok(false),Err(JsonError::Native(error))=>Err(error),Err(error)=>{let kind=error.kind();*refusal=Some(error);Err(ValueError::literal(kind,"presence JSON grammar refused the original pack"))}};body.record_progress(performed)?;
+                if ready?{break;}if performed==RetainedCloneProgress::default(){return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit,"presence JSON parser has no funded frontier").into());}
             }
-            *tree=back.map(|(value,())|value);
-            return Err(error);
         }
-        while !admission.terminal_is_empty(){let demand=admission.next_return_demand()?;let step=effect_step(native,effects,work,body,demand,|_,effect|admission.return_inputs(&mut None,effect))?.ok_or_else(unfunded)?;body.record_progress(step.progress())?;}
-        let source=original.take().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"presence source admission produced no original"))?;
-        *receiving=Some(NativeReceivingOriginal::<DslValue,P>::new(source));let frame=receiving.as_mut().ok_or_else(||ValueError::invariant("receiving absent"))?;
-        while !frame.output_ready(){
-            let logical_body=body.remaining_grant().maximum_copy_bytes;admit_turn(body,frame.demands(logical_body,TURN_UNITS as u64)?)?;let grant=body.remaining_grant();let limit=ceiling(native.owned_bytes(),body)?;
+        if let Some(value)=tree.take(){*staged=Some(Staged::owned(value))}
+        if let Some(stage)=staged.as_mut(){
+            let mut idle=0u8;
+            while !stage.terminal_is_empty(){
+                let demand=stage.next_owned_demand()?;
+                let step=effect_step(native,effects,work,body,resumable,demand,|_,effect|stage.advance_owned(source,effect))?.ok_or_else(||unfunded_in(resumable))?;
+                body.record_progress(step.progress())?;
+                idle=if step.progress()==RetainedCloneProgress::default(){idle+1}else{0};if idle>=2{return Err(stalled())}
+            }
+            *staged=None;
+        }
+        if receiving.is_none()&&result.is_none(){let original=source.take().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"presence source admission produced no original"))?;*receiving=Some(NativeReceivingOriginal::<DslValue,P>::new(original));}
+        let frame=receiving.as_mut().ok_or_else(||ValueError::invariant("receiving absent"))?;
+        while result.is_none()&&!frame.output_ready(){
+            let logical_body=body.remaining_grant().maximum_copy_bytes;admit_turn(body,frame.demands(logical_body,TURN_UNITS as u64)?).map_err(|error|spent(resumable,body,error.into()))?;let grant=body.remaining_grant();let limit=ceiling(native.owned_bytes(),body)?;
             let witness=native.source_witness()?;let poll=native.scoped_maximum::<_,ValueError>(limit,|native|Ok(frame.advance(native,witness,logical_body,TURN_UNITS as u64,grant)))?;
             match poll{
-                RetainedWorkPoll::Pending{work:pending}=>{if pending==0{return Err(pending_refusal())}work.take(RetainedWorkOutcome{result:Ok::<(),ValueError>(()),work:pending})?;},
+                RetainedWorkPoll::Pending{work:pending}=>{if pending==0{return Err(if resumable{NativeSnapshotFailure::suspended()}else{pending_refusal()})}work.take(RetainedWorkOutcome{result:Ok::<(),ValueError>(()),work:pending})?;},
                 RetainedWorkPoll::Complete(turn)=>match work.take(RetainedWorkOutcome{result:turn.result.map_err(|failure|NativeSnapshotFailure::from(primary_of(failure))),work:turn.work}){Ok(step)=>body.record_progress(step.progress())?,Err(failure)=>return Err(failure)},
             }
         }
-        let demand=frame.take_demand()?;
-        match effect_poll(native,effects,work,body,demand,|effect|frame.take(result,effect))?{Some(step)=>body.record_progress(step.progress())?,None=>return Err(unfunded())}let mut retiring=NativeReceivingEffect::<OriginalRetirementFailure>::default();let mut closer=OriginalEffectAuthority::new(ReceiverClose::<P>(std::marker::PhantomData));
-        while !frame.terminal_is_empty(){let copy=body.remaining_grant().maximum_copy_bytes;let demand=if frame.is_closing(){frame.close_demands(copy)?}else{frame.begin_close_demand()?};match close_poll(native,&mut retiring,&mut closer,work,body,demand,frame,copy)?{Some(step)=>body.record_progress(step.progress())?,None=>return Err(unfunded())}}
+        if result.is_none(){
+            let demand=frame.take_demand()?;
+            match effect_poll(native,effects,work,body,resumable,demand,|effect|frame.take(result,effect))?{Some(step)=>body.record_progress(step.progress())?,None=>return Err(unfunded_in(resumable))}
+        }
+        let mut retiring=NativeReceivingEffect::<OriginalRetirementFailure>::default();let mut closer=OriginalEffectAuthority::new(ReceiverClose::<P>(std::marker::PhantomData));
+        let closed=(||->Result<(),NativeSnapshotFailure>{while !frame.terminal_is_empty(){let copy=body.remaining_grant().maximum_copy_bytes;let demand=if frame.is_closing(){frame.close_demands(copy)?}else{frame.begin_close_demand()?};match close_poll(native,&mut retiring,&mut closer,work,body,resumable,demand,frame,copy)?{Some(step)=>body.record_progress(step.progress())?,None=>return Err(unfunded_in(resumable))}}Ok(())})();
         drop(closer.into_producer());
-        Ok(())
+        closed
     }));
     RetainedWorkOutcome{result:turn.result.and_then(|()|output.take().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"presence receiving produced no output").into())),work:turn.work}
 }

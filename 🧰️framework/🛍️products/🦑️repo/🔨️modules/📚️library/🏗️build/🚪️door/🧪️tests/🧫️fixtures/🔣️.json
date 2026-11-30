@@ -677,14 +677,32 @@
       }
     },
     {
-      "name": "the test script route is untouched",
+      "name": "repo test is file-first: the named files select their affected tests and run file by file",
       "args": [
         "test",
-        "bazel"
+        "a.ts",
+        "b.ts"
       ],
       "language": "en",
       "route": {
-        "kind": "full"
+        "kind": "light",
+        "operation": "test-file",
+        "args": ["test-file", "--affected", "a.ts", "b.ts"]
+      }
+    },
+    {
+      "name": "repo test keeps an affected flag the caller typed",
+      "args": [
+        "repo",
+        "test",
+        "--affected",
+        "a.ts"
+      ],
+      "language": "en",
+      "route": {
+        "kind": "light",
+        "operation": "test-file",
+        "args": ["test-file", "--affected", "a.ts"]
       }
     }
   ],

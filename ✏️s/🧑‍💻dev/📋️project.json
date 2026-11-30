@@ -217,6 +217,16 @@
       "outputs": ["{workspaceRoot}/✏️s/🧑‍💻dev/🚀️entry/🧭️format-catalog/🤖️generated/stdio-format-claims.json"],
       "options": { "cwd": "✏️s/🧑‍💻dev", "command": "repo ./📜️script.ts stdio-format-claims" }
     },
+    "preview-stdio-format-claims": {
+      "executor": "repo:script",
+      "cache": false,
+      "options": { "cwd": "✏️s/🧑‍💻dev", "command": "repo ./📜️script.ts stdio-format-claims preview" },
+      "metadata": {
+        "semio": {
+          "cache": { "version": 1, "class": "diagnostic", "reason": "reads-caller-input" }
+        }
+      }
+    },
     "check-stdio-format-claims": {
       "executor": "repo:script",
       "cache": true,

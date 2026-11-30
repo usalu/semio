@@ -23,7 +23,7 @@ export function catalogAssetsWithVolume(only?: readonly string[]): Asset[] {
   const root = join(STAFFAGE_ROOT, "🗂️catalog");
   const out: Asset[] = [];
   for (const category of readdirSync(root, { withFileTypes: true })) {
-    if (!category.isDirectory()) continue;
+    if (!category.isDirectory() || category.name === "🎭️styles") continue;
     for (const slug of readdirSync(join(root, category.name), { withFileTypes: true })) {
       if (!slug.isDirectory() || (only !== undefined && !only.includes(slug.name))) continue;
       let text: string;

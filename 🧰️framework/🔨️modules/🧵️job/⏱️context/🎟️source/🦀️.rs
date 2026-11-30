@@ -150,9 +150,9 @@ impl OriginalCallerSourceParent{
   let done=|result,work|RetainedWorkPoll::Complete(RetainedWorkOutcome{result,work});
   if self.terminal_is_empty(){return done(Ok(RetainedCloneStep::Complete(Default::default())),0)}
   if self.borrowed_cancel&&witness.is_none(){return done(Err(OriginalSourceCloseFailure::Value(refused("original child cancellation return has no parent witness"))),0)}
-  if self.retirement_is_pinned(){eprintln!("[DEBUG] source pinned native={} {}",self.native_sources_pending(),self.original.as_ref().map_or(String::new(),|source|source.get().returns.debug_claims()));return done(Ok(RetainedCloneStep::Progress(Default::default())),0)}
+  if self.retirement_is_pinned(){return done(Ok(RetainedCloneStep::Progress(Default::default())),0)}
   let demand=match self.retirement_demands(){Ok(demand)=>demand,Err(error)=>return done(Err(OriginalSourceCloseFailure::Value(error)),0)};
-  if !semio_framework_value_retained_clone::retained_clone::retained_clone_grant_admits(effect.grant(),demand){eprintln!("[DEBUG] source grant denies demand={:?} grant={:?}",demand,effect.grant());return done(Ok(RetainedCloneStep::Progress(Default::default())),0)}
+  if !semio_framework_value_retained_clone::retained_clone::retained_clone_grant_admits(effect.grant(),demand){return done(Ok(RetainedCloneStep::Progress(Default::default())),0)}
   if self.lending_open||self.pending_roots.is_some()||self.pending_owner.as_ref().is_some_and(|owner|owner.terminal_is_empty())||self.retiring.as_ref().is_some_and(SourceRetirement::terminal_is_empty){match pay_source_close_metadata(effect){Ok(true)=>{},Ok(false)=>return done(Ok(RetainedCloneStep::Progress(Default::default())),0),Err((error,work))=>return done(Err(OriginalSourceCloseFailure::Value(error)),work)}}
   if self.lending_open{self.lending_open=false;return done(Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:size_of::<bool>(),..Default::default()})),u128::from(SOURCE_CONTROL_WORK))}
   if self.pending_owner.as_ref().is_some_and(|owner|owner.terminal_is_empty()){self.pending_owner.take();return done(Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:size_of::<Option<semio_framework_value_shared_issuance::SharedOriginal<SourceRoots>>>(),..Default::default()})),u128::from(SOURCE_CONTROL_WORK))}

@@ -1,0 +1,698 @@
+{
+ "rules": {
+  "runners": [
+   {
+    "id": "bun-test",
+    "extensions": [
+     ".ts",
+     ".tsx"
+    ],
+    "environments": [
+     "node"
+    ],
+    "imports": [
+     "\\{[^}]*\\b(test|it|describe)\\b[^}]*\\}\\s*from\\s*[\"']bun:test[\"']",
+     "\\{[^}]*\\b(test|it|describe)\\b[^}]*\\}\\s*from\\s*[\"'][^\"']*/🧪️test/🟦️\\.ts[\"']",
+     "import\\s*\\*\\s*as\\s+\\w+\\s*from\\s*[\"']bun:test[\"']"
+    ],
+    "markers": [
+     "bun:test",
+     "🧪️test/🟦️.ts"
+    ]
+   },
+   {
+    "id": "vitest",
+    "extensions": [
+     ".ts",
+     ".tsx"
+    ],
+    "environments": [
+     "node",
+     "dom",
+     "browser"
+    ],
+    "imports": [
+     "\\{[^}]*\\b(test|it|describe)\\b[^}]*\\}\\s*from\\s*[\"']vitest[\"']"
+    ],
+    "markers": [
+     "vitest"
+    ]
+   },
+   {
+    "id": "cargo-test",
+    "extensions": [
+     ".rs"
+    ],
+    "environments": [
+     "native"
+    ],
+    "imports": [],
+    "needs": {
+     "managed": [
+      "rust"
+     ]
+    }
+   },
+   {
+    "id": "go-test",
+    "extensions": [
+     ".go"
+    ],
+    "environments": [
+     "native"
+    ],
+    "imports": [],
+    "needs": {
+     "managed": [
+      "go"
+     ]
+    }
+   }
+  ],
+  "native": {
+   "cargo": {
+    "manifest": "Cargo.toml",
+    "manifestLocations": [
+     ".",
+     "📦️packages/🦀️rust"
+    ],
+    "arguments": [
+     "cargo",
+     "--store=shared",
+     "--configuration=prototype",
+     "--"
+    ]
+   },
+   "go": {
+    "manifest": "go.mod"
+   }
+  },
+  "rules": [
+   {
+    "id": "suite-table",
+    "runner": "bun-test",
+    "environment": "node",
+    "extensions": [
+     ".ts",
+     ".tsx"
+    ],
+    "imports": [
+     "bun-test",
+     "none"
+    ],
+    "owners": [
+     "table"
+    ]
+   },
+   {
+    "id": "bun-test",
+    "runner": "bun-test",
+    "environment": "node",
+    "extensions": [
+     ".ts",
+     ".tsx"
+    ],
+    "imports": [
+     "bun-test"
+    ],
+    "owners": [
+     "config",
+     "nobody"
+    ],
+    "outside": [
+     "tickets"
+    ]
+   },
+   {
+    "id": "vitest-config",
+    "runner": "vitest",
+    "environment": "config",
+    "extensions": [
+     ".ts",
+     ".tsx"
+    ],
+    "imports": [
+     "vitest"
+    ],
+    "owners": [
+     "config"
+    ],
+    "outside": [
+     "tickets"
+    ]
+   },
+   {
+    "id": "vitest-unowned-browser",
+    "runner": "vitest",
+    "environment": "browser",
+    "extensions": [
+     ".ts",
+     ".tsx"
+    ],
+    "imports": [
+     "vitest"
+    ],
+    "owners": [
+     "nobody"
+    ],
+    "sources": [
+     "browser"
+    ],
+    "outside": [
+     "tickets"
+    ],
+    "needs": {
+     "system": [
+      "chromium"
+     ]
+    }
+   },
+   {
+    "id": "vitest-unowned-dom",
+    "runner": "vitest",
+    "environment": "dom",
+    "extensions": [
+     ".ts",
+     ".tsx"
+    ],
+    "imports": [
+     "vitest"
+    ],
+    "owners": [
+     "nobody"
+    ],
+    "sources": [
+     "dom"
+    ],
+    "outside": [
+     "tickets"
+    ]
+   },
+   {
+    "id": "vitest-unowned-node",
+    "runner": "vitest",
+    "environment": "node",
+    "extensions": [
+     ".ts",
+     ".tsx"
+    ],
+    "imports": [
+     "vitest"
+    ],
+    "owners": [
+     "nobody"
+    ],
+    "sources": [
+     "plain"
+    ],
+    "outside": [
+     "tickets"
+    ]
+   },
+   {
+    "id": "tickets",
+    "runner": "bun-test",
+    "environment": "node",
+    "extensions": [
+     ".ts",
+     ".tsx"
+    ],
+    "under": [
+     "tickets"
+    ]
+   },
+   {
+    "id": "cargo-test",
+    "runner": "cargo-test",
+    "environment": "native",
+    "extensions": [
+     ".rs"
+    ],
+    "needs": {
+     "managed": [
+      "cargo-nextest"
+     ],
+     "conditions": [
+      "case-sensitive-file-system"
+     ]
+    }
+   },
+   {
+    "id": "go-test",
+    "runner": "go-test",
+    "environment": "native",
+    "extensions": [
+     ".go"
+    ]
+   }
+  ],
+  "exceptions": [
+   {
+    "file": "pkg/odd.ts",
+    "environment": "node"
+   },
+   {
+    "file": "pkg/needs-dom.ts",
+    "environment": "dom"
+   }
+  ],
+  "sources": {
+   "browser": [
+    "@vitest-environment\\s+browser",
+    "from\\s*[\"'](?:@vitest/browser[a-z/-]*|playwright[a-z/-]*)[\"']"
+   ],
+   "dom": [
+    "@vitest-environment\\s+(?:jsdom|happy-dom)",
+    "from\\s*[\"'](?:@testing-library/[a-z-]+|jsdom|happy-dom|react-dom(?:/[a-z-]+)?)[\"']",
+    "GlobalRegistrator"
+   ],
+   "globals": "(?<![\\w$.])(?:HTML[A-Za-z]*Element|SVG[A-Za-z]*Element|localStorage|sessionStorage|getComputedStyle|DOMParser|MutationObserver|ResizeObserver|IntersectionObserver|matchMedia|requestAnimationFrame|cancelAnimationFrame|MouseEvent|KeyboardEvent|PointerEvent|DocumentFragment)\\b|(?<![\\w$.])(?:document\\.(?:createElement|createElementNS|createTextNode|createEvent|querySelector|querySelectorAll|getElementById|getElementsBy\\w+|body|head|documentElement|activeElement|addEventListener|removeEventListener|title|cookie|hidden)|window\\.(?:addEventListener|removeEventListener|innerWidth|innerHeight|devicePixelRatio|location|navigator|dispatchEvent|scrollTo|open|history)|navigator\\.|globalThis\\.(?:window|document))",
+   "guard": "typeof\\s+(?:document|window|navigator|Element|localStorage|sessionStorage|HTML[A-Za-z]*Element|SVG[A-Za-z]*Element|DOMParser|MutationObserver|ResizeObserver|IntersectionObserver|matchMedia|requestAnimationFrame|cancelAnimationFrame|getComputedStyle)\\b"
+  }
+ },
+ "resolution": [
+  {
+   "id": "table-bun-no-import",
+   "file": "pkg/a.ts",
+   "facts": {
+    "imported": "none",
+    "owner": "table",
+    "source": "plain"
+   }
+  },
+  {
+   "id": "table-bun-import",
+   "file": "pkg/a.ts",
+   "facts": {
+    "imported": "bun-test",
+    "owner": "table",
+    "source": "plain"
+   }
+  },
+  {
+   "id": "table-vitest-refused",
+   "file": "pkg/a.ts",
+   "facts": {
+    "imported": "vitest",
+    "owner": "table",
+    "source": "plain"
+   }
+  },
+  {
+   "id": "bun-unowned",
+   "file": "pkg/a.ts",
+   "facts": {
+    "imported": "bun-test",
+    "owner": "nobody",
+    "source": "plain"
+   }
+  },
+  {
+   "id": "bun-beats-config",
+   "file": "pkg/a.tsx",
+   "facts": {
+    "imported": "bun-test",
+    "owner": "config",
+    "source": "plain",
+    "config": "dom"
+   }
+  },
+  {
+   "id": "vitest-config-dom",
+   "file": "pkg/a.ts",
+   "facts": {
+    "imported": "vitest",
+    "owner": "config",
+    "source": "plain",
+    "config": "dom"
+   }
+  },
+  {
+   "id": "vitest-config-node",
+   "file": "pkg/a.ts",
+   "facts": {
+    "imported": "vitest",
+    "owner": "config",
+    "source": "plain",
+    "config": "node"
+   }
+  },
+  {
+   "id": "vitest-unowned-plain",
+   "file": "pkg/a.ts",
+   "facts": {
+    "imported": "vitest",
+    "owner": "nobody",
+    "source": "plain"
+   }
+  },
+  {
+   "id": "vitest-unowned-dom",
+   "file": "pkg/a.ts",
+   "facts": {
+    "imported": "vitest",
+    "owner": "nobody",
+    "source": "dom"
+   }
+  },
+  {
+   "id": "vitest-unowned-browser",
+   "file": "pkg/a.ts",
+   "facts": {
+    "imported": "vitest",
+    "owner": "nobody",
+    "source": "browser"
+   }
+  },
+  {
+   "id": "both-imports",
+   "file": "pkg/a.ts",
+   "facts": {
+    "imported": "both",
+    "owner": "nobody",
+    "source": "plain"
+   }
+  },
+  {
+   "id": "no-import-no-owner",
+   "file": "pkg/a.ts",
+   "facts": {
+    "imported": "none",
+    "owner": "nobody",
+    "source": "plain"
+   }
+  },
+  {
+   "id": "ticket-any-import",
+   "file": "tickets/x/a.ts",
+   "facts": {
+    "imported": "none",
+    "owner": "nobody",
+    "source": "plain"
+   }
+  },
+  {
+   "id": "ticket-vitest-import",
+   "file": "tickets/x/a.ts",
+   "facts": {
+    "imported": "vitest",
+    "owner": "nobody",
+    "source": "dom"
+   }
+  },
+  {
+   "id": "sibling-prefix-is-not-tickets",
+   "file": "tickets-x/a.ts",
+   "facts": {
+    "imported": "none",
+    "owner": "nobody",
+    "source": "plain"
+   }
+  },
+  {
+   "id": "exception-node",
+   "file": "pkg/odd.ts",
+   "facts": {
+    "imported": "vitest",
+    "owner": "nobody",
+    "source": "dom"
+   }
+  },
+  {
+   "id": "exception-dom",
+   "file": "pkg/needs-dom.ts",
+   "facts": {
+    "imported": "vitest",
+    "owner": "nobody",
+    "source": "plain"
+   }
+  },
+  {
+   "id": "rust-needs-union",
+   "file": "crates/a/tests/t.rs",
+   "facts": {
+    "imported": "none",
+    "owner": "nobody",
+    "source": "plain"
+   }
+  },
+  {
+   "id": "go",
+   "file": "tools/x/x_test.go",
+   "facts": {
+    "imported": "none",
+    "owner": "nobody",
+    "source": "plain"
+   }
+  },
+  {
+   "id": "extension-filters",
+   "file": "pkg/a.mts",
+   "facts": {
+    "imported": "bun-test",
+    "owner": "nobody",
+    "source": "plain"
+   }
+  },
+  {
+   "id": "python-has-no-rule",
+   "file": "pkg/a.py",
+   "facts": {
+    "imported": "none",
+    "owner": "nobody",
+    "source": "plain"
+   }
+  }
+ ],
+ "imports": [
+  {
+   "id": "bun",
+   "text": "import {test,expect} from \"bun:test\";"
+  },
+  {
+   "id": "vitest",
+   "text": "import { describe, it } from 'vitest';"
+  },
+  {
+   "id": "helper-without-test-names",
+   "text": "import {expect} from \"bun:test\";"
+  },
+  {
+   "id": "both",
+   "text": "import {test} from \"bun:test\";\nimport {it} from \"vitest\";"
+  },
+  {
+   "id": "none",
+   "text": "import {x} from \"./x.ts\";"
+  },
+  {
+   "id": "describe-only",
+   "text": "import {describe} from \"bun:test\";"
+  },
+  {
+   "id": "namespace",
+   "text": "import * as bun from \"bun:test\";"
+  },
+  {
+   "id": "vitest-in-single-quoted-string",
+   "text": "const fixture = 'import {it} from \"vitest\";';"
+  },
+  {
+   "id": "vitest-in-double-quoted-string",
+   "text": "const fixture = \"import {it} from \\\"vitest\\\";\";\nimport {x} from \"./x.ts\";"
+  },
+  {
+   "id": "bun-in-template",
+   "text": "const fixture = `import {test} from \"bun:test\";`;"
+  },
+  {
+   "id": "vitest-in-comments",
+   "text": "// import {it} from \"vitest\";\n/* import {test} from \"bun:test\"; */"
+  },
+  {
+   "id": "real-bun-and-vitest-string",
+   "text": "import {test} from \"bun:test\";\nconst fixture = 'import {it} from \"vitest\"';"
+  },
+  {
+   "id": "multi-line-vitest",
+   "text": "import {\n  describe,\n  it,\n} from \"vitest\";"
+  },
+  {
+   "id": "type-import-vitest",
+   "text": "import type {it} from \"vitest\";"
+  },
+  {
+   "id": "export-from-is-no-import",
+   "text": "export {it} from \"vitest\";"
+  },
+  {
+   "id": "dynamic-import-is-no-import",
+   "text": "const loaded = await import(\"vitest\");"
+  },
+  {
+   "id": "identifier-ending-in-import",
+   "text": "const reimport = 1;\nconst important = {it} from_vitest;"
+  },
+  {
+   "id": "vitest-after-string-with-quote",
+   "text": "const quote = \"it's\";\nimport {it} from \"vitest\";"
+  }
+ ],
+ "cargo": {
+  "files": {
+   "crates/a/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"semio-a\"\nversion = \"0.1.0\"\n\n[[test]]\nname = \"original-b\"\npath = \"../../🧪️original/🧪️tests/🦀️.rs\"\n\n[[test]]\nname = \"inner\"\npath = \"../../🧪️tests/🦀️.rs\"\n",
+   "crates/c/Cargo.toml": "[package]\nname = \"semio-c\"\n[lib]\npath = \"lib.rs\"\n",
+   "crates/c/deep/er/Cargo.toml": "[workspace]\nmembers = []\n"
+  },
+  "cases": [
+   {
+    "id": "declared-test-far-away",
+    "file": "crates/a/🧪️original/🧪️tests/🦀️.rs"
+   },
+   {
+    "id": "declared-test-near",
+    "file": "crates/a/🧪️tests/🦀️.rs"
+   },
+   {
+    "id": "library-tests-of-nearest-crate",
+    "file": "crates/c/deep/er/tests/x.rs"
+   },
+   {
+    "id": "no-manifest",
+    "file": "elsewhere/tests/x.rs"
+   }
+  ]
+ },
+ "counts": [
+  {
+   "id": "two-targets",
+   "output": "running 1 test\ntest result: ok. 3 passed; 0 failed; 0 ignored\n\ntest result: FAILED. 2 passed; 1 failed; 0 ignored\n"
+  },
+  {
+   "id": "none",
+   "output": "nothing"
+  }
+ ],
+ "go": {
+  "files": {
+   "tools/go.mod": "module x\n",
+   "tools/deep/er/go.mod": "module y\n"
+  },
+  "cases": [
+   {
+    "id": "package-at-the-module-root",
+    "file": "tools/x_test.go"
+   },
+   {
+    "id": "nested-package",
+    "file": "tools/pkg/sub/x_test.go"
+   },
+   {
+    "id": "nearest-module-wins",
+    "file": "tools/deep/er/pkg/x_test.go"
+   },
+   {
+    "id": "no-module",
+    "file": "elsewhere/x_test.go"
+   }
+  ]
+ },
+ "sources": [
+  {
+   "id": "pragma-jsdom",
+   "text": "// @vitest-environment jsdom\nimport {it} from \"vitest\";"
+  },
+  {
+   "id": "pragma-browser",
+   "text": "// @vitest-environment browser\nimport {it} from \"vitest\";"
+  },
+  {
+   "id": "testing-library",
+   "text": "import {render} from \"@testing-library/react\";"
+  },
+  {
+   "id": "react-dom",
+   "text": "import {createRoot} from \"react-dom/client\";"
+  },
+  {
+   "id": "happy-dom-registrator",
+   "text": "GlobalRegistrator.register();"
+  },
+  {
+   "id": "playwright",
+   "text": "import {chromium} from \"playwright\";"
+  },
+  {
+   "id": "document-call",
+   "text": "const node=document.createElement(\"div\");"
+  },
+  {
+   "id": "window-listener",
+   "text": "window.addEventListener(\"resize\",f);"
+  },
+  {
+   "id": "html-element-type",
+   "text": "const e:HTMLElement|null=null;"
+  },
+  {
+   "id": "domain-document-variable",
+   "text": "const document={id:1};const x=document.id;"
+  },
+  {
+   "id": "document-in-comment",
+   "text": "// document.createElement is not used here\nconst x=1;"
+  },
+  {
+   "id": "document-in-string",
+   "text": "const s=\"document.createElement\";const t=`window.location`;"
+  },
+  {
+   "id": "template-substitution",
+   "text": "const s=`${document.body}`;"
+  },
+  {
+   "id": "typeof-guard",
+   "text": "const has=typeof localStorage!==\"undefined\";"
+  },
+  {
+   "id": "unguarded-local-storage",
+   "text": "localStorage.setItem(\"a\",\"b\");"
+  },
+  {
+   "id": "window-assignment",
+   "text": "globalThis.window = fake;"
+  },
+  {
+   "id": "window-equality",
+   "text": "if(window===undefined){}"
+  },
+  {
+   "id": "block-comment",
+   "text": "/* HTMLElement */ const x=1;"
+  },
+  {
+   "id": "plain",
+   "text": "import {it} from \"vitest\";\nit(\"x\",()=>{});"
+  },
+  {
+   "id": "testing-library-in-string",
+   "text": "import {it} from \"vitest\";\nconst fixture = 'import {screen} from \"@testing-library/dom\"';"
+  },
+  {
+   "id": "jsdom-in-template",
+   "text": "import {it} from \"vitest\";\nconst fixture = `import {JSDOM} from \"jsdom\"`;"
+  },
+  {
+   "id": "registrator-in-string",
+   "text": "import {it} from \"vitest\";\nconst fixture = \"GlobalRegistrator\";"
+  },
+  {
+   "id": "registrator-in-code",
+   "text": "import {it} from \"vitest\";\nGlobalRegistrator.register();"
+  },
+  {
+   "id": "playwright-import-after-string",
+   "text": "const label = \"x\";\nimport {it} from \"vitest\";\nimport {page} from \"playwright\";"
+  }
+ ]
+}

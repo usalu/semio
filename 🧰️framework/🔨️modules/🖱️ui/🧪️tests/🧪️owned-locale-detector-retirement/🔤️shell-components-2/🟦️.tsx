@@ -117,7 +117,7 @@ describe("Shell components", () => {
       ];
 
       const revealed = progressPanelTabSelection(tabs, [], ["root-a"], {});
-      expect(revealed).toEqual({ path: ["root-a"], memory: {}, fold: false });
+      expect(revealed).toEqual({ path: ["root-a", "child-a", "grandchild-a"], memory: { "root-a": "child-a", "child-a": "grandchild-a" }, fold: false });
 
       const leafSelected = progressPanelTabSelection(tabs, ["root-a"], ["root-a", "child-b"], {});
       expect(leafSelected.path).toEqual(["root-a", "child-b"]);
@@ -136,8 +136,8 @@ describe("Shell components", () => {
 
       const staleMemory = { "root-a": "no-longer-exists" };
       const pruned = progressPanelTabSelection(tabs, [], ["root-a"], staleMemory);
-      expect(pruned.path).toEqual(["root-a"]);
-      expect(pruned.memory).toEqual({});
+      expect(pruned.path).toEqual(["root-a", "child-a", "grandchild-a"]);
+      expect(pruned.memory).toEqual({ "root-a": "child-a", "child-a": "grandchild-a" });
 
       const siblingPick = progressPanelTabSelection(tabs, ["root-a", "child-a"], ["root-a", "child-b"], {});
       expect(siblingPick.path).toEqual(["root-a", "child-b"]);
@@ -181,7 +181,6 @@ describe("Shell components", () => {
       });
       const { container } = render(<Panel anchor="top-left" visible tabs={tabs} pathMemory={memory} onPathMemoryChange={onPathMemoryChange} />);
       fireEvent.click(container.querySelector('button[id="root-a"]') as HTMLElement);
-      fireEvent.click(container.querySelector('button[id="leaf-a"]') as HTMLElement);
       expect(memory).toEqual({ "root-a": "leaf-a" });
     });
 

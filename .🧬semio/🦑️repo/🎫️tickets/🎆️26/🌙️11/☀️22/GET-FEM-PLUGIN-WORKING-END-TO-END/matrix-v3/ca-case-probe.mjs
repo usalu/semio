@@ -1,0 +1,13 @@
+import { chromium } from "playwright";
+import { mkdirSync } from "node:fs";
+import { APPS } from "./apps.mjs";
+import { Ctx, sleep } from "./lib.mjs";
+const out = process.argv[2]; mkdirSync(`${out}/shots`, { recursive: true });
+const browser = await chromium.launch({ headless: true });
+const x = new Ctx(APPS[process.argv[3] ?? "2d"], browser, { out, shots: `${out}/shots` }); await x.init(); await x.boot(180000);
+await x.panel("Artifact", true); await x.expandGroup("Load Cases");
+console.log("ids", JSON.stringify(await x.rowLoc(/ Load Case$/).evaluateAll(es => es.map(e => [e.id, e.getAttribute("data-id"), e.getAttribute("aria-label"), (e.innerText||"").slice(0,30)]))));
+await x.panel("Results", true);
+const surf = await x.verbSurface("setResultDisplay", "results", {}); x.surf = surf; x.pfxNow = await x.actionPfx("setResultDisplay");
+console.log("pfx", x.pfxNow, await x.page.evaluate(() => [...document.querySelectorAll("[id*='setResultDisplay']")].map(e => e.id + "|" + e.tagName)));
+await browser.close();

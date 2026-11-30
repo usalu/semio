@@ -1,0 +1,621 @@
+{
+ "policy": {
+  "version": 1,
+  "growthFactor": 2,
+  "shrinkBelowShare": 0.5,
+  "fullShare": 0.9,
+  "ceilingBytes": 68719476736
+ },
+ "next": [
+  {
+   "name": "step 4 GiB base 4 GiB outcome None",
+   "step": 4294967296,
+   "base": 4294967296,
+   "outcome": null
+  },
+  {
+   "name": "step 4 GiB base 4 GiB outcome {'freed': 4294967296, 'complete': False}",
+   "step": 4294967296,
+   "base": 4294967296,
+   "outcome": {
+    "freed": 4294967296,
+    "complete": false
+   }
+  },
+  {
+   "name": "step 4 GiB base 4 GiB outcome {'freed': 4294967296, 'complete': True}",
+   "step": 4294967296,
+   "base": 4294967296,
+   "outcome": {
+    "freed": 4294967296,
+    "complete": true
+   }
+  },
+  {
+   "name": "step 4 GiB base 4 GiB outcome {'freed': 3865470566, 'complete': True}",
+   "step": 4294967296,
+   "base": 4294967296,
+   "outcome": {
+    "freed": 3865470566,
+    "complete": true
+   }
+  },
+  {
+   "name": "step 4 GiB base 4 GiB outcome {'freed': 3865470565, 'complete': True}",
+   "step": 4294967296,
+   "base": 4294967296,
+   "outcome": {
+    "freed": 3865470565,
+    "complete": true
+   }
+  },
+  {
+   "name": "step 32 GiB base 4 GiB outcome {'freed': 34359738368, 'complete': True}",
+   "step": 34359738368,
+   "base": 4294967296,
+   "outcome": {
+    "freed": 34359738368,
+    "complete": true
+   }
+  },
+  {
+   "name": "step 64 GiB base 4 GiB outcome {'freed': 68719476736, 'complete': True}",
+   "step": 68719476736,
+   "base": 4294967296,
+   "outcome": {
+    "freed": 68719476736,
+    "complete": true
+   }
+  },
+  {
+   "name": "step 16 GiB base 4 GiB outcome {'freed': 1073741824, 'complete': True}",
+   "step": 17179869184,
+   "base": 4294967296,
+   "outcome": {
+    "freed": 1073741824,
+    "complete": true
+   }
+  },
+  {
+   "name": "step 4 GiB base 4 GiB outcome {'freed': 0, 'complete': True}",
+   "step": 4294967296,
+   "base": 4294967296,
+   "outcome": {
+    "freed": 0,
+    "complete": true
+   }
+  },
+  {
+   "name": "step 8 GiB base 4 GiB outcome {'freed': 2147483648, 'complete': True}",
+   "step": 8589934592,
+   "base": 4294967296,
+   "outcome": {
+    "freed": 2147483648,
+    "complete": true
+   }
+  },
+  {
+   "name": "step 8 GiB base 4 GiB outcome {'freed': 4294967296, 'complete': True}",
+   "step": 8589934592,
+   "base": 4294967296,
+   "outcome": {
+    "freed": 4294967296,
+    "complete": true
+   }
+  },
+  {
+   "name": "step 8 GiB base 4 GiB outcome {'freed': 4294967295, 'complete': True}",
+   "step": 8589934592,
+   "base": 4294967296,
+   "outcome": {
+    "freed": 4294967295,
+    "complete": true
+   }
+  },
+  {
+   "name": "step 4 GiB base 128 GiB outcome {'freed': 4294967296, 'complete': True}",
+   "step": 4294967296,
+   "base": 137438953472,
+   "outcome": {
+    "freed": 4294967296,
+    "complete": true
+   }
+  },
+  {
+   "name": "step 1 GiB base 1 GiB outcome None",
+   "step": 1073741824,
+   "base": 1073741824,
+   "outcome": null
+  },
+  {
+   "name": "step 16 GiB base 1 GiB outcome None",
+   "step": 17179869184,
+   "base": 1073741824,
+   "outcome": null
+  },
+  {
+   "name": "step 8 GiB base 8 GiB outcome {'freed': 6681715080, 'complete': True}",
+   "step": 8589934592,
+   "base": 8589934592,
+   "outcome": {
+    "freed": 6681715080,
+    "complete": true
+   }
+  },
+  {
+   "name": "step 4 GiB base 4 GiB outcome None",
+   "step": 4294967296,
+   "base": 4294967296,
+   "outcome": null
+  },
+  {
+   "name": "step 128 GiB base 8 GiB outcome {'freed': 130203780503, 'complete': True}",
+   "step": 137438953472,
+   "base": 8589934592,
+   "outcome": {
+    "freed": 130203780503,
+    "complete": true
+   }
+  },
+  {
+   "name": "step 2 GiB base 1 GiB outcome None",
+   "step": 2147483648,
+   "base": 1073741824,
+   "outcome": null
+  },
+  {
+   "name": "step 64 GiB base 8 GiB outcome {'freed': 53969019227, 'complete': True}",
+   "step": 68719476736,
+   "base": 8589934592,
+   "outcome": {
+    "freed": 53969019227,
+    "complete": true
+   }
+  },
+  {
+   "name": "step 128 GiB base 8 GiB outcome None",
+   "step": 137438953472,
+   "base": 8589934592,
+   "outcome": null
+  },
+  {
+   "name": "step 2 GiB base 1 GiB outcome None",
+   "step": 2147483648,
+   "base": 1073741824,
+   "outcome": null
+  },
+  {
+   "name": "step 128 GiB base 4 GiB outcome None",
+   "step": 137438953472,
+   "base": 4294967296,
+   "outcome": null
+  },
+  {
+   "name": "step 64 GiB base 4 GiB outcome {'freed': 15638894847, 'complete': True}",
+   "step": 68719476736,
+   "base": 4294967296,
+   "outcome": {
+    "freed": 15638894847,
+    "complete": true
+   }
+  },
+  {
+   "name": "step 16 GiB base 8 GiB outcome None",
+   "step": 17179869184,
+   "base": 8589934592,
+   "outcome": null
+  },
+  {
+   "name": "step 8 GiB base 8 GiB outcome None",
+   "step": 8589934592,
+   "base": 8589934592,
+   "outcome": null
+  },
+  {
+   "name": "step 16 GiB base 4 GiB outcome None",
+   "step": 17179869184,
+   "base": 4294967296,
+   "outcome": null
+  },
+  {
+   "name": "step 8 GiB base 1 GiB outcome None",
+   "step": 8589934592,
+   "base": 1073741824,
+   "outcome": null
+  },
+  {
+   "name": "step 128 GiB base 4 GiB outcome None",
+   "step": 137438953472,
+   "base": 4294967296,
+   "outcome": null
+  },
+  {
+   "name": "step 16 GiB base 8 GiB outcome None",
+   "step": 17179869184,
+   "base": 8589934592,
+   "outcome": null
+  },
+  {
+   "name": "step 2 GiB base 1 GiB outcome None",
+   "step": 2147483648,
+   "base": 1073741824,
+   "outcome": null
+  },
+  {
+   "name": "step 128 GiB base 8 GiB outcome None",
+   "step": 137438953472,
+   "base": 8589934592,
+   "outcome": null
+  },
+  {
+   "name": "step 128 GiB base 4 GiB outcome {'freed': 66222395426, 'complete': True}",
+   "step": 137438953472,
+   "base": 4294967296,
+   "outcome": {
+    "freed": 66222395426,
+    "complete": true
+   }
+  },
+  {
+   "name": "step 64 GiB base 8 GiB outcome {'freed': 64288112684, 'complete': True}",
+   "step": 68719476736,
+   "base": 8589934592,
+   "outcome": {
+    "freed": 64288112684,
+    "complete": true
+   }
+  },
+  {
+   "name": "step 8 GiB base 1 GiB outcome {'freed': 1955625324, 'complete': True}",
+   "step": 8589934592,
+   "base": 1073741824,
+   "outcome": {
+    "freed": 1955625324,
+    "complete": true
+   }
+  },
+  {
+   "name": "step 16 GiB base 4 GiB outcome {'freed': 1598600738, 'complete': True}",
+   "step": 17179869184,
+   "base": 4294967296,
+   "outcome": {
+    "freed": 1598600738,
+    "complete": true
+   }
+  },
+  {
+   "name": "step 128 GiB base 4 GiB outcome {'freed': 131229828034, 'complete': True}",
+   "step": 137438953472,
+   "base": 4294967296,
+   "outcome": {
+    "freed": 131229828034,
+    "complete": true
+   }
+  },
+  {
+   "name": "step 64 GiB base 8 GiB outcome {'freed': 67706068451, 'complete': True}",
+   "step": 68719476736,
+   "base": 8589934592,
+   "outcome": {
+    "freed": 67706068451,
+    "complete": true
+   }
+  },
+  {
+   "name": "step 64 GiB base 8 GiB outcome {'freed': 30797335151, 'complete': True}",
+   "step": 68719476736,
+   "base": 8589934592,
+   "outcome": {
+    "freed": 30797335151,
+    "complete": true
+   }
+  },
+  {
+   "name": "step 16 GiB base 4 GiB outcome None",
+   "step": 17179869184,
+   "base": 4294967296,
+   "outcome": null
+  },
+  {
+   "name": "step 16 GiB base 8 GiB outcome {'freed': 5825629670, 'complete': True}",
+   "step": 17179869184,
+   "base": 8589934592,
+   "outcome": {
+    "freed": 5825629670,
+    "complete": true
+   }
+  },
+  {
+   "name": "step 64 GiB base 4 GiB outcome None",
+   "step": 68719476736,
+   "base": 4294967296,
+   "outcome": null
+  },
+  {
+   "name": "step 64 GiB base 8 GiB outcome {'freed': 17177864248, 'complete': True}",
+   "step": 68719476736,
+   "base": 8589934592,
+   "outcome": {
+    "freed": 17177864248,
+    "complete": true
+   }
+  },
+  {
+   "name": "step 16 GiB base 8 GiB outcome {'freed': 8357287926, 'complete': True}",
+   "step": 17179869184,
+   "base": 8589934592,
+   "outcome": {
+    "freed": 8357287926,
+    "complete": true
+   }
+  },
+  {
+   "name": "step 8 GiB base 8 GiB outcome {'freed': 6637229883, 'complete': False}",
+   "step": 8589934592,
+   "base": 8589934592,
+   "outcome": {
+    "freed": 6637229883,
+    "complete": false
+   }
+  },
+  {
+   "name": "step 4 GiB base 1 GiB outcome None",
+   "step": 4294967296,
+   "base": 1073741824,
+   "outcome": null
+  },
+  {
+   "name": "step 32 GiB base 8 GiB outcome {'freed': 13217260502, 'complete': True}",
+   "step": 34359738368,
+   "base": 8589934592,
+   "outcome": {
+    "freed": 13217260502,
+    "complete": true
+   }
+  },
+  {
+   "name": "step 128 GiB base 8 GiB outcome None",
+   "step": 137438953472,
+   "base": 8589934592,
+   "outcome": null
+  },
+  {
+   "name": "step 64 GiB base 8 GiB outcome {'freed': 40693993868, 'complete': True}",
+   "step": 68719476736,
+   "base": 8589934592,
+   "outcome": {
+    "freed": 40693993868,
+    "complete": true
+   }
+  },
+  {
+   "name": "step 128 GiB base 4 GiB outcome {'freed': 70028390338, 'complete': True}",
+   "step": 137438953472,
+   "base": 4294967296,
+   "outcome": {
+    "freed": 70028390338,
+    "complete": true
+   }
+  },
+  {
+   "name": "step 2 GiB base 1 GiB outcome {'freed': 311352335, 'complete': True}",
+   "step": 2147483648,
+   "base": 1073741824,
+   "outcome": {
+    "freed": 311352335,
+    "complete": true
+   }
+  },
+  {
+   "name": "step 8 GiB base 4 GiB outcome None",
+   "step": 8589934592,
+   "base": 4294967296,
+   "outcome": null
+  },
+  {
+   "name": "step 2 GiB base 1 GiB outcome {'freed': 1024508936, 'complete': True}",
+   "step": 2147483648,
+   "base": 1073741824,
+   "outcome": {
+    "freed": 1024508936,
+    "complete": true
+   }
+  },
+  {
+   "name": "step 128 GiB base 4 GiB outcome None",
+   "step": 137438953472,
+   "base": 4294967296,
+   "outcome": null
+  },
+  {
+   "name": "step 4 GiB base 4 GiB outcome None",
+   "step": 4294967296,
+   "base": 4294967296,
+   "outcome": null
+  },
+  {
+   "name": "step 256 GiB base 8 GiB outcome {'freed': 221434880750, 'complete': True}",
+   "step": 274877906944,
+   "base": 8589934592,
+   "outcome": {
+    "freed": 221434880750,
+    "complete": true
+   }
+  },
+  {
+   "name": "step 128 GiB base 4 GiB outcome None",
+   "step": 137438953472,
+   "base": 4294967296,
+   "outcome": null
+  },
+  {
+   "name": "step 128 GiB base 8 GiB outcome None",
+   "step": 137438953472,
+   "base": 8589934592,
+   "outcome": null
+  },
+  {
+   "name": "step 1 GiB base 1 GiB outcome None",
+   "step": 1073741824,
+   "base": 1073741824,
+   "outcome": null
+  },
+  {
+   "name": "step 1 GiB base 1 GiB outcome None",
+   "step": 1073741824,
+   "base": 1073741824,
+   "outcome": null
+  },
+  {
+   "name": "step 8 GiB base 8 GiB outcome {'freed': 1038284432, 'complete': True}",
+   "step": 8589934592,
+   "base": 8589934592,
+   "outcome": {
+    "freed": 1038284432,
+    "complete": true
+   }
+  },
+  {
+   "name": "step 32 GiB base 8 GiB outcome {'freed': 12297318810, 'complete': False}",
+   "step": 34359738368,
+   "base": 8589934592,
+   "outcome": {
+    "freed": 12297318810,
+    "complete": false
+   }
+  },
+  {
+   "name": "step 16 GiB base 8 GiB outcome None",
+   "step": 17179869184,
+   "base": 8589934592,
+   "outcome": null
+  },
+  {
+   "name": "step 8 GiB base 1 GiB outcome {'freed': 5208159053, 'complete': True}",
+   "step": 8589934592,
+   "base": 1073741824,
+   "outcome": {
+    "freed": 5208159053,
+    "complete": true
+   }
+  },
+  {
+   "name": "step 16 GiB base 8 GiB outcome {'freed': 2078778713, 'complete': False}",
+   "step": 17179869184,
+   "base": 8589934592,
+   "outcome": {
+    "freed": 2078778713,
+    "complete": false
+   }
+  },
+  {
+   "name": "step 4 GiB base 1 GiB outcome None",
+   "step": 4294967296,
+   "base": 1073741824,
+   "outcome": null
+  },
+  {
+   "name": "step 128 GiB base 4 GiB outcome None",
+   "step": 137438953472,
+   "base": 4294967296,
+   "outcome": null
+  },
+  {
+   "name": "step 64 GiB base 4 GiB outcome {'freed': 27441912549, 'complete': True}",
+   "step": 68719476736,
+   "base": 4294967296,
+   "outcome": {
+    "freed": 27441912549,
+    "complete": true
+   }
+  },
+  {
+   "name": "step 1 GiB base 1 GiB outcome {'freed': 436817232, 'complete': True}",
+   "step": 1073741824,
+   "base": 1073741824,
+   "outcome": {
+    "freed": 436817232,
+    "complete": true
+   }
+  },
+  {
+   "name": "step 1 GiB base 1 GiB outcome None",
+   "step": 1073741824,
+   "base": 1073741824,
+   "outcome": null
+  },
+  {
+   "name": "step 64 GiB base 4 GiB outcome {'freed': 68080739250, 'complete': True}",
+   "step": 68719476736,
+   "base": 4294967296,
+   "outcome": {
+    "freed": 68080739250,
+    "complete": true
+   }
+  },
+  {
+   "name": "step 1 GiB base 1 GiB outcome None",
+   "step": 1073741824,
+   "base": 1073741824,
+   "outcome": null
+  },
+  {
+   "name": "step 256 GiB base 8 GiB outcome None",
+   "step": 274877906944,
+   "base": 8589934592,
+   "outcome": null
+  }
+ ],
+ "walk": [
+  {
+   "name": "intake of 40 GiB per walk is caught",
+   "start": 4294967296,
+   "base": 4294967296,
+   "garbage": [
+    42949672960,
+    42949672960,
+    42949672960,
+    42949672960,
+    42949672960,
+    42949672960,
+    42949672960,
+    42949672960
+   ]
+  },
+  {
+   "name": "a burst then calm returns to the base",
+   "start": 4294967296,
+   "base": 4294967296,
+   "garbage": [
+    107374182400,
+    107374182400,
+    107374182400,
+    107374182400,
+    107374182400,
+    107374182400,
+    107374182400,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "steady small garbage keeps the base",
+   "start": 4294967296,
+   "base": 4294967296,
+   "garbage": [
+    2147483648,
+    2147483648,
+    2147483648,
+    2147483648,
+    2147483648,
+    2147483648
+   ]
+  }
+ ]
+}

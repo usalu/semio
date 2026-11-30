@@ -534,10 +534,10 @@ pub struct BodyValidationJob {
     loop_finding_cursor:usize,
     loop_output:Option<ValidationIssue>,
     loop_text_stage:u8,
+    valence_stage: u8,
     valence_edge_slot: usize,
-    valence_edge: Option<EdgeId>,
     valence_coedge_slot: usize,
-    valence_uses: usize,
+    valence_counts: Vec<u32>,
     pcurve_slot: usize,
     tolerance_stage: u8,
     tolerance_edge_cursor: usize,
@@ -557,7 +557,7 @@ pub struct BodyValidationJob {
 semio_framework_value::artifact_retire_leaf!(BodyValidationPhase);
 semio_framework_value::artifact_retire_struct!(ShellVolumeUnit {solid,shell,outer,faces,total});
 semio_framework_value::artifact_retire_struct!(FaceCoedgeCursor {face_slot,face,loop_slot,start,next,visited});
-semio_framework_value::artifact_retire_struct!(BodyValidationJob {source_body,phase,issues,shells,shell_cursor,shell_face_cursor,edges,edge_cursor,faces,face_cursor,units_done,units_total,planning_stage,planning_slot,planning_solid,planning_shell,planning_shell_extent,planning_face,live_coedges,triangle_pairs,closure,winding,loop_slot,loop_id,ring,ring_next,ring_probe,loop_findings,loop_finding_cursor,loop_output,loop_text_stage,valence_edge_slot,valence_edge,valence_coedge_slot,valence_uses,pcurve_slot,tolerance_stage,tolerance_edge_cursor,tolerance_vertex,tolerance_faces,same_faces,same_pair,same_stage,same_cursor,same_pass,same_sort_cursor,same_worst,same_samples,same_midpoints});
+semio_framework_value::artifact_retire_struct!(BodyValidationJob {source_body,phase,issues,shells,shell_cursor,shell_face_cursor,edges,edge_cursor,faces,face_cursor,units_done,units_total,planning_stage,planning_slot,planning_solid,planning_shell,planning_shell_extent,planning_face,live_coedges,triangle_pairs,closure,winding,loop_slot,loop_id,ring,ring_next,ring_probe,loop_findings,loop_finding_cursor,loop_output,loop_text_stage,valence_stage,valence_edge_slot,valence_coedge_slot,valence_counts,pcurve_slot,tolerance_stage,tolerance_edge_cursor,tolerance_vertex,tolerance_faces,same_faces,same_pair,same_stage,same_cursor,same_pass,same_sort_cursor,same_worst,same_samples,same_midpoints});
 
 #[path="🎟️planning/🦀️.rs"]
 mod retained_planning;
@@ -569,7 +569,7 @@ mod retained_parameter;
 impl BodyValidationJob {
     /// 🧊 Admits an empty original frontier; topology is borrowed only inside funded steps.
     pub fn new(body: &Body) -> Self {
-        Self { source_body:body as *const Body as usize, phase: BodyValidationPhase::CollectingTopology, issues: Default::default(), shells: Default::default(), shell_cursor: 0, shell_face_cursor: 0, edges: Vec::new(), edge_cursor: 0, faces: Vec::new(), face_cursor: 0, units_done: 0, units_total: 1, planning_stage: 0, planning_slot: 0, planning_solid: None, planning_shell: 0, planning_shell_extent: 0, planning_face: None, live_coedges: 0, triangle_pairs:Default::default(), closure: Default::default(), winding: Default::default(), loop_slot: 0, loop_id: None, ring: Vec::new(), ring_next: None, ring_probe: 0, loop_findings:[None,None],loop_finding_cursor:0,loop_output:None,loop_text_stage:0,valence_edge_slot: 0, valence_edge: None, valence_coedge_slot: 0, valence_uses: 0, pcurve_slot: 0, tolerance_stage: 0, tolerance_edge_cursor: 0, tolerance_vertex: 0, tolerance_faces: FaceCoedgeCursor::default(), same_faces: FaceCoedgeCursor::default(), same_pair: None, same_stage: 0, same_cursor: 0, same_pass: 0, same_sort_cursor:0,same_worst:None,same_samples: Vec::new(), same_midpoints: Vec::new() }
+        Self { source_body:body as *const Body as usize, phase: BodyValidationPhase::CollectingTopology, issues: Default::default(), shells: Default::default(), shell_cursor: 0, shell_face_cursor: 0, edges: Vec::new(), edge_cursor: 0, faces: Vec::new(), face_cursor: 0, units_done: 0, units_total: 1, planning_stage: 0, planning_slot: 0, planning_solid: None, planning_shell: 0, planning_shell_extent: 0, planning_face: None, live_coedges: 0, triangle_pairs:Default::default(), closure: Default::default(), winding: Default::default(), loop_slot: 0, loop_id: None, ring: Vec::new(), ring_next: None, ring_probe: 0, loop_findings:[None,None],loop_finding_cursor:0,loop_output:None,loop_text_stage:0,valence_stage: 0, valence_edge_slot: 0, valence_coedge_slot: 0, valence_counts: Vec::new(), pcurve_slot: 0, tolerance_stage: 0, tolerance_edge_cursor: 0, tolerance_vertex: 0, tolerance_faces: FaceCoedgeCursor::default(), same_faces: FaceCoedgeCursor::default(), same_pair: None, same_stage: 0, same_cursor: 0, same_pass: 0, same_sort_cursor:0,same_worst:None,same_samples: Vec::new(), same_midpoints: Vec::new() }
     }
 
     /// 📈 Constant-time funded work progress, including cold planning turns.
@@ -577,26 +577,37 @@ impl BodyValidationJob {
         BodyValidationProgress { units_done: self.units_done, units_total: self.units_total, phase: self.phase }
     }
 
-    fn probe_valence(&mut self, body: &Body) {
-        let Some(edge) = self.valence_edge else {
-            if self.valence_edge_slot >= body.edges.slot_count() { self.phase = BodyValidationPhase::ToleranceContainment; return; }
-            self.valence_edge = body.edges.slot_at(self.valence_edge_slot).map(|(id, _)| id);
-            self.valence_edge_slot += 1;
-            self.valence_coedge_slot = 0;
-            self.valence_uses = 0;
-            return;
-        };
-        if self.valence_coedge_slot < body.coedges.slot_count() {
-            if let Some((_, coedge)) = body.coedges.slot_at(self.valence_coedge_slot) {
-                #[cfg(test)]
-                EDGE_USE_PROBES.with(|probes| probes.set(probes.get() + 1));
-                self.valence_uses += usize::from(semio_framework_3d_brep_representation::topology::coedge_uses_edge(coedge, edge));
+    /// 🪢 Edge valence in linear work: one zeroed counter per original edge, one count per original coedge (located by binary search over the ascending edge slots), one verdict per edge.
+    pub(crate) fn valence_turn(&mut self, body: &Body, scope: Option<&ReachSet>) -> Option<(EdgeId, usize)> {
+        match self.valence_stage {
+            0 => {
+                if self.valence_counts.len() < self.edges.len() { self.valence_counts.push(0); } else { self.valence_stage = 1; self.valence_coedge_slot = 0; }
             }
-            self.valence_coedge_slot += 1;
-        } else {
-            let valence = self.valence_uses;
-            if valence > 2 { self.issues.push_issue(ValidationIssue { entity: format!("edge-{}", edge.raw_index()), code: "non-manifold-edge", message: format!("edge is used by {valence} coedges (2-manifold shapes use at most 2)") }); }
-            self.valence_edge = None;
+            1 => {
+                if self.valence_coedge_slot >= scoped_count!(body, scope, coedges) { self.valence_stage = 2; self.valence_edge_slot = 0; return None; }
+                if let Some((_, coedge)) = scoped_slot!(body, scope, coedges, self.valence_coedge_slot) {
+                    #[cfg(test)]
+                    EDGE_USE_PROBES.with(|probes| probes.set(probes.get() + 1));
+                    let target = coedge.edge;
+                    let at = self.edges.partition_point(|edge| edge.raw_index() < target.raw_index());
+                    if self.edges.get(at) == Some(&target) { self.valence_counts[at] += 1; }
+                }
+                self.valence_coedge_slot += 1;
+            }
+            _ => {
+                let Some(&edge) = self.edges.get(self.valence_edge_slot) else { self.phase = BodyValidationPhase::ToleranceContainment; return None; };
+                let uses = self.valence_counts[self.valence_edge_slot] as usize;
+                self.valence_edge_slot += 1;
+                if uses > 2 { return Some((edge, uses)); }
+            }
+        }
+        None
+    }
+
+    fn probe_valence(&mut self, body: &Body) {
+        if self.valence_stage == 0 && self.valence_counts.capacity() == 0 { self.valence_counts.reserve_exact(self.edges.len()); }
+        if let Some((edge, valence)) = self.valence_turn(body, None) {
+            self.issues.push_issue(ValidationIssue { entity: format!("edge-{}", edge.raw_index()), code: "non-manifold-edge", message: format!("edge is used by {valence} coedges (2-manifold shapes use at most 2)") });
         }
     }
 

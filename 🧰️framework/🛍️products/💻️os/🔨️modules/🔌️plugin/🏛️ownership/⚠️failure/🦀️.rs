@@ -68,10 +68,7 @@ fn debit_unposted(mut failure: PluginLifecycleFailure, before: RetainedCloneProg
         let after = original_lifecycle_net_after(cx.retained_progress(), reserved_before, cx.reserved_return_progress());
         failure.receipt_refusal = match original_lifecycle_unposted(failure.retained_progress(), before, after) {
             Ok(progress) => cx.consume_retained(progress).err(),
-            Err(error) => {
-                eprintln!("[DEBUG] l5d4 debit_unposted refused: primary={:?} reported={:?} before={:?} after={:?} total={:?} reserved_before={:?} reserved_after={:?} error={:?}", failure.primary, failure.retained_progress(), before, after, cx.retained_progress(), reserved_before, cx.reserved_return_progress(), error);
-                Some(error)
-            }
+            Err(error) => Some(error),
         };
     }
     failure
@@ -86,7 +83,7 @@ fn settle_births(cx:&mut StepContext<'_>,step:PluginLifecycleStep,before:Retaine
 
 /// ⏱️ One original owner action adopts nested effects and debits only its unposted physical receipt.
 pub fn original_lifecycle_step(cx:&mut StepContext<'_>,loan:RetainedCloneGrant,demand:RetirementDemand,advance:impl FnOnce(&mut StepContext<'_>,RetainedCloneGrant)->Result<(PluginLifecycleStep,bool),PluginLifecycleFailure>)->Result<PluginLifecycleStep,PluginLifecycleFailure>{
- let grant=original_lifecycle_grant(cx,loan);if cx.retirement_should_yield()||!super::plugin_grant_funds(demand,grant){return Ok(PluginLifecycleStep::Progress(Default::default()))}let ceiling=RetainedCloneGrant{maximum_items:cx.retained_grant().maximum_items.min(loan.maximum_items),..grant};let before=cx.retained_progress();let reserved_before=cx.reserved_return_progress();let fuel=cx.fuel_remaining();
+ let grant=original_lifecycle_grant(cx,loan);if cx.retirement_should_yield(){cx.note_silent_gate("lifecycle:retirement-should-yield",None);return Ok(PluginLifecycleStep::Progress(Default::default()))}if !super::plugin_grant_funds(demand,grant){cx.note_silent_gate("lifecycle:quote-unfunded",None);return Ok(PluginLifecycleStep::Progress(Default::default()))}let ceiling=RetainedCloneGrant{maximum_items:cx.retained_grant().maximum_items.min(loan.maximum_items),..grant};let before=cx.retained_progress();let reserved_before=cx.reserved_return_progress();let fuel=cx.fuel_remaining();
  let result=cx.with_retained_loan(ceiling,|same|advance(same,grant).map_err(Into::into));
  if cx.fuel_remaining()==fuel{cx.consume_fuel(1)}let(step,terminal)=result.map_err(|failure|debit_unposted(failure.into(),before,reserved_before,cx))?;let progress=step.progress().unwrap_or_default();
  if !progress.fits(ceiling){return Err(debit_unposted(PluginLifecycleFailure::from(phase_loan_refusal(progress,grant,ceiling,loan,cx)),before,reserved_before,cx))}

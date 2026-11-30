@@ -173,3 +173,16 @@ fn hmac_and_pbkdf2_agree_with_the_rfc_composition_over_the_sha2_oracle() {
     }
     assert_eq!(pbkdf2_sha256(password, &salt, 1_000), expected);
 }
+
+#[test]
+fn blake3_hasher_clone_finalizes_a_prefix_without_disturbing_the_original() {
+    let input: Vec<u8> = (0..5000u32).map(|index| (index % 251) as u8).collect();
+    for split in [0, 1, 63, 64, 1023, 1024, 1025, 3000, 5000] {
+        let mut hasher = Hasher::new();
+        hasher.update(&input[..split]);
+        let snapshot = hasher.clone().finalize();
+        assert_eq!(snapshot.to_hex(), blake3::hash(&input[..split]).to_hex().to_string(), "prefix {split}");
+        hasher.update(&input[split..]);
+        assert_eq!(hasher.finalize().to_hex(), blake3::hash(&input).to_hex().to_string(), "whole after prefix {split}");
+    }
+}

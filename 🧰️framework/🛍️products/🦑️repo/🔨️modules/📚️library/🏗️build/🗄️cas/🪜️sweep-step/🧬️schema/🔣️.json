@@ -1,0 +1,10 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "title": "Sweep step of the host store / Sammelschritt des Rechnerspeichers",
+ "$comment": "EN: How large the next unreferenced sweep of the host store may be. A sweep that frees (nearly) its whole step proves that more garbage is waiting, so the next step grows by growthFactor up to ceilingBytes; a sweep that frees less than shrinkBelowShare of its step returns the step towards the declared base. DE: Wie gross der naechste Sammelschritt fuer unreferenzierte Objekte des Rechnerspeichers sein darf. Ein Schritt, der (fast) seine ganze Grenze freigibt, beweist weiteren Abfall; der naechste Schritt waechst dann um growthFactor bis ceilingBytes; ein Schritt, der weniger als shrinkBelowShare seiner Grenze freigibt, kehrt zur festgelegten Basis zurueck.",
+ "definitions": {
+  "SweepStep": {
+   "const": {"version": 1, "growthFactor": 2, "shrinkBelowShare": 0.5, "fullShare": 0.9, "ceilingBytes": 68719476736}
+  }
+ }
+}

@@ -187,14 +187,39 @@ macro_rules! history_edit_acceptance_law {
     };
     (@impl $plugin:literal, $editor:ty, $manifest:expr, $fixtures:expr) => {
         /// ⏮️ LAW (design §16.3): a representative editable leaf of this editor is edited in history end to end.
-        #[test]
-        fn history_edits_end_to_end() {
+        #[cfg(test)]
+        fn sweep_history_edits() {
             let fixtures = $fixtures;
             let examples = <$editor as $crate::__ArtifactEditor>::examples();
             let summary = $crate::block_on_acceptance($crate::assert_history_edits_end_to_end::<$crate::__EditorApp<$editor>, <$editor as $crate::__ArtifactEditor>::Members>(
                 $plugin, $manifest, &fixtures, &examples,
             ));
             ::std::println!("[history-edit-acceptance] {summary}");
+        }
+
+        /// ⚔️ LAW (design §23.2): a conflict a history edit of this editor causes downstream is classified, named and resolved end to end.
+        #[cfg(test)]
+        fn sweep_conflict_history_edits() {
+            let fixtures = $fixtures;
+            let examples = <$editor as $crate::__ArtifactEditor>::examples();
+            let summary = $crate::block_on_acceptance($crate::assert_history_conflicts_resolve::<$crate::__EditorApp<$editor>, <$editor as $crate::__ArtifactEditor>::Members>(
+                $plugin, $manifest, &fixtures, &examples,
+            ));
+            ::std::println!("[history-edit-cascade] {summary}");
+        }
+
+        /// 🐢️ The end-to-end sweeps open, edit, cascade and close whole documents, so they run at the `quick` test level.
+        #[cfg(test)]
+        mod quick {
+            #[test]
+            fn history_edits_end_to_end() {
+                super::sweep_history_edits();
+            }
+
+            #[test]
+            fn conflict_history_edits_end_to_end() {
+                super::sweep_conflict_history_edits();
+            }
         }
 
         /// 🧯️ LAW: closing this editor mid undo, with the reserved route pending and with its commit queued, retires every commit's metadata.
@@ -213,17 +238,6 @@ macro_rules! history_edit_acceptance_law {
             let (leaves, withdraw_only) =
                 $crate::block_on_acceptance($crate::assert_input_schemas_resolve::<$crate::__EditorApp<$editor>, <$editor as $crate::__ArtifactEditor>::Members>($plugin, $manifest, &fixtures));
             ::std::println!("[history-edit-inputs] {}: {leaves} leaf payload schema(s) resolve, {withdraw_only} withdraw-only leaf(s) not judged", $plugin);
-        }
-
-        /// ⚔️ LAW (design §23.2): a conflict a history edit of this editor causes downstream is classified, named and resolved end to end.
-        #[test]
-        fn conflict_history_edits_end_to_end() {
-            let fixtures = $fixtures;
-            let examples = <$editor as $crate::__ArtifactEditor>::examples();
-            let summary = $crate::block_on_acceptance($crate::assert_history_conflicts_resolve::<$crate::__EditorApp<$editor>, <$editor as $crate::__ArtifactEditor>::Members>(
-                $plugin, $manifest, &fixtures, &examples,
-            ));
-            ::std::println!("[history-edit-cascade] {summary}");
         }
     };
 }

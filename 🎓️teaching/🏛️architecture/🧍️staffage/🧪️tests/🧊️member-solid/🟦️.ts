@@ -123,7 +123,7 @@ describe("🧊️ a member is drawn through the depiction in every view and scal
     const state = evaluate(asset, { kind: "pose", pose: "stand" }, select);
     const expected = outline(state, view);
     for (const mode of ["dark-line", "light-solid"] as const) {
-      const scene = depict(state, defaultDepictionOptions(mode, "en", 50, view));
+      const scene = depict(state, defaultDepictionOptions("realistic", mode, "en", 50, view));
       const items = scene.layers.flatMap((layer) => layer.items).filter((item) => item.kind === "path" && item.id.includes("diag"));
       expect(items.length, `${view} ${mode}`).toBeGreaterThan(0);
       const points = items.flatMap((item) => (item.kind === "path" ? item.commands.flatMap((c) => ("x" in c && "y" in c ? [{ x: c.x, y: c.y }] : [])) : []));
@@ -157,7 +157,7 @@ describe("🧊️ a member on the head of the labrador is drawn in the front and
         const box = extentOf([evaluated])!;
         expect(box.maxX - box.minX, `${pose} ${view} ${id} width`).toBeGreaterThan(0.01);
         expect(box.maxY - box.minY, `${pose} ${view} ${id} height`).toBeGreaterThan(0.01);
-        const scene = depict(state, defaultDepictionOptions("dark-solid", "en", 50, view));
+        const scene = depict(state, defaultDepictionOptions("realistic", "dark-solid", "en", 50, view));
         expect(scene.layers.flatMap((layer) => layer.items).some((item) => item.kind === "path" && item.id === `shape:${id}`), `${pose} ${view} ${id} painted`).toBe(true);
       }
   });

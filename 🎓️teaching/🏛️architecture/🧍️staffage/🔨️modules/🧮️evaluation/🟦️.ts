@@ -13,12 +13,13 @@
  * @see https://www.w3.org/TR/SVG11/paths.html — the path grammar
  */
 import type { Anchor, Asset, AppliedLoad, AuthoredVolume, BodyShape, Bone, BoneOffset, LoftSection, Shape, Slug, Solid, PlanarViewpoint, Text, VolumeSolid } from "../../🧬️schema/🟦️.ts";
-import type { Affine, BoneFrame, EvaluatedBone, EvaluatedShape, EvaluatedState, EvaluationQuery, Point, RepresentationSelector, RespirationState, WorldForce } from "../🔗️contracts/🟦️.ts";
+import type { Affine, BoneFrame, EvaluatedBone, EvaluatedShape, EvaluatedState, EvaluationQuery, Point, RepresentationSelector, RespirationState, Styling, WorldForce } from "../🔗️contracts/🟦️.ts";
 import { PLANT_HZ, clipOf, cycleOf, poseOf, sampleClip, samplePose, transition, wrapTime } from "../🎞️animation/🟦️.ts";
 import { respirationOffsets, respirationState } from "../💨️transport/🫁️respiration/🟦️.ts";
 import { unionPolygons } from "../🔺️polygon/🟦️.ts";
 import { RepresentationError, pickRepresentation } from "../🖨️representation/🧭️pick/🟦️.ts";
 import { ViewMissingError } from "../🎨️depiction/🔭️views/🟦️.ts";
+import { StyleError } from "../🎨️depiction/🎭️style/🚫️error/🟦️.ts";
 import type { Sample } from "../🎞️animation/🟦️.ts";
 import { apply, carry, effectiveOffset, restFrames, rotationRad, sinCosDeg, solveChain, solveRig } from "../🦴️rig/🟦️.ts";
 import type { Frame3, SolvedFrame } from "../🦴️rig/🟦️.ts";
@@ -1134,9 +1135,10 @@ function viewOf(asset: Asset, shapes: readonly Shape[] | undefined, viewpoint: P
   return shapes;
 }
 
-function geometryOf(asset: Asset, selector: RepresentationSelector | undefined): Geometry {
+function geometryOf(asset: Asset, selector: RepresentationSelector | undefined, styling?: Styling): Geometry {
   if (selector === undefined) return { representation: { kind: "none" }, elevation: [], front: [], plan: [], paper: false };
   if (selector.kind === "symbol") {
+    if (styling !== undefined) throw new StyleError("style-symbol", styling.style.id);
     const symbol = asset.symbols.find((candidate) => candidate.id === selector.symbol);
     if (symbol === undefined) throw new Error(`asset "${asset.id}" has no symbol "${selector.symbol}"; symbols: ${asset.symbols.map((s) => s.id).join(", ")}`);
     return { representation: { kind: "symbol", symbol: symbol.id }, elevation: symbol.geometry.elevation, front: viewOf(asset, symbol.geometry.front, "front"), plan: viewOf(asset, symbol.geometry.plan, "plan"), paper: true, paperUnits: symbol.units === "paper-mm" };
@@ -1144,7 +1146,15 @@ function geometryOf(asset: Asset, selector: RepresentationSelector | undefined):
   const picked = pickRepresentation(asset, selector.scale.denominator);
   if (picked.kind === "unavailable") throw new RepresentationError(picked, asset.id);
   const { representation } = picked;
-  return { representation: { kind: "scale", denominator: picked.denominator, requested: picked.requested, exact: picked.exact }, elevation: representation.geometry.elevation, front: viewOf(asset, representation.geometry.front, "front"), plan: viewOf(asset, representation.geometry.plan, "plan"), paper: false };
+  const drawn = styling === undefined ? representation : styledRepresentation(asset, styling, picked.denominator, picked.requested);
+  return { representation: { kind: "scale", denominator: picked.denominator, requested: picked.requested, exact: picked.exact }, elevation: drawn.geometry.elevation, front: viewOf(asset, drawn.geometry.front, "front"), plan: viewOf(asset, drawn.geometry.plan, "plan"), paper: false };
+}
+
+function styledRepresentation(asset: Asset, styling: Styling, denominator: number, requested: number): { readonly geometry: { readonly elevation: readonly Shape[]; readonly front?: readonly Shape[]; readonly plan?: readonly Shape[] } } {
+  const { style, rendition } = styling;
+  const drawn = rendition.representations[`${denominator}` as keyof typeof rendition.representations];
+  if (rendition.asset !== asset.id || rendition.style !== style.id || drawn === undefined || requested < drawn.validRange.minDenominator || requested > drawn.validRange.maxDenominator) throw new StyleError("style-unavailable", style.id, `"${asset.id}" at 1:${requested}`);
+  return drawn;
 }
 
 type Extent = { minX: number; minY: number; maxX: number; maxY: number };
@@ -1214,25 +1224,25 @@ export function solidDrawingProjector(asset: Asset, query: EvaluationQuery, volu
 }
 
 /** ▶️ The state of the asset at the query on the absolute timeline: the pose, the clip at a time (the pose wraps for looping clips, `cycle` counts the loops, planted root advance and respiration continue) or the transition between two poses, with the geometry of the selected representation. `frame = floor(t · fps + 1e-9)` with the clip's fps; `timeS` is the absolute query time (never wrapped, 0 for a pose without time) and `clipTimeS` the wrapped or clamped clip phase (0 for poses). Throws {@link RepresentationError} when the selected scale is unavailable and clear errors for unknown poses, clips, symbols, anchors, bones or loads without placement. */
-export function evaluate(asset: Asset, query: EvaluationQuery, selector?: RepresentationSelector): EvaluatedState {
-  return evaluatedState(asset, query, selector, true);
+export function evaluate(asset: Asset, query: EvaluationQuery, selector?: RepresentationSelector, styling?: Styling): EvaluatedState {
+  return evaluatedState(asset, query, selector, true, styling);
 }
 
 /** 🖼️ Evaluates a drawing while deferring other projections and kinematics until a consumer reads them. */
-export function evaluateDrawing(asset: Asset, query: EvaluationQuery, selector?: RepresentationSelector): EvaluatedState {
-  return evaluatedState(asset, query, selector, false);
+export function evaluateDrawing(asset: Asset, query: EvaluationQuery, selector?: RepresentationSelector, styling?: Styling): EvaluatedState {
+  return evaluatedState(asset, query, selector, false, styling);
 }
 
 /** 🪞️ The state as {@link evaluate} gives it for another selector that draws the same authored representation (a scale elsewhere in its valid range): the same shapes, bones and loads, the representation as that selector names it. Nothing is evaluated again; undefined when the selector draws another representation. */
 export function restated(state: EvaluatedState, selector: RepresentationSelector): EvaluatedState | undefined {
-  const { representation } = geometryOf(state.asset, selector);
+  const { representation } = geometryOf(state.asset, selector, state.styled);
   const mine = state.representation;
   if (representation.kind !== "scale" || mine.kind !== "scale" || representation.denominator !== mine.denominator) return undefined;
   return representation.requested === mine.requested && representation.exact === mine.exact ? state : { ...state, representation };
 }
 
-function evaluatedState(asset: Asset, query: EvaluationQuery, selector: RepresentationSelector | undefined, eager: boolean): EvaluatedState {
-  const geometry = geometryOf(asset, selector);
+function evaluatedState(asset: Asset, query: EvaluationQuery, selector: RepresentationSelector | undefined, eager: boolean, styling?: Styling): EvaluatedState {
+  const geometry = geometryOf(asset, selector, styling);
   const { sample: pure, timeline } = sampleQuery(asset, query);
   const { sample, respiration } = withRespiration(asset, query, pure);
   const world = solveRig(asset.rig, sample.offsets, sample.root);
@@ -1286,6 +1296,7 @@ function evaluatedState(asset: Asset, query: EvaluationQuery, selector: Represen
   const motionOf = () => kinematics(asset, timeline, timeS);
   let motion = eager ? motionOf() : undefined;
   return {
+    ...(styling === undefined ? {} : { styled: styling }),
     asset,
     query,
     timeS,

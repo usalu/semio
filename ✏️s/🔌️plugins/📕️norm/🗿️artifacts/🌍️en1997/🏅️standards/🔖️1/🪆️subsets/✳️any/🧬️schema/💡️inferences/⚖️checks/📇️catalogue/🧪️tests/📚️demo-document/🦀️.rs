@@ -41,7 +41,7 @@ fn every_demo_case_evaluates_its_entry_instead_of_reporting_missing_or_invalid_i
     let silent: Vec<String> = catalogue_demo_cases()
         .iter()
         .filter(|row| {
-            let results = evaluate_design_case(&design_case::DesignCase::from(*row), AnnexChoice::De);
+            let results = evaluate_design_case(&DesignCase::from(*row), AnnexChoice::De);
             results.iter().all(|result| result.status == semio_s_plugin_norm_compliance::CheckStatus::NotApplicable) || results.iter().any(|result| result.id.contains(".input."))
         })
         .map(|row| row.entry_id.clone())

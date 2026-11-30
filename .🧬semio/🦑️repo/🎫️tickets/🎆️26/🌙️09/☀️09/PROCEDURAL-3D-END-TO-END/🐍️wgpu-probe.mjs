@@ -22,7 +22,7 @@ const lines = [];
 const timeline = [];
 const t0 = Date.now();
 const at = () => Date.now() - t0;
-const browser = await chromium.launch({ headless: true, args: process.env.SEMIO_PROBE_WEBGPU === "0" ? [] : ["--enable-unsafe-webgpu", "--ignore-gpu-blocklist", "--use-angle=metal"] });
+const browser = await chromium.launch({ headless: true, args: process.env.SEMIO_PROBE_WEBGPU === "0" ? ["--js-flags=--max-old-space-size=1024"] : ["--enable-unsafe-webgpu", "--ignore-gpu-blocklist", "--use-angle=metal", "--js-flags=--max-old-space-size=1024"] });
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 page.on("console", (m) => lines.push(`${at()} ${m.type()} ${m.text().slice(0, 2000)}`));
 page.on("pageerror", (e) => lines.push(`${at()} pageerror ${String(e).slice(0, 2000)}`));

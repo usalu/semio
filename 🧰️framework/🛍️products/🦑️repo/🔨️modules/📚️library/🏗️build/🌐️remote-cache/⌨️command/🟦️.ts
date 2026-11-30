@@ -118,7 +118,7 @@ export async function serveRemoteCacheV1(args:readonly string[],context:RemoteCa
  const certificate=flags["--tls-certificate"]??variable(names.tlsCertificate)??tls?.certificate,key=flags["--tls-key"]??variable(names.tlsKey)??tls?.key;
  if((certificate===undefined)!==(key===undefined))throw Error(both("error.tls"));
  const asked=flags["--host"]??policy.host,bare={read:read===""?undefined:read,write:write===""?undefined:write};
- const directory=where(context.root,flags["--directory"]??policy.directory),maximumBytes=flags["--max-bytes"]===undefined?policy.maximumBytes:whole("--max-bytes",flags["--max-bytes"],1048576,Number.MAX_SAFE_INTEGER);
+ const served=await remoteCacheServedHomeV1(context.root,flags["--directory"]),directory=served.directory,maximumBytes=flags["--max-bytes"]===undefined?served.maximumBytes:whole("--max-bytes",flags["--max-bytes"],1048576,Number.MAX_SAFE_INTEGER);
  const machine=readFleetMachineV1(context.root),grouped=machine!==undefined&&machine.storeRoot!==undefined&&machine.originId===`${machine.group}-server`,network=grouped?await fleetNetworkV1(context.root,context.environment):undefined;
  if(grouped)await syncFleetIdentityV1({root:context.root});
  const fleetAddress=network===undefined?undefined:fleetInterfaceAddressV1(network);
@@ -242,12 +242,17 @@ export function remoteCacheStatusTextV1(language:RemoteCacheLanguageV1,server:Re
 /** 🔎️ What `repo cache verify --remote` found in the action results on disk: how many were checked, how many have all their blobs (`intact`), some of them (`partial`) or none (`dangling`), how many a repair dropped, and the first examples. */
 export type RemoteCacheVerifyReportV1=Readonly<{version:1;directory:string;checked:number;intact:number;partial:number;dangling:number;repaired:number;cancelled:boolean;examples:readonly string[]}>;
 
-/** 📍️ Where the cache directory of this machine is: the one asked for, else the fleet area of the group store on the machine that serves the group, else the directory of the policy. */
-export async function remoteCacheDirectoryV1(root:string,requested?:string):Promise<string>{
+/** 📍️ The directory and the byte budget of the cache this machine serves, the one source of both for the server, the sidecar and every command that reads or collects it: the one asked for, else the fleet area of the group store on the machine that serves the group (with the budget of that area), else the directory of the policy. */
+export async function remoteCacheServedHomeV1(root:string,requested?:string):Promise<Readonly<{directory:string;maximumBytes:number}>>{
  const policy=readRemoteCachePolicyV1().server,machine=readFleetMachineV1(root),grouped=machine!==undefined&&machine.storeRoot!==undefined&&machine.originId===`${machine.group}-server`;
- const{cacheAreaHomeV1}=await import("../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts");
- return requested!==undefined?where(root,requested):grouped?cacheAreaHomeV1(root,policy.fleetArea).directory:where(root,policy.directory);
+ if(requested!==undefined)return Object.freeze({directory:where(root,requested),maximumBytes:policy.maximumBytes});
+ if(!grouped)return Object.freeze({directory:where(root,policy.directory),maximumBytes:policy.maximumBytes});
+ const{cacheAreaHomeV1}=await import("../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts"),home=cacheAreaHomeV1(root,policy.fleetArea);
+ return Object.freeze({directory:home.directory,maximumBytes:Math.min(policy.maximumBytes,home.budgetBytes??policy.maximumBytes)});
 }
+
+/** 📍️ Where the cache directory of this machine is ({@link remoteCacheServedHomeV1}). */
+export async function remoteCacheDirectoryV1(root:string,requested?:string):Promise<string>{return (await remoteCacheServedHomeV1(root,requested)).directory;}
 
 /** 🔎️ Checks every action result of the cache directory against the host blob store, reading the files on disk and never asking the server (a GET of a damaged entry makes the server drop it, so a probe through it would destroy the evidence); with `repair` it drops the partial and dangling ones (nothing but the entry goes; the blobs left are the host store's to reclaim). Progress is published every 1000 entries and cancelling stops at the next entry. */
 export async function verifyRemoteCacheV1(context:Pick<RemoteCacheCommandContextV1,"root"|"environment"|"signal"|"progress">,options:Readonly<{repair:boolean;directory?:string}>):Promise<RemoteCacheVerifyReportV1>{
@@ -298,10 +303,10 @@ async function hostCollectionBlobsV1(environment:Readonly<Record<string,string|u
  return{hasBlobs:hashes=>host.has(hashes),readTree:async(_namespace,tree)=>{const leaf=await host.get(tree.hash);return leaf?.size===tree.size?readRemoteCacheTreeBytesV1(leaf.path,tree.size):undefined;}};
 }
 
-/** 🧹️ Collects the store directory like a running server would, from outside: removes unusable action results, entries idle for too long and the least recently used entries beyond the bound, under the collector lock; `--dry-run` only plans. Progress is published and cancelling stops at the next checkpoint. */
+/** 🧹️ Collects the store directory like a running server would, from outside (the directory the machine serves, so the flagless command works on the running server's store): removes unusable action results, entries idle for too long and the least recently used entries beyond the bound, under the collector lock; `--dry-run` only plans. Progress is published and cancelling stops at the next checkpoint. */
 export async function collectRemoteCacheV1(args:readonly string[],context:RemoteCacheCommandContextV1):Promise<RemoteCacheCommandResultV1>{
  const parsed=parseRemoteCacheArgumentsV1(["gc",...args]),languages=remoteCacheLanguagesV1(parsed.values["--lang"],context.environment),say=reporter(context,languages),policy=readRemoteCachePolicyV1().server;
- const directory=where(context.root,parsed.values["--directory"]??policy.directory),maximumBytes=parsed.values["--max-bytes"]===undefined?policy.maximumBytes:whole("--max-bytes",parsed.values["--max-bytes"],1048576,Number.MAX_SAFE_INTEGER),dryRun=parsed.flags.has("--dry-run"),json=parsed.flags.has("--json");
+ const served=await remoteCacheServedHomeV1(context.root,parsed.values["--directory"]),directory=served.directory,maximumBytes=parsed.values["--max-bytes"]===undefined?served.maximumBytes:whole("--max-bytes",parsed.values["--max-bytes"],1048576,Number.MAX_SAFE_INTEGER),dryRun=parsed.flags.has("--dry-run"),json=parsed.flags.has("--json");
  const talk=json?()=>{}:say;
  if(parsed.values["--current-keys"]!==undefined){
   const{auditRemoteCacheDirectoryV1}=await import("../🏷️retention/🟦️.ts"),{readFile}=await import("node:fs/promises"),{requireSlotShapeV1,slotTextV1}=await import("../../🪢️slots/🟦️.ts");
@@ -334,9 +339,9 @@ export async function collectRemoteCacheV1(args:readonly string[],context:Remote
 
 /** 🧾️ Collects the workspace's store for `repo cache gc` and answers one language-neutral line for its report; the ledger delegates its remote cache area here, so both commands apply the same bounds. */
 export async function collectRemoteCacheForLedgerV1(workspace:string,dryRun:boolean,signal:AbortSignal):Promise<string>{
- const policy=readRemoteCachePolicyV1().server,root=join(where(workspace,policy.directory),"v1");
+ const policy=readRemoteCachePolicyV1().server,served=await remoteCacheServedHomeV1(workspace),root=join(served.directory,"v1");
  if(!await stat(root).then(info=>info.isDirectory(),()=>false))return "absent";
- const outcome=await collectRemoteCacheDirectoryV1({root,maximumBytes:policy.maximumBytes,maximumAgeMilliseconds:policy.maximumAgeDays*86400000,dryRun,verifyResults:policy.actionResults==="complete",graceMilliseconds:policy.graceSeconds*1000,reclaim:await hostReclaimV1(process.env),...await hostCollectionBlobsV1(process.env),signal});
+ const outcome=await collectRemoteCacheDirectoryV1({root,maximumBytes:served.maximumBytes,maximumAgeMilliseconds:policy.maximumAgeDays*86400000,dryRun,verifyResults:policy.actionResults==="complete",graceMilliseconds:policy.graceSeconds*1000,reclaim:await hostReclaimV1(process.env),...await hostCollectionBlobsV1(process.env),signal});
  if(outcome.locked)return `busy: ${outcome.lock}`;
  const report:RemoteCacheCollectionReportV1=outcome.value;
  return `${dryRun?"would remove":"removed"} ${report.removed.entries} of ${report.scanned.entries} entries (${formatRemoteCacheBytesV1(report.removed.bytes)})`;

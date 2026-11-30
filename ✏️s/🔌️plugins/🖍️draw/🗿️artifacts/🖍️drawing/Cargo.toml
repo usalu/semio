@@ -342,4 +342,3 @@ redundant_clone = "warn"
   [workspace.lints.clippy.all]
   level = "warn"
   priority = -1
-

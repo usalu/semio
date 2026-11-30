@@ -26,37 +26,37 @@ export function defaultPanes(ready: readonly Slug[], preferred: Slug | undefined
   if (ready.length === 0) return [];
   const wanted = preferred !== undefined && ready.includes(preferred);
   const first = wanted ? preferred : ready[0]!;
-  if (ready.length === 1 || wanted) return [{ asset: first, view: "dark-line", viewpoint: "elevation", selection: null }, { asset: first, view: "thermal", viewpoint: "elevation", selection: null }];
-  return [{ asset: ready[0]!, view: "dark-line", viewpoint: "elevation", selection: null }, { asset: ready[1]!, view: "dark-line", viewpoint: "elevation", selection: null }];
+  if (ready.length === 1 || wanted) return [{ asset: first, view: "dark-line", style: "realistic", viewpoint: "elevation", selection: null }, { asset: first, view: "thermal", style: "realistic", viewpoint: "elevation", selection: null }];
+  return [{ asset: ready[0]!, view: "dark-line", style: "realistic", viewpoint: "elevation", selection: null }, { asset: ready[1]!, view: "dark-line", style: "realistic", viewpoint: "elevation", selection: null }];
 }
 
 /** 🔗️ The comparison the asset page links to: the asset in the dark line and the thermal representation, at the viewer's viewpoint (the side elevation when the viewer shows the axonometric drawing or the 3D model, which a comparison does not draw), pose or clip, time and scale. */
-export function comparisonOf(asset: Slug, viewer: Pick<ViewerState, "viewpoint" | "selection" | "timeS" | "scale">): CompareState {
-  return { panes: (["dark-line", "thermal"] as const).map((view) => ({ asset, view, viewpoint: viewer.viewpoint === "front" || viewer.viewpoint === "plan" ? viewer.viewpoint : "elevation", selection: viewer.selection })), scale: viewer.scale, timeS: viewer.timeS };
+export function comparisonOf(asset: Slug, viewer: Pick<ViewerState, "style" | "viewpoint" | "selection" | "timeS" | "scale">): CompareState {
+  return { panes: (["dark-line", "thermal"] as const).map((view) => ({ asset, view, style: view === "dark-line" ? viewer.style : "realistic" as const, viewpoint: viewer.viewpoint === "front" || viewer.viewpoint === "plan" ? viewer.viewpoint : "elevation", selection: viewer.selection })), scale: viewer.scale, timeS: viewer.timeS };
 }
 
 /** 🪞️ One asset in `count` different views. */
 export function sameAssetAcrossViews(asset: Slug, count: number, selection: Selection | null = null, viewpoint: PlanarViewpoint = "elevation"): readonly ComparePane[] {
   const views = [...ACROSS_VIEWS, ...VIEWS.filter((view) => !ACROSS_VIEWS.includes(view))];
-  return views.slice(0, Math.min(Math.max(count, COMPARE_LIMITS.min), COMPARE_LIMITS.max)).map((view) => ({ asset, view, viewpoint, selection }));
+  return views.slice(0, Math.min(Math.max(count, COMPARE_LIMITS.min), COMPARE_LIMITS.max)).map((view) => ({ asset, view, style: "realistic" as const, viewpoint, selection }));
 }
 
 /** 📐️ One asset in the three viewpoints, side elevation, front elevation and plan, in one representation, at one selection: one physical state seen three ways. */
 export function sameAssetAcrossViewpoints(asset: Slug, view: View, selection: Selection | null = null): readonly ComparePane[] {
-  return PLANAR_VIEWPOINTS.map((viewpoint) => ({ asset, view, viewpoint, selection }));
+  return PLANAR_VIEWPOINTS.map((viewpoint) => ({ asset, view, style: "realistic" as const, viewpoint, selection }));
 }
 
 /** 👥️ `count` different assets in one view, starting with `first`. */
 export function differentAssetsSameView(ready: readonly Slug[], first: Slug, view: View, count: number, viewpoint: PlanarViewpoint = "elevation"): readonly ComparePane[] {
   const order = [first, ...ready.filter((id) => id !== first)];
-  return order.slice(0, Math.min(Math.max(count, COMPARE_LIMITS.min), COMPARE_LIMITS.max)).map((asset) => ({ asset, view, viewpoint, selection: null }));
+  return order.slice(0, Math.min(Math.max(count, COMPARE_LIMITS.min), COMPARE_LIMITS.max)).map((asset) => ({ asset, view, style: "realistic" as const, viewpoint, selection: null }));
 }
 
 /** ➕️ A pane to append: the last pane's asset in the next view not yet shown. */
 export function nextPane(panes: readonly ComparePane[]): ComparePane {
   const last = panes[panes.length - 1]!;
   const used = new Set(panes.filter((pane) => pane.asset === last.asset).map((pane) => pane.view));
-  return { asset: last.asset, view: VIEWS.find((view) => !used.has(view)) ?? last.view, viewpoint: last.viewpoint, selection: null };
+  return { asset: last.asset, view: VIEWS.find((view) => !used.has(view)) ?? last.view, style: "realistic", viewpoint: last.viewpoint, selection: null };
 }
 
 /** 🔁️ The first two panes exchanged. */

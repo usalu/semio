@@ -1,5 +1,5 @@
 """H219: assemble a landing stage from a merged tree. usage: assemble.py <merged> <stage-dir> <id> <title> <after,...|-> <baseline-dir>...
-A merged file equal to its baseline (first baseline dir holding it, else the live file) is not stage-owned; base bytes go to base/<sha256>."""
+A merged file equal to its baseline (first baseline dir holding it, else the live file) is not stage-owned, and neither is one that the live file already holds byte for byte; base bytes go to base/<sha256>."""
 import hashlib,json,os,shutil,sys
 ROOT="/Users/ueli/Documents/semio/"
 merged,stage,sid,title,after=sys.argv[1:6];bls=sys.argv[6:]
@@ -14,6 +14,7 @@ for d,_,fs in os.walk(merged):
         for c in [os.path.join(b,rel) for b in bls]+[ROOT+rel]:
             if os.path.exists(c): base=open(c,"rb").read();break
         if base==data: continue
+        if os.path.exists(ROOT+rel) and open(ROOT+rel,"rb").read()==data: continue
         dest=os.path.join(stage,"tree",rel);os.makedirs(os.path.dirname(dest),exist_ok=True);shutil.copy(p,dest);n+=1
         if base is None: new.append(rel)
         else: h=sha(base);bases[rel]=h;open(os.path.join(stage,"base",h),"wb").write(base)

@@ -17,33 +17,53 @@ export type LandBatchRequestV1=Readonly<{directories:readonly string[];template:
 
 /** 🗺️ A stage of the plan: a key, unique in the batch, and the keys of the earlier stages it needs. */
 export type LandPlanStageV1=Readonly<{key:string;after:readonly string[]}>;
-/** 🗺️ What one gate run of the judging answered: green, or red with what kind of red (`bound-tests`: only tests bound to the live workspace are deferred). */
-export type LandPlanVerdictV1=Readonly<{passed:true}>|Readonly<{passed:false;reason:"red"|"bound-tests"}>;
-/** 🗺️ The plan of a batch: the keys that land together, the keys left out with their reason (`red`/`bound-tests` with the keys of the run that turned red, `dependency` with the key it needs, `budget`) and how many gate runs it took. */
-export type LandPlanV1=Readonly<{kept:readonly string[];left:readonly Readonly<{key:string;reason:"red"|"bound-tests"|"dependency"|"budget";run?:readonly string[];needs?:string}>[];runs:number}>;
+/** 🗺️ What one gate run of the judging answered: green, or red with what kind of red (`bound-tests`: only tests bound to the live workspace are deferred). A red run may name the stages whose files its failing gates report (`blame`: key to those files). */
+export type LandPlanVerdictV1=Readonly<{passed:true}>|Readonly<{passed:false;reason:"red"|"bound-tests";blame?:Readonly<Record<string,readonly string[]>>}>;
+/** 🗺️ The plan of a batch: the keys that land together, the keys left out with their reason (`red`/`bound-tests` with the keys of the run that turned red and, when that run named their files, those `files`; `dependency` with the key it needs; `budget`) and how many gate runs it took. */
+export type LandPlanV1=Readonly<{kept:readonly string[];left:readonly Readonly<{key:string;reason:"red"|"bound-tests"|"dependency"|"budget";run?:readonly string[];needs?:string;files?:readonly string[]}>[];runs:number}>;
 
-type Member=Readonly<{index:number;changeset:LandChangesetV1;after:readonly string[]}>;
+type Member=Readonly<{index:number;changeset:LandChangesetV1;after:readonly string[];ancestors:ReadonlySet<number>}>;
 const said=(error:unknown,language:"en"|"de"):string=>isRepoErrorV1(error)?renderRepoErrorV1(error,language):error instanceof Error?error.message:String(error);
-const free=(paths:readonly string[],taken:ReadonlySet<string>):boolean=>!paths.some(path=>taken.has(path));
 
-/** 🗺️ Plans which stages of an ordered batch land together, with the fewest gate runs that stay sound. The judged unit is always the cumulative overlay of a list of stages in landing order, so stage k is judged on the overlay that holds the green stages before it and the final list is one that a run judged green as a whole. One run judges all; when it is red, the smallest prefix that is red is found by binary search over the prefixes (each is a run), its last stage is the cause and is left out together with the stages that need it, and the rest is judged again (a prefix already judged is not run again). With a judge that is red exactly when the list holds a bad stage or a bad combination this equals taking the stages one by one in order and keeping each whose cumulative overlay is green, in about log2(n) runs per left-out stage instead of n. `maximumRuns` bounds the runs: when it is spent during a search, the longest prefix known green is kept and the rest is left out as `budget`.
+/** 🗺️ Plans which stages of an ordered batch land together, with the fewest gate runs that stay sound. The judged unit is always the cumulative overlay of a list of stages in landing order, so stage k is judged on the overlay that holds the green stages before it and the final list is one that a run judged green as a whole. One run judges all; when it is red there are two ways to the cause. When the red run names the files of some stages (`blame`) and not of all, those stages are left out together with the stages that need them and the rest is judged again (one run per round, no search). Otherwise the smallest prefix that is red is found by halving between the longest prefix known green and the whole list (each probe is a run), its last stage is the cause and is left out together with the stages that need it, and the rest is judged again with that prefix already known green (a list already judged is not run again). With a judge that is red exactly when the list holds a bad stage or a bad combination this equals taking the stages one by one in order and keeping each whose cumulative overlay is green, in at most log2(n) runs per left-out stage instead of n. `maximumRuns` bounds the runs: when it is spent during a search, the longest prefix known green is kept and the rest is left out as `budget`.
  * @see ../🧪️tests/🐍️batch-plan.py the independent one-by-one oracle */
 export async function landBatchPlanV1(stages:readonly LandPlanStageV1[],judge:(keys:readonly string[])=>Promise<LandPlanVerdictV1>,maximumRuns:number,guard:()=>void=()=>{}):Promise<LandPlanV1>{
  const memo=new Map<string,LandPlanVerdictV1>(),left:Array<LandPlanV1["left"][number]>=[],byKey=new Map(stages.map(stage=>[stage.key,stage]));
- let runs=0,alive=stages.map(stage=>stage.key);
+ let runs=0,alive=stages.map(stage=>stage.key),known=0;
  const ask=async(keys:readonly string[]):Promise<LandPlanVerdictV1|undefined>=>{
-  const name=keys.join("\n"),known=memo.get(name);
-  if(known!==undefined)return known;
+  const name=keys.join("\n"),seen=memo.get(name);
+  if(seen!==undefined)return seen;
   if(runs>=maximumRuns)return undefined;
   guard();runs++;
   const verdict=await judge(keys);memo.set(name,verdict);return verdict;
  };
  const budget=(keys:readonly string[]):void=>{for(const key of keys)left.push({key,reason:"budget"});};
+ const follow=(rest:readonly string[],gone:Set<string>):string[]=>{
+  const kept:string[]=[];
+  for(const key of rest){
+   if(gone.has(key))continue;
+   const needs=byKey.get(key)!.after.find(name=>gone.has(name));
+   if(needs===undefined)kept.push(key);else{gone.add(key);left.push({key,reason:"dependency",needs});}
+  }
+  return kept;
+ };
  while(alive.length){
   const whole=await ask(alive);
   if(whole===undefined){budget(alive);alive=[];break;}
   if(whole.passed)break;
-  let good=0,bad=alive.length,cause=whole,spent=false;
+  const named=whole.blame===undefined?[]:alive.filter(key=>(whole.blame![key]?.length??0)>0);
+  if(named.length&&named.length<alive.length){
+   const gone=new Set<string>(),pool=new Set(named),first=alive.findIndex(key=>pool.has(key)),run=[...alive],rest:string[]=[];
+   for(const key of alive){
+    const needs=byKey.get(key)!.after.find(name=>gone.has(name));
+    if(needs!==undefined){gone.add(key);left.push({key,reason:"dependency",needs});}
+    else if(pool.has(key)){gone.add(key);left.push({key,reason:whole.reason,run,files:whole.blame![key]!});}
+    else rest.push(key);
+   }
+   known=Math.min(known,first);alive=rest;
+   continue;
+  }
+  let good=known,bad=alive.length,cause=whole,spent=false;
   while(bad-good>1){
    const middle=(good+bad)>>1,verdict=await ask(alive.slice(0,middle));
    if(verdict===undefined){spent=true;break;}
@@ -52,20 +72,55 @@ export async function landBatchPlanV1(stages:readonly LandPlanStageV1[],judge:(k
   if(spent){budget(alive.slice(good));alive=alive.slice(0,good);break;}
   const culprit=alive[bad-1]!,gone=new Set([culprit]);
   left.push({key:culprit,reason:cause.reason,run:alive.slice(0,bad)});
-  const rest:string[]=[];
-  for(const key of alive.slice(bad)){
-   const needs=byKey.get(key)!.after.find(name=>gone.has(name));
-   if(needs===undefined)rest.push(key);else{gone.add(key);left.push({key,reason:"dependency",needs});}
-  }
-  alive=[...alive.slice(0,bad-1),...rest];
+  known=good;alive=[...alive.slice(0,bad-1),...follow(alive.slice(bad),gone)];
  }
  return {kept:alive,left,runs};
 }
 
-/** 🧱️ The cumulative changeset of stages that share no path: their entries, bytes, bases and deletions in one. */
-const union=(changesets:readonly LandChangesetV1[],id:string):LandChangesetV1=>({stage:{version:1,id,lane:changesets[0]!.stage.lane,title:"",bases:Object.assign({},...changesets.map(row=>row.stage.bases)),deletes:changesets.flatMap(row=>row.stage.deletes)},entries:changesets.flatMap(row=>row.entries),bytes:new Map(changesets.flatMap(row=>[...row.bytes]))});
+/** 🔎️ Which stage a failing gate names: every token of the gate lines that is a repository path (or the tail of one, at least a folder and a file name) of a staged file blames the last stage of the list that writes that file, because the file a gate reports is the one the newest stage left. Stages are `key` and the staged `paths`. */
+export function landBlameV1(members:readonly Readonly<{key:string;paths:readonly string[]}>[],lines:readonly string[]):Readonly<Record<string,readonly string[]>>{
+ const owner=new Map<string,string>(),found=new Map<string,Set<string>>();
+ for(const member of members)for(const path of member.paths)owner.set(path,member.key);
+ for(const line of lines)for(const token of line.replaceAll("\\","/").split(/[\s()'"`,;:]+/u)){
+  const name=token.replace(/^(\.\/)+/u,"");
+  if(!name.includes("/"))continue;
+  for(const [path,key] of owner)if(path===name||path.endsWith("/"+name)){const row=found.get(key)??new Set<string>();row.add(path);found.set(key,row);}
+ }
+ return Object.fromEntries([...found].map(([key,paths])=>[key,[...paths].sort()]));
+}
 
-/** 🧺️ Lands an ordered list of file-disjoint changesets in one admission as one batch. Each directory is read (an invalid `stage.json` leaves only that stage out, with a typed reason in both languages), its bases are settled exactly as a single landing settles them (`--rebase` merges stale files three-way), stages that overlap, name a stage not listed before them (`after`) or exceed the declared maximum are left out, and the rest is judged as a cumulative overlay by `landBatchPlanV1` (every gate of a single landing, on the union of the stages, the test cap scaled by their number). Then the union of the areas is admitted and locked once and each changeset is applied atomically in the given order with its own rollback point and landings entry; a base that moved while the gates ran leaves that stage (and the stages that need it) out, and when one apply fails the ones already applied are rolled back and nothing of the batch stays.
+/** 🧭️ The landing order of a batch: the given order, except that a stage comes after every stage it names in `after` (a stable topological order: the earliest listed stage that is ready goes first). `needs[i]` are the ids stage i needs, `ids[i]` its id; a name that is no stage of the batch is ignored. The stages of a cycle of `after` (and those that cannot be placed because of one) are returned in `cyclic`. */
+export function landChainOrderV1(ids:readonly string[],needs:readonly (readonly string[])[]):Readonly<{order:readonly number[];cyclic:readonly number[]}>{
+ const parents=needs.map((names,index)=>new Set(names.flatMap(name=>ids.flatMap((id,other)=>id===name&&other!==index?[other]:[])))),placed=new Set<number>(),order:number[]=[];
+ for(let progress=true;progress&&order.length<ids.length;){
+  progress=false;
+  for(let index=0;index<ids.length;index++){
+   if(placed.has(index)||![...parents[index]!].every(other=>placed.has(other)))continue;
+   placed.add(index);order.push(index);progress=true;break;
+  }
+ }
+ return {order,cyclic:ids.flatMap((_,index)=>placed.has(index)?[]:[index])};
+}
+
+/** 🔗️ The path-to-output map of the stages of a batch that land before a stage: for each path, the hash the newest of them leaves (`null` for a deletion), so a base of a following stage is compared with it instead of the live file. */
+export function landChainHeldV1(changeset:LandChangesetV1,outputs:ReadonlyMap<string,string|null>):ReadonlyMap<string,string|null>{
+ return new Map(changeset.entries.flatMap(entry=>outputs.has(entry.path)?[[entry.path,outputs.get(entry.path) as string|null] as const]:[]));
+}
+
+/** 🧱️ The cumulative changeset of stages in landing order: for a path that several stages write (a chain), one entry from the first base to the last output (a path created and deleted again drops out), the bytes of the last writer; the entries, bases and deletions of the others in one. */
+export function landChainUnionV1(changesets:readonly LandChangesetV1[],id:string):LandChangesetV1{
+ const entries=new Map<string,LandChangesetV1["entries"][number]>(),bytes=new Map<string,Uint8Array>();
+ for(const changeset of changesets)for(const entry of changeset.entries){
+  const first=entries.get(entry.path);
+  entries.set(entry.path,first===undefined?entry:{...entry,base:first.base});
+  const content=changeset.bytes.get(entry.path);
+  if(content===undefined)bytes.delete(entry.path);else bytes.set(entry.path,content);
+ }
+ const rows=[...entries.values()].filter(entry=>!(entry.op==="delete"&&entry.base===null)&&!(entry.op==="write"&&entry.base===entry.after));
+ return {stage:{version:1,id,lane:changesets[0]!.stage.lane,title:"",bases:Object.fromEntries(rows.map(entry=>[entry.path,entry.base])),deletes:rows.filter(entry=>entry.op==="delete").map(entry=>entry.path)},entries:rows,bytes:new Map(rows.flatMap(entry=>bytes.has(entry.path)?[[entry.path,bytes.get(entry.path)!] as const]:[]))};
+}
+
+/** 🧺️ Lands a list of changesets in one admission as one batch, in `after` order (a stage comes after the stages it names, otherwise in the given order; a cycle of `after` leaves its stages out as `order`). Each directory is read (an invalid `stage.json` leaves only that stage out, with a typed reason in both languages) and its bases are settled exactly as a single landing settles them (`--rebase` merges stale files three-way), except that a base on a path that a stage it needs (directly or through others) writes is compared with that stage's output instead of the live file: a chain of stages that build on each other is stale only where it truly conflicts (a base that is neither that output nor, for the other paths, the live file). Stages that share a path without needing each other, or exceed the declared maximum, are left out, and the rest is judged as a cumulative overlay by `landBatchPlanV1` (every gate of a single landing, on the union of the stages, the test cap scaled by their number). Then the union of the areas is admitted and locked once and each changeset is applied atomically in landing order with its own rollback point and landings entry; under the lock every base is checked again against the live tree overlaid with the outputs of the stages before it, a base that moved while the gates ran leaves that stage (and the stages that need it) out, and when one apply fails the ones already applied are rolled back and nothing of the batch stays.
  * @see ../🧭️flow/🟦️.ts one landing */
 export async function landBatchV1(root:string,request:LandBatchRequestV1,ports:LandFlowPortsV1={},limits:LandPolicyV1=readLandPolicyV1()):Promise<LandBatchResultV1>{
  const now=ports.now??Date.now,begin=now(),options=request.template.options,language=request.template.language,text=(key:LandTextKeyV1,values:Record<string,string|number>={})=>landTextV1(language,key,values),notice=ports.notice??(()=>{}),lockRoot=resolve(root,limits.locks.root),cacheDirectory=ports.cacheDirectory??landCacheDirectoryV1(root,request.template.environment,limits);
@@ -77,7 +132,7 @@ export async function landBatchV1(root:string,request:LandBatchRequestV1,ports:L
  const sleep=ports.sleep??((milliseconds:number)=>new Promise<void>(finish=>setTimeout(finish,milliseconds))),guard=():void=>{if(ports.signal?.aborted)throw refuseLandV1("cancelled","cancelled");};
  if(!request.directories.length)throw refuseLandV1("usage","usage");
  const leave=(index:number,id:string,reason:LandBatchLeftV1["reason"],detail:string|undefined,result:LandResultV1):void=>{leftRows.set(index,{id,reason,...detail===undefined?{}:{detail}});rows[index]=result;};
- const taken=new Set<string>(),candidates:Member[]=[],byIndex=new Map<number,Member>(),ids:string[]=[],read:(LandChangesetV1|string)[]=[];
+ const touched=new Map<string,Set<number>>(),outputs=new Map<string,string|null>(),candidates:Member[]=[],byIndex=new Map<number,Member>(),ids:string[]=[],read:(LandChangesetV1|string)[]=[];
  for(const [index,directory] of request.directories.entries()){
   guard();
   try{
@@ -89,33 +144,38 @@ export async function landBatchV1(root:string,request:LandBatchRequestV1,ports:L
    read[index]=said(error,language);ids[index]=basename(resolve(directory));
   }
  }
- for(const [index,directory] of request.directories.entries()){
+ const chain=landChainOrderV1(ids,read.map(row=>typeof row==="string"?[]:row.stage.after??[])),rank=new Map(chain.order.map((index,position)=>[index,position])),cyclic=new Set(chain.cyclic);
+ for(const index of [...chain.order,...chain.cyclic]){
   guard();
-  const id=ids[index]!,loaded=read[index]!;
+  const directory=request.directories[index]!,id=ids[index]!,loaded=read[index]!;
   if(typeof loaded==="string"){leave(index,id,"invalid",loaded,blank(id,"refused",loaded));continue;}
-  const settled=landSettleBasesV1(root,directory,loaded,options.rebase,ports.merge??landMergeGitV1,notice,language),changeset=settled.changeset,needs=changeset.stage.after??[];
+  const needs=loaded.stage.after??[],parents=candidates.filter(other=>needs.includes(other.changeset.stage.id)),ancestors=new Set<number>(parents.flatMap(other=>[other.index,...other.ancestors]));
+  if(cyclic.has(index)){const detail=text("batch.detail.order",{needs:needs.filter(name=>ids.some((other,at)=>other===name&&cyclic.has(at))).join(", ")});leave(index,id,"order",detail,blank(id,"refused",detail,loaded));continue;}
+  const lost=needs.find(name=>[...leftRows.entries()].some(([other,row])=>rank.has(other)&&rank.get(other)!<rank.get(index)!&&row.id===name));
+  if(lost!==undefined){const detail=text("batch.detail.dependency",{needs:lost});leave(index,id,"dependency",detail,blank(id,"refused",detail,loaded));continue;}
+  if(loaded.entries.some(entry=>[...touched.get(entry.path)??[]].some(other=>!ancestors.has(other)))){leave(index,id,"overlap",undefined,blank(id,"refused",text("batch.left.overlap"),loaded));continue;}
+  const held=new Map<string,string|null>();
+  for(const entry of loaded.entries)if(touched.has(entry.path))held.set(entry.path,outputs.get(entry.path) as string|null);
+  const settled=landSettleBasesV1(root,directory,loaded,options.rebase,ports.merge??landMergeGitV1,notice,language,held),changeset=settled.changeset;
   if(settled.problems.length){const detail=landProblemLinesV1(settled.problems,language).join("\n");leave(index,id,"stale",detail,blank(id,"refused",detail,changeset));continue;}
-  const unlisted=needs.find(name=>!ids.slice(0,index).includes(name)&&ids.slice(index+1).includes(name));
-  if(unlisted!==undefined){const detail=text("batch.detail.order",{needs:unlisted});leave(index,id,"order",detail,blank(id,"refused",detail,changeset));continue;}
-  const lost=needs.find(name=>[...leftRows.entries()].some(([other,row])=>other<index&&row.id===name));
-  if(lost!==undefined){const detail=text("batch.detail.dependency",{needs:lost});leave(index,id,"dependency",detail,blank(id,"refused",detail,changeset));continue;}
-  const own=changeset.entries.map(entry=>entry.path);
-  if(!free(own,taken)){leave(index,id,"overlap",undefined,blank(id,"refused",text("batch.left.overlap"),changeset));continue;}
   if(candidates.length>=limits.cadence.batch.maximumChangesets){leave(index,id,"limit",undefined,blank(id,"refused",text("batch.left.limit"),changeset));continue;}
-  for(const path of own)taken.add(path);
-  const row={index,changeset,after:needs};candidates.push(row);byIndex.set(index,row);
+  for(const entry of changeset.entries){outputs.set(entry.path,entry.after);touched.set(entry.path,new Set([...touched.get(entry.path)??[],index]));}
+  const row={index,changeset,after:needs,ancestors};candidates.push(row);byIndex.set(index,row);
  }
- const stages=candidates.map(row=>({key:String(row.index),after:row.after.flatMap(name=>candidates.filter(other=>other.index<row.index&&other.changeset.stage.id===name).map(other=>String(other.index)))}));
+ const stages=candidates.map((row,position)=>({key:String(row.index),after:row.after.flatMap(name=>candidates.slice(0,position).filter(other=>other.changeset.stage.id===name).map(other=>String(other.index)))}));
  const judged=new Map<string,LandResultV1>(),scaled={...limits,gates:{...limits.gates,maximumTests:limits.gates.maximumTests*Math.max(1,candidates.length)}} as LandPolicyV1,total=limits.cadence.batch.maximumRuns;
  const judge=async(keys:readonly string[]):Promise<LandPlanVerdictV1>=>{
   const members=keys.map(key=>byIndex.get(Number(key))!),id=members.map(row=>row.changeset.stage.id).join("+");
   notice(text("batch.run",{count:members.length,run:runs.length+1,maximum:total,ids:id.length>120?id.slice(0,117)+"...":id}));
-  const result=await landRunV1(root,{...request.template,options:{...options,rebase:false},mode:"check",changeset:union(members.map(row=>row.changeset),id)},ports,scaled);
+  const result=await landRunV1(root,{...request.template,options:{...options,rebase:false},mode:"check",changeset:landChainUnionV1(members.map(row=>row.changeset),id)},ports,scaled);
   guard();
   judged.set(keys.join("\n"),result);
   const passed=result.status==="checked"&&!result.deferred?.length;
   runs.push({ids:members.map(row=>row.changeset.stage.id),passed});
-  return passed?{passed:true}:{passed:false,reason:result.status==="checked"?"bound-tests":"red"};
+  if(passed)return {passed:true};
+  if(result.status==="checked")return {passed:false,reason:"bound-tests"};
+  const blame=landBlameV1(members.map(row=>({key:String(row.index),paths:row.changeset.entries.map(entry=>entry.path)})),result.gates.filter(gate=>gate.status==="failed").flatMap(gate=>gate.detail));
+  return {passed:false,reason:"red",...Object.keys(blame).length?{blame}:{}};
  };
  const plan=stages.length?await landBatchPlanV1(stages,judge,total,guard):{kept:[] as string[],left:[],runs:0};
  const resultOf=(keys:readonly string[]):LandResultV1=>judged.get(keys.join("\n"))!;
@@ -123,7 +183,7 @@ export async function landBatchV1(root:string,request:LandBatchRequestV1,ports:L
   const index=Number(row.key),member=byIndex.get(index)!,id=member.changeset.stage.id;
   if(row.reason==="dependency"){const detail=text("batch.detail.dependency",{needs:ids[Number(row.needs)]!});leave(index,id,"dependency",detail,blank(id,"refused",detail,member.changeset));continue;}
   if(row.reason==="budget"){const detail=text("batch.detail.budget",{maximum:total});leave(index,id,"budget",detail,blank(id,"refused",detail,member.changeset));continue;}
-  const run=resultOf(row.run!),detail=row.reason==="red"?text("batch.detail.red",{count:row.run!.length,gates:run.gates.filter(gate=>gate.status==="failed"||gate.status==="unverified").map(gate=>gate.id).join(", ")||"-"}):text("batch.detail.bound-tests",{files:(run.deferred??[]).join(", ")});
+  const run=resultOf(row.run!),detail=row.files!==undefined?text("batch.detail.named",{count:row.run!.length,gates:run.gates.filter(gate=>gate.status==="failed").map(gate=>gate.id).join(", ")||"-",files:row.files.join(", ")}):row.reason==="red"?text("batch.detail.red",{count:row.run!.length,gates:run.gates.filter(gate=>gate.status==="failed"||gate.status==="unverified").map(gate=>gate.id).join(", ")||"-"}):text("batch.detail.bound-tests",{files:(run.deferred??[]).join(", ")});
   leave(index,id,row.reason,detail,{...run,id,entries:member.changeset.entries.map(entry=>({...entry})),areas:[...new Set(member.changeset.entries.map(entry=>entry.area))].sort()});
  }
  const final=plan.kept.length?resultOf(plan.kept):undefined;
@@ -149,13 +209,14 @@ export async function landBatchV1(root:string,request:LandBatchRequestV1,ports:L
  const applied:{index:number;rollback:string;changeset:LandChangesetV1}[]=[];
  let failure:string|undefined;
  try{
-  const gone=new Set<string>(),ready=accepted.filter(row=>{
-   const late=landBaseProblemsV1(root,row.changeset),needs=row.after.find(name=>gone.has(name));
+  const gone=new Set<string>(),after=new Map<string,string|null>(),ready=accepted.filter(row=>{
+   const needs=row.after.find(name=>gone.has(name)),late=needs===undefined?landBaseProblemsV1(root,row.changeset,landChainHeldV1(row.changeset,after)):[];
    if(late.length||needs!==undefined){
     const id=row.changeset.stage.id,detail=late.length?landProblemLinesV1(late,language).join("\n"):text("batch.detail.dependency",{needs:needs!});
     gone.add(id);leave(row.index,id,late.length?"stale":"dependency",detail,blank(id,"refused",detail,row.changeset));
     return false;
    }
+   for(const entry of row.changeset.entries)after.set(entry.path,entry.after);
    return true;
   });
   guard();
@@ -163,6 +224,8 @@ export async function landBatchV1(root:string,request:LandBatchRequestV1,ports:L
    const rollback=landRecordRollbackV1(root,row.changeset,cacheDirectory,now());
    notice(text("progress.apply",{count:row.changeset.entries.length}));
    try{
+    const moved=landBaseProblemsV1(root,row.changeset);
+    if(moved.length)throw refuseLandV1("failed","apply.verify-failed",{path:moved.map(problem=>problem.path).join(", ")});
     landApplyV1(root,row.changeset,{lockRoot,...ports.apply},limits);
     for(const entry of row.changeset.entries)if(landLiveHashV1(root,entry.path)!==entry.after)throw refuseLandV1("failed","apply.verify-failed",{path:entry.path});
    }catch(error){failure=said(error,language);break;}

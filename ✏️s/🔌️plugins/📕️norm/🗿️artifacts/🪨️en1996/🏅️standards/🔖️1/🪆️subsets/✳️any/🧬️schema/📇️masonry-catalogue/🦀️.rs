@@ -315,7 +315,7 @@ pub fn evaluate_case(entry_id: &str, case: &Case) -> Vec<CheckResult> {
                                 Some((en, de)) => loc(en, de),
                                 None => loc("Revise the listed inputs.", "Die genannten Eingaben überarbeiten."),
                             };
-                            b.remedy(Remedy::one_of(subject(case, "inputs"), e.inputs.iter().map(|s| s.to_string()).collect(), words))
+                            b.remedy(Remedy::advisory(subject(case, "inputs"), words))
                         }
                     };
                 }

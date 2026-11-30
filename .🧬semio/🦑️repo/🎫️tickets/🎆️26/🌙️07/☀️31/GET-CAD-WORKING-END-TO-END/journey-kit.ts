@@ -83,11 +83,11 @@ export async function runJourneys(name: string, journey: (browser: Browser, lang
 }
 
 /** 🗣️ The exact en/de names the cad journeys assert (sources: `CadLabels` terminology, app manifest, history actions). */
-export const panelNames = { en: { artifact: "Artifact", catalogue: "Catalogue", inspection: "Inspection" }, de: { artifact: "Artefakt", catalogue: "Katalog", inspection: "Inspektion" } } as const;
+export const panelNames = { en: { artifact: "Artifact", catalogue: "Catalogue", inspection: "Inspection" }, de: { artifact: "Dokument", catalogue: "Katalog", inspection: "Inspektion" } } as const;
 
 export const names = {
-  en: { windows: ["Shape", "Building", "Energy", "Structure Classic"], addObject: "Add Object", duplicate: "Duplicate Object", delete: "Delete Object", importFile: "Import CAD File", saveCurrent: "Save Current", setExample: "Set Active Example", undo: "Undo", redo: "Redo", idle: "Idle", position: "Position", exampleForest: "Hexagonal Cut Concrete Forest Left" },
-  de: { windows: ["Form", "Gebäude", "Energie", "Tragwerk Klassisch"], addObject: "Objekt hinzufügen", duplicate: "Objekt duplizieren", delete: "Objekt löschen", importFile: "CAD-Datei importieren", saveCurrent: "Aktuelles speichern", setExample: "Aktives Beispiel festlegen", undo: "Rückgängig", redo: "Wiederholen", idle: "Bereit", position: "Position", exampleForest: "Sechseckig geschnittener Betonwald links" },
+  en: { windows: ["Shape", "Building", "Energy", "Structure Classic"], addObject: "Add Object", duplicate: "Duplicate Object", delete: "Delete Object", importFile: "Import CAD File", utilities: "Utilities", dislocate: "Dislocate", move: "Move", actions: "Actions", action: "Action", loadRaw: "Import CAD File", exportDocument: "Export Document", saveCurrent: "Save Current", setExample: "Set Active Example", undo: "Undo", redo: "Redo", idle: "Idle", position: "Position", exampleForest: "Hexagonal Cut Concrete Forest Left" },
+  de: { windows: ["Form", "Gebäude", "Energie", "Tragwerk Klassisch"], addObject: "Objekt hinzufügen", duplicate: "Objekt duplizieren", delete: "Objekt löschen", importFile: "CAD-Datei importieren", utilities: "Werkzeuge", dislocate: "Versetzen", move: "Verschieben", actions: "Aktionen", action: "Aktion", loadRaw: "CAD-Datei importieren", exportDocument: "Dokument exportieren", saveCurrent: "Aktuelles speichern", setExample: "Aktives Beispiel festlegen", undo: "Rückgängig", redo: "Wiederholen", idle: "Bereit", position: "Position", exampleForest: "Sechseckig geschnittener Betonwald links" },
 } as const;
 
 /** ⏱️ First-load timings in ms measured from navigation: `readyMs` (ready beacon) and `loadedMs` (document replay finished). */
@@ -105,23 +105,91 @@ export async function boot(s: Awaited<ReturnType<typeof session>>): Promise<stri
   return beacon;
 }
 
+/** 🔢️ Sum of the first rows' stamped section sizes (see `cad().treeCount`). */
+export const c_total = (page: Page) => cad(page).treeCount();
+
+/** 🪟️ A window-chrome button (Utilities, Actions, Window Options, Projection) of one window: the chrome buttons sit outside the window's tabpanel in window order, so the DOM text (the accessible name differs, role queries find none) of the n-th match belongs to the n-th window of \`names.*.windows\`. */
+export function c_windowButton(page: Page, windowName: string, buttonName: string) {
+  const order = [...names.en.windows, ...names.de.windows];
+  const index = order.indexOf(windowName as never) % 4;
+  return page.locator("button").filter({ hasText: new RegExp(`^\\s*${buttonName}\\s*$`, "u") }).nth(index);
+}
+
 /** 🎛️ Cad page probes shared by the cad journeys. */
 export const cad = (page: Page) => ({
   treeItems: () => page.getByRole("treeitem"),
   objectItems: () => page.getByRole("treeitem").filter({ hasText: /^\s*\d+ \S/u }),
-  treeCount: () => page.getByRole("treeitem").count(),
+  /** 🔢️ The stamped object total: each tree section's first row (aria-posinset 1 at level 1) carries the section's aria-setsize; the sum is the number of objects and references the sections hold, independent of the rendered slice. */
+  treeCount: () => page.evaluate(() => [...document.querySelectorAll("[role='treeitem']")].filter(row => row.getAttribute("aria-posinset") === "1" && row.getAttribute("aria-level") === "1").reduce((sum, row) => sum + Number(row.getAttribute("aria-setsize") ?? 0), 0)),
+  renderedCount: () => page.getByRole("treeitem").count(),
   stepText: () => page.locator("#cad-step").first().innerText().catch(() => ""),
   statusText: () => page.locator("#cad-status").first().innerText().catch(() => ""),
   window: (name: string) => page.getByRole("tabpanel", { name, exact: true }),
-  async palette(command: string) {
+  /** 🎹️ Opens the palette, types `command`, moves the highlight (ArrowDown) onto the named row and presses Enter; a mouse click on the row did not run the command within 30 s in the live host, and cmdk also matches descriptions so a bare Enter could run another row. `id` selects by `data-command-item-id` suffix, else the row whose label starts with `command`. */
+  async palette(command: string, commandId?: string) {
+    await page.keyboard.press("Escape");
     await page.evaluate(() => { if (document.activeElement instanceof HTMLElement) document.activeElement.blur(); document.body.focus(); });
     await page.keyboard.press(process.platform === "darwin" ? "Meta+p" : "Control+p");
     const input = page.locator("[role='dialog'] [data-slot='command-input']").first();
     await input.waitFor({ state: "visible", timeout: 15_000 });
+    await input.fill("");
     await page.keyboard.type(command);
-    await page.getByRole("option").filter({ hasText: command }).first().waitFor({ state: "visible", timeout: 10_000 });
+    const escaped = command.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
+    const row = commandId ? page.locator(`[data-command-item-id$="${commandId}"]`).first() : page.getByRole("option").filter({ hasText: new RegExp(`^\\s*${escaped}(?![a-z])`, "u") }).first();
+    await row.waitFor({ state: "visible", timeout: 10_000 });
     await page.waitForTimeout(400);
+    const wanted = new RegExp(`^\\s*${escaped}(?![a-z])`, "u");
+    for (let step = 0; step < 12; step++) {
+      const active = page.locator("[role='option'][aria-selected='true']").first();
+      const text = await active.innerText().catch(() => ""), id = (await active.getAttribute("data-command-item-id").catch(() => null)) ?? "";
+      if (commandId ? id.endsWith(commandId) : wanted.test(text)) break;
+      await page.keyboard.press("ArrowDown");
+    }
     await page.keyboard.press("Enter");
+  },
+  /** 🧭️ Activates the Dislocate utility of `windowName` with Move on (Utilities menu, then the Dislocate entry, then the Move toggle when it is not pressed); the gumball only exists while it is active (`gumball_active` in the editor's edit mode). */
+  async activateDislocate(windowName: string, labels: { utilities: string; dislocate: string; move: string }) {
+    await c_windowButton(page, windowName, labels.utilities).click({ timeout: 15_000 });
+    await page.waitForTimeout(600);
+    await page.getByRole("menuitem", { name: labels.dislocate, exact: true }).or(page.getByRole("button", { name: labels.dislocate, exact: true })).or(page.getByRole("option", { name: labels.dislocate, exact: true })).first().click({ timeout: 10_000 });
+    await page.waitForTimeout(800);
+    const move = page.getByRole("button", { name: labels.move, exact: true }).or(page.getByRole("switch", { name: labels.move, exact: true })).or(page.getByRole("checkbox", { name: labels.move, exact: true })).first();
+    if (await move.count() && (await move.getAttribute("aria-pressed")) === "false") await move.click();
+    await page.waitForTimeout(600);
+  },
+  /** 🎯️ Finds the cad.gumball handle by pixel difference: `before` and `after` are canvas screenshots with the utility off and on; the changed saturated pixels are the gumball, their centroid is the selection centre and the red (x axis) pixel farthest from it is the axis handle tip. Returns page coordinates. */
+  async findGumball(canvas: Locator, before: Buffer, after: Buffer) {
+    const box = await canvas.boundingBox();
+    if (!box) return null;
+    const found = await page.evaluate(async ([a, b]) => {
+      const load = (data: string) => new Promise<HTMLImageElement>(resolve => { const image = new Image(); image.onload = () => resolve(image); image.src = `data:image/png;base64,${data}`; });
+      const [one, two] = await Promise.all([load(a!), load(b!)]);
+      const w = one.width, h = one.height, draw = (image: HTMLImageElement) => { const surface = document.createElement("canvas"); surface.width = w; surface.height = h; const context = surface.getContext("2d")!; context.drawImage(image, 0, 0); return context.getImageData(0, 0, w, h).data; };
+      const p = draw(one), q = draw(two);
+      let sx = 0, sy = 0, count = 0, tip: [number, number, number] = [0, 0, 0];
+      const changed: [number, number, number, number, number][] = [];
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4; const d = Math.abs(p[i]! - q[i]!) + Math.abs(p[i + 1]! - q[i + 1]!) + Math.abs(p[i + 2]! - q[i + 2]!); if (d > 90) { sx += x; sy += y; count++; changed.push([x, y, q[i]!, q[i + 1]!, q[i + 2]!]); } }
+      if (count < 20) return { count };
+      const cx = sx / count, cy = sy / count;
+      for (const [x, y, r, g, bl] of changed) if (r > 150 && g < 100 && bl < 100) { const dist = Math.hypot(x - cx, y - cy); if (dist > tip[2]) tip = [x, y, dist]; }
+      return { count, cx, cy, tip, w, h };
+    }, [before.toString("base64"), after.toString("base64")] as const);
+    if (!("cx" in found)) return { count: found.count };
+    const scale = box.width / found.w!;
+    return { count: found.count, centre: [box.x + found.cx! * scale, box.y + found.cy! * scale] as const, tip: found.tip![2] > 0 ? [box.x + found.tip![0] * scale, box.y + found.tip![1] * scale] as const : null };
+  },
+  /** ⌨️ Focuses the window's action line (the REPL command input, labelled Action) and returns it. */
+  async focusActionInput(windowName: string, label: string) {
+    await c_windowButton(page, windowName, label === "Action" ? "Actions" : "Aktionen").click({ timeout: 10_000 }).catch(() => undefined);
+    const input = page.getByRole("textbox", { name: new RegExp(label, "u") }).or(page.getByRole("combobox", { name: new RegExp(label, "u") })).first();
+    await input.click({ timeout: 10_000 });
+    return input;
+  },
+  /** ⏳️ Waits until the tree count has not changed for \`quietMs\` (persisted events keep replaying after the load indicator ends) and returns it. */
+  async stableCount(quietMs = 6000, timeout = 120_000) {
+    const deadline = Date.now() + timeout; let last = await c_total(page), since = Date.now();
+    while (Date.now() < deadline) { await page.waitForTimeout(500); const now = await c_total(page); if (now !== last) { last = now; since = Date.now(); } else if (Date.now() - since >= quietMs) break; }
+    return last;
   },
   async openPanel(name: string) {
     const tab = page.getByRole("button", { name, exact: true }).or(page.getByRole("tab", { name, exact: true })).first();

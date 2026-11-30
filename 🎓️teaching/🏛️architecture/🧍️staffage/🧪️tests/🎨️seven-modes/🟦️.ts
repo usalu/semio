@@ -22,7 +22,7 @@ describe("🎨️ seven modes", () => {
     it(`draws the same fill shapes in every mode and different shapes per scale in the ${viewpoint} viewpoint`, () => {
       const sets = new Map<number, string>();
       for (const denominator of [200, 100, 50] as const) {
-        const options = unchecked(defaultDepictionOptions("light-line", "en", denominator, viewpoint));
+        const options = unchecked(defaultDepictionOptions("realistic", "light-line", "en", denominator, viewpoint));
         const scenes = depictAll(stateAt(denominator), options);
         const reference = fills(scenes["light-line"]);
         expect(reference.length).toBeGreaterThan(0);
@@ -40,7 +40,7 @@ describe("🎨️ seven modes", () => {
     for (const denominator of [200, 50] as const) {
       const rep = asset.representations[`${denominator}`];
       if (rep.status !== "authored") throw new Error(`1:${denominator} is not authored`);
-      const scene = depict(stateAt(denominator), unchecked(defaultDepictionOptions("light-line", "en", denominator)));
+      const scene = depict(stateAt(denominator), unchecked(defaultDepictionOptions("realistic", "light-line", "en", denominator)));
       const body = widths(scene, "body");
       expect(body.length).toBeGreaterThan(0);
       expect(new Set(body)).toEqual(new Set(rep.geometry.elevation.filter((s) => s.role === "body").map((s) => s.penMm ?? rep.pens.body)));
@@ -48,14 +48,14 @@ describe("🎨️ seven modes", () => {
   });
 
   it("refuses a state evaluated with another representation", () => {
-    expect(() => depict(stateAt(100), unchecked(defaultDepictionOptions("light-line", "en", 50)))).toThrow(/different representation/u);
+    expect(() => depict(stateAt(100), unchecked(defaultDepictionOptions("realistic", "light-line", "en", 50)))).toThrow(/different representation/u);
   });
 
   it("adds the flow view of the air and its legends to any view", () => {
     const state = stateAt(100);
     for (const view of ["light-line", "thermal"] as const) {
-      const plain = depict(state, unchecked(defaultDepictionOptions(view, "en", 100)));
-      const withTransport = depict(state, { ...unchecked(defaultDepictionOptions(view, "en", 100)), flow: ["streams", "moisture", "pathlines"], flowDevelopS: 4 });
+      const plain = depict(state, unchecked(defaultDepictionOptions("realistic", view, "en", 100)));
+      const withTransport = depict(state, { ...unchecked(defaultDepictionOptions("realistic", view, "en", 100)), flow: ["streams", "moisture", "pathlines"], flowDevelopS: 4 });
       const count = (scene: DrawingScene): number => scene.layers.reduce((n, l) => n + l.items.length, 0);
       expect(count(withTransport)).toBeGreaterThan(count(plain));
       expect(withTransport.legends.length).toBeGreaterThan(plain.legends.length);

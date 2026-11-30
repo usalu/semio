@@ -71,5 +71,15 @@
   "rows": [
     "Alpha ✓",
     "Beta"
-  ]
+  ],
+  "commandLabels": {
+    "en": {
+      "viewer": "View with…",
+      "editor": "Edit with…"
+    },
+    "de": {
+      "viewer": "Ansehen mit…",
+      "editor": "Bearbeiten mit…"
+    }
+  }
 }

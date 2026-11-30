@@ -46,6 +46,13 @@ export function testFileLimitsV1(budgets:TestFileBudgetsV1,path:string,defaultMe
  return row===undefined?Object.freeze({budgetMegabytes:defaultMegabytes,ceilingMegabytes:Math.max(budgets.unlistedCeilingMegabytes,share(defaultMegabytes)),declared:false}):Object.freeze({budgetMegabytes:row.megabytes,ceilingMegabytes:share(row.megabytes),declared:true});
 }
 
+/** 📐️ The megabytes a remote gate of `paths` needs: the declared budget of the file (the biggest of them for several), `undefined` while any of them is not declared, so its class decides. The need a fleet worker is asked for is the row of this table, the very number the file is planned and stopped by.
+ * @see ./🧬️schema/🔣️.json */
+export function testFileNeedMegabytesV1(budgets:TestFileBudgetsV1,paths:readonly string[]):number|undefined{
+ const rows=paths.map(path=>budgets.files.find(entry=>entry.path===path));
+ return rows.length===0||rows.some(row=>row===undefined)?undefined:Math.max(...rows.map(row=>row!.megabytes));
+}
+
 /** 📈️ The size of the biggest file of a cohort against the default size of one file process, in basis points (10000 = the default); the planner prices a worker with it so a cohort that holds a big file gets fewer workers. */
 export function testFileRatioBasisPointsV1(budgets:TestFileBudgetsV1,paths:readonly string[],defaultMegabytes:number):number{
  return Math.ceil(Math.max(...paths.map(path=>testFileLimitsV1(budgets,path,defaultMegabytes).budgetMegabytes),defaultMegabytes)*10000/defaultMegabytes);

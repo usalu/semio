@@ -1,7 +1,8 @@
 import {resolveLanguageV1} from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
 import {writeDiagnosticLineV1,writeResultLineV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/📤️output/🟦️.ts";
 import {isRepoErrorV1,renderRepoErrorV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/🚨️error/🟦️.ts";
-import {planTypecheckV1,renderTypecheckPlanV1,renderTypecheckResultV1,resolveTypecheckPathsV1,runTypecheckV1,typecheckArgumentsV1,typecheckCacheDirectoryV1,validateTypecheckDocumentV1,type TypecheckPortsV1,type TypecheckTouchedV1} from "../🟦️.ts";
+import {planTypecheckV1,renderTypecheckPlanV1,renderTypecheckResultV1,resolveTypecheckPathsV1,runTypecheckV1,typecheckArgumentsV1,typecheckCacheDirectoryV1,typecheckSetFlagsV1,validateTypecheckDocumentV1,type TypecheckPortsV1,type TypecheckRanV1,type TypecheckResultV1,type TypecheckTouchedV1} from "../🟦️.ts";
+import {fleetRanLineV1,fleetRouteV1,readFleetRunPolicyV1,typecheckViaFleetV1} from "../../🛰️fleet-run/🟦️.ts";
 import {refuseTypecheckV1,type TypecheckLanguageV1} from "../📖️texts/🟦️.ts";
 import {realpathSync} from "node:fs";
 
@@ -12,9 +13,9 @@ async function ensureTypecheckCompilerV1(root:string,environment:NodeJS.ProcessE
 }
 
 /** 🎛️ What the command touches besides the checkout: the working directory and the ports of the run; tests replace them. */
-export type TypecheckCommandPortsV1=Readonly<{directory?:string;notice?:(line:string)=>void;run?:TypecheckPortsV1}>;
+export type TypecheckCommandPortsV1=Readonly<{directory?:string;notice?:(line:string)=>void;run?:TypecheckPortsV1;fleet?:typeof typecheckViaFleetV1}>;
 
-/** ▶️ Runs `repo typecheck [--json] [--dry-run] [--no-importers] [--all-errors] [--declarations] [--] <path>...`: type-checks the named sources and the files that import them with one incremental compiler call per project (no project graph is read, the build state lives in the machine cache) and compares every hand-written `.d.mts` with its `.mjs`. Exit code: 0 clean, 1 errors or drift, 2 refused. */
+/** ▶️ Runs `repo typecheck [--json] [--dry-run] [--no-importers] [--all-errors] [--declarations] [--local] [--] <path>...`: on an idle fleet worker by default (the port of the land gate, a bounded wait for one, the result names where it ran), here with `--local`, with an option the worker run cannot carry or when no worker answers (the reason is in the result); type-checks the named sources and the files that import them with one incremental compiler call per project (no project graph is read, the build state lives in the machine cache) and compares every hand-written `.d.mts` with its `.mjs`. Exit code: 0 clean, 1 errors or drift, 2 refused. */
 export async function runTypecheckCliV1(root:string,args:readonly string[],environment:NodeJS.ProcessEnv,write:(line:string)=>void=writeResultLineV1,ports:TypecheckCommandPortsV1={}):Promise<number>{
  const language=resolveLanguageV1(["en","de"] as const,args,environment).language as TypecheckLanguageV1,notice=ports.notice??writeDiagnosticLineV1;
  try{
@@ -25,9 +26,19 @@ export async function runTypecheckCliV1(root:string,args:readonly string[],envir
    write(options.json?JSON.stringify(document,null,2):renderTypecheckPlanV1(document,shown));
    return 0;
   }
-  const result=await runTypecheckV1(root,touched,options,shown,{notice,cacheDirectory:typecheckCacheDirectoryV1(realpathSync(root),environment),ensureCompiler:signal=>ensureTypecheckCompilerV1(root,environment,signal),...ports.run}),problems=validateTypecheckDocumentV1("Result",result);
+  const limits=readFleetRunPolicyV1(),decision=fleetRouteV1({command:"typecheck",flags:typecheckSetFlagsV1(options),words:[],local:options.local,...environment[limits.mode.variable]===undefined?{}:{mode:environment[limits.mode.variable]!}},limits);
+  let ran:TypecheckRanV1={where:"local",reason:decision.reason,detail:decision.detail},fleet:TypecheckResultV1|undefined;
+  if(decision.where==="fleet"){
+   const stop=new AbortController(),abort=():void=>stop.abort();
+   process.once("SIGINT",abort);process.once("SIGTERM",abort);
+   try{const done=await (ports.fleet??typecheckViaFleetV1)({root,environment,touched,language:shown},{notice,signal:ports.run?.signal??stop.signal},limits);ran=done.ran;fleet=done.result;}
+   finally{process.off("SIGINT",abort);process.off("SIGTERM",abort);}
+   if(ran.reason==="cancelled")throw refuseTypecheckV1("cancelled","cancelled");
+  }
+  const result:TypecheckResultV1={...fleet??await runTypecheckV1(root,touched,options,shown,{notice,cacheDirectory:typecheckCacheDirectoryV1(realpathSync(root),environment),ensureCompiler:signal=>ensureTypecheckCompilerV1(root,environment,signal),...ports.run}),ran},problems=validateTypecheckDocumentV1("Result",result);
   if(problems.length)throw refuseTypecheckV1("failed","result.invalid",{details:problems.slice(0,3).join("; ")});
   write(options.json?JSON.stringify(result,null,2):renderTypecheckResultV1(result,shown));
+  if(!options.json)notice(fleetRanLineV1("typecheck",ran,shown));
   return result.status==="passed"?0:1;
  }catch(error){
   if(!isRepoErrorV1(error))throw error;

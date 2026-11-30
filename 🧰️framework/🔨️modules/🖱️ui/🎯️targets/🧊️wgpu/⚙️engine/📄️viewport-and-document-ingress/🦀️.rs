@@ -271,6 +271,31 @@ impl Ui {
         Ok(())
     }
 
+    /// ⏳️ Replans the window's published document against the reveal grace's current state, without a new document: the candidate is invalidated exactly as `finish_document`'s tail does it, so the next present reconciles and swaps it in. `false` while a present, a baseline copy or an unfinished interaction rebase owns the candidate; the owed reconcile stays recorded and the next clock step asks again.
+    pub(super) fn refresh_document_reconcile(&mut self, window_id: &str) -> bool {
+        let Some(window) = self.window_mut(window_id) else { return false };
+        if window.closing.is_some() || window.candidate_baseline.is_some() || window.sealed_input_candidate.is_some() || window.document_ingress.is_some() || window.tree.document().is_none() {
+            return false;
+        }
+        let Some(next_revision) = window.revision.checked_add(1) else { return false };
+        let Some(next_layout_generation) = window.layout_generation.checked_add(1) else { return false };
+        window.candidate_preserves_prior_mounts = window.presented_ready && window.revision > window.presented_revision;
+        window.document_reconcile.invalidate();
+        window.document_reconcile.reveal.settle();
+        window.intrinsic_content_height = f32::NAN;
+        window.candidate_ready = false;
+        window.candidate_reconciled = false;
+        window.rearm_candidate_scene_retirements();
+        window.candidate_interaction_cursor = None;
+        window.revision = next_revision;
+        window.layout_generation = next_layout_generation;
+        if let Some(root) = window.tree.root {
+            window.tree.mark_dirty(root, NodeFlags::DIRTY_LAYOUT);
+        }
+        self.enqueue_layout(window_id);
+        true
+    }
+
     /// 📄️ Publishes an already-assembled document into `window_id` WITHOUT replaying the paged
     /// ingress — the page ladder is pinned by its own laws (`📃️document-lease-owner-move`), and a
     /// `UiDocumentNodePage` has no public constructor, so a reconcile law would otherwise have to
@@ -322,7 +347,11 @@ impl Ui {
     /// (`📓️wgpu-blank-paint-2026-09-12.md` §5). This is that missing edge: the ONLY production writer
     /// of the arena, `Ui::apply_tree` being `cfg(test/testkit)`.
     pub fn step_document_reconcile(&mut self, window_id: &str, controller: &str, cx: &mut StepContext<'_>) -> UiDocumentReconcileStep {
+        let operation_reveal = self.operation_reveal;
         let Some(window) = self.window_mut(window_id) else { return UiDocumentReconcileStep::Pending };
+        if let Some((delay_ms, graced)) = operation_reveal {
+            window.document_reconcile.reveal.configure(delay_ms, graced);
+        }
         if let Some(baseline) = window.candidate_baseline.as_mut() {
             let step = baseline.step(window.presented_tree.document());
             cx.consume_fuel(1);

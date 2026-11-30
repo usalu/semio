@@ -1,0 +1,255 @@
+import{randomBytes}from"node:crypto";
+import{mkdirSync,readFileSync,readdirSync,renameSync,rmSync,statSync,writeFileSync}from"node:fs";
+import{dirname,join}from"node:path";
+import{bindCatalogV1,handleTextV1}from"../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/📖️catalog/🟦️.ts";
+import{formatDiskBytesV1}from"../../../../../../🔨️modules/🏃️process/🏗️build/💽️disk/🟦️.ts";
+import{validateJsonSchemaSubset}from"../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+import schema from"./🧬️schema/🔣️.json"with{type:"json"};
+
+const P=schema.definitions.Policy.const;
+
+/** 🧺️ The declared policy of `repo fleet collect`: the closed classes, the record names, the times, the bounds and the legal state transitions. */
+export const FLEET_COLLECT_POLICY_V1=P;
+/** 🧺️ The bilingual texts of `repo fleet collect`. */
+export const FLEET_COLLECT_TEXTS_V1=bindCatalogV1("fleet-collect",schema.definitions.Messages.const);
+/** 🧺️ One class of collection a worker can run; the set is closed. */
+export type FleetCollectClassV1="unit-cache"|"content-store"|"ticket-output"|"overlays"|"leaked-images";
+export type FleetCollectLanguageV1="en"|"de";
+/** 🧺️ The state of a request as the requester derives it: requested, picked up, running, done, refused, expired or cancelled. */
+export type FleetCollectStateV1="requested"|"picked-up"|"running"|"done"|"refused"|"expired"|"cancelled";
+export type FleetCollectRefusalV1=Readonly<{code:string;en:string;de:string}>;
+export type FleetCollectRequestV1=Readonly<{version:1;kind:"collect-request";id:string;requester:string;target:string;classes:readonly string[];dryRun:boolean;createdAtMs:number;expiresAtMs:number}>;
+export type FleetCollectEnvelopeV1=Readonly<{request:FleetCollectRequestV1;signature:string}>;
+export type FleetCollectKeptV1=Readonly<{reason:string;count:number;bytes:number}>;
+export type FleetCollectItemV1=Readonly<{path:string;bytes:number;reason:string}>;
+export type FleetCollectClassRowV1=Readonly<{class:string;state:"done"|"dry-run"|"refused"|"failed"|"cancelled";bytes:number;kept:readonly FleetCollectKeptV1[];items:readonly FleetCollectItemV1[];keptItems?:readonly FleetCollectItemV1[];refusal?:FleetCollectRefusalV1}>;
+export type FleetCollectResultV1=Readonly<{version:1;kind:"collect-result";id:string;requester:string;origin:string;state:"picked-up"|"running"|"done"|"refused"|"cancelled";dryRun:boolean;startedAtMs:number;updatedAtMs:number;finishedAtMs?:number;durationMs?:number;bytes?:number;progress:Readonly<{done:number;total:number;current:string|null}>;classes:readonly FleetCollectClassRowV1[];refusal?:FleetCollectRefusalV1}>;
+export type FleetCollectResultEnvelopeV1=Readonly<{result:FleetCollectResultV1;signature:string}>;
+/** 🧺️ What one collector answers: the bytes freed (or, in a dry run, that would be), what it kept and why (grouped by reason, and every kept item with its size and reason), the removed items, or a typed refusal. */
+export type FleetCollectClassOutcomeV1=Readonly<{bytes:number;kept?:readonly FleetCollectKeptV1[];keptItems?:readonly FleetCollectItemV1[];items?:readonly FleetCollectItemV1[];refusal?:FleetCollectRefusalV1}>;
+export type FleetCollectCollectorV1=(request:Readonly<{dryRun:boolean;signal:AbortSignal;report(line:string):void}>)=>Promise<FleetCollectClassOutcomeV1>;
+
+/** 🧺️ The fleet store as the two sides use it: the origins, the files of one origin, one file's text, an atomic write and a removal. Tests replace it with a memory store. */
+export type FleetCollectIoV1=Readonly<{origins():readonly string[];files(origin:string):readonly string[];read(origin:string,name:string):string|undefined;write(origin:string,name:string,text:string):void;remove(origin:string,name:string):void}>;
+/** 🧺️ Signing and verification of documents with the fleet identity, as `signFleetDocumentV1` and `verifyFleetDocumentV1` do. */
+export type FleetCollectSigningV1=Readonly<{sign(role:string,label:string,text:string):Readonly<{origin:string;signature:string}>|undefined;verify(origin:string,role:string,label:string,text:string,signature:string):Promise<boolean>}>;
+
+/** 🧺️ The files of the fleet store below `<store>/v1/origins/<origin>/`, written atomically; a missing store answers nothing. */
+export function fleetCollectFilesV1(store:string):FleetCollectIoV1{
+ const base=(origin:string,name:string="")=>join(store,"v1","origins",origin,name);
+ return Object.freeze({
+  origins:()=>{try{return readdirSync(join(store,"v1","origins")).sort();}catch{return[];}},
+  files:origin=>{try{return readdirSync(base(origin)).sort();}catch{return[];}},
+  read:(origin,name)=>{try{if(statSync(base(origin,name)).size>P.maximumRecordBytes)return undefined;return readFileSync(base(origin,name),"utf8");}catch{return undefined;}},
+  write:(origin,name,text)=>{const file=base(origin,name),temporary=`${file}.${process.pid}.tmp`;mkdirSync(dirname(file),{recursive:true});try{writeFileSync(temporary,text);renameSync(temporary,file);}finally{rmSync(temporary,{force:true});}},
+  remove:(origin,name)=>{rmSync(base(origin,name),{force:true});},
+ });
+}
+
+/** 💬️ One text in one language. */
+export const fleetCollectTextV1=(language:FleetCollectLanguageV1,key:string,values:Readonly<Record<string,string|number>>={}):string=>handleTextV1(FLEET_COLLECT_TEXTS_V1,key,language,values);
+/** 🌍️ One text in both languages, `<en> / <de>`. */
+export const fleetCollectBothV1=(key:string,values:Readonly<Record<string,string|number>>={}):string=>`${fleetCollectTextV1("en",key,values)} / ${fleetCollectTextV1("de",key,values)}`;
+/** 🚨️ A typed refusal with both texts (`refusal.<code>`). */
+export const fleetCollectRefusalV1=(code:string,values:Readonly<Record<string,string|number>>={}):FleetCollectRefusalV1=>({code,en:fleetCollectTextV1("en",`refusal.${code}`,values),de:fleetCollectTextV1("de",`refusal.${code}`,values)});
+
+/** 🛂️ Validates a value against a definition of the schema and names the first problem; nothing is thrown. */
+export function fleetCollectProblemV1(definition:"Request"|"Envelope"|"Result"|"ResultEnvelope",value:unknown):string|undefined{
+ const errors=validateJsonSchemaSubset({$ref:`#/definitions/${definition}`},value,schema as never);
+ return errors.length===0?undefined:String(typeof errors[0]==="string"?errors[0]:(errors[0] as{message?:string}).message??JSON.stringify(errors[0]));
+}
+
+const canonical=(value:unknown):string=>value===null||typeof value!=="object"?JSON.stringify(value):Array.isArray(value)?`[${value.map(canonical).join(",")}]`:`{${Object.keys(value).sort().filter(key=>(value as Record<string,unknown>)[key]!==undefined).map(key=>`${JSON.stringify(key)}:${canonical((value as Record<string,unknown>)[key])}`).join(",")}}`;
+/** 🖋️ The text a document is signed over: its keys sorted, nothing else. */
+export const fleetCollectSignedTextV1=(document:FleetCollectRequestV1|FleetCollectResultV1):string=>canonical(document);
+
+/** 📍️ The file names of the records: a request lives in the requester's origin directory, the result and the last result in the target's. */
+export const fleetCollectNamesV1=Object.freeze({request:(id:string)=>`${P.requestPrefix}${id}${P.suffix}`,result:(id:string)=>`${P.resultPrefix}${id}${P.suffix}`,last:P.lastName});
+
+/** 🔀️ Whether a worker may publish `to` after `from` (`none` before its first record): picked-up or refused first, running until done or cancelled, nothing after a final state. */
+export const fleetCollectTransitionV1=(from:"none"|FleetCollectResultV1["state"],to:FleetCollectResultV1["state"]):boolean=>((P.transitions as Readonly<Record<string,readonly string[]>>)[from]??[]).includes(to);
+
+/** 🔀️ The state of a request: a final result says it; no result is `requested` until the request expires; a result that is only picked up or running and has not been updated for `stallMilliseconds` is `expired` (the worker died or hangs). Pure.
+ * @see ./🧪️tests/🟦️.ts */
+export function fleetCollectStateV1(input:Readonly<{expiresAtMs:number;nowMs:number;result?:Readonly<{state:FleetCollectResultV1["state"];updatedAtMs:number}>}>):FleetCollectStateV1{
+ const result=input.result;
+ if(result===undefined)return input.nowMs>=input.expiresAtMs?"expired":"requested";
+ if(result.state==="done"||result.state==="refused"||result.state==="cancelled")return result.state;
+ return input.nowMs-result.updatedAtMs>=P.stallMilliseconds?"expired":result.state;
+}
+
+/** 🆕️ A request record for one worker: a fresh id, the classes (checked against the closed set), the expiry (default `expiryMilliseconds`, at most `maximumExpiryMilliseconds`). Throws a bilingual refusal for a class outside the set. */
+export function createFleetCollectRequestV1(input:Readonly<{requester:string;target:string;classes:readonly string[];dryRun:boolean;nowMs:number;id?:string;expiryMilliseconds?:number}>):FleetCollectRequestV1{
+ for(const name of input.classes)if(!(P.classes as readonly string[]).includes(name))throw Error(fleetCollectBothV1("error.class",{class:name,list:P.classes.join(", ")}));
+ const expiry=Math.min(input.expiryMilliseconds??P.expiryMilliseconds,P.maximumExpiryMilliseconds);
+ return Object.freeze({version:1,kind:"collect-request",id:input.id??randomBytes(8).toString("hex").slice(0,P.idLength),requester:input.requester,target:input.target,classes:Object.freeze([...new Set(input.classes)]),dryRun:input.dryRun,createdAtMs:input.nowMs,expiresAtMs:input.nowMs+expiry});
+}
+
+/** 📤️ Signs a request with the `submit` role key and writes it into the requester's own origin directory; removes the requester's own requests older than a day first. Returns the request or throws when this machine has no identity. */
+export function writeFleetCollectRequestV1(io:FleetCollectIoV1,signing:FleetCollectSigningV1,request:FleetCollectRequestV1,nowMs:number):FleetCollectRequestV1{
+ for(const name of io.files(request.requester))if(name.startsWith(P.requestPrefix)){
+  try{const old=(JSON.parse(io.read(request.requester,name)??"{}") as{request?:{createdAtMs?:number}}).request?.createdAtMs;if(typeof old==="number"&&nowMs-old>=P.keepRequestsMilliseconds)io.remove(request.requester,name);}catch{}
+ }
+ const proof=signing.sign(P.requestRole,P.requestLabel,fleetCollectSignedTextV1(request));
+ if(proof===undefined)throw Error(fleetCollectBothV1("error.identity"));
+ const envelope:FleetCollectEnvelopeV1={request,signature:proof.signature},problem=fleetCollectProblemV1("Envelope",envelope);
+ if(problem!==undefined)throw Error(problem);
+ io.write(request.requester,fleetCollectNamesV1.request(request.id),JSON.stringify(envelope));
+ return request;
+}
+
+/** 📥️ Reads and verifies the result of one request from the target's origin directory; `undefined` when there is none, it is not a closed record, does not belong to the request or its signature does not verify. */
+export async function readFleetCollectResultV1(io:FleetCollectIoV1,signing:FleetCollectSigningV1,request:Readonly<{id:string;requester:string;target:string}>):Promise<FleetCollectResultV1|undefined>{
+ const text=io.read(request.target,fleetCollectNamesV1.result(request.id));
+ if(text===undefined)return undefined;
+ try{
+  const envelope=JSON.parse(text) as unknown;
+  if(fleetCollectProblemV1("ResultEnvelope",envelope)!==undefined)return undefined;
+  const{result,signature}=envelope as FleetCollectResultEnvelopeV1;
+  if(result.id!==request.id||result.requester!==request.requester||result.origin!==request.target)return undefined;
+  return await signing.verify(request.target,P.resultRole,P.resultLabel,fleetCollectSignedTextV1(result),signature)?result:undefined;
+ }catch{return undefined;}
+}
+
+/** 🔎️ The request of this requester with this id as its own origin directory holds it (the envelope is trusted: it is the requester's own file). */
+export function readFleetCollectRequestV1(io:FleetCollectIoV1,requester:string,id:string):FleetCollectRequestV1|undefined{
+ try{const envelope=JSON.parse(io.read(requester,fleetCollectNamesV1.request(id))??"") as unknown;return fleetCollectProblemV1("Envelope",envelope)===undefined?(envelope as FleetCollectEnvelopeV1).request:undefined;}catch{return undefined;}
+}
+
+/** 🧺️ What a worker needs to answer requests: its origin and the fleet store, the clock, signing, whether it is busy with something else (text, or `null`), its collectors by class and a line reporter. `cancelled` says a request was withdrawn. */
+export type FleetCollectWorkerPortsV1=Readonly<{origin:string;io:FleetCollectIoV1;signing:FleetCollectSigningV1;now():number;busy():string|null;collectors:Readonly<Partial<Record<string,FleetCollectCollectorV1>>>;report(line:string):void;signal?:AbortSignal}>;
+export type FleetCollectWorkerStateV1={handled:Set<string>;running:string|null;lastPickupAt:number|undefined};
+export const createFleetCollectWorkerStateV1=():FleetCollectWorkerStateV1=>({handled:new Set<string>(),running:null,lastPickupAt:undefined});
+
+const fitItem=(item:FleetCollectItemV1):FleetCollectItemV1=>({path:item.path.slice(0,300),bytes:Math.max(0,Math.floor(item.bytes)),reason:item.reason.slice(0,60)});
+
+function publish(ports:FleetCollectWorkerPortsV1,last:{state:"none"|FleetCollectResultV1["state"]},result:FleetCollectResultV1):void{
+ if(!fleetCollectTransitionV1(last.state,result.state))throw Error(`collect transition ${last.state} to ${result.state}`);
+ const problem=fleetCollectProblemV1("Result",result),proof=ports.signing.sign(P.resultRole,P.resultLabel,fleetCollectSignedTextV1(result));
+ if(problem!==undefined||proof===undefined)throw Error(problem??fleetCollectBothV1("error.identity"));
+ const text=JSON.stringify({result,signature:proof.signature});
+ ports.io.write(ports.origin,fleetCollectNamesV1.result(result.id),text);last.state=result.state;
+ if(result.state==="done"||result.state==="refused"||result.state==="cancelled"){
+  ports.io.write(ports.origin,fleetCollectNamesV1.last,text);
+  const mine=ports.io.files(ports.origin).filter(name=>name.startsWith(P.resultPrefix));
+  const dated=mine.map(name=>{try{return{name,at:(JSON.parse(ports.io.read(ports.origin,name)??"{}") as{result?:{startedAtMs?:number}}).result?.startedAtMs??0};}catch{return{name,at:0};}}).sort((first,second)=>second.at-first.at);
+  for(const old of dated.slice(P.keepResults))ports.io.remove(ports.origin,old.name);
+ }
+}
+
+/** 🏃️ Runs one verified request on this worker with its own collectors: the classes in the order asked, each in its own try (a failing class is reported and the next runs), progress published after every class, withdrawal of the request (its file gone) or the signal ends it as `cancelled` with what was done. The request names classes only; a class this worker does not know is refused with a typed reason and the others still run.
+ * @see ./🧪️tests/🟦️.ts */
+export async function runFleetCollectRequestV1(ports:FleetCollectWorkerPortsV1,request:FleetCollectRequestV1,last:{state:"none"|FleetCollectResultV1["state"]}={state:"none"}):Promise<FleetCollectResultV1>{
+ const startedAtMs=ports.now(),rows:FleetCollectClassRowV1[]=[],known=request.classes.filter(name=>ports.collectors[name]!==undefined),total=request.classes.length;
+ const base={version:1 as const,kind:"collect-result" as const,id:request.id,requester:request.requester,origin:ports.origin,dryRun:request.dryRun,startedAtMs};
+ const result=(state:FleetCollectResultV1["state"],current:string|null,extra:Partial<FleetCollectResultV1>={}):FleetCollectResultV1=>({...base,state,updatedAtMs:ports.now(),progress:{done:rows.length,total,current},classes:[...rows],...extra});
+ const withdrawn=():boolean=>ports.signal?.aborted===true||ports.io.read(request.requester,fleetCollectNamesV1.request(request.id))===undefined;
+ publish(ports,last,result("picked-up",null));
+ const controller=new AbortController(),abort=():void=>controller.abort();ports.signal?.addEventListener("abort",abort,{once:true});
+ try{
+  for(const name of request.classes){
+   const collector=ports.collectors[name];
+   if(collector===undefined){rows.push({class:name,state:"refused",bytes:0,kept:[],items:[],refusal:fleetCollectRefusalV1("unknown-class",{class:name,list:P.classes.join(", ")})});continue;}
+   if(withdrawn()){publish(ports,last,result("cancelled",null,{finishedAtMs:ports.now(),durationMs:ports.now()-startedAtMs}));return result("cancelled",null);}
+   publish(ports,last,result("running",name));
+   try{
+    const outcome=await collector({dryRun:request.dryRun,signal:controller.signal,report:ports.report});
+    rows.push({class:name,state:outcome.refusal!==undefined?"refused":request.dryRun?"dry-run":"done",bytes:outcome.refusal!==undefined?0:Math.max(0,Math.floor(outcome.bytes)),kept:(outcome.kept??[]).slice(0,P.maximumKept),items:(outcome.items??[]).slice(0,P.maximumListed).map(fitItem),...outcome.keptItems===undefined?{}:{keptItems:outcome.keptItems.slice(0,P.maximumKeptItems).map(fitItem)},...outcome.refusal===undefined?{}:{refusal:outcome.refusal}});
+   }catch(error){
+    const cancelled=controller.signal.aborted;
+    rows.push({class:name,state:cancelled?"cancelled":"failed",bytes:0,kept:[],items:[],...cancelled?{}:{refusal:fleetCollectRefusalV1("failed",{class:name,message:String((error as Error)?.message??error).slice(0,200)})}});
+    if(cancelled)break;
+   }
+  }
+ }finally{ports.signal?.removeEventListener("abort",abort);}
+ const finished=ports.now(),bytes=rows.reduce((sum,row)=>sum+(row.state==="done"||row.state==="dry-run"?row.bytes:0),0);
+ const final=known.length===0?result("refused",null,{finishedAtMs:finished,durationMs:finished-startedAtMs,bytes:0,...rows[0]?.refusal===undefined?{}:{refusal:rows[0].refusal}}):result(controller.signal.aborted?"cancelled":"done",null,{finishedAtMs:finished,durationMs:finished-startedAtMs,bytes});
+ publish(ports,last,{...final,progress:{done:rows.length,total,current:null}});
+ return final;
+}
+
+async function handle(ports:FleetCollectWorkerPortsV1,state:FleetCollectWorkerStateV1,requester:string,name:string):Promise<boolean>{
+ const key=`${requester}/${name}`;
+ if(state.handled.has(key))return false;
+ state.handled.add(key);
+ const text=ports.io.read(requester,name);
+ let envelope:unknown;try{envelope=JSON.parse(text??"");}catch{return false;}
+ if(fleetCollectProblemV1("Envelope",envelope)!==undefined)return false;
+ const{request,signature}=envelope as FleetCollectEnvelopeV1;
+ if(request.target!==ports.origin||request.requester!==requester||name!==fleetCollectNamesV1.request(request.id))return false;
+ if(ports.io.read(ports.origin,fleetCollectNamesV1.result(request.id))!==undefined||ports.now()>=request.expiresAtMs)return false;
+ const last:{state:"none"|FleetCollectResultV1["state"]}={state:"none"},refuse=(refusal:FleetCollectRefusalV1):boolean=>{
+  const at=ports.now();publish(ports,last,{version:1,kind:"collect-result",id:request.id,requester,origin:ports.origin,state:"refused",dryRun:request.dryRun,startedAtMs:at,updatedAtMs:at,finishedAtMs:at,durationMs:0,bytes:0,progress:{done:0,total:request.classes.length,current:null},classes:[],refusal});return true;
+ };
+ if(!await ports.signing.verify(requester,P.requestRole,P.requestLabel,fleetCollectSignedTextV1(request),signature))return refuse(fleetCollectRefusalV1("bad-signature",{requester}));
+ const busy=state.running!==null?state.running:ports.busy();
+ if(busy!==null)return refuse(fleetCollectRefusalV1("busy",{detail:busy}));
+ state.running=request.id;
+ ports.report(fleetCollectBothV1("worker.picked",{id:request.id,requester,classes:request.classes.join(", "),dry:request.dryRun?fleetCollectBothV1("line.dry"):""}));
+ try{const result=await runFleetCollectRequestV1(ports,request,last);ports.report(fleetCollectBothV1("worker.finished",{id:request.id,state:result.state,bytes:formatDiskBytesV1(result.bytes??0)}));}
+ finally{state.running=null;}
+ return true;
+}
+
+/** 🛎️ One pickup of a worker: looks into the origin directories of the fleet store for requests addressed to this worker that have no result yet, verifies each against the key the store registers for its requester, answers at most `maximumRequestsPerTick` and runs them one after the other. A request whose record is not closed is ignored; one with a bad signature or while a collection already runs is refused with a typed reason; a request that expired is never run.
+ * @see ./🧪️tests/🟦️.ts */
+export async function pickUpFleetCollectV1(ports:FleetCollectWorkerPortsV1,state:FleetCollectWorkerStateV1):Promise<number>{
+ let answered=0;
+ for(const requester of ports.io.origins()){
+  if(requester===ports.origin)continue;
+  for(const name of ports.io.files(requester))if(name.startsWith(P.requestPrefix)&&name.endsWith(P.suffix)){
+   if(answered>=P.maximumRequestsPerTick||ports.signal?.aborted===true)return answered;
+   if(await handle(ports,state,requester,name))answered++;
+  }
+ }
+ return answered;
+}
+
+/** 📮️ Runs the pickup in the background of a worker, at most one at a time and at most every `pollMilliseconds`; a failing pickup is dropped and the next one tries again. A worker without a store says nothing.
+ * @see ./🧪️tests/🟦️.ts */
+export function createFleetCollectPickupV1(ports:FleetCollectWorkerPortsV1):Readonly<{tick():Promise<number>}>{
+ const state=createFleetCollectWorkerStateV1();
+ return Object.freeze({async tick():Promise<number>{
+  const at=ports.now();
+  if(state.lastPickupAt!==undefined&&at-state.lastPickupAt<P.pollMilliseconds)return 0;
+  state.lastPickupAt=at;
+  try{return await pickUpFleetCollectV1(ports,state);}catch{return 0;}
+ }});
+}
+
+export type FleetCollectTargetV1=Readonly<{origin:string;id:string;expiresAtMs:number}>;
+export type FleetCollectRowV1=Readonly<{target:string;id:string;state:FleetCollectStateV1;result?:FleetCollectResultV1}>;
+
+/** ⏳️ Waits for the answers of the given requests for at most `waitSeconds` (declared, bounded by `maximumWaitSeconds`), polling every `waitPollMilliseconds`; `onUpdate` hears every change of a state or of the progress of a worker. On `signal` it withdraws every request that is not final (a worker that has not started never will, one that runs stops after its current class) and returns `cancelled`; when the time is up it returns `timeout` and leaves the requests with their workers.
+ * @see ./🧪️tests/🟦️.ts */
+export async function waitFleetCollectV1(input:Readonly<{io:FleetCollectIoV1;signing:FleetCollectSigningV1;requester:string;targets:readonly FleetCollectTargetV1[];waitSeconds:number;now():number;sleep(milliseconds:number,signal?:AbortSignal):Promise<void>;signal?:AbortSignal;onUpdate?(row:FleetCollectRowV1):void}>):Promise<Readonly<{outcome:"finished"|"timeout"|"cancelled";rows:readonly FleetCollectRowV1[]}>>{
+ const deadline=input.now()+Math.min(input.waitSeconds,P.maximumWaitSeconds)*1000,seen=new Map<string,string>(),rows=new Map<string,FleetCollectRowV1>();
+ const final=(state:FleetCollectStateV1):boolean=>state==="done"||state==="refused"||state==="expired"||state==="cancelled";
+ for(;;){
+  for(const target of input.targets){
+   if(rows.has(target.id)&&final(rows.get(target.id)!.state))continue;
+   const result=await readFleetCollectResultV1(input.io,input.signing,{id:target.id,requester:input.requester,target:target.origin}),state=fleetCollectStateV1({expiresAtMs:target.expiresAtMs,nowMs:input.now(),...result===undefined?{}:{result}}),row:FleetCollectRowV1={target:target.origin,id:target.id,state,...result===undefined?{}:{result}},key=`${state}/${result?.progress.done}/${result?.progress.current}`;
+   rows.set(target.id,row);
+   if(seen.get(target.id)!==key){seen.set(target.id,key);input.onUpdate?.(row);}
+  }
+  const all=[...rows.values()];
+  if(all.length===input.targets.length&&all.every(row=>final(row.state)))return{outcome:"finished",rows:input.targets.map(target=>rows.get(target.id)!)};
+  if(input.signal?.aborted===true){for(const target of input.targets)if(!final(rows.get(target.id)?.state??"requested"))input.io.remove(input.requester,fleetCollectNamesV1.request(target.id));return{outcome:"cancelled",rows:input.targets.map(target=>rows.get(target.id)!)};}
+  if(input.now()>=deadline)return{outcome:"timeout",rows:input.targets.map(target=>rows.get(target.id)!)};
+  await input.sleep(P.waitPollMilliseconds,input.signal).catch(()=>{});
+ }
+}
+
+/** 🗂️ What `repo fleet status` shows of the last collection of a worker, read from its `collect-last.json` (read only, unverified: it is a display, not a decision): the age of the answer, its state, the bytes it freed and whether it was a dry run; `null` when there is none or it is not a closed record.
+ * @see ./🧪️tests/🟦️.ts */
+export function fleetCollectLastV1(text:string|undefined,nowMs:number):Readonly<{id:string;ageSeconds:number;state:FleetCollectResultV1["state"];bytes:number;dryRun:boolean}>|null{
+ if(text===undefined)return null;
+ try{
+  const envelope=JSON.parse(text) as unknown;
+  if(fleetCollectProblemV1("ResultEnvelope",envelope)!==undefined)return null;
+  const result=(envelope as FleetCollectResultEnvelopeV1).result;
+  return Object.freeze({id:result.id,ageSeconds:Math.max(0,Math.floor((nowMs-(result.finishedAtMs??result.updatedAtMs))/1000)),state:result.state,bytes:result.bytes??0,dryRun:result.dryRun});
+ }catch{return null;}
+}
+/** 🗂️ The last collection of a worker as `repo fleet status` shows it. */
+export type FleetCollectLastV1=NonNullable<ReturnType<typeof fleetCollectLastV1>>;

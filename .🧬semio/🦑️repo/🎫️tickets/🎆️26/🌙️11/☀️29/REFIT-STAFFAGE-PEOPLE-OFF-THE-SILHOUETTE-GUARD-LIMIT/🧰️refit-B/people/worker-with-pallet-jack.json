@@ -18,5 +18,19 @@
   },
   "bodies": {
     "50": []
+  },
+  "notes": {
+    "50": {
+      "silhouette": {
+        "en": "Drawn as the body solids themselves, the same solid in the three views: the sleeves.",
+        "de": "Als die Körper selbst gezeichnet, derselbe Körper in den drei Ansichten: die Ärmel."
+      }
+    },
+    "200": {
+      "silhouette": {
+        "en": "Drawn as the body solids themselves, the same solid in the three views: the jacket with hem, zip and pockets.",
+        "de": "Als die Körper selbst gezeichnet, derselbe Körper in den drei Ansichten: die Jacke mit Saum, Reißverschluss und Taschen."
+      }
+    }
   }
 }

@@ -218,6 +218,31 @@ export type UiTranslationSchema = {
       readonly saved: UiLabelValue;
       readonly unavailable: UiLabelValue;
     };
+    readonly projection: {
+      readonly parallel: UiLabelValue;
+      readonly orthographic: UiLabelValue;
+      readonly axonometric: UiLabelValue;
+      readonly axonometricIsometric: UiLabelValue;
+      readonly axonometricDimetric: UiLabelValue;
+      readonly axonometricTrimetric: UiLabelValue;
+      readonly oblique: UiLabelValue;
+      readonly obliqueCabinet: UiLabelValue;
+      readonly obliqueCavalier: UiLabelValue;
+      readonly obliqueMilitary: UiLabelValue;
+      readonly perspective: UiLabelValue;
+      readonly onePoint: UiLabelValue;
+      readonly twoPoint: UiLabelValue;
+      readonly threePoint: UiLabelValue;
+      readonly curvilinear: UiLabelValue;
+      readonly viewPlan: UiLabelValue;
+      readonly viewTop: UiLabelValue;
+      readonly viewBottom: UiLabelValue;
+      readonly viewFront: UiLabelValue;
+      readonly viewBack: UiLabelValue;
+      readonly viewLeft: UiLabelValue;
+      readonly viewRight: UiLabelValue;
+      readonly free: UiLabelValue;
+    };
     readonly settings: {
       readonly tab: {
         readonly general: UiLabelValue;

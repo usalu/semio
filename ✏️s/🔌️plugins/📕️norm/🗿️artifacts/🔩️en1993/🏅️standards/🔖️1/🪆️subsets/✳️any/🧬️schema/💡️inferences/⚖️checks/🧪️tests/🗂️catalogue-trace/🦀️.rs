@@ -148,7 +148,7 @@ fn bow_rolled_and_simplified_ltb_and_frequency_are_reported_per_member() {
     assert!(!report.checks.iter().any(|c| c.id.starts_with("en1993.7.2.3.freq.")), "linear moment diagram: no uniform-load frequency");
     let parabolic = check_full_steel_structure(&docs[6]);
     let f1 = find(&parabolic, "en1993.7.2.3.freq.member-b1").computed.value;
-    close(f1, std::f64::consts::PI / 32.0 * (210.0e9 * 1.126e-4 / (8.0 * 40_000.0 / 16.0 / 9.81)).sqrt(), 1e-9, "f_1");
+    close(f1, std::f64::consts::PI / 32.0 * (210.0e9_f64 * 1.126e-4 / (8.0 * 40_000.0 / 16.0 / 9.81)).sqrt(), 1e-9, "f_1");
 }
 
 #[test]

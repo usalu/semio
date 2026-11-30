@@ -75,6 +75,7 @@ const TreeDataItemView = reactHostPort.memo(function TreeDataItemView(props: { r
       isSelected={isRowSelected}
       isHighlighted={isRowHighlighted}
       isHidden={item.isHidden}
+      disabled={item.disabled}
       isDragging={isDragging}
       isDragHandle={item.isDragHandle}
       defaultOpen={defaultOpen}

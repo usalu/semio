@@ -32,7 +32,7 @@ const pick = (id: string): Asset => catalogAssetsWithVolume([id]).find((a) => a.
 const SUBJECTS: readonly [string, Asset][] = [["sample figure", sampleFigure()], ["human: elderly-with-cane", pick("elderly-with-cane")], ["vehicle: delivery-van", pick("delivery-van")], ["component: duct-fan", pick("duct-fan")]];
 const sceneOf = (asset: Asset, view: "light-solid" | "dark-line" = "light-solid"): { scene: DrawingScene; state: ReturnType<typeof evaluate> } => {
   const state = evaluate(asset, { kind: "pose", pose: asset.presentation.defaultPose }, { kind: "scale", scale: { denominator: SCALE } });
-  return { scene: depict(state, defaultDepictionOptions(view, "en", SCALE, "axonometric")), state };
+  return { scene: depict(state, defaultDepictionOptions("realistic", view, "en", SCALE, "axonometric")), state };
 };
 
 describe("🧊️ SVG of the axonometric view", () => {
@@ -152,7 +152,7 @@ describe("🧊️ DWG of the axonometric view", () => {
     configureDwg({});
     await withScratch(async (out) => {
       const asset = pick("duct-fan");
-      const base = ["--asset", asset.id, "--pose", asset.presentation.defaultPose, "--view", "light-solid", "--scale", `${SCALE}`, "--lang", "en", "--out", out, "--viewpoint", "axonometric", "--format", "dwg"];
+      const base = ["--style", "realistic", "--asset", asset.id, "--pose", asset.presentation.defaultPose, "--view", "light-solid", "--scale", `${SCALE}`, "--lang", "en", "--out", out, "--viewpoint", "axonometric", "--format", "dwg"];
       const progress: string[] = [];
       const [file] = await runExport(parseArguments(base), undefined, { progress: (_done, _total, label) => void progress.push(label.en) });
       expect(file).toContain("axonometric");
@@ -173,11 +173,11 @@ describe("🧊️ the export command writes the axonometric view", () => {
   it("writes SVG, PDF and DXF whose names carry the viewpoint, and reports progress", async () => {
     await withScratch(async (out) => {
       const asset = pick("duct-fan");
-      const base = ["--asset", asset.id, "--pose", asset.presentation.defaultPose, "--view", "light-solid", "--scale", `${SCALE}`, "--lang", "en", "--out", out, "--viewpoint", "axonometric"];
+      const base = ["--style", "realistic", "--asset", asset.id, "--pose", asset.presentation.defaultPose, "--view", "light-solid", "--scale", `${SCALE}`, "--lang", "en", "--out", out, "--viewpoint", "axonometric"];
       const progress: number[] = [];
       const written: string[] = [];
       for (const format of ["svg", "pdf", "dxf"]) written.push(...(await runExport(parseArguments([...base, "--format", format, ...(format === "svg" ? ["--camera", "dimetric"] : [])]), undefined, { progress: (done) => void progress.push(done) })));
-      expect(written.map((w) => w.replace(`${out}/`, ""))).toEqual([`${asset.id}-${asset.presentation.defaultPose}-light-solid-axonometric-dimetric-1to${SCALE}-frame-000000.svg`, `${asset.id}-${asset.presentation.defaultPose}-light-solid-axonometric-1to${SCALE}.pdf`, `${asset.id}-${asset.presentation.defaultPose}-light-solid-axonometric-1to${SCALE}-frame-000000.dxf`]);
+      expect(written.map((w) => w.replace(`${out}/`, ""))).toEqual([`${asset.id}-${asset.presentation.defaultPose}-light-solid-realistic-axonometric-dimetric-1to${SCALE}-frame-000000.svg`, `${asset.id}-${asset.presentation.defaultPose}-light-solid-realistic-axonometric-1to${SCALE}.pdf`, `${asset.id}-${asset.presentation.defaultPose}-light-solid-realistic-axonometric-1to${SCALE}-frame-000000.dxf`]);
       for (const file of written) expect(existsSync(file) && readFileSync(file).length > 500, file).toBe(true);
       expect(readFileSync(written[0]!, "utf8")).toContain('axonometric-kind="dimetric"');
       expect(progress.length).toBeGreaterThan(0);

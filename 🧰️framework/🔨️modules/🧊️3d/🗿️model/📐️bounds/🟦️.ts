@@ -30,6 +30,7 @@ export function boundsOf(document: ModelDocument, selector?: PoseSelector, optio
     const skin = node.skin === undefined ? undefined : skins.get(node.skin);
     const palette = skin?.joints.map((j, k) => multiply4(world[j]!, skin.inverseBind[k]! as readonly number[]));
     for (const p of mesh.primitives) {
+      if (p.shell === true) continue;
       const skinned = palette !== undefined && p.joints !== undefined && p.weights !== undefined;
       const matrix = world[node.id]!;
       for (let v = 0; v < p.positions.length / 3; v++) {

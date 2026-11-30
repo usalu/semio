@@ -6,10 +6,30 @@
 //! Chart conventions: a pole (or apex) is a boundary LINE of the chart, so one vertex stands for many nodes, one per `u` it is
 //! attached at; a seam is one edge whose two sides are the same region, so the cycles on its two sides are one face.
 
-use super::*;
+use std::collections::{HashMap, HashSet};
+use semio_framework_3d_brep_curve::curve_ops::closest_parameter;
+use semio_framework_3d_brep_queries::bounding_volume::face_aabb;
+use semio_framework_3d_brep_queries::classification::{point_in_face_uv, point_in_face_uv_closure};
+use semio_framework_3d_brep_curve::Curve2;
+use semio_framework_3d_brep_intersect::IntCurve;
+use semio_framework_3d_brep_representation::arena::{ArenaId, CoedgeId, Curve2Id, EdgeId, FaceId, LoopId, SolidId, VertexId};
+use semio_framework_3d_brep_representation::error::{BooleanError, KernelError, ValidationIssue};
+use semio_framework_3d_brep_representation::topology::history::OpRecorder;
+use semio_framework_3d_brep_representation::topology::Body;
+use semio_framework_3d_brep_surface::Surface;
+use semio_framework_3d_brep_tolerance::Tol;
+use semio_framework_3d_brep_vector::{Pnt2, Pnt3, Vec2, Vec3};
+
+#[path = "📌️clip-endpoint-snapping/🦀️.rs"]
+pub mod clip_endpoint_snapping;
+#[path = "✂️scoping-and-clip-curves/🦀️.rs"]
+mod scoping_and_clip_curves;
+pub use scoping_and_clip_curves::{clip_intcurve_to_faces, curve3_extent, intcurve_finite_bracket, issues_scoped_to_new_solids, nearest_boundary_curve, nearest_transversal_boundary_curve, outer_boundary_curves, point_in_face_uv_periodic};
+use semio_framework_3d_brep_representation::arena::Curve3Id;
 use {semio_framework_3d_brep_construction::euler::{add_face, split_edge_with_vertex}, semio_framework_3d_brep_representation::topology::make_loop};
 use semio_framework_3d_brep_curve::curve_ops::{interpolate_curve, ParamMethod};
 use semio_framework_3d_brep_curve::Curve3;
+use semio_framework_3d_brep_vector::matrix::Frame3;
 use semio_framework_3d_brep_surface::surface_ops::closest_uv;
 use std::f64::consts::{PI, TAU};
 
@@ -84,6 +104,7 @@ struct Graph {
     chart: Chart,
     pcurves: HashMap<Curve2Id, Curve2>,
     nodes: HashMap<NodeKey, usize>,
+    keys: Vec<NodeKey>,
     halves: Vec<Half>,
     outgoing: Vec<Vec<usize>>,
 }
@@ -112,12 +133,13 @@ impl Graph {
         let index = *self.nodes.entry(key).or_insert(next);
         if index == self.outgoing.len() {
             self.outgoing.push(Vec::new());
+            self.keys.push(key);
         }
         index
     }
 
     fn add_half(&mut self, body: &Body, edge: EdgeId, forward: bool, pcurve: Curve2Id, prange: (f64, f64)) -> Result<usize, KernelError> {
-        let data = body.edges.get(edge).ok_or_else(|| KernelError::MissingEntity(format!("edge {edge}")))?;
+        let data = body.edges.get(edge).ok_or_else(|| KernelError::MissingEntity(format!("edge {edge} [add_half]")))?;
         let curve = self.pcurves.get(&pcurve).ok_or_else(|| KernelError::MissingEntity(format!("curve2 {pcurve}")))?;
         let (t_start, t_end) = if forward { prange } else { (prange.1, prange.0) };
         let (a, b) = (curve.eval(t_start), curve.eval(t_end));
@@ -165,10 +187,43 @@ impl Graph {
         (normalize(d1.y.atan2(d1.x)), (d1.x * d2.y - d1.y * d2.x) / (speed * speed * speed))
     }
 
+    /// 🧭️ The successor of `half` when it ends on a cone apex: the apex is a chart line, not a point, so the rotation there is read along it — the region lies on the increasing-azimuth side of a ruling that runs down into the apex, so the walk continues up the ruling at the next larger azimuth (a full turn when it is the only one, which closes the seam).
+    fn next_around_apex(&self, half: &Half) -> Option<usize> {
+        if !matches!(self.chart.surface, Surface::Cone { .. }) {
+            return None;
+        }
+        let at = self.keys[half.to];
+        if at.1 == NO_POLE {
+            return None;
+        }
+        let azimuth = |key: NodeKey| key.1 as f64 / 1e7;
+        let arrival = azimuth(at);
+        let mut best: Option<(f64, usize)> = None;
+        for (node, key) in self.keys.iter().enumerate() {
+            if key.0 != at.0 || key.1 == NO_POLE {
+                continue;
+            }
+            for &candidate in &self.outgoing[node] {
+                let mut turn = (azimuth(*key) - arrival).rem_euclid(TAU);
+                if turn < 1e-6 || TAU - turn < 1e-6 || Some(candidate) == half.twin {
+                    turn = TAU;
+                }
+                if best.is_none_or(|(d, _)| turn < d) {
+                    best = Some((turn, candidate));
+                }
+            }
+        }
+        best.map(|(_, candidate)| candidate)
+    }
+
+    /// 🧭️ The half that follows `index` around its face: the first one met turning clockwise from the way back, and of several that leave in the same direction (a circle touching a straight edge, two curves tangent at a node) the one that curves most to the left, since it lies the farthest anticlockwise just past the node.
     fn next(&self, index: usize) -> Option<usize> {
         let half = &self.halves[index];
+        if let Some(chosen) = self.next_around_apex(half) {
+            return Some(chosen);
+        }
         let (reference, reference_curvature) = self.leave(half, true);
-        let mut best: Option<(f64, usize)> = None;
+        let mut best: Option<(f64, f64, usize)> = None;
         for &candidate in &self.outgoing[half.to] {
             let (angle, curvature) = self.leave(&self.halves[candidate], false);
             let mut delta = normalize(reference - angle);
@@ -177,11 +232,11 @@ impl Graph {
             } else if delta < TANGENT_EPSILON || delta > TAU - TANGENT_EPSILON {
                 delta = if curvature < reference_curvature { 1e-10 * (1.0 + (reference_curvature - curvature).abs()) } else { TAU - 1e-10 * (1.0 + (curvature - reference_curvature).abs()) };
             }
-            if best.is_none_or(|(d, _)| delta < d) {
-                best = Some((delta, candidate));
+            if best.is_none_or(|(d, k, _)| delta < d - TANGENT_EPSILON || ((delta - d).abs() <= TANGENT_EPSILON && curvature > k)) {
+                best = Some((delta, curvature, candidate));
             }
         }
-        best.map(|(_, candidate)| candidate)
+        best.map(|(.., candidate)| candidate)
     }
 
     fn trace(&self) -> Result<Vec<Vec<usize>>, KernelError> {
@@ -196,13 +251,13 @@ impl Graph {
             loop {
                 visited[cursor] = true;
                 cycle.push(cursor);
-                cursor = self.next(cursor).ok_or_else(|| KernelError::Boolean(BooleanError::ImprintFailed("imprint graph has a dead-end node".into())))?;
+                cursor = self.next(cursor).ok_or_else(|| KernelError::Boolean(BooleanError::ImprintFailed(format!("imprint graph has a dead-end node after half {cursor} on a {}:{} nodes {:?}", format!("{:?}", self.chart.surface).split([' ', '{']).next().unwrap_or("surface"), self.halves.iter().enumerate().map(|(i, h)| format!(" #{i}:e{} {}{}->{} ({:.2},{:.2})->({:.2},{:.2}) twin {:?}", h.edge, if h.forward { '+' } else { '-' }, h.from, h.to, h.start.0, h.start.1, h.end.0, h.end.1, h.twin)).collect::<String>(), self.keys))))?;
                 if cursor == start {
                     break;
                 }
                 if visited[cursor] {
                     let listing = self.halves.iter().enumerate().map(|(i, h)| format!(" #{i}:e{} {}{}->{} ({:.2},{:.2})->({:.2},{:.2}) twin {:?} out {:.3} in {:.3}", h.edge, if h.forward { '+' } else { '-' }, h.from, h.to, h.start.0, h.start.1, h.end.0, h.end.1, h.twin, self.leave(h, false).0, self.leave(h, true).0)).collect::<String>();
-                    return Err(KernelError::Boolean(BooleanError::ImprintFailed(format!("imprint graph cycle re-entered itself at half {cursor} from start {start} on a {}:{listing} nodes {:?}", format!("{:?}", self.chart.surface).split([' ', '{']).next().unwrap_or("surface"), { let mut nodes: Vec<(usize, u32, i8, i8)> = self.nodes.iter().map(|(k, &i)| (i, k.0, k.2, k.3)).collect(); nodes.sort(); nodes }))));
+                    return Err(KernelError::Boolean(BooleanError::ImprintFailed(format!("imprint graph cycle re-entered itself at half {cursor} from start {start} path {cycle:?} on a {}:{listing} nodes {:?}", format!("{:?}", self.chart.surface).split([' ', '{']).next().unwrap_or("surface"), { let mut nodes: Vec<(usize, u32, i8, i8)> = self.nodes.iter().map(|(k, &i)| (i, k.0, k.2, k.3)).collect(); nodes.sort(); nodes }))));
                 }
             }
             cycles.push(cycle);
@@ -249,7 +304,7 @@ impl Graph {
             });
             let (t_start, t_end) = if half.forward { half.prange } else { (half.prange.1, half.prange.0) };
             let curve = &self.pcurves[&half.pcurve];
-            const SAMPLES: usize = 8;
+            const SAMPLES: usize = 64;
             for k in 0..SAMPLES {
                 let p = curve.eval(t_start + (t_end - t_start) * k as f64 / SAMPLES as f64);
                 polygon.push((p.x + shift.0, p.y + shift.1));
@@ -261,9 +316,8 @@ impl Graph {
         let (first, last) = (polygon.first().copied().unwrap_or((0.0, 0.0)), cursor.unwrap_or((0.0, 0.0)));
         let scale = polygon.iter().fold(1.0f64, |m, p| m.max(p.0.abs()).max(p.1.abs()));
         if (first.0 - last.0).abs() > 1e-6 * scale || (first.1 - last.1).abs() > 1e-6 * scale {
-            let _ = body;
             return Err(KernelError::Boolean(BooleanError::ImprintFailed(format!("a traced boundary does not close in the face's parameter chart (gap {:.3e}, {:.3e}; {} half-edge(s) on a {})", last.0 - first.0, last.1 - first.1, halves.len(), format!("{:?}", self.chart.surface).split([' ', '{']).next().unwrap_or("surface"))
-                + &halves.iter().take(6).map(|&h| { let half = &self.halves[h]; format!(" [{} {}->{} ({:.3},{:.3})->({:.3},{:.3}) shift {:?}]", half.edge, half.from, half.to, half.start.0, half.start.1, half.end.0, half.end.1, shifts.get(halves.iter().position(|&x| x == h).unwrap_or(0))) }).collect::<String>())));
+                + &halves.iter().take(6).map(|&h| { let half = &self.halves[h]; format!(" [{} {}{}->{} ({:.3},{:.3})->({:.3},{:.3}) shift {:?} v0={:?} v1={:?} keys {:?}->{:?}]", half.edge, if half.forward { '+' } else { '-' }, half.from, half.to, half.start.0, half.start.1, half.end.0, half.end.1, shifts.get(halves.iter().position(|&x| x == h).unwrap_or(0)), body.edges.get(half.edge).and_then(|e| body.vertices.get(e.v0)).map(|v| (v.position.x as f32, v.position.y as f32, v.position.z as f32)), body.edges.get(half.edge).and_then(|e| body.vertices.get(e.v1)).map(|v| (v.position.x as f32, v.position.y as f32, v.position.z as f32)), self.keys[half.from], self.keys[half.to]) }).collect::<String>())));
         }
         let area = 0.5 * polygon.iter().enumerate().map(|(i, p)| { let q = polygon[(i + 1) % polygon.len()]; p.0 * q.1 - q.0 * p.1 }).sum::<f64>();
         Ok(Ring { halves, shifts, polygon, area })
@@ -291,12 +345,17 @@ impl Graph {
     }
 }
 
-/// 🧭️ The p-curve of boundary coedge `edge` when the coedge carries none: a uniform-parameter fit on `surface`.
+/// 🧭️ The p-curve of boundary coedge `edge` when the coedge carries none: a uniform-parameter fit on `surface`. A closed edge that winds against the chart (a circle run opposite to its surface's angle) is lifted into the chart's own window `[0, 2π]` like every primitive's boundary, so a loop through a pole or apex finds its seam halves at the periods the polygon walk expects.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-pub(super) fn fitted_pcurve(surface: &Surface, curve: &Curve3, (t0, t1): (f64, f64), tol: f64) -> (Curve2, (f64, f64)) {
+pub fn fitted_pcurve(surface: &Surface, curve: &Curve3, (t0, t1): (f64, f64), tol: f64) -> (Curve2, (f64, f64)) {
     if let (Surface::Plane { frame }, Curve3::Line { origin, dir }) = (surface, curve) {
         let (o, d) = (frame.to_local(*origin), frame.to_local_vector(*dir));
         return (Curve2::Line { origin: Pnt2::new(o.x, o.y), dir: Vec2::new(d.x, d.y) }, (t0, t1));
+    }
+    if let Surface::Plane { frame } = surface {
+        if let Some(exact) = planar_conic_pcurve(frame, curve, (t0, t1)) {
+            return exact;
+        }
     }
     let domain = surface.domain();
     let mut samples = 8usize;
@@ -327,6 +386,14 @@ pub(super) fn fitted_pcurve(surface: &Surface, curve: &Curve3, (t0, t1): (f64, f
                 uv[i].1 = unwrap_to(uv[i - 1].1, uv[i].1);
             }
         }
+        for (axis, periodic) in [(0usize, surface.is_u_periodic()), (1, surface.is_v_periodic())] {
+            let value = |p: &(f64, f64, bool)| if axis == 0 { p.0 } else { p.1 };
+            let (low, high) = uv.iter().fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), p| (lo.min(value(p)), hi.max(value(p))));
+            if periodic && high - low >= TAU * (1.0 - 1e-9) && low < -1e-9 {
+                let lift = ((-low) / TAU - 1e-9).ceil() * TAU;
+                uv.iter_mut().for_each(|p| if axis == 0 { p.0 += lift } else { p.1 += lift });
+            }
+        }
         let points: Vec<Pnt3> = uv.iter().map(|p| Pnt3::new(p.0, p.1, 0.0)).collect();
         if let Some(fit) = interpolate_curve(&points, 3, ParamMethod::Uniform, None, false) {
             let pcurve = Curve2::Nurbs { knots: fit.knots.clone(), controls: fit.controls.iter().map(|p| Pnt2::new(p.x, p.y)).collect(), weights: fit.weights.clone() };
@@ -347,9 +414,68 @@ pub(super) fn fitted_pcurve(surface: &Surface, curve: &Curve3, (t0, t1): (f64, f
     }
 }
 
+/// 🧭️ The EXACT p-curve of a circle or ellipse lying in the plane `frame`: the conic's image in the plane's chart is the ellipse `c + cos t · A + sin t · B` over the very parameter `t` of the 3D curve, so the same-parameter law holds identically and the tangent at every point (which decides the rotation order of a circle that touches a straight boundary edge, where a fitted interpolation errs by the fit tolerance) is exact. A reflected chart runs the ellipse backwards, which the parameter `-t` over the reversed range expresses.
+// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+fn planar_conic_pcurve(frame: &Frame3, curve: &Curve3, (t0, t1): (f64, f64)) -> Option<(Curve2, (f64, f64))> {
+    let (origin, x, y) = match curve {
+        Curve3::Circle { frame, radius } => (frame.origin, frame.x * *radius, frame.y * *radius),
+        Curve3::Ellipse { frame, major_radius, minor_radius } => (frame.origin, frame.x * *major_radius, frame.y * *minor_radius),
+        _ => return None,
+    };
+    let (center, a, b) = (frame.to_local(origin), frame.to_local_vector(x), frame.to_local_vector(y));
+    let scale = a.norm().max(b.norm());
+    if center.z.abs() > 1e-9 * scale.max(1.0) || a.z.abs() > 1e-9 * scale || b.z.abs() > 1e-9 * scale {
+        return None;
+    }
+    let (a2, b2) = (Vec2::new(a.x, a.y), Vec2::new(b.x, b.y));
+    let reflected = a2.perp().x * b2.x + a2.perp().y * b2.y < 0.0;
+    let conic = Curve2::Ellipse { center: Pnt2::new(center.x, center.y), x_axis: a2, major_radius: a2.norm(), minor_radius: b2.norm() };
+    Some(if reflected { (conic, (-t0, -t1)) } else { (conic, (t0, t1)) })
+}
+
+/// 🔀 One clipped piece of an intersection curve queued for imprint on one original face: `edge_id` is shared verbatim between the
+/// two originating faces' queues (built once, used twice), so the two resulting halves share topology, not just geometry.
+/// `pcurve_id` over `prange` is this face's own p-curve of that edge, in the edge's own order.
+#[derive(Clone, Copy)]
+pub struct Pending {
+    pub edge_id: EdgeId,
+    pub pcurve_id: Curve2Id,
+    pub prange: (f64, f64),
+    /// ✂️ A marker, not a piece: the imprint runs along this seam edge of the face, so the face must be cut open there instead of merged across it.
+    pub cut_only: bool,
+}
+
+semio_framework_value::artifact_retire_leaf!(Pending);
+
+/// 🧭️ Unwraps the periodic angle `u` to the branch nearest `prev`.
+pub fn unwrap_to(prev: f64, u: f64) -> f64 {
+    let tau = std::f64::consts::TAU;
+    let diff = u - prev;
+    prev + diff - tau * ((diff + std::f64::consts::PI) / tau).floor()
+}
+
+/// 🧭️ An existing boundary edge that splitting a face cut in two: the old id (now dead), its two replacements and the fraction of its range the cut fell at, so every imprint piece still queued on the old edge can be re-pointed.
+#[derive(Clone, Copy)]
+pub struct EdgeSplit {
+    pub old: EdgeId,
+    pub first: EdgeId,
+    pub second: EdgeId,
+    pub fraction: f64,
+}
+
+/// 🧭️ [`split_edge_with_vertex`] that remembers the cut.
+// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+fn record_split(body: &mut Body, edge: EdgeId, t: f64, vertex: VertexId, rec: &mut OpRecorder, splits: &mut Vec<EdgeSplit>) {
+    let range = body.edges.get(edge).map(|e| e.range);
+    let (first, second) = split_edge_with_vertex(body, edge, t, vertex, rec);
+    if let Some((lo, hi)) = range {
+        splits.push(EdgeSplit { old: edge, first, second, fraction: (t - lo) / (hi - lo) });
+    }
+}
+
 /// 🧭️ Makes `vertex` (the end of a queued piece, at chart point `uv`) a vertex of the face's boundary when it lies on that boundary.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn attach_to_boundary(body: &mut Body, face: FaceId, chart: &Chart, vertex: VertexId, uv: Pnt2, tol: f64, rec: &mut OpRecorder) -> Result<(), KernelError> {
+fn attach_to_boundary(body: &mut Body, face: FaceId, chart: &Chart, vertex: VertexId, uv: Pnt2, tol: f64, rec: &mut OpRecorder, splits: &mut Vec<EdgeSplit>) -> Result<(), KernelError> {
     let linear = tol.max(1e-9);
     let key = chart.key(vertex, uv);
     let position = body.vertices.get(vertex).ok_or_else(|| KernelError::MissingEntity(format!("vertex {vertex}")))?.position;
@@ -380,7 +506,7 @@ fn attach_to_boundary(body: &mut Body, face: FaceId, chart: &Chart, vertex: Vert
                 if u > low + 1e-9 && u < high - 1e-9 {
                     let s = (u - u_a) / (u_b - u_a);
                     let t = edge.range.0 + (edge.range.1 - edge.range.0) * s;
-                    split_edge_with_vertex(body, coedge.edge, t, vertex, rec);
+                    record_split(body, coedge.edge, t, vertex, rec, splits);
                     return Ok(());
                 }
             }
@@ -403,7 +529,7 @@ fn attach_to_boundary(body: &mut Body, face: FaceId, chart: &Chart, vertex: Vert
         }
     }
     if let Some((edge, t, _)) = best {
-        split_edge_with_vertex(body, edge, t, vertex, rec);
+        record_split(body, edge, t, vertex, rec, splits);
     }
     Ok(())
 }
@@ -411,8 +537,8 @@ fn attach_to_boundary(body: &mut Body, face: FaceId, chart: &Chart, vertex: Vert
 /// 🧭️ Replaces `face` by the faces its boundary rings and the imprint `pieces` queued on it partition it into; the first is `face`
 /// itself. A face without pieces is returned untouched.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-pub(super) fn split_face(body: &mut Body, face: FaceId, pieces: &[Pending], tol: f64, rec: &mut OpRecorder) -> Result<Vec<FaceId>, KernelError> {
-    let cut_seams: HashSet<EdgeId> = pieces.iter().filter(|piece| piece.cut_only).map(|piece| piece.edge_id).collect();
+pub fn split_face(body: &mut Body, face: FaceId, pieces: &[Pending], tol: f64, rec: &mut OpRecorder, splits: &mut Vec<EdgeSplit>) -> Result<Vec<FaceId>, KernelError> {
+    let cut_seams: HashSet<Curve3Id> = pieces.iter().filter(|piece| piece.cut_only).filter_map(|piece| body.edges.get(piece.edge_id).map(|edge| edge.curve)).collect();
     let pieces: Vec<Pending> = pieces.iter().copied().filter(|piece| !piece.cut_only).collect();
     let pieces = pieces.as_slice();
     if pieces.is_empty() && cut_seams.is_empty() {
@@ -423,12 +549,12 @@ pub(super) fn split_face(body: &mut Body, face: FaceId, pieces: &[Pending], tol:
     let chart = Chart::new(surface.clone());
     ensure_boundary_pcurves(body, face, &surface, tol)?;
     for piece in pieces {
-        let edge = body.edges.get(piece.edge_id).ok_or_else(|| KernelError::MissingEntity(format!("edge {}", piece.edge_id)))?.clone();
+        let edge = body.edges.get(piece.edge_id).ok_or_else(|| KernelError::MissingEntity(format!("edge {} [piece]", piece.edge_id)))?.clone();
         let pcurve = body.curves2.get(piece.pcurve_id).ok_or_else(|| KernelError::MissingEntity(format!("curve2 {}", piece.pcurve_id)))?.clone();
-        attach_to_boundary(body, face, &chart, edge.v0, pcurve.eval(piece.prange.0), tol, rec)?;
-        attach_to_boundary(body, face, &chart, edge.v1, pcurve.eval(piece.prange.1), tol, rec)?;
+        attach_to_boundary(body, face, &chart, edge.v0, pcurve.eval(piece.prange.0), tol, rec, splits)?;
+        attach_to_boundary(body, face, &chart, edge.v1, pcurve.eval(piece.prange.1), tol, rec, splits)?;
     }
-    let mut graph = Graph { chart, pcurves: HashMap::new(), nodes: HashMap::new(), halves: Vec::new(), outgoing: Vec::new() };
+    let mut graph = Graph { chart, pcurves: HashMap::new(), nodes: HashMap::new(), keys: Vec::new(), halves: Vec::new(), outgoing: Vec::new() };
     let mut boundary: Vec<usize> = Vec::new();
     for loop_id in face_data.outer.into_iter().chain(face_data.inners.iter().copied()) {
         for cid in body.loop_coedges(loop_id) {
@@ -440,7 +566,7 @@ pub(super) fn split_face(body: &mut Body, face: FaceId, pieces: &[Pending], tol:
     }
     for (a, &x) in boundary.iter().enumerate() {
         for &y in &boundary[a + 1..] {
-            if !cut_seams.contains(&graph.halves[x].edge) && graph.halves[x].edge == graph.halves[y].edge && graph.halves[x].forward != graph.halves[y].forward && graph.halves[x].twin.is_none() && graph.halves[y].twin.is_none() {
+            if !body.edges.get(graph.halves[x].edge).is_some_and(|edge| cut_seams.contains(&edge.curve)) && graph.halves[x].edge == graph.halves[y].edge && graph.halves[x].forward != graph.halves[y].forward && graph.halves[x].twin.is_none() && graph.halves[y].twin.is_none() {
                 graph.halves[x].twin = Some(y);
                 graph.halves[y].twin = Some(x);
                 graph.halves[x].seam = true;
@@ -536,13 +662,13 @@ pub(super) fn split_face(body: &mut Body, face: FaceId, pieces: &[Pending], tol:
 
 /// 🧭️ Gives every boundary coedge of `face` a p-curve, fitting the ones a hand-built ring left without.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-pub(super) fn ensure_boundary_pcurves(body: &mut Body, face: FaceId, surface: &Surface, tol: f64) -> Result<(), KernelError> {
+pub fn ensure_boundary_pcurves(body: &mut Body, face: FaceId, surface: &Surface, tol: f64) -> Result<(), KernelError> {
     for cid in body.face_coedges(face) {
         let Some(coedge) = body.coedges.get(cid).cloned() else { continue };
         if coedge.pcurve.is_some() {
             continue;
         }
-        let edge = body.edges.get(coedge.edge).ok_or_else(|| KernelError::MissingEntity(format!("edge {}", coedge.edge)))?.clone();
+        let edge = body.edges.get(coedge.edge).ok_or_else(|| KernelError::MissingEntity(format!("edge {} [pcurves]", coedge.edge)))?.clone();
         let curve = body.curves3.get(edge.curve).ok_or_else(|| KernelError::MissingEntity(format!("curve {}", edge.curve)))?.clone();
         let (pcurve, prange) = fitted_pcurve(surface, &curve, edge.range, edge.tol.value().min(tol) * 0.5);
         let id = body.curves2.insert(pcurve);

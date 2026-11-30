@@ -309,6 +309,7 @@
         "linux"
       ],
       "platformCauses": [
+        "python3-command",
         "permission-bits"
       ]
     },
@@ -869,6 +870,22 @@
       ]
     },
     {
+      "id": "build-fleet-collect",
+      "budgetMs": 300000,
+      "typecheck": "none",
+      "trees": [
+        "🧺️fleet-collect"
+      ],
+      "platforms": [
+        "darwin",
+        "linux"
+      ],
+      "platformCauses": [
+        "python3-command",
+        "symlink"
+      ]
+    },
+    {
       "id": "build-test-file",
       "budgetMs": 300000,
       "typecheck": "none",
@@ -876,6 +893,7 @@
         "🔬️test-file",
         "🔬️typecheck",
         "🚉️land",
+        "🛰️fleet-run",
         "🦀️rust-change"
       ],
       "platforms": [
@@ -900,6 +918,21 @@
       ],
       "platformCauses": [
         "posix-program"
+      ]
+    },
+    {
+      "id": "build-claims",
+      "budgetMs": 300000,
+      "typecheck": "none",
+      "trees": [
+        "🏷️claims"
+      ],
+      "platforms": [
+        "darwin",
+        "linux"
+      ],
+      "platformCauses": [
+        "python3-command"
       ]
     },
     {

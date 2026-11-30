@@ -130,7 +130,7 @@ fn final_close_then_display_open_restores_an_active_persisted_window() {
     ChromeViewCtx::of(&mut shell).plan_dock_windows(Rect::new(0.0, 0.0, 800.0, 600.0), &theme, &mut atlas);
     assert_eq!(shell.dock.dock_drop_bodies.len(), 1, "an empty dock remains a full drop target");
     assert!(shell.dock.dock_window_plan.is_empty(), "an empty drop target never becomes an empty-id window");
-    assert!(shell.dock.open_display_window("main", Some("top"), &mut shell.settle, &shell.docs, &mut shell.windows));
+    assert!(shell.dock.open_display_window("main", Some("top"), &mut shell.settle, &shell.docs, &mut shell.windows, false));
     assert_eq!(shell.windows.active_window_id.as_deref(), Some("main-2"));
     assert_eq!(shell.dock.dock.collect_window_ids(), vec!["main-2"]);
     assert_eq!(shell.windows.world_projection_template.get("main-2").map(String::as_str), Some("top"));

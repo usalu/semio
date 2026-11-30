@@ -19,14 +19,26 @@ fn plate_section(h: f64, b: f64, tf: f64, tw: f64) -> cat::ISection {
     cat::ISection { h, b, tf, tw, a: 2.0 * b * tf + hw * tw, i_y: (b * h.powi(3) - (b - tw) * hw.powi(3)) / 12.0 }
 }
 
-/// 🧱️ The steel section of a case: the rolled IPE300 catalogue row when the case carries root fillets, else the plate model.
+/// 🌀️ The rolled I-section with root radius `r`: the three plates plus the four fillets, each of area (1 − π/4)·r² with its centroid (10 − 3π)/(3(4 − π))·r from the flange face and the second moment (1 − 5π/16)·r⁴ about the axis along that face.
+fn rolled_section(h: f64, b: f64, tf: f64, tw: f64, r: f64) -> cat::ISection {
+    let plates = plate_section(h, b, tf, tw);
+    let pi = std::f64::consts::PI;
+    let (fillet, centroid, own) = ((1.0 - pi / 4.0) * r * r, (10.0 - 3.0 * pi) / (3.0 * (4.0 - pi)) * r, (1.0 - 5.0 * pi / 16.0) * r.powi(4));
+    let z = h / 2.0 - tf;
+    cat::ISection { a: plates.a + 4.0 * fillet, i_y: plates.i_y + 4.0 * (z * z * fillet - 2.0 * z * fillet * centroid + own), ..plates }
+}
+
+/// 🧱️ The steel section of a case: the plate model without root fillets, the tabulated IPE300 row when the fillets belong to it, else the rolled section with the case's root radius.
 fn steel_section(inputs: &Inputs) -> cat::ISection {
-    let plates = plate_section(inputs.num("h"), inputs.num("b"), inputs.num("tf"), inputs.num("tw"));
-    if inputs.opt("r").unwrap_or(0.0) <= 0.0 {
-        return plates;
+    let (h, b, tf, tw) = (inputs.num("h"), inputs.num("b"), inputs.num("tf"), inputs.num("tw"));
+    let radius = inputs.opt("r").unwrap_or(0.0);
+    if radius <= 0.0 {
+        return plate_section(h, b, tf, tw);
     }
-    assert!((plates.h - IPE300.h).abs() + (plates.b - IPE300.b).abs() + (plates.tf - IPE300.tf).abs() + (plates.tw - IPE300.tw).abs() < 1e-9, "root fillets are tabulated for the IPE300 row only");
-    IPE300
+    if (h - IPE300.h).abs() + (b - IPE300.b).abs() + (tf - IPE300.tf).abs() + (tw - IPE300.tw).abs() < 1e-9 {
+        return IPE300;
+    }
+    rolled_section(h, b, tf, tw, radius)
 }
 
 /// 🧩️ Transformed elastic section with the slab on top of the steel: n, A_eff, I_eff and the neutral axis measured from the steel bottom fibre through `cat::transformed` and `cat::modular_ratio`.

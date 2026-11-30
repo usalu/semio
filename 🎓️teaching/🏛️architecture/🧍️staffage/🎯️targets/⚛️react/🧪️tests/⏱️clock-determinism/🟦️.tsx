@@ -114,7 +114,7 @@ describe("⏱️ clock", () => {
 
   it("writes the markup of the frame it shows, byte for byte", () => {
     const clock = new StaffageClock({ fps: 30, durationS: 1, playing: false, reducedMotion: false });
-    const request = { view: "dark-line" as const, scale: { denominator: 100 }, language: "en" as const, viewpoint: "elevation" as const };
+    const request = { view: "dark-line" as const, style: "realistic" as const, scale: { denominator: 100 }, language: "en" as const, viewpoint: "elevation" as const };
     const { container } = render(<StaffageFigure asset={walker} clock={clock} live {...request} />);
     const ink = () => container.querySelector("[data-staffage-figure] > div")!.innerHTML;
     for (const frame of [0, 4, 9, 4]) {

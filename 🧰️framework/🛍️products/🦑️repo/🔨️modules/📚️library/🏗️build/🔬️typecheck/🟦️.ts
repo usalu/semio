@@ -13,7 +13,9 @@ import {refuseTypecheckV1,typecheckTextV1,type TypecheckLanguageV1} from "./📖
  * @see ./🧬️schema/🔣️.json */
 export type TypecheckPolicyV1=Readonly<typeof policy>;
 /** 📝️ The closed arguments of `repo typecheck`. */
-export type TypecheckOptionsV1=Readonly<{paths:readonly string[];json:boolean;dryRun:boolean;noImporters:boolean;allErrors:boolean;declarations:boolean;language:TypecheckLanguageV1|undefined}>;
+export type TypecheckOptionsV1=Readonly<{paths:readonly string[];json:boolean;dryRun:boolean;noImporters:boolean;allErrors:boolean;declarations:boolean;local:boolean;language:TypecheckLanguageV1|undefined}>;
+/** 📝️ The arguments a run reads: the options of the command without `--local`, which decides where the run happens and not how. */
+export type TypecheckRunOptionsV1=Omit<TypecheckOptionsV1,"local">;
 /** 🎯️ What the paths name: the files to check, the scripts and declarations to compare, one list per kind. */
 export type TypecheckTouchedV1=Readonly<{check:readonly string[];pairs:readonly Readonly<{script:string;declaration:string}>[]}>;
 /** 📋️ What a dry run prints: the touched files, their importers and the project each file is checked in. */
@@ -21,13 +23,15 @@ export type TypecheckPlanV1=Readonly<{version:1;touched:readonly string[];import
 /** 🩻️ One compiler diagnostic; `checked` is false when it lies in a file the call did not name or import-link. */
 export type TypecheckDiagnosticV1=Readonly<{file:string;line:number;column:number;code:string;message:string;checked:boolean}>;
 /** 📤️ The structured result of one run. */
-export type TypecheckResultV1=Readonly<{version:1;status:"passed"|"failed";seconds:number;files:number;importers:number;truncated:boolean;errors:number;elsewhere:number;drift:readonly (DeclarationDriftV1&Readonly<{declaration:string;script:string}>)[];diagnostics:readonly TypecheckDiagnosticV1[]}>;
+export type TypecheckResultV1=Readonly<{version:1;status:"passed"|"failed";seconds:number;files:number;importers:number;truncated:boolean;errors:number;elsewhere:number;drift:readonly (DeclarationDriftV1&Readonly<{declaration:string;script:string}>)[];diagnostics:readonly TypecheckDiagnosticV1[];ran?:TypecheckRanV1}>;
+/** 📍️ Where a run happened: on a fleet worker (its name and the seconds) or here with the reason. */
+export type TypecheckRanV1=Readonly<{where:"fleet"|"local";worker?:string;seconds?:number;reason:string;detail:string}>;
 /** 🔌️ What the compiler step needs and gives back; tests replace it. */
 export type TypecheckCompileV1=(request:Readonly<{root:string;script:string;configuration:string;timeoutMs:number;heapMegabytes:number;signal?:AbortSignal}>)=>Promise<Readonly<{status:number|null;output:string}>>;
 /** 🧰️ What the run touches besides the checkout; tests replace them. */
 export type TypecheckPortsV1=Readonly<{cacheDirectory?:string;compile?:TypecheckCompileV1;ensureCompiler?:(signal?:AbortSignal)=>Promise<void>;notice?:(line:string)=>void;signal?:AbortSignal;now?:()=>number}>;
 
-const rules=policy as TypecheckPolicyV1,valued=["--lang"] as const,plain=["--json","--dry-run","--no-importers","--all-errors","--declarations"] as const;
+const rules=policy as TypecheckPolicyV1,valued=["--lang"] as const,plain=["--json","--dry-run","--no-importers","--all-errors","--declarations","--local"] as const;
 const posix=(path:string):string=>path.split(sep).join("/");
 const endsWithAny=(file:string,extensions:readonly string[]):boolean=>extensions.some(extension=>file.endsWith(extension));
 
@@ -40,6 +44,12 @@ export function readTypecheckPolicyV1(value:unknown=policy):TypecheckPolicyV1{
 
 /** 🚩️ The option names the parser accepts, so the operations catalogue can be checked against it. */
 export function typecheckOptionNamesV1():{valued:readonly string[];plain:readonly string[]}{return {valued:valued,plain:plain};}
+
+/** 🏴️ The plain options a call set, in declaration order (never the language). */
+export function typecheckSetFlagsV1(options:TypecheckOptionsV1):readonly string[]{
+ const set:Readonly<Record<string,boolean>>={"--json":options.json,"--dry-run":options.dryRun,"--no-importers":options.noImporters,"--all-errors":options.allErrors,"--declarations":options.declarations,"--local":options.local};
+ return plain.filter(flag=>set[flag]);
+}
 
 /** 🧷️ Reads `typecheck [options] [--] <path>...`; unknown and unvalued options are refused in both languages, every argument after `--` is a path. */
 export function typecheckArgumentsV1(args:readonly string[],limits:TypecheckPolicyV1=rules):TypecheckOptionsV1{
@@ -57,7 +67,7 @@ export function typecheckArgumentsV1(args:readonly string[],limits:TypecheckPoli
  if(language!==undefined&&language!=="en"&&language!=="de")throw refuseTypecheckV1("usage","language.unknown",{value:language});
  if(!paths.length&&!flags.has("--declarations"))throw refuseTypecheckV1("usage","usage");
  if(paths.length>limits.limits.maximumFiles)throw refuseTypecheckV1("usage","files.too-many",{maximum:limits.limits.maximumFiles,count:paths.length});
- return Object.freeze({paths:Object.freeze([...new Set(paths)]),json:flags.has("--json"),dryRun:flags.has("--dry-run"),noImporters:flags.has("--no-importers"),allErrors:flags.has("--all-errors"),declarations:flags.has("--declarations"),language:language as TypecheckLanguageV1|undefined});
+ return Object.freeze({paths:Object.freeze([...new Set(paths)]),json:flags.has("--json"),dryRun:flags.has("--dry-run"),noImporters:flags.has("--no-importers"),allErrors:flags.has("--all-errors"),declarations:flags.has("--declarations"),local:flags.has("--local"),language:language as TypecheckLanguageV1|undefined});
 }
 
 const isDeclaration=(file:string,limits:TypecheckPolicyV1):boolean=>endsWithAny(file,limits.declarationExtensions);
@@ -284,7 +294,7 @@ export function planTypecheckV1(root:string,touched:TypecheckTouchedV1,options:P
 }
 
 /** 🏃️ Checks the files and compares the pairs: one incremental compiler call per project, then the drift law; the result fails on a diagnostic in a named file, an importer or any drift. */
-export async function runTypecheckV1(root:string,touched:TypecheckTouchedV1,options:TypecheckOptionsV1,language:TypecheckLanguageV1,ports:TypecheckPortsV1={},limits:TypecheckPolicyV1=rules):Promise<TypecheckResultV1>{
+export async function runTypecheckV1(root:string,touched:TypecheckTouchedV1,options:TypecheckRunOptionsV1,language:TypecheckLanguageV1,ports:TypecheckPortsV1={},limits:TypecheckPolicyV1=rules):Promise<TypecheckResultV1>{
  const now=ports.now??Date.now,begin=now(),notice=ports.notice??(()=>{}),cacheDirectory=ports.cacheDirectory??typecheckCacheDirectoryV1(realpathSync(root)),compile=ports.compile??typecheckCompileV1,script=resolve(root,limits.compiler.script);
  const signalled=()=>{if(ports.signal?.aborted)throw refuseTypecheckV1("cancelled","cancelled");};
  signalled();

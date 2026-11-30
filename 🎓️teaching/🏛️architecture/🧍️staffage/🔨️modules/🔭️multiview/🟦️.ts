@@ -9,7 +9,7 @@
  * @see ../🗂️catalog/🟦️.ts — the availability rules `validateAsset` enforces
  */
 import { PLANAR_VIEWPOINTS, type Alternative, type Asset, type PrintProfile, type Slug, type Text, type UnavailableCause, type Viewpoint } from "../../🧬️schema/🟦️.ts";
-import type { DepictionOptions, DrawingScene, Fidelity, EvaluatedState, EvaluationQuery, RepresentationResolution, RepresentationSelector, View } from "../🔗️contracts/🟦️.ts";
+import type { DepictionOptions, DrawingScene, Styling, Fidelity, EvaluatedState, EvaluationQuery, RepresentationResolution, RepresentationSelector, View } from "../🔗️contracts/🟦️.ts";
 import { type Analysis, depictResolved, resolveDepiction, transportOf } from "../🎨️depiction/🟦️.ts";
 import { type Shared, sharedOf } from "../🎨️depiction/🧩️shapes/🟦️.ts";
 import { ViewMissingError } from "../🎨️depiction/🔭️views/🟦️.ts";
@@ -28,8 +28,8 @@ export type Drawings = (viewpoints: readonly Viewpoint[], source: DrawingSource,
 
 type Distributive<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
 
-/** 🎛️ The depiction options a caller still chooses: everything of {@link DepictionOptions} except what the resolver derives (`view`, `viewpoint`, `scale`, `representation`). `profile` is required. */
-export type DrawOptions = Distributive<DepictionOptions, "view" | "viewpoint" | "scale" | "representation">;
+/** 🎛️ The depiction options a caller still chooses: everything of {@link DepictionOptions} except what the resolver derives (`view`, `viewpoint`, `scale`, `representation`). `profile` is required; `styling` is the rendition a non-realistic `style` is drawn from. */
+export type DrawOptions = Distributive<DepictionOptions, "view" | "viewpoint" | "scale" | "representation"> & { readonly styling?: Styling };
 
 /** ✅️ A resolved drawing: the scene and the one state it was projected from. */
 export type ResolvedDrawing = { readonly kind: "drawing"; readonly viewpoint: Viewpoint; readonly mode: View; readonly fidelity: Fidelity; readonly resolution: Extract<RepresentationResolution, { readonly kind: "authored" | "symbol" }>; readonly scene: DrawingScene; readonly state: EvaluatedState };
@@ -140,7 +140,7 @@ export function drawingsOf(asset: Asset, query: EvaluationQuery): Drawings {
           const same = restated(known, selector);
           if (same !== undefined) return same;
         }
-      const fresh = evaluate(asset, query, selector);
+      const fresh = evaluate(asset, query, selector, options.styling);
       evaluated.push(fresh);
       return fresh;
     };

@@ -2,7 +2,7 @@
  *
  * `repo tools exec bun -- <this file> [--asset <id>] [--category <id>] [--file <asset json>] [--catalog <root>] [--samples 9] [--profile <id>] [--no-physics]`
  *
- * Per asset: `validateAsset`; for every authored representation the measured suitability under the print profile (default `office-laser`); every named pose and `samples` instants per clip
+ * Per asset: `validateAsset`, `validateRendition` for every rendition file of its folder (the style registry is validated and the manifest `styles` are compared with the files in the whole-catalog run); for every authored representation the measured suitability under the print profile (default `office-laser`); every named pose and `samples` instants per clip
  * are evaluated at every authored scale, solved thermally and structurally once (the physics does not depend on the scale) and depicted in all seven views and all three viewpoints (elevation, front, plan) at every authored scale; unavailable
  * scales are listed with their reason. Without `--asset`/`--category` the manifest is validated against all assets too. `✓`/`✗` per asset; exit code 1 when any asset fails.
  * With `--asset` or `--category` no process holds the catalog (375 documents, 2.1 GB resident when parsed together): the documents are read one at a time, a checked asset is held with the assets its unavailable representations name as alternatives and released before the next. Only the run over the whole catalog, which validates the manifest against all assets, loads them together.
@@ -14,15 +14,16 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import type { Asset, AssetDocument, PrintProfile, ScaleDenominator } from "../../../🧬️schema/🟦️.ts";
-import { SCALE_DENOMINATORS, PLANAR_VIEWPOINTS } from "../../../🧬️schema/🟦️.ts";
+import { SCALE_DENOMINATORS, PLANAR_VIEWPOINTS, STYLE_IDS } from "../../../🧬️schema/🟦️.ts";
 import { VIEWS, type EvaluationQuery, type JobControl, type Suitability } from "../../🔗️contracts/🟦️.ts";
 import { defaultDepictionOptions, depict } from "../../🎨️depiction/🟦️.ts";
 import { evaluate } from "../../🧮️evaluation/🟦️.ts";
 import { DEFAULT_PRINT_PROFILE, PRINT_PROFILES, measureSuitability } from "../../🖨️representation/🟦️.ts";
 import { solveStructure } from "../../🏗️structure/🟦️.ts";
 import { solveThermalAt } from "../../🌡️thermal/🟦️.ts";
-import { DEFAULT_CATALOG_ROOT, assetPathsFromFiles, loadCatalogFromFiles, loadEnvironments } from "../📥️files/🟦️.ts";
+import { DEFAULT_CATALOG_ROOT, assetPathsFromFiles, availableStyles, availableStylesByAsset, loadCatalogFromFiles, loadEnvironments, loadStyles, readRendition, type LoadedStyle } from "../📥️files/🟦️.ts";
 import { type Issue, validateAsset, validateManifest } from "../🟦️.ts";
+import { validateRendition, validateStyle } from "../🎭️styles/🟦️.ts";
 
 /** 🎛️ What a check run needs besides the asset. */
 export type CheckOptions = { readonly samples?: number; readonly profile?: PrintProfile; readonly assets?: ReadonlyMap<string, Asset>; readonly environments?: ReadonlySet<string>; readonly physics?: boolean };
@@ -128,7 +129,7 @@ export function checkAssetDetailed(asset: Asset, options: CheckOptions = {}, con
         for (const viewpoint of PLANAR_VIEWPOINTS) {
           if (state.shapes[viewpoint].length === 0) problems.push(`${label} 1:${denominator} ${viewpoint}: no shapes`);
           for (const view of physics ? VIEWS : VIEWS.slice(0, 4)) {
-            const scene = depict(state, { ...defaultDepictionOptions(view, "en", denominator, viewpoint), profile: UNCHECKED }, { ...(thermal ? { thermal } : {}), ...(structure ? { structure } : {}) });
+            const scene = depict(state, { ...defaultDepictionOptions("realistic", view, "en", denominator, viewpoint), profile: UNCHECKED }, { ...(thermal ? { thermal } : {}), ...(structure ? { structure } : {}) });
             const path = nonFinite(scene.layers);
             if (path) problems.push(`${label} 1:${denominator} ${viewpoint} ${view}: non-finite scene${path}`);
             if (scene.layers.every((layer) => layer.items.length === 0)) problems.push(`${label} 1:${denominator} ${viewpoint} ${view}: empty scene`);
@@ -165,6 +166,25 @@ function assetsById(paths: readonly { readonly folder: string; readonly path: st
 /** 🔀️ The ids of the assets the unavailable representations of an asset name as alternatives: the only other documents its validation reads. */
 const alternativeAssets = (asset: Asset): string[] => Object.values(asset.representations).flatMap((rep) => (rep?.status === "unavailable" ? rep.alternatives.flatMap((alternative) => (alternative.kind === "asset" ? [alternative.asset] : [])) : []));
 
+/** 🎭️ The findings of the style registry: every style of the style ids has a document, and every document is valid. */
+function registryIssues(styles: readonly LoadedStyle[]): Issue[] {
+  const missing = STYLE_IDS.filter((id) => !styles.some((loaded) => loaded.style.id === id)).map((id): Issue => ({ path: `🎭️styles/${id}`, code: "style-unknown", message: { en: `The style registry has no document for "${id}".`, de: `Das Stilregister hat kein Dokument für "${id}".` } }));
+  return [...missing, ...styles.flatMap((loaded) => validateStyle(loaded.style, loaded.folder).map((issue): Issue => ({ ...issue, path: `🎭️styles/${loaded.folder}/${issue.path}` })))];
+}
+
+/** 🖼️ The findings of every rendition file of an asset folder against its asset and the style registry. */
+async function renditionIssues(root: string, categoryFolder: string, asset: Asset, styles: readonly LoadedStyle[]): Promise<Issue[]> {
+  const out: Issue[] = [];
+  for (const id of (await availableStyles(categoryFolder, asset.id, root)).filter((style) => style !== "realistic")) {
+    const style = styles.find((loaded) => loaded.style.id === id)?.style;
+    const document = await readRendition(categoryFolder, asset.id, id, root);
+    const at = `${asset.id}/🎭️styles/${id}`;
+    if (style === undefined || document === null) out.push({ path: at, code: "style-unknown", message: { en: `The style registry has no document for "${id}".`, de: `Das Stilregister hat kein Dokument für "${id}".` } });
+    else for (const issue of validateRendition(asset, style, document.rendition)) out.push({ ...issue, path: `${at}/${issue.path}` });
+  }
+  return out;
+}
+
 if (import.meta.main) {
   const { values } = parseArgs({ options: { file: { type: "string" }, asset: { type: "string" }, category: { type: "string" }, catalog: { type: "string" }, samples: { type: "string", default: "9" }, profile: { type: "string" }, "no-physics": { type: "boolean", default: false }, quiet: { type: "boolean", default: false } } });
   const profile = values.profile === undefined ? DEFAULT_PRINT_PROFILE : (PRINT_PROFILES.profiles.find((candidate) => candidate.id === values.profile) ?? (() => { throw new Error(`unknown profile "${values.profile}"`); })());
@@ -186,18 +206,26 @@ if (import.meta.main) {
     if (picked(asset)) check(asset, 0, 1, new Map([[asset.id, asset]]));
     else none();
   } else if (values.asset || values.category) {
+    const styles = await loadStyles(root);
     const paths = await assetPathsFromFiles(root);
     const ids = values.asset ? [...assetsById(paths, new Set([values.asset])).values()].filter(picked).map((asset) => asset.id) : paths.flatMap((entry) => [readAsset(entry.path)].filter(picked).map((asset) => asset.id));
     if (ids.length === 0) none();
     for (const [index, id] of ids.entries()) {
       const asset = assetsById(paths, new Set([id])).get(id)!;
       check(asset, index, ids.length, new Map<string, Asset>([...assetsById(paths, new Set(alternativeAssets(asset).filter((other) => other !== id))), [id, asset]]));
+      const folder = paths.find((entry) => entry.folder === id)!.categoryFolder;
+      const problems = await renditionIssues(root, folder, asset, styles);
+      failed += problems.length ? 1 : 0;
+      if (problems.length) console.log(`  ✗ styles of ${id}\n  ${problems.slice(0, 30).map((issue) => `${issue.code} ${issue.path}: ${issue.message.en}`).join("\n  ")}`);
     }
   } else {
     const catalog = await loadCatalogFromFiles(root);
     if (catalog.assets.length === 0) none();
     const known = new Map(catalog.assets.map((asset) => [asset.id, asset] as const));
-    const issues = [...validateManifest(catalog.manifest, catalog.assets)];
+    const styles = await loadStyles(root);
+    const issues = [...validateManifest(catalog.manifest, catalog.assets, await availableStylesByAsset(root))];
+    issues.push(...registryIssues(styles));
+    for (const entry of catalog.loaded) issues.push(...(await renditionIssues(root, entry.categoryFolder, entry.asset, styles)));
     for (const entry of catalog.loaded) {
       const category = catalog.manifest.categories.find((candidate) => candidate.id === entry.asset.category);
       if (entry.folder !== entry.asset.id) issues.push({ path: entry.path, code: "asset-folder", message: { en: `Asset "${entry.asset.id}" lives in folder "${entry.folder}".`, de: `Asset "${entry.asset.id}" liegt im Ordner "${entry.folder}".` } });

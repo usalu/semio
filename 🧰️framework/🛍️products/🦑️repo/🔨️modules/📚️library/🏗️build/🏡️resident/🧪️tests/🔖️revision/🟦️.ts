@@ -10,10 +10,10 @@ import {hostImplementationV1,hostServiceRevisionPathsV1,hostServiceRevisionV1} f
 import {HOST_POLICY_V1} from "../../📨️protocol/🎚️policy/🟨️.mjs";
 
 const library=fileURLToPath(new URL("../../../",import.meta.url));
-test("the revision equals an independent Python digest of the named files and folders and every named file and folder exists",()=>{
+test("the revision equals an independent Python digest of the named files and the modules of the named folders that they import and every named file and folder exists",()=>{
  const files=HOST_POLICY_V1.serviceRevisionFiles as string[];expect(files.length).toBeGreaterThan(5);
  for(const path of files){const full=join(library,path);expect(existsSync(full),path).toBe(true);expect(statSync(full).isDirectory(),path).toBe(path.endsWith("/"));}
- const script="import sys,json,hashlib,os\nbase,names=sys.argv[1],json.loads(sys.argv[2])\nfiles=[]\nfor n in names:\n    if not n.endswith('/'):\n        files.append(n);continue\n    found=[]\n    for d,ds,fs in os.walk(os.path.join(base,n)):\n        ds[:]=[x for x in ds if x not in ('\u{1F9EA}\uFE0Ftests','\u{1F4D6}\uFE0Ftexts')]\n        rel=os.path.relpath(d,os.path.join(base,n)).replace(os.sep,'/')\n        found+=[n+('' if rel=='.' else rel+'/')+f for f in fs if f.endswith(('.ts','.mjs','.json')) and not os.path.islink(os.path.join(d,f))]\n    files+=sorted(found,key=lambda p:p.encode())\nh=hashlib.sha256()\nfor p in files:\n    h.update((p+'\\0').encode())\n    try:\n        h.update(open(os.path.normpath(os.path.join(base,p)),'rb').read())\n    except OSError:\n        h.update(b'absent')\nprint(h.hexdigest())";
+ const script="import sys,json,hashlib,os,re\nbase,names=sys.argv[1],json.loads(sys.argv[2])\nskip=('\\U0001F9EA\\ufe0ftests','\\U0001F4D6\\ufe0ftexts')\nfiles=[n for n in names if not n.endswith('/')]\nbounds=[os.path.normpath(os.path.join(base,n))+os.sep for n in names if n.endswith('/')]\npat=re.compile(r\"\"\"(?:\\bfrom\\s*|\\bimport\\s*\\(\\s*|\\bimport\\s+)([\"'])(\\.{1,2}/[^\"'\\n]+)\\1\"\"\")\ndef imports(path):\n    if not path.endswith(('.ts','.mjs')): return []\n    try: text=open(path,encoding='utf8').read()\n    except OSError: return []\n    return [os.path.normpath(os.path.join(os.path.dirname(path),m.group(2))) for m in pat.finditer(text)]\ndef inside(path):\n    return any(path.startswith(b) for b in bounds) and not any(part in skip for part in path.split(os.sep)) and path.endswith(('.ts','.mjs','.json'))\nstack=[q for f in files for q in imports(os.path.normpath(os.path.join(base,f)))]\nfound=set()\nwhile stack:\n    q=stack.pop()\n    if q in found or not inside(q) or not os.path.isfile(q): continue\n    found.add(q); stack.extend(imports(q))\nrel=sorted({os.path.relpath(q,os.path.normpath(base)).replace(os.sep,'/') for q in found}-set(files),key=lambda x:x.encode())\nh=hashlib.sha256()\nfor p in files+rel:\n    h.update((p+'\\0').encode())\n    try: h.update(open(os.path.normpath(os.path.join(base,p)),'rb').read())\n    except OSError: h.update(b'absent')\nprint(h.hexdigest())";
  const run=spawnSync(Bun.which("python3")??"python3",["-I","-c",script,library,JSON.stringify(files)],{encoding:"utf8"});expect(run.status,run.stderr).toBe(0);
  expect(hostServiceRevisionV1()).toBe(run.stdout.trim());
 });
@@ -55,5 +55,28 @@ test("only plan-semantics inputs move the identity: an edit of a test, a text, a
   const planEdited=hostServiceRevisionV1(deep);expect(planEdited).not.toBe(before);
   write("\u{1F3E1}️resident/\u{1F9EC}️schema/\u{1F523}️.json","{\"schema\":2}");
   expect(hostServiceRevisionV1(deep)).not.toBe(planEdited);
+ }finally{rmSync(base,{recursive:true,force:true});}
+});
+
+test("only the capacity modules the service files import (directly or through each other) are service code: an edit of an unimported capacity module never moves the identity, a module a service file starts to import does",()=>{
+ const {mkdtempSync,mkdirSync,writeFileSync,rmSync}=require("node:fs") as typeof import("node:fs"),{tmpdir}=require("node:os") as typeof import("node:os");
+ const base=mkdtempSync(join(tmpdir(),"rev-")),deep=join(base,"a","b","c","d","e","lib");
+ try{
+  const write=(path:string,text:string)=>{const full=join(deep,path);mkdirSync(join(full,".."),{recursive:true});writeFileSync(full,text);};
+  const folders=(HOST_POLICY_V1.serviceRevisionFiles as string[]).filter(path=>path.endsWith("/")),capacity=folders[0]!;
+  for(const path of HOST_POLICY_V1.serviceRevisionFiles as string[])if(!path.endsWith("/"))write(path,"code of "+path);
+  write(capacity+"a/\u{1F7E6}\uFE0F.ts","export const a=1;");write(capacity+"b/\u{1F7E6}\uFE0F.ts","export const b=1;");write(capacity+"c/\u{1F7E6}\uFE0F.ts","export const c=1;");
+  const entry=(HOST_POLICY_V1.serviceRevisionFiles as string[]).find(path=>!path.endsWith("/")&&path.endsWith(".mjs"))!,depth=entry.split("/").length-1;
+  const toCapacity=(name:string)=>"../".repeat(depth)+capacity+name+"/\u{1F7E6}\uFE0F.ts";
+  const none=hostServiceRevisionPathsV1(deep);expect(none.some(path=>path.startsWith(capacity))).toBe(false);
+  const before=hostServiceRevisionV1(deep);
+  write(capacity+"c/\u{1F7E6}\uFE0F.ts","export const c=2;");expect(hostServiceRevisionV1(deep)).toBe(before);
+  write(entry,"import {a} from \""+toCapacity("a")+"\";");
+  const chained=hostServiceRevisionPathsV1(deep);expect(chained.filter(path=>path.startsWith(capacity))).toEqual([capacity+"a/\u{1F7E6}\uFE0F.ts"]);
+  const withA=hostServiceRevisionV1(deep);expect(withA).not.toBe(before);
+  write(capacity+"a/\u{1F7E6}\uFE0F.ts","import {b} from \""+"../b/\u{1F7E6}\uFE0F.ts"+"\";export const a=1;");
+  expect(hostServiceRevisionPathsV1(deep).filter(path=>path.startsWith(capacity))).toEqual([capacity+"a/\u{1F7E6}\uFE0F.ts",capacity+"b/\u{1F7E6}\uFE0F.ts"]);
+  const chain=hostServiceRevisionV1(deep);write(capacity+"b/\u{1F7E6}\uFE0F.ts","export const b=2;");expect(hostServiceRevisionV1(deep)).not.toBe(chain);
+  write(capacity+"c/\u{1F7E6}\uFE0F.ts","export const c=3;");const settled=hostServiceRevisionV1(deep);write(capacity+"c/\u{1F7E6}\uFE0F.ts","export const c=4;");expect(hostServiceRevisionV1(deep)).toBe(settled);
  }finally{rmSync(base,{recursive:true,force:true});}
 });

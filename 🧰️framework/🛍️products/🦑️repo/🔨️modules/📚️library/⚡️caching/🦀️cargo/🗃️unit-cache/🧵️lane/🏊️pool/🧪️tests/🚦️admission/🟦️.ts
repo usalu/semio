@@ -9,7 +9,7 @@ import{fileURLToPath}from"node:url";
 import{appendNativeImageShardEventV1,nativeImageShardCommittedBytesV1,nativeImageShardFoldV1,readNativeImageShardLedgerV1,type NativeImageShardRuleV1}from"../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts";
 import{requireTestToolV1}from"../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import{UNIT_CACHE_POLICY_V1}from"../../../../🔏️key/🟦️.ts";
-import{crateKeyV1,enterLaneV1,lanePathsV1,readLaneV1,recordLaneSizeV1}from"../../../🟦️.ts";
+import{crateKeyV1,enterLaneV1,lanePathsV1,readLaneV1,recordLaneSizeV1,workspaceKeyV1}from"../../../🟦️.ts";
 import{laneMessageV1}from"../../../../🚪️launch/🟦️.ts";
 import type{LaneImagePortsV1}from"../../🧩️image/🟦️.ts";
 import{retainRemovedLaneV1}from"../../../📤️retention/🟦️.ts";
@@ -47,6 +47,19 @@ test("a second whole-workspace acquisition of the same owner waits for the lane 
   const other=await acquirePooledLaneV1(root,{crates:[],quotaBytes:Number.MAX_SAFE_INTEGER,owner:{...owner,agent:"other"}});
   expect(readPoolV1(root,Date.now())).toHaveLength(1);other.release();
   for(const language of["en","de"]as const)expect(laneMessageV1("poolSameCrates",{lane:"p1",holders:"pid 1"},language)).toContain("p1");
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("whole-workspace acquisitions of two Cargo workspaces of one owner run side by side, never twins or warm for each other, and the workspace is recorded in the lane",async()=>{
+ const root=area(),one=join(root,"ws1991"),two=join(root,"ws1997"),request=(workspace:string)=>({workspace,crates:[] as string[],quotaBytes:Number.MAX_SAFE_INTEGER,owner});
+ try{
+  const first=await acquirePooledLaneV1(root,request(one)),second=await acquirePooledLaneV1(root,request(two),{signal:AbortSignal.timeout(5000)});
+  expect(second.paths.id).not.toBe(first.paths.id);expect(readLaneV1(root,first.paths.id)?.workspace).toBe(workspaceKeyV1(one));expect(readLaneV1(root,second.paths.id)?.workspace).toBe(workspaceKeyV1(two));
+  const waiting=new AbortController(),twin=acquirePooledLaneV1(root,request(resolve(one,"..","ws1991")),{signal:waiting.signal}).then(()=>"acquired",()=>"aborted");
+  await new Promise(done=>setTimeout(done,300));waiting.abort();expect(await twin).toBe("aborted");
+  first.release();second.release();
+  const again=await acquirePooledLaneV1(root,request(two));expect(again.paths.id).toBe(second.paths.id);expect(again.choice).toBe("warm");again.release();
+  const third=await acquirePooledLaneV1(root,request(join(root,"ws2002")));expect(third.choice).not.toBe("warm");third.release();
  }finally{rmSync(root,{recursive:true,force:true});}
 });
 

@@ -14,3 +14,21 @@ pub mod change_ground_reading_depth;
 #[path = "../📈️change-ground-reading-measurement/🦀️.rs"]
 pub mod change_ground_reading_measurement;
 //#endregion 🪢️Mounts
+
+//#region 🔖️Group
+extern crate semio_os_kernel as semio_os_command;
+use semio_s_artifact_norm_en1997_diff::En1997Diff;
+use semio_s_artifact_norm_en1997_model::En1997Snapshot;
+
+/// 🧩️ Dispatch group of the `📈️ground-investigation-reading` mutation leaves; its root aggregate forwards to it by wire tag.
+#[derive(Clone, Debug, PartialEq, dsl::Mutations, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(any(test, feature = "test-support"), serde(tag = "mutation", rename_all = "camelCase"))]
+#[mutations(snapshot = En1997Snapshot, diff = En1997Diff, schema = "norm.en1997", reference = En1997Snapshot, reference_diff = En1997Diff, group)]
+#[value(wire_variants, tag = "mutation", rename_all = "camelCase")]
+pub enum GroundReadingMutation {
+    ChangeGroundReadingDepth(change_ground_reading_depth::ChangeGroundReadingDepth),
+    ChangeGroundReadingMeasurement(change_ground_reading_measurement::ChangeGroundReadingMeasurement),
+}
+//#endregion 🔖️Group

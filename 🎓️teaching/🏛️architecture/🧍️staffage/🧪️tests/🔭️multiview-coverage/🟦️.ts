@@ -486,7 +486,7 @@ describe("🔭️ reference cases", () => {
       try {
         const files: Record<string, string> = {};
         for (const viewpoint of VIEWPOINT_LIST) {
-          const written = await runExport(parseArguments(["--asset", id, "--clip", clipId, "--time", String(timeS), "--view", "light-line", "--scale", String(scale), "--format", "svg", "--out", directory, "--lang", "en", "--viewpoint", viewpoint, "--catalog", join(STAFFAGE_ROOT, "🗂️catalog")]));
+          const written = await runExport(parseArguments(["--style", "realistic", "--asset", id, "--clip", clipId, "--time", String(timeS), "--view", "light-line", "--scale", String(scale), "--format", "svg", "--out", directory, "--lang", "en", "--viewpoint", viewpoint, "--catalog", join(STAFFAGE_ROOT, "🗂️catalog")]));
           for (const path of written) files[basename(path)] = sha(readFileSync(path));
         }
         runs.push(files);

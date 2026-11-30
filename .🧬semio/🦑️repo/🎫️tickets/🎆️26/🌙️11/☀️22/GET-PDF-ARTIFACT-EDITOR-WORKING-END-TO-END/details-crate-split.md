@@ -19,4 +19,8 @@ Direction: the new crate depends on `…-editing` and `…-editing-details` (pro
 - The norm `outliner` `render_artifact_tree` is an unrelated function of the same name.
 
 ## Results
-See the section below.
+Commands need `--manifest-path <repo>/✏️s/🔌️plugins/🗄️stdio/Cargo.toml`, since the stdio directory is its own nested workspace.
+- `check -p details -p artifact-tree-view --tests`: rc=0, so the cargo unit gate accepted both crates under its source boundary.
+- `test` on both crates: rc=0. artifact-tree-view 12 passed, details 34 passed.
+- First test run failed two spec laws in the moved code, fixed in the new crate: the schema-subset filter looked for `/subsets/` although the directory is `🪆️subsets`, and the dwg opaque exception was obsolete because the ac1024 dwg snapshot schema is now typed (`DwgLogicalDrawing`); the exception and its check were removed.
+- Removed the unused `PREVIEW_VISITS` constant and one needless path qualification.

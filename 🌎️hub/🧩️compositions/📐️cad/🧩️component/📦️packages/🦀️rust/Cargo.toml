@@ -24,6 +24,7 @@ devContribution = "✏️s/🧑‍💻dev/🎭️variants/📐️cad/🧬️sche
 compositionConfigPath = "✏️s/🧑‍💻dev/🧩️catalog/🧊️wgpu/🟦️.ts"
 app = "s.cad.cad@1/*#editor"
 ports = { react = 6020, wgpu = 6120 }
+engines = ["./✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/📦️packages/🦀️rust", "./✏️s/🧑‍💻dev/📐️cad/📦️packages/🦀️rust"]
 
 [[package.metadata.semio.playground]]
 variant = "koordinator"
@@ -33,6 +34,7 @@ brand = "entwerfen-mit-bestand-koordinator"
 devContribution = "♻️mit-bestand/🧺️demonstrator/🐚️shell/🧬️schema/🔣️.json"
 aliases = ["entwerfen-mit-bestand-koordinator"]
 ports = { react = 6028, wgpu = 6128 }
+engines = ["./✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/📦️packages/🦀️rust", "./✏️s/🧑‍💻dev/📐️cad/📦️packages/🦀️rust"]
 
 [[package.metadata.semio.assets]]
 kind = "static-dir"

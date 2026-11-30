@@ -31,3 +31,18 @@ async fn create_shape_model_round_trips_through_store() {
     let scene = store.snapshot().expect("projection");
     assert_eq!(scene.shape_model.expect("shape_model set").child_id, sample.child_id);
 }
+
+/// 🔁️ LAW: the persisted wire of every parent leaf shape (a nested block with and without its optional index, a child handle, a node patch) is accepted by the original native receiver that history hydration runs.
+#[test]
+fn persisted_parent_operation_bytes_are_accepted_by_the_original_native_receiver() {
+    use semio_s_artifact_cad_cad_model::snapshot::CadNode;
+    use semio_s_artifact_cad_cad_mut_nodes::create_node::CreateNode;
+    let node = || CadNode { id: "node-3".into(), label: "Column".into(), kind: "solid".into() };
+    let sample = sample_model_child("receiving-1");
+    let operations = vec![
+        CadMutation::CreateNode(CreateNode { node: node(), index: None }),
+        CadMutation::CreateNode(CreateNode { node: node(), index: Some(1) }),
+        CadMutation::CreateShapeModel(CreateShapeModel { child_id: sample.child_id.clone(), target: sample.target.clone() }),
+    ];
+    ::semio_os_kernel::os_dsl::original_receiving::check_receiving_round_trip(&operations).expect("persisted operation bytes must be accepted by the original native operation receiver");
+}

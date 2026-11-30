@@ -4,8 +4,8 @@
   "languages": ["en", "de"],
   "messages": {
     "usage": {
-      "en": "Expected: repo typecheck [--json] [--dry-run] [--no-importers] [--all-errors] [--declarations] [--] <path>... (source files or folders)",
-      "de": "Erwartet: repo typecheck [--json] [--dry-run] [--no-importers] [--all-errors] [--declarations] [--] <Pfad>... (Quelldateien oder Ordner)"
+      "en": "Expected: repo typecheck [--json] [--dry-run] [--no-importers] [--all-errors] [--declarations] [--local] [--] <path>... (source files or folders)",
+      "de": "Erwartet: repo typecheck [--json] [--dry-run] [--no-importers] [--all-errors] [--declarations] [--local] [--] <Pfad>... (Quelldateien oder Ordner)"
     },
     "option.unknown": {
       "en": "Unknown option for typecheck: {option}",

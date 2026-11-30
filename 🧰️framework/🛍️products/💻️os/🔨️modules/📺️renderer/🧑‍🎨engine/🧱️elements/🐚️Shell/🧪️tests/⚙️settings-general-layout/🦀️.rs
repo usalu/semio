@@ -72,7 +72,11 @@ fn general_projection_is_the_react_tree_with_inline_controls() {
     for section in &tree.sections {
         let expected = expected_sections.iter().find(|row| row["id"].as_str() == Some(&section.id)).expect("known section");
         assert_eq!(section.default_open, expected["defaultOpen"].as_bool());
-        let expected_ids = expected["itemIds"].as_array().expect("item ids").iter().filter_map(Value::as_str).filter(|id| *id != "framework.settings.driver.delete.action").collect::<Vec<_>>();
+        let mut expected_ids = expected["itemIds"].as_array().expect("item ids").iter().filter_map(Value::as_str).filter(|id| *id != "framework.settings.driver.delete.action").collect::<Vec<_>>();
+        let reveal = &fixture["operationRevealDelay"];
+        if let Some(position) = expected_ids.iter().position(|id| Some(*id) == reveal["before"].as_str()) {
+            expected_ids.splice(position..position, [reveal["rowId"].as_str().unwrap(), reveal["descriptionId"].as_str().unwrap()]);
+        }
         assert_eq!(section.items.iter().map(|item| item.id.as_str()).collect::<Vec<_>>(), expected_ids);
     }
     let controls = tree.sections.iter().flat_map(|section| &section.items).filter_map(|item| item.control.as_ref().map(|control| (item.id.as_str(), control_identity(control)))).collect::<Vec<_>>();
@@ -85,6 +89,46 @@ fn general_projection_is_the_react_tree_with_inline_controls() {
         assert_eq!(actual.1 .0, expected["controlId"].as_str().unwrap());
         assert_eq!(actual.1 .1, expected["action"].as_str().unwrap());
     }
+}
+
+#[test]
+fn the_operation_reveal_delay_row_is_the_schemas_own_number_field_with_its_description() {
+    let shell = ShellState::new(Vec::new(), String::new(), semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
+    let fixture = fixture();
+    let reveal = &fixture["operationRevealDelay"];
+    let bounds = semio_os_config::opening_config::mutations::operation_reveal_delay_bounds();
+    for (is_de, label, description_start) in [(false, "Operation reveal delay", "Milliseconds an operation must run"), (true, "Einblendeverzögerung für Vorgänge", "Millisekunden, die ein Vorgang laufen muss")] {
+        let rows = shell.docs.operation_reveal_delay_rows(is_de, None);
+        assert_eq!(rows.iter().map(|row| row.id.as_str()).collect::<Vec<_>>(), vec![reveal["rowId"].as_str().unwrap(), reveal["descriptionId"].as_str().unwrap()]);
+        assert_eq!(rows[0].label, semio_ui_locale::Label::data(label), "the label is the schema's own copy");
+        assert!(rows[1].label.as_str().starts_with(description_start), "the description is the schema's own copy");
+        let Some(UiControlNode::Input(input)) = rows[0].control.as_ref() else { panic!("the row owns a number input") };
+        assert_eq!((input.id.as_str(), input.on_change.action.as_str(), input.input_kind.as_str(), input.commit.as_deref()), (reveal["controlId"].as_str().unwrap(), reveal["action"].as_str().unwrap(), reveal["inputKind"].as_str().unwrap(), reveal["commit"].as_str()));
+        assert_eq!((input.min, input.max, input.step), (Some(f64::from(bounds.minimum)), Some(f64::from(bounds.maximum)), Some(f64::from(bounds.step))), "range and step come from the schema");
+        assert_eq!(input.value, bounds.default.to_string(), "nothing stored shows the schema default");
+        assert_eq!(input.accessibility_label, Some(semio_ui_locale::Label::data(label)), "the field names itself for assistive technology");
+    }
+    assert_eq!(shell.docs.operation_reveal_delay_rows(false, Some(300))[0].control.as_ref().map(|control| matches!(control, UiControlNode::Input(input) if input.value == "300")), Some(true));
+}
+
+#[test]
+fn committing_the_operation_reveal_delay_stores_it_snapped_and_republishes_general() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+    let fixture = fixture();
+    let surface = fixture["retainedPreferencePublication"]["surfaceId"].as_str().unwrap();
+    let control_id = fixture["operationRevealDelay"]["controlId"].as_str().unwrap();
+    let mut shell = semio_renderer_wgpu_fixtures::shell::RetiringShell::new(ShellState::new(Vec::new(), String::new(), semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native));
+    shell.docs.session = Some(ActiveSession { plugin_id: "test".into(), instance_id: 1, app: test_app(Vec::new(), Vec::new()), view_state: ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) });
+    shell.chrome.chrome_present.maintenance.load_requested = false;
+    let initial = SessionCtx::of(&mut shell).publish_shell_panel_document(surface).expect("initial General publication").expect("General owns a retained document");
+    shell.docs.panel_documents.insert(surface.to_string(), initial);
+    assert_eq!(retained_control_state(&shell, surface, control_id), "input:400");
+    for (entered, stored, shown) in [("250", Some(250), "input:250"), ("120", Some(100), "input:100"), ("99999", Some(2000), "input:2000"), ("0", Some(0), "input:0"), ("not a number", Some(0), "input:0"), ("", None, "input:400")] {
+        semio_framework_async::block_on(ActionsCtx::of(&mut shell).dispatch_action(ActionDescriptor { controller_id: "framework".into(), action: "setOperationRevealDelay".into(), args: semio_renderer_wgpu_host_base::action_args_json!({ "value": entered }) })).expect("operation reveal delay dispatch");
+        assert_eq!(shell.chrome.chrome_build.preferences.operation_reveal_delay, stored, "{entered:?} is stored");
+        assert_eq!(retained_control_state(&shell, surface, control_id), shown, "{entered:?} is published");
+    }
+    semio_renderer_wgpu_fixtures::shell::retire_shell_documents(&mut shell);
 }
 
 #[test]

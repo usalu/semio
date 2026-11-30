@@ -11,6 +11,7 @@ import {validateJsonSchemaSubset} from "../../../../../../../🔨️modules/🧬
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import {fleetTextV1} from "../🟦️.ts";
 import {fleetWorkerDiskV1,type FleetWorkerDiskV1} from "../💽️worker-disk/🟦️.ts";
+import {fleetCollectLastV1,fleetCollectFilesV1,type FleetCollectLastV1} from "../../🧺️fleet-collect/🟦️.ts";
 import type {HostWardenMirrorV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🟦️.ts";
 import type {FleetBazelSlotFactV1,FleetCapacityWaiterFactV1,FleetCasFactV1,FleetOffloadFactV1,FleetFactsV1,FleetGrantFactV1,FleetHolderFactV1,FleetLanguageV1,FleetSealedEntryFactV1,FleetWorkerHostNameV1,FleetWorkerMappingV1,FleetWorkerMemoryV1,FleetWorkerTreeV1,FleetSourceV1,FleetStandingFactV1,FleetWaiterFactV1} from "../🟦️.ts";
 
@@ -152,6 +153,14 @@ export async function readFleetHostNamesV1(store:string,origins:readonly string[
  }) as [string,FleetWorkerHostNameV1][]);
 }
 
+/** 🧺️ The last collection of every given origin as its `collect-last.json` in the fleet store states it (see `fleetCollectLastV1`); an origin that never answered a request is absent from the answer. Read-only.
+ * @see ../../🧺️fleet-collect/🟦️.ts */
+export function readFleetWorkerCollectsV1(store:string,origins:readonly string[],nowMs:number):ReadonlyMap<string,FleetCollectLastV1>{
+ const rows=new Map<string,FleetCollectLastV1>(),io=fleetCollectFilesV1(store);
+ for(const origin of origins){const last=fleetCollectLastV1(io.read(origin,"collect-last.json"),nowMs);if(last!==null)rows.set(origin,last);}
+ return rows;
+}
+
 /** 💽️ The disk of every given origin as its `partitions.json` in the fleet store states it (see `fleetWorkerDiskV1`); an origin without a readable, small enough record is absent from the answer. Read-only.
  * @see ../💽️worker-disk/🟦️.ts */
 export function readFleetWorkerDisksV1(store:string,origins:readonly string[],nowMs:number):ReadonlyMap<string,FleetWorkerDiskV1>{
@@ -165,6 +174,13 @@ export function readFleetWorkerDisksV1(store:string,origins:readonly string[],no
  return rows;
 }
 
+/** 🪬️ The workers whose replica cannot read its worktree, by origin, from the `access.json` records of the fleet store: `waiting-for-consent` (the operating system consent prompt has no answer) or `denied`; empty without records.
+ * @see ../../../../🤝️shared-worktree/🔐️access/🟦️.ts */
+export async function readWorkerAccessV1(store:string):Promise<ReadonlyMap<string,"waiting-for-consent"|"denied">>{
+ const {listAccessV1}=await import("../../../../🤝️shared-worktree/🔐️access/🟦️.ts");
+ return new Map((await listAccessV1(store)).map(row=>[row.originId,row.state]));
+}
+
 /** 🩺️ Workers: every origin of the fleet store judged by the age of its readiness record and of the heartbeats of its machine, so a receipt that claims `running` with no live writer shows as offline; nothing without a fleet store. */
 export async function readFleetWorkersV1(context:FleetReaderContextV1):Promise<Partial<FleetFactsV1>>{
  const [{readReadyWorkersV1,READY_OFFLINE_SECONDS_V1},{fleetStoreRootV1}]=await Promise.all([import("../../🌐️remote-execution/🛰️sidecar/🚦️ready/🩺️workers/🟦️.ts"),import("../../🌐️remote-cache/🛰️fleet/🟦️.ts")]);
@@ -172,10 +188,10 @@ export async function readFleetWorkersV1(context:FleetReaderContextV1):Promise<P
  if(store===undefined||store==="")return {};
  const rows=readReadyWorkersV1({store,nowMs:context.now()});
  if(rows.length===0)return {};
- const at=context.now(),hosts=await readFleetHostNamesV1(store,rows.map(row=>row.origin)),disks=readFleetWorkerDisksV1(store,rows.map(row=>row.origin),at);
+ const at=context.now(),hosts=await readFleetHostNamesV1(store,rows.map(row=>row.origin)),disks=readFleetWorkerDisksV1(store,rows.map(row=>row.origin),at),collects=readFleetWorkerCollectsV1(store,rows.map(row=>row.origin),at),access=await readWorkerAccessV1(store).catch(()=>new Map<string,"waiting-for-consent"|"denied">());
  const ready=rows.map(row=>{
   const mapping=readWorkerMappingV1(join(store,"v1","origins",row.origin,"slice-memory.json"),at,policy.readers.maximumMemoryRecordBytes,policy.readers.mappingFreshSeconds);
-  return {...row,hostName:hosts.get(row.origin)!,...disks.has(row.origin)?{disk:disks.get(row.origin)!}:{},...mapping===undefined?{}:{mapping}};
+  return {...row,hostName:hosts.get(row.origin)!,...disks.has(row.origin)?{disk:disks.get(row.origin)!}:{},...collects.has(row.origin)?{collect:collects.get(row.origin)!}:{},...access.has(row.origin)?{access:access.get(row.origin)!}:{},...mapping===undefined?{}:{mapping}};
  });
  const workers={offlineSeconds:READY_OFFLINE_SECONDS_V1,rows:ready};
  context.publish?.({workers});
@@ -245,8 +261,8 @@ export const readFleetMemoryV1:FleetReaderV1=async context=>{
 export const readFleetCasV1:FleetReaderV1=async context=>{
  const [{CAS_POLICY_V1},{casRootV1},{casEffectiveCapBytesV1,casReserveBytesV1,measureCasPartitionV1},{readCasUsageHintV1,readCasCensusV1}]=await Promise.all([import("../../🗄️cas/🧬️schema/🟦️.ts"),import("../../🗄️cas/🗃️store/🟦️.ts"),import("../../🗄️cas/🌡️partition/🟦️.ts"),import("../../🗄️cas/🧹️collector/🟦️.ts")]);
  const root=casRootV1(context.environment,process.platform,context.environment.HOME||context.environment.USERPROFILE||homedir()),hint=await readCasUsageHintV1(root),partition=measureCasPartitionV1(root),effective=partition===undefined?CAS_POLICY_V1.capBytes:casEffectiveCapBytesV1(CAS_POLICY_V1,partition,hint?.bytes);
- const census=await readCasCensusV1(root);
- const cas:FleetCasFactV1={root,...partition===undefined?{}:{reserve:{reserveBytes:casReserveBytesV1(CAS_POLICY_V1,partition),freeBytes:partition.freeBytes}},capBytes:CAS_POLICY_V1.capBytes,effectiveCapBytes:effective,highWatermarkBytes:Math.floor(effective*CAS_POLICY_V1.highWatermark),lowWatermarkBytes:Math.floor(effective*CAS_POLICY_V1.lowWatermark),incrementBytes:CAS_POLICY_V1.incrementBytes,leases:{leased:census?.classes.leased.objects??0,expired:census?.classes.expired.objects??0,leasedBytes:census?.classes.leased.bytes??null,expiredBytes:census?.classes.expired.bytes??null},lastCollection:hint===undefined?null:{atMs:hint.atMs,bytes:hint.bytes}};
+ const census=await readCasCensusV1(root),largest=census===undefined?undefined:[...census.holders.map(row=>({kind:row.kind as string,label:row.label,bytes:row.bytes})),{kind:"unreferenced",label:"nobody",bytes:census.classes.unreferenced.bytes}].sort((left,right)=>right.bytes-left.bytes)[0];
+ const cas:FleetCasFactV1={root,...partition===undefined?{}:{reserve:{reserveBytes:casReserveBytesV1(CAS_POLICY_V1,partition),freeBytes:partition.freeBytes}},capBytes:CAS_POLICY_V1.capBytes,effectiveCapBytes:effective,highWatermarkBytes:Math.floor(effective*CAS_POLICY_V1.highWatermark),lowWatermarkBytes:Math.floor(effective*CAS_POLICY_V1.lowWatermark),incrementBytes:CAS_POLICY_V1.incrementBytes,leases:{leased:census?.classes.leased.objects??0,expired:census?.classes.expired.objects??0,leasedBytes:census?.classes.leased.bytes??null,expiredBytes:census?.classes.expired.bytes??null},lastCollection:hint===undefined?null:{atMs:hint.atMs,bytes:hint.bytes},...largest===undefined?{}:{holder:largest}};
  return {cas};
 };
 

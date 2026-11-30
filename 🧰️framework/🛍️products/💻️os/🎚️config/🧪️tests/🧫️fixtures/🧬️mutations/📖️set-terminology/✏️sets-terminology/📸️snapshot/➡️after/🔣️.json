@@ -5,6 +5,7 @@
   "customDrivers": {},
   "locale": null,
   "terminology": "reuse",
+  "operationRevealDelay": null,
   "themeId": null,
   "customThemes": {},
   "keybindingOverrides": {},

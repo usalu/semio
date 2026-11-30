@@ -50,6 +50,10 @@
           "sweep.age": {
             "en": "the idle limit has passed",
             "de": "die Ruhegrenze ist überschritten"
+          },
+          "sweep.requested": {
+            "en": "a collection was requested, so the rules for a short volume apply",
+            "de": "eine Bereinigung wurde angefordert, daher gelten die Regeln für ein knappes Volume"
           }
         }
       }

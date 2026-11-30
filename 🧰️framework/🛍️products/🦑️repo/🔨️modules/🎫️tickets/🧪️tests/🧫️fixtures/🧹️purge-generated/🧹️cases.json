@@ -1239,6 +1239,68 @@
         "removals": [],
         "skips": []
       }
+    },
+    {
+      "id": "ticket-close-selection-generated-takes-the-whole-folder-of-the-closing-ticket-only",
+      "description": "The request of ticket_close (scope ticket, selection generated) removes the whole generated folder of the closing ticket in one removal, keeps what lies beside it and leaves the closed neighbour alone.",
+      "request": {
+        "scope": "ticket",
+        "selection": "generated",
+        "ticket": "🎆️26/🌙️10/☀️18/CLOSING"
+      },
+      "git": true,
+      "tickets": [
+        {
+          "id": "🎆️26/🌙️10/☀️18/CLOSING",
+          "manifest": "closed",
+          "entries": [
+            {
+              "path": "🗑️generated/a.log",
+              "kind": "file",
+              "bytes": 1000,
+              "ageSeconds": 86400,
+              "tracked": false
+            },
+            {
+              "path": "🗑️generated/deep/b.log",
+              "kind": "file",
+              "bytes": 2000,
+              "ageSeconds": 86400,
+              "tracked": false
+            },
+            {
+              "path": "📓️notes.md",
+              "kind": "file",
+              "bytes": 50,
+              "ageSeconds": 86400,
+              "tracked": false
+            }
+          ]
+        },
+        {
+          "id": "🎆️26/🌙️10/☀️18/NEIGHBOUR-CLOSED",
+          "manifest": "closed",
+          "entries": [
+            {
+              "path": "🗑️generated/c.log",
+              "kind": "file",
+              "bytes": 700,
+              "ageSeconds": 86400,
+              "tracked": false
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "removals": [
+          {
+            "path": "🎆️26/🌙️10/☀️18/CLOSING/🗑️generated",
+            "kind": "directory",
+            "bytes": 3000
+          }
+        ],
+        "skips": []
+      }
     }
   ]
 }

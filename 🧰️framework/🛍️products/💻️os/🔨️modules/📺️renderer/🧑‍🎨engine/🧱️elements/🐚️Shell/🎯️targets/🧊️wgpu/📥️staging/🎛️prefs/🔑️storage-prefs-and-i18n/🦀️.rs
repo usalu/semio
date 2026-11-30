@@ -84,7 +84,8 @@ pub fn project_chrome_prefs(preferences: UiPreferences, worker_count: u32) -> Ch
     .to_string();
     let theme_id = preferences.theme_id.unwrap_or_else(|| "semio".to_string());
     let keybinding_overrides = preferences.keybinding_overrides;
-    ChromePrefsState { ui_layout, theme_id, custom_drivers, custom_themes, keybinding_overrides, theme_document_draft: None, theme_document_generation: 0, theme_document_resolved: None, worker_count }
+    let operation_reveal_delay = preferences.operation_reveal_delay;
+    ChromePrefsState { ui_layout, theme_id, custom_drivers, custom_themes, keybinding_overrides, theme_document_draft: None, theme_document_generation: 0, theme_document_resolved: None, worker_count, operation_reveal_delay }
 }
 
 fn load_chrome_prefs() -> ChromePrefsState {
@@ -270,6 +271,9 @@ pub fn persist_ui_preferences(chrome: &ChromeState, prefs: &PrefsState, previous
         if changed(&chrome.chrome_build.preferences.ui_layout, |snapshot| &snapshot.ui_layout) {
             log.events.push(set_layout(Some(if chrome.chrome_build.preferences.ui_layout == "tablet" { OsUiChromeLayout::Tablet } else { OsUiChromeLayout::Desktop })));
         }
+        if previous.is_none_or(|snapshot| snapshot.operation_reveal_delay != chrome.chrome_build.preferences.operation_reveal_delay) {
+            log.events.push(set_operation_reveal_delay(chrome.chrome_build.preferences.operation_reveal_delay));
+        }
         if changed(&prefs.driver_id, |snapshot| &snapshot.driver_id) {
             log.events.push(set_driver(Some(prefs.driver_id.clone())));
         }
@@ -341,6 +345,7 @@ impl PrefsState {
         chrome.chrome_build.preferences = with_chrome_prefs(|preferences| preferences.clone());
         chrome.chrome_build.driver = resolve_ui_driver_chrome(&self.driver_id, &chrome.chrome_build.preferences.custom_drivers);
         semio_renderer_wgpu_ui_engine::retained_ui_engine::set_ui_engine_driver(chrome.chrome_build.driver);
+        semio_renderer_wgpu_ui_engine::retained_ui_engine::set_ui_engine_operation_reveal_delay(resolve_operation_reveal_delay(chrome.chrome_build.preferences.operation_reveal_delay));
         if let Some(locked_theme) = &locks.theme_id {
             set_active_theme_id(locked_theme);
             chrome.chrome_build.preferences.theme_id = locked_theme.clone();
@@ -379,6 +384,7 @@ pub fn capture_ui_prefs_snapshot(chrome: &ChromeState, prefs: &PrefsState) -> Ui
         custom_themes: chrome.chrome_build.preferences.custom_themes.clone(),
         keybinding_overrides: chrome.chrome_build.preferences.keybinding_overrides.clone(),
         worker_count: chrome.chrome_build.preferences.worker_count,
+        operation_reveal_delay: chrome.chrome_build.preferences.operation_reveal_delay,
     }
 }
 

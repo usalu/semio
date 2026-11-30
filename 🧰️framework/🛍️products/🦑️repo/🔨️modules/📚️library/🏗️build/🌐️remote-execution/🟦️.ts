@@ -1,6 +1,7 @@
 import {validateJsonSchemaSubset} from "../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import schema from "../🏃️execution/🧬️schema/🌐️remote-execution.json" with {type:"json"};
 import buildPolicy from "../🔣️policy.json" with {type:"json"};
+import {REMOTE_EXECUTION_NEED_POLICY_V1,type RemoteExecutionNeedClassV1} from "./🌡️load/🧮️need/🟦️.ts";
 
 /** 🔢️ A content digest of the protocol: lowercase SHA-256 and size in bytes. */
 export type RemoteExecutionDigestV1=Readonly<{hash:string;size:number}>;
@@ -32,8 +33,8 @@ export type RemoteExecutionRefusalV1="memory"|"swap"|"swap-activity"|"pressure-c
 /** 🤝️ The scheduler's answer to a registration. */
 export type RemoteExecutionWorkerRegisteredV1=Readonly<{version:1;id:string;heartbeatSeconds:number;pollSeconds:number;leaseSeconds:number;cache:Readonly<{url:string;relative:boolean}>;language:"en"|"de"|"none"}>;
 
-/** 📦️ One action assigned to a worker, with the peak megabytes its requester declared (`peakMegabytes`, absent when none) so the worker admits it by its own size. */
-export type RemoteExecutionTaskV1=Readonly<{id:string;instance:string;action:RemoteExecutionDigestV1;timeoutSeconds:number;attempt:number;peakMegabytes?:number}>;
+/** 📦️ One action assigned to a worker, with the peak megabytes its requester declared (`peakMegabytes`, absent when none) so the worker admits it by its own size, and the gate class it declared (`needClass`, only a gate action of the land gate: the worker then admits it by the memory physically free). */
+export type RemoteExecutionTaskV1=Readonly<{id:string;instance:string;action:RemoteExecutionDigestV1;timeoutSeconds:number;attempt:number;peakMegabytes?:number;needClass?:RemoteExecutionNeedClassV1}>;
 
 /** 📥️ A poll answer: maybe a task, the tasks to cancel, and whether the scheduler still knows the worker. */
 export type RemoteExecutionPollAnswerV1=Readonly<{version:1;task:RemoteExecutionTaskV1|null;cancel:readonly string[];known:boolean}>;
@@ -75,8 +76,8 @@ export function remoteExecutionPlatformKeyV1(properties:readonly RemoteExecution
  return [...properties].map(row=>`${row.name}=${row.value}`).sort().join(";");
 }
 
-/** 🎚️ The properties an Execute request may carry for the scheduler itself: `semio-offload` (`if-idle`: answer RESOURCE_EXHAUSTED at once when no other machine has headroom; `queue`: wait in the queue for a machine, the action is only refused when no machine could ever take it), `semio-origin` (the origin id of the requester, which never runs its own offload and whose platform key the action must match) and `semio-peak-mb` (the megabytes the action is predicted to need at its peak: a worker whose machine reports less free memory than that, beside what the scheduler already placed on it, is not given the action). They are never matched against workers. */
-export const REMOTE_EXECUTION_CONTROL_PROPERTIES_V1:readonly string[]=Object.freeze(["semio-offload","semio-origin","semio-peak-mb"]);
+/** 🎚️ The properties an Execute request may carry for the scheduler itself: `semio-offload` (`if-idle`: answer RESOURCE_EXHAUSTED at once when no other machine has headroom; `queue`: wait in the queue for a machine, the action is only refused when no machine could ever take it), `semio-origin` (the origin id of the requester, which never runs its own offload and whose platform key the action must match) and `semio-peak-mb` (the megabytes the action is predicted to need at its peak: a worker whose machine reports less free memory than that, beside what the scheduler already placed on it, is not given the action) and `semio-need-class` (the gate class of a land gate action, `typecheck` or `test-file`: placement and worker judge it by the memory physically free against the need of its class, see `🌡️load/🧮️need`). They are never matched against workers. */
+export const REMOTE_EXECUTION_CONTROL_PROPERTIES_V1:readonly string[]=Object.freeze(["semio-offload","semio-origin","semio-peak-mb",REMOTE_EXECUTION_NEED_POLICY_V1.property]);
 
 /** 🧹️ The properties of a request that workers are matched against: everything but the control properties. */
 export function remoteExecutionMatchPropertiesV1(properties:readonly RemoteExecutionPropertyV1[]):readonly RemoteExecutionPropertyV1[]{

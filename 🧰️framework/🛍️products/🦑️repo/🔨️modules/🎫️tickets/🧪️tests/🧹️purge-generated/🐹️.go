@@ -6,6 +6,8 @@ package tickets
 
 import (
 	bytes "bytes"
+	sha256 "crypto/sha256"
+	hex "encoding/hex"
 	json "encoding/json"
 	fmt "fmt"
 	fs "io/fs"
@@ -315,5 +317,114 @@ func TestPurgeLeavesAMissingTicketsFolderAlone(t *testing.T) {
 	plan, err := PurgeClosedTicketGeneratedOutput(PurgeOptions{Root: t.TempDir(), TicketsDir: filepath.Join(t.TempDir(), "absent"), Apply: true})
 	if err != nil || len(plan.Removals) != 0 || len(plan.Skips) != 0 {
 		t.Fatalf("plan %+v err %v", plan, err)
+	}
+}
+
+func TestPurgeLeavesATicketWithALiveRegisteredWriterAlone(t *testing.T) {
+	fixture := loadPurgeFixture(t)
+	scratch, err := os.MkdirTemp("", "purge-writers-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.RemoveAll(scratch) })
+	c := fixture.Cases[2]
+	now := time.Now().Truncate(time.Second)
+	world := materializePurgeCase(t, scratch, c, now)
+	dry, err := PurgeClosedTicketGeneratedOutput(PurgeOptions{Root: world.root, TicketsDir: world.ticketsDir, Now: now})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(dry.Removals) == 0 {
+		t.Fatal("the fixture case has nothing to purge")
+	}
+	before := purgeTree(t, world.root)
+	live := func(string, string) []int { return []int{4242} }
+	held, err := PurgeClosedTicketGeneratedOutput(PurgeOptions{Root: world.root, TicketsDir: world.ticketsDir, Now: now, Apply: true, Writers: live})
+	if err != nil {
+		t.Fatal(err)
+	}
+	reasons := map[string]int{}
+	for _, skip := range held.Skips {
+		reasons[skip.Reason]++
+	}
+	if len(held.Removals) != 0 || reasons["writers-live"] == 0 || !reflect.DeepEqual(purgeTree(t, world.root), before) {
+		t.Fatalf("a ticket with a live registered writer was purged: %v %v", held.Removals, reasons)
+	}
+	none := func(string, string) []int { return nil }
+	done, err := PurgeClosedTicketGeneratedOutput(PurgeOptions{Root: world.root, TicketsDir: world.ticketsDir, Now: now, Apply: true, Writers: none})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(normalizePurgePlan(done), normalizePurgePlan(dry)) {
+		t.Fatalf("without writers the purge must equal the dry plan: %v != %v", done, dry)
+	}
+}
+
+func TestLiveTicketWritersReadsTheRegistryTheDriversWrite(t *testing.T) {
+	root := t.TempDir()
+	ticketDir := filepath.Join(root, ".🧬semio", "🦑️repo", "🎫️tickets", "🎆️26", "🌙️11", "☀️28", "DRIVER-RUN")
+	sum := sha256.Sum256([]byte(filepath.ToSlash(mustRelative(root, ticketDir))))
+	folder := filepath.Join(root, ".cache", "f", "ticket-writers", hex.EncodeToString(sum[:])[:24])
+	if err := os.MkdirAll(folder, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	write := func(name, body string) {
+		if err := os.WriteFile(filepath.Join(folder, name), []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got := LiveTicketWriters(root, ticketDir); len(got) != 0 {
+		t.Fatalf("an empty registry has no writers: %v", got)
+	}
+	write(fmt.Sprintf("%d-1.json", os.Getpid()), fmt.Sprintf(`{"version":1,"pid":%d,"startMs":1}`, os.Getpid()))
+	write("2147483646-1.json", `{"version":1,"pid":2147483646,"startMs":1}`)
+	write("damaged.json", "{")
+	write("foreign.json", fmt.Sprintf(`{"version":2,"pid":%d}`, os.Getpid()))
+	if got := LiveTicketWriters(root, ticketDir); !reflect.DeepEqual(got, []int{os.Getpid()}) {
+		t.Fatalf("only the live pid of a valid record counts: %v", got)
+	}
+}
+
+func TestPurgeOfTheClosingTicketTakesRecentOutputButNeverWhatARegisteredWriterHolds(t *testing.T) {
+	fixture := loadPurgeFixture(t)
+	scratch, err := os.MkdirTemp("", "purge-closing-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.RemoveAll(scratch) })
+	var c purgeCase
+	for _, candidate := range fixture.Cases {
+		if candidate.ID == "live-writer-window-boundary" {
+			c = candidate
+		}
+	}
+	if c.ID == "" {
+		t.Fatal("the fixture case with a file written just now is missing")
+	}
+	now := time.Now().Truncate(time.Second)
+	world := materializePurgeCase(t, scratch, c, now)
+	ticketDir := filepath.Join(world.ticketsDir, filepath.FromSlash(c.Tickets[0].ID))
+	closing := func(writers func(string, string) []int) PurgeOptions {
+		return PurgeOptions{Root: world.root, TicketsDir: world.ticketsDir, Selection: PurgeGenerated, Apply: true, Closing: true, Now: now, Writers: writers}
+	}
+	none := func(string, string) []int { return nil }
+	live := func(string, string) []int { return []int{4242} }
+	waiting, err := PurgeTicketGeneratedOutput(PurgeOptions{Root: world.root, TicketsDir: world.ticketsDir, Selection: PurgeGenerated, Apply: true, Now: now, Writers: none}, []string{ticketDir})
+	if err != nil || len(waiting.Removals) != 0 || len(waiting.Skips) != 1 || waiting.Skips[0].Reason != "live-writer" {
+		t.Fatalf("outside the close a file written just now keeps the folder: %+v %v", waiting, err)
+	}
+	before := purgeTree(t, world.root)
+	held, err := PurgeTicketGeneratedOutput(closing(live), []string{ticketDir})
+	if err != nil || len(held.Removals) != 0 || len(held.Skips) != 1 || held.Skips[0].Reason != "writers-live" || !reflect.DeepEqual(purgeTree(t, world.root), before) {
+		t.Fatalf("the close must not take a folder a registered writer holds: %+v %v", held, err)
+	}
+	done, err := PurgeTicketGeneratedOutput(closing(none), []string{ticketDir})
+	if err != nil || len(done.Skips) != 0 || len(done.Removals) == 0 {
+		t.Fatalf("the close takes the whole generated folder: %+v %v", done, err)
+	}
+	if _, err := os.Lstat(filepath.Join(ticketDir, TicketGeneratedDirectory)); err != nil && !os.IsNotExist(err) {
+		t.Fatal(err)
+	} else if err == nil {
+		t.Fatalf("the generated folder survived the close of its ticket")
 	}
 }

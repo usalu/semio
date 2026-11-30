@@ -1,0 +1,35 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio:cargo-preparation-storage:v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "directory",
+    "program",
+    "leaseDirectory"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "directory": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 180,
+      "pattern": "^(?:/|[A-Za-z]:[\\\\/])"
+    },
+    "program": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "^(?:/|[A-Za-z]:[\\\\/])"
+    },
+    "leaseDirectory": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 135,
+      "pattern": "^(?:/|[A-Za-z]:[\\\\/])"
+    }
+  }
+}

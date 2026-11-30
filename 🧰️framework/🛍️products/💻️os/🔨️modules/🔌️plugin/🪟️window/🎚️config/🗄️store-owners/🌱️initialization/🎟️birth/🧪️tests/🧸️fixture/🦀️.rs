@@ -38,6 +38,7 @@ impl protocol::ColdDiffAlgebra<State> for Diff{fn inverse(&self,base:&State)->Se
 #[canonical_json(owner=store)]
 #[value(tag="kind",rename_all="kebab-case")]
 pub enum Mutation{#[dsl(key="zoom")] Zoom{zoom:f64}}
+semio_os_kernel::artifact_persisted_binary_operation!(Mutation);
 impl protocol::Mutation<State> for Mutation{
  type Diff=Diff;
  fn may_emit_foreign_steps(&self)->bool{false}

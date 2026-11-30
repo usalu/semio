@@ -1,0 +1,225 @@
+{
+ "quality": {
+  "chordM": 0.0005,
+  "minSegments": 24,
+  "maxSegments": 128
+ },
+ "offsetM": 0.0125,
+ "solids": [
+  {
+   "name": "box",
+   "solid": {
+    "id": "box",
+    "node": "root",
+    "material": "m",
+    "kind": "box",
+    "size": [
+     0.4,
+     0.3,
+     0.2
+    ]
+   },
+   "creased": true
+  },
+  {
+   "name": "extrude-l-shape",
+   "solid": {
+    "id": "l",
+    "node": "root",
+    "material": "m",
+    "kind": "extrude",
+    "profile": [
+     [
+      0,
+      0
+     ],
+     [
+      0.4,
+      0
+     ],
+     [
+      0.4,
+      0.1
+     ],
+     [
+      0.1,
+      0.1
+     ],
+     [
+      0.1,
+      0.4
+     ],
+     [
+      0,
+      0.4
+     ]
+    ],
+    "plane": "xy",
+    "from": 0,
+    "to": 0.2
+   },
+   "creased": true
+  },
+  {
+   "name": "extrude-square-with-hole",
+   "solid": {
+    "id": "hole",
+    "node": "root",
+    "material": "m",
+    "kind": "extrude",
+    "profile": [
+     [
+      -0.2,
+      -0.2
+     ],
+     [
+      0.2,
+      -0.2
+     ],
+     [
+      0.2,
+      0.2
+     ],
+     [
+      -0.2,
+      0.2
+     ]
+    ],
+    "holes": [
+     [
+      [
+       -0.1,
+       -0.1
+      ],
+      [
+       -0.1,
+       0.1
+      ],
+      [
+       0.1,
+       0.1
+      ],
+      [
+       0.1,
+       -0.1
+      ]
+     ]
+    ],
+    "plane": "xy",
+    "from": 0,
+    "to": 0.3
+   },
+   "creased": true
+  },
+  {
+   "name": "extrude-frustum",
+   "solid": {
+    "id": "frustum",
+    "node": "root",
+    "material": "m",
+    "kind": "extrude",
+    "profile": [
+     [
+      -0.2,
+      -0.2
+     ],
+     [
+      0.2,
+      -0.2
+     ],
+     [
+      0.2,
+      0.2
+     ],
+     [
+      -0.2,
+      0.2
+     ]
+    ],
+    "plane": "xy",
+    "taperTo": [
+     1,
+     0.5
+    ],
+    "from": 0,
+    "to": 0.3
+   },
+   "creased": true
+  },
+  {
+   "name": "revolve-cylinder-on-axis",
+   "solid": {
+    "id": "cylinder",
+    "node": "root",
+    "material": "m",
+    "kind": "revolve",
+    "profile": [
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0.1
+     ],
+     [
+      0.5,
+      0.1
+     ],
+     [
+      0.5,
+      0
+     ]
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "origin": [
+     0,
+     0,
+     0
+    ]
+   },
+   "creased": true
+  },
+  {
+   "name": "ellipsoid",
+   "solid": {
+    "id": "ellipsoid",
+    "node": "root",
+    "material": "m",
+    "kind": "ellipsoid",
+    "radii": [
+     0.3,
+     0.2,
+     0.1
+    ]
+   },
+   "creased": false
+  },
+  {
+   "name": "capsule",
+   "solid": {
+    "id": "capsule",
+    "node": "root",
+    "material": "m",
+    "kind": "capsule",
+    "p0": [
+     0,
+     0,
+     0
+    ],
+    "p1": [
+     0,
+     0.5,
+     0
+    ],
+    "r0": 0.1,
+    "r1": 0.1
+   },
+   "creased": false
+  }
+ ]
+}

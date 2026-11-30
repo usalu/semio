@@ -126,7 +126,7 @@ impl ShellDockState {
     /// centred command palette (the `ui.search.toggle` / `⌘K` overlay). React's Search chip opens a
     /// window-scoped `Pane` and focuses its input; it never opens the shell overlay, so the wgpu chip
     /// raised a surface React does not raise (`📓️w12d-pane-chip-ids-and-projection-toggle.md` §2).
-    pub fn toggle_window_pane_chip(&mut self, window_id: &str, chip: WindowPaneChip, surfaces: &SurfaceState, docs: &mut DocumentState, windows: &mut WindowState) -> Result<(), String> {
+    pub fn toggle_window_pane_chip(&mut self, window_id: &str, chip: WindowPaneChip, surfaces: &SurfaceState, docs: &mut DocumentState, windows: &mut WindowState, is_de: bool) -> Result<(), String> {
         if self.dock.activate_window(window_id) {
             windows.active_window_id = Some(window_id.to_string());
         }
@@ -143,7 +143,7 @@ impl ShellDockState {
                 let folded = windows.projection_pane_folded(window_id);
                 windows.projection_pane_folded.insert(window_id.to_string(), !folded);
                 if folded {
-                    windows.refresh_window_projection_document(window_id, surfaces, docs)?;
+                    windows.refresh_window_projection_document(window_id, surfaces, docs, is_de)?;
                 } else {
                     let previous = docs.window_projection_documents.remove(window_id);
                     docs.retire_one_surface_document(previous)?;
@@ -163,7 +163,7 @@ impl ShellDockState {
 
     /// 🔀️ Applies one live Projection Tree row through the same view-state and camera path as the
     /// former bespoke row, then republishes the retained Tree so selection and AX stay atomic.
-    pub fn select_world_projection_template(&mut self, window_id: &str, template_id: &str, surfaces: &mut SurfaceState, docs: &mut DocumentState, windows: &mut WindowState) -> Result<(), String> {
+    pub fn select_world_projection_template(&mut self, window_id: &str, template_id: &str, surfaces: &mut SurfaceState, docs: &mut DocumentState, windows: &mut WindowState, is_de: bool) -> Result<(), String> {
         if surfaces.world3d_host_id_for_window(window_id).is_none() {
             return Ok(());
         }
@@ -175,7 +175,7 @@ impl ShellDockState {
             other => other,
         };
         let template = world_projection_template(effective_id);
-        if !self.apply_window_title_host_command(window_id, template.label, docs, windows) {
+        if !self.apply_window_title_host_command(window_id, template.label(is_de), docs, windows) {
             return Ok(());
         }
         windows.world_projection_template.insert(window_id.to_string(), template.id.to_string());
@@ -183,7 +183,7 @@ impl ShellDockState {
         if let Some(world) = surfaces.world3d_state_for_window_mut(window_id) {
             infinite_world::world::apply_world3d_projection_mode(&mut world.session, &mut world.camera, &mut world.scene, template.mode);
         }
-        windows.refresh_window_projection_document(window_id, surfaces, docs)
+        windows.refresh_window_projection_document(window_id, surfaces, docs, is_de)
     }
 }
 

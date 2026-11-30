@@ -8927,6 +8927,7 @@ dependencies = [
  "semio-s-artifact-stdio-pdf-tests",
  "semio-s-artifact-stdio-pdf-tests-2",
  "semio-s-artifact-stdio-pdf-viewer",
+ "semio-s-artifact-stdio-pdf-viewer-view-modes",
  "semio-ui-contract",
  "semio-ui-locale",
  "semio-ui-scene",
@@ -9169,6 +9170,7 @@ dependencies = [
  "semio-s-artifact-stdio-pdf-snapshot",
  "semio-s-artifact-stdio-pdf-snapshot-2",
  "semio-s-artifact-stdio-pdf-test-oracle",
+ "semio-s-artifact-stdio-pdf-viewer-view-modes",
  "semio-s-artifact-stdio-pdf-xref-stream",
  "semio-ui-contract",
  "semio-ui-locale",
@@ -10703,10 +10705,30 @@ dependencies = [
  "semio-framework-hash",
  "semio-framework-job",
  "semio-framework-job-publication",
+ "semio-framework-test-fixtures",
  "semio-framework-value",
  "semio-os-kernel",
  "semio-plugin",
  "semio-plugin-job-receiving",
+ "semio-s-artifact-stdio-pdf-save-cause",
+ "semio-s-artifact-stdio-pdf-schema-4",
+ "semio-s-artifact-stdio-pdf-test-oracle",
+ "serde_json",
+]
+
+[[package]]
+name = "semio-s-artifact-stdio-pdf-native-save-original-tests"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-hash",
+ "semio-framework-job",
+ "semio-framework-job-publication",
+ "semio-framework-test-fixtures",
+ "semio-framework-value",
+ "semio-os-kernel",
+ "semio-plugin",
+ "semio-plugin-job-receiving",
+ "semio-s-artifact-stdio-pdf-native-save",
  "semio-s-artifact-stdio-pdf-save-cause",
  "semio-s-artifact-stdio-pdf-schema-4",
  "semio-s-artifact-stdio-pdf-test-oracle",
@@ -10925,6 +10947,148 @@ dependencies = [
  "semio-s-artifact-stdio-pdf-tests",
  "semio-s-artifact-stdio-pdf-tests-2",
  "semio-s-artifact-stdio-pdf-view-lane",
+ "semio-s-artifact-stdio-pdf-viewer-view-modes",
+ "semio-ui-contract",
+ "semio-ui-contract-validation",
+ "semio-ui-locale",
+ "semio-ui-scene",
+ "serde_json",
+]
+
+[[package]]
+name = "semio-s-artifact-stdio-pdf-pdf17-editor-test-harness"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-framework-2d-compute",
+ "semio-framework-artifact-reference",
+ "semio-framework-job",
+ "semio-framework-test-fixtures",
+ "semio-framework-value",
+ "semio-os-kernel",
+ "semio-plugin",
+ "semio-s-artifact-stdio-contract",
+ "semio-s-artifact-stdio-pdf-pdf-snapshot-value-tests",
+ "semio-s-artifact-stdio-pdf-test-oracle",
+ "semio-ui-contract",
+ "semio-ui-contract-validation",
+ "semio-ui-locale",
+ "serde_json",
+]
+
+[[package]]
+name = "semio-s-artifact-stdio-pdf-pdf17-media-in-tests"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-framework-2d-compute",
+ "semio-framework-artifact-reference",
+ "semio-framework-async",
+ "semio-framework-async-macros",
+ "semio-framework-diagnostic",
+ "semio-framework-io-base64",
+ "semio-framework-io-sqlite-snapshot-testing-backing",
+ "semio-framework-job",
+ "semio-framework-test-fixtures",
+ "semio-framework-trace",
+ "semio-framework-value",
+ "semio-os-kernel",
+ "semio-plugin",
+ "semio-repo-test-host",
+ "semio-s-artifact-stdio-contract",
+ "semio-s-artifact-stdio-pdf-pdf-snapshot-value-tests",
+ "semio-s-artifact-stdio-pdf-pdf17-editor-test-harness",
+ "semio-s-artifact-stdio-pdf-test-oracle",
+ "semio-ui-contract",
+ "semio-ui-contract-validation",
+ "semio-ui-locale",
+ "semio-ui-scene",
+ "serde_json",
+]
+
+[[package]]
+name = "semio-s-artifact-stdio-pdf-pdf17-natural-route-tests"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-framework-2d-compute",
+ "semio-framework-artifact-reference",
+ "semio-framework-async",
+ "semio-framework-async-macros",
+ "semio-framework-diagnostic",
+ "semio-framework-io-base64",
+ "semio-framework-io-sqlite-snapshot-testing-backing",
+ "semio-framework-job",
+ "semio-framework-test-fixtures",
+ "semio-framework-trace",
+ "semio-framework-value",
+ "semio-os-kernel",
+ "semio-plugin",
+ "semio-repo-test-host",
+ "semio-s-artifact-stdio-contract",
+ "semio-s-artifact-stdio-pdf-pdf-snapshot-value-tests",
+ "semio-s-artifact-stdio-pdf-pdf17-editor-test-harness",
+ "semio-s-artifact-stdio-pdf-test-oracle",
+ "semio-ui-contract",
+ "semio-ui-contract-validation",
+ "semio-ui-locale",
+ "semio-ui-scene",
+ "serde_json",
+]
+
+[[package]]
+name = "semio-s-artifact-stdio-pdf-pdf17-registered-edit-tests"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-framework-2d-compute",
+ "semio-framework-artifact-reference",
+ "semio-framework-async",
+ "semio-framework-async-macros",
+ "semio-framework-diagnostic",
+ "semio-framework-io-base64",
+ "semio-framework-io-sqlite-snapshot-testing-backing",
+ "semio-framework-job",
+ "semio-framework-test-fixtures",
+ "semio-framework-trace",
+ "semio-framework-value",
+ "semio-os-kernel",
+ "semio-plugin",
+ "semio-repo-test-host",
+ "semio-s-artifact-stdio-contract",
+ "semio-s-artifact-stdio-pdf-pdf-snapshot-value-tests",
+ "semio-s-artifact-stdio-pdf-pdf17-editor-test-harness",
+ "semio-s-artifact-stdio-pdf-test-oracle",
+ "semio-ui-contract",
+ "semio-ui-contract-validation",
+ "semio-ui-locale",
+ "semio-ui-scene",
+ "serde_json",
+]
+
+[[package]]
+name = "semio-s-artifact-stdio-pdf-pdf17-save-route-tests"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-framework-2d-compute",
+ "semio-framework-artifact-reference",
+ "semio-framework-async",
+ "semio-framework-async-macros",
+ "semio-framework-diagnostic",
+ "semio-framework-io-base64",
+ "semio-framework-io-sqlite-snapshot-testing-backing",
+ "semio-framework-job",
+ "semio-framework-test-fixtures",
+ "semio-framework-trace",
+ "semio-framework-value",
+ "semio-os-kernel",
+ "semio-plugin",
+ "semio-repo-test-host",
+ "semio-s-artifact-stdio-contract",
+ "semio-s-artifact-stdio-pdf-pdf-snapshot-value-tests",
+ "semio-s-artifact-stdio-pdf-pdf17-editor-test-harness",
+ "semio-s-artifact-stdio-pdf-test-oracle",
  "semio-ui-contract",
  "semio-ui-contract-validation",
  "semio-ui-locale",
@@ -11138,6 +11302,7 @@ dependencies = [
  "semio-s-artifact-stdio-pdf-test-oracle",
  "semio-s-artifact-stdio-pdf-testkit",
  "semio-s-artifact-stdio-pdf-tests-2",
+ "semio-s-artifact-stdio-pdf-viewer-view-modes",
  "semio-ui-contract",
  "semio-ui-locale",
  "semio-ui-scene",
@@ -11548,10 +11713,21 @@ dependencies = [
  "semio-s-artifact-stdio-pdf-test-oracle",
  "semio-s-artifact-stdio-pdf-testkit",
  "semio-s-artifact-stdio-pdf-tests-2",
+ "semio-s-artifact-stdio-pdf-viewer-view-modes",
  "semio-ui-contract",
  "semio-ui-locale",
  "semio-ui-scene",
  "serde_json",
+]
+
+[[package]]
+name = "semio-s-artifact-stdio-pdf-viewer-view-modes"
+version = "0.1.0"
+dependencies = [
+ "semio-plugin",
+ "semio-s-artifact-stdio-pdf-snapshot-2",
+ "semio-ui-contract",
+ "semio-ui-locale",
 ]
 
 [[package]]

@@ -1,4 +1,4 @@
-use semio_s_artifact_norm_vdi3805_model::GenericAttributes;
+use semio_s_artifact_norm_vdi3805_model::{CatalogueProduct, GenericAttributes};
 use crate::*;
 use protocol::{ColdMutation, Mutation, SemanticMutation};
 use semio_framework_value::retained_clone::ordered_map::RetainedOrderedMap;

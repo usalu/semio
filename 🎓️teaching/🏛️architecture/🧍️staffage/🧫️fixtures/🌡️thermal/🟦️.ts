@@ -74,7 +74,7 @@ export function thermalState(fixture: { readonly asset: ThermalFixtureAsset; rea
 export function catalogAsset(id: string, withVolumes = true): Asset {
   const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../🗂️catalog");
   for (const folder of readdirSync(root, { withFileTypes: true }))
-    if (folder.isDirectory()) {
+    if (folder.isDirectory() && folder.name !== "🎭️styles") {
       const file = join(root, folder.name, id, "🔣️.json");
       if (existsSync(file)) {
         const asset = (JSON.parse(readFileSync(file, "utf8")) as { asset: Omit<Asset, "volumes"> & { volumes?: unknown } }).asset;
@@ -88,5 +88,5 @@ export function catalogAsset(id: string, withVolumes = true): Asset {
 /** 🗂️ The ids of every catalog asset. */
 export function catalogIds(): string[] {
   const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../🗂️catalog");
-  return readdirSync(root, { withFileTypes: true }).flatMap((f) => (f.isDirectory() ? readdirSync(join(root, f.name), { withFileTypes: true }).filter((a) => a.isDirectory() && existsSync(join(root, f.name, a.name, "🔣️.json"))).map((a) => a.name) : [])).sort();
+  return readdirSync(root, { withFileTypes: true }).flatMap((f) => (f.isDirectory() && f.name !== "🎭️styles" ? readdirSync(join(root, f.name), { withFileTypes: true }).filter((a) => a.isDirectory() && existsSync(join(root, f.name, a.name, "🔣️.json"))).map((a) => a.name) : [])).sort();
 }

@@ -362,6 +362,14 @@ function worldIdsCoverInstanceV1(instances: readonly WorldInstanceRecord[], ids:
   return ids.includes(instanceId) || (interactionId != null && ids.includes(interactionId));
 }
 
+/** 🧹️ The overlay a pane may still lay over its guest selection lane. The overlay's selection half (`ids`, `selectionCleared`, gumball) is a cover for ONE gap: the dispatch is made and the guest's lane has not answered yet. The moment the lane answers with another id set than it held when the overlay was published, the guest is authoritative again and the cover is retired. Without that a `selectionCleared` overlay (Escape) hid every later selection written by another surface (a Pool row pick) from this pane while the document-level interaction state, and with it every other surface, already had it. Hover and the armed utility stay: they are window state, not selection.
+ * @see ../../🏛️ShellHost/🧩️shell-core-state/🟦️.ts */
+export function leftoverWorldOverlayCoveringSelectionV1(overlay: LeftoverWorldSelectionOverlayV1 | null, coveredGuestIds: readonly string[], guestIds: readonly string[]): LeftoverWorldSelectionOverlayV1 | null {
+  if (!overlay || (overlay.ids.length === 0 && !overlay.selectionCleared)) return overlay;
+  const answered = coveredGuestIds.length !== guestIds.length || coveredGuestIds.some((id, index) => id !== guestIds[index]);
+  return answered ? { ...overlay, ids: [], selectionCleared: false, gumballActive: false, gumballAnchorId: null } : overlay;
+}
+
 export function mergeWorldSelectionWithLeftoverV1(base: WorldSelectionRecord, leftover: LeftoverWorldSelectionOverlayV1 | null, instances: readonly WorldInstanceRecord[] = []): WorldSelectionRecord {
   if (!leftoverWorldOverlayAppliesV1(leftover) || !leftover) return base;
   const covered = leftoverWorldOverlayIdsInDocumentV1(leftover.ids, instances);

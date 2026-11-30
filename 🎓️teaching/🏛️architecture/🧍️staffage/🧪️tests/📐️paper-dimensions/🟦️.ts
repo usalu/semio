@@ -11,7 +11,7 @@ import { rasteriseSvg } from "../🧰️support/🐍️.ts";
 
 const fixture = JSON.parse(readFileSync(new URL("../../🧫️fixtures/📐️paper-dimensions/🔣️.json", import.meta.url), "utf8")) as { scales: { denominator: number; figureMm: number }[]; pixelsPerMm: number; pixelTolerance: number };
 const options = (denominator: number) => {
-  const o = defaultDepictionOptions("light-line", "en", denominator);
+  const o = defaultDepictionOptions("realistic", "light-line", "en", denominator);
   return { ...o, annotations: { dimensions: false, scaleBar: false, legend: false, labels: false, ground: false } };
 };
 const figureD = (svg: string): number[] => (/<g id="shape-figure"[^>]*>(?:<title>[^<]*<\/title>)?<path d="([^"]+)"/u.exec(svg)![1]!.match(/-?\d+(?:\.\d+)?/gu) ?? []).map(Number);

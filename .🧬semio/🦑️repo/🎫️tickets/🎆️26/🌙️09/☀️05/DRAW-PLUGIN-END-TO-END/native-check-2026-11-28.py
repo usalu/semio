@@ -24,7 +24,7 @@ for r in range(1, 41):
     env = dict(os.environ, MEM="3000")
     subprocess.run(["sh", os.path.join(T, "native-green-run-2026-11-28.sh"), lab] + args, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     text = ""
-    for f in sorted(glob.glob(os.path.join(G, f"g28-{lab}-a*.txt"))): text += open(f, errors="replace").read()
+    for f in sorted(glob.glob(os.path.join(G, f"g28-{lab}-a*.txt")), key=lambda x: int(x.rsplit("-a", 1)[1].split(".")[0]))[-1:]: text += open(f, errors="replace").read()
     errs = re.findall(r"^(error(?:\[E\d+\])?: .*)\n\s*--> (.*)$", text, re.M)
     errs = [e for e in errs if not e[0].startswith("error: could not compile") and "aborting due" not in e[0]]
     compile_fail = re.findall(r"^error: could not compile `([^`]+)`", text, re.M)

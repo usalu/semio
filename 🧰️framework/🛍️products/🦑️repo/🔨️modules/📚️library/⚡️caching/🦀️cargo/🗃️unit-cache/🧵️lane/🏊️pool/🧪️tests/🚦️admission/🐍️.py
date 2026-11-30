@@ -1,7 +1,7 @@
 """🚦️ Independent Python oracle of the lane admission rules (standard library only, no code shared with the TypeScript reference).
 usage: 🐍️.py <corpus.json>   prints one verdict list per section as JSON
 
-Rules. Acquire: a free lane of the same crate set is taken warm (newest first); else, when the request names an owner and a crate set, a lane held by a live process with the same owner, crate set and flavour is waited for (busy, naming it); else the pool grows. Copies: lanes of one owner, crate set and flavour (owner and crate set known, not held, not a product lane) keep one lane: a held one, else a requested one, else the newest; every other idle, unrequested lane is a copy, listed oldest first. Trim: copies first, then least recently used until the bounds hold. Admission: least recently used first until the measured bytes cover the host shortage and the capacities cover the commitment shortage; a shortage that all candidates cannot cover is dropped."""
+Rules. Acquire: a free lane of the same workspace and crate set is taken warm (newest first); else, when the request names an owner and a crate set, a lane held by a live process with the same owner, workspace, crate set and flavour is waited for (busy, naming it); else the pool grows. Copies: lanes of one owner, workspace, crate set and flavour (owner and crate set known, not held, not a product lane) keep one lane: a held one, else a requested one, else the newest; every other idle, unrequested lane is a copy, listed oldest first. Trim: copies first, then least recently used until the bounds hold. Admission: least recently used first until the measured bytes cover the host shortage and the capacities cover the commitment shortage; a shortage that all candidates cannot cover is dropped."""
 import json, sys
 
 
@@ -13,15 +13,19 @@ def oldest(l):
     return (l["lastUsedMs"], l["id"])
 
 
+def focus(l):
+    return (l.get("workspace", ""), l["crateKey"])
+
+
 def acquire(case):
     lanes, req = case["lanes"], case["request"]
     free = [l for l in lanes if not l["claimed"] and not l.get("product")]
-    warm = sorted([l for l in free if l["crateKey"] == req["crateKey"]], key=newest)
+    warm = sorted([l for l in free if focus(l) == focus(req)], key=newest)
     if warm:
         return {"kind": "warm", "id": warm[0]["id"]}
     if req.get("owner") is not None and req["crateKey"] != "":
         for l in lanes:
-            if l["claimed"] and not l.get("product") and l.get("owner") == req["owner"] and l["crateKey"] == req["crateKey"] and l.get("flavour") == req.get("flavour"):
+            if l["claimed"] and not l.get("product") and l.get("owner") == req["owner"] and focus(l) == focus(req) and l.get("flavour") == req.get("flavour"):
                 return {"kind": "busy", "id": l["id"]}
     return {"kind": "new"}
 
@@ -30,7 +34,7 @@ def duplicates(lanes, requested):
     groups = {}
     for l in lanes:
         if l.get("owner") is not None and l["crateKey"] != "" and not l.get("product") and not l.get("held"):
-            groups.setdefault((l["owner"], l["crateKey"], l.get("flavour", "")), []).append(l)
+            groups.setdefault((l["owner"], *focus(l), l.get("flavour", "")), []).append(l)
     victims = []
     for group in groups.values():
         if len(group) < 2:

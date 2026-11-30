@@ -1,0 +1,90 @@
+{
+ "cases": [
+  {
+   "name": "three-stage chain on one file",
+   "live": {"lib/a.txt": "a0\n"},
+   "watch": ["lib/a.txt"],
+   "stages": [
+    {"id": "c1", "after": [], "files": {"lib/a.txt": {"base": "a0\n", "content": "a1\n"}}},
+    {"id": "c2", "after": ["c1"], "files": {"lib/a.txt": {"base": "a1\n", "content": "a2\n"}}},
+    {"id": "c3", "after": ["c2"], "files": {"lib/a.txt": {"base": "a2\n", "content": "a3\n"}}}
+   ],
+   "expect": {"status": {"c1": "landed", "c2": "landed", "c3": "landed"}, "landed": ["c1", "c2", "c3"], "files": {"lib/a.txt": "a3\n"}}
+  },
+  {
+   "name": "chain with an independent stage listed between its links",
+   "live": {"lib/a.txt": "a0\n", "lib/z.txt": "z0\n"},
+   "watch": ["lib/a.txt", "lib/z.txt", "lib/n.txt"],
+   "stages": [
+    {"id": "c1", "after": [], "files": {"lib/a.txt": {"base": "a0\n", "content": "a1\n"}, "lib/n.txt": {"base": null, "content": "n1\n"}}},
+    {"id": "free", "after": [], "files": {"lib/z.txt": {"base": "z0\n", "content": "z1\n"}}},
+    {"id": "c2", "after": ["c1"], "files": {"lib/a.txt": {"base": "a1\n", "content": "a2\n"}, "lib/n.txt": {"base": "n1\n", "content": "n2\n"}}}
+   ],
+   "expect": {"status": {"c1": "landed", "free": "landed", "c2": "landed"}, "landed": ["c1", "free", "c2"], "files": {"lib/a.txt": "a2\n", "lib/z.txt": "z1\n", "lib/n.txt": "n2\n"}}
+  },
+  {
+   "name": "the chain is listed against its order",
+   "live": {"lib/a.txt": "a0\n"},
+   "watch": ["lib/a.txt"],
+   "stages": [
+    {"id": "c3", "after": ["c2"], "files": {"lib/a.txt": {"base": "a2\n", "content": "a3\n"}}},
+    {"id": "c2", "after": ["c1"], "files": {"lib/a.txt": {"base": "a1\n", "content": "a2\n"}}},
+    {"id": "c1", "after": [], "files": {"lib/a.txt": {"base": "a0\n", "content": "a1\n"}}}
+   ],
+   "expect": {"status": {"c1": "landed", "c2": "landed", "c3": "landed"}, "landed": ["c1", "c2", "c3"], "files": {"lib/a.txt": "a3\n"}}
+  },
+  {
+   "name": "a link built on the live file instead of its predecessor is a true conflict and takes its followers with it",
+   "live": {"lib/a.txt": "a0\n", "lib/z.txt": "z0\n"},
+   "watch": ["lib/a.txt", "lib/z.txt"],
+   "stages": [
+    {"id": "c1", "after": [], "files": {"lib/a.txt": {"base": "a0\n", "content": "a1\n"}}},
+    {"id": "c2", "after": ["c1"], "files": {"lib/a.txt": {"base": "a0\n", "content": "a2\n"}}},
+    {"id": "c3", "after": ["c2"], "files": {"lib/z.txt": {"base": "z0\n", "content": "z1\n"}}}
+   ],
+   "expect": {"status": {"c1": "landed", "c2": "stale", "c3": "dependency"}, "landed": ["c1"], "files": {"lib/a.txt": "a1\n", "lib/z.txt": "z0\n"}}
+  },
+  {
+   "name": "two stages that change one file without needing each other overlap",
+   "live": {"lib/a.txt": "a0\n"},
+   "watch": ["lib/a.txt"],
+   "stages": [
+    {"id": "p", "after": [], "files": {"lib/a.txt": {"base": "a0\n", "content": "ap\n"}}},
+    {"id": "q", "after": [], "files": {"lib/a.txt": {"base": "a0\n", "content": "aq\n"}}}
+   ],
+   "expect": {"status": {"p": "landed", "q": "overlap"}, "landed": ["p"], "files": {"lib/a.txt": "ap\n"}}
+  },
+  {
+   "name": "a stage that skips the middle link of a chain overlaps with it",
+   "live": {"lib/a.txt": "a0\n"},
+   "watch": ["lib/a.txt"],
+   "stages": [
+    {"id": "c1", "after": [], "files": {"lib/a.txt": {"base": "a0\n", "content": "a1\n"}}},
+    {"id": "c2", "after": ["c1"], "files": {"lib/a.txt": {"base": "a1\n", "content": "a2\n"}}},
+    {"id": "c3", "after": ["c1"], "files": {"lib/a.txt": {"base": "a1\n", "content": "a3\n"}}}
+   ],
+   "expect": {"status": {"c1": "landed", "c2": "landed", "c3": "overlap"}, "landed": ["c1", "c2"], "files": {"lib/a.txt": "a2\n"}}
+  },
+  {
+   "name": "a chain that deletes what its predecessor wrote",
+   "live": {"lib/a.txt": "a0\n"},
+   "watch": ["lib/a.txt", "lib/n.txt"],
+   "stages": [
+    {"id": "c1", "after": [], "files": {"lib/n.txt": {"base": null, "content": "n1\n"}}},
+    {"id": "c2", "after": ["c1"], "files": {"lib/n.txt": {"base": "n1\n", "content": null}, "lib/a.txt": {"base": "a0\n", "content": "a1\n"}}}
+   ],
+   "expect": {"status": {"c1": "landed", "c2": "landed"}, "landed": ["c1", "c2"], "files": {"lib/a.txt": "a1\n", "lib/n.txt": null}}
+  },
+  {
+   "name": "a cycle of after is left out and does not hold back the rest",
+   "live": {"lib/a.txt": "a0\n", "lib/z.txt": "z0\n"},
+   "watch": ["lib/a.txt", "lib/z.txt"],
+   "stages": [
+    {"id": "x", "after": ["y"], "files": {"lib/a.txt": {"base": "a0\n", "content": "ax\n"}}},
+    {"id": "y", "after": ["x"], "files": {"lib/z.txt": {"base": "z0\n", "content": "zy\n"}}},
+    {"id": "ok", "after": [], "files": {"lib/m.txt": {"base": null, "content": "m\n"}}}
+   ],
+   "expect": {"status": {"ok": "landed", "x": "order", "y": "order"}, "landed": ["ok"], "files": {"lib/a.txt": "a0\n", "lib/z.txt": "z0\n"}}
+  }
+ ]
+}

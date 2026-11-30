@@ -10,6 +10,10 @@
     "capacity_run",
     "capacity_status",
     "cargo",
+    "claim_add",
+    "claim_list",
+    "claim_release",
+    "claim_who",
     "concurrency_list",
     "concurrency_plan",
     "concurrency_run",
@@ -20,6 +24,7 @@
     "dependencies_lock",
     "dependencies_sync",
     "doctor",
+    "doctor_repair",
     "exec",
     "fleet_collect",
     "fleet_status",
@@ -51,6 +56,7 @@
     "show_targets",
     "test",
     "test_file",
+    "test_target",
     "tools_list",
     "tools_setup",
     "tools_verify",
@@ -124,8 +130,35 @@
       "agent": ""
     },
     {
-      "id": "test-project",
+      "id": "test-files-first",
       "tool": "test",
+      "arguments": {
+        "files": [
+          "a/one.ts",
+          "b/two.ts"
+        ],
+        "dry_run": true,
+        "test_level": "quick"
+      },
+      "valid": true,
+      "argv": [
+        "test-file",
+        "--json",
+        "--dry-run",
+        "--affected",
+        "--",
+        "a/one.ts",
+        "b/two.ts"
+      ],
+      "environment": {
+        "SEMIO_TEST_LEVEL": "quick",
+        "SEMIO_LEASE_PRIORITY": "background"
+      },
+      "agent": ""
+    },
+    {
+      "id": "test-target-project",
+      "tool": "test_target",
       "arguments": {
         "project": "@semio-tech/repo-client",
         "test_level": "quick"
@@ -656,11 +689,145 @@
     },
     {
       "id": "test-level-unknown",
-      "tool": "test",
+      "tool": "test_target",
       "arguments": {
         "project": "a",
         "test_level": "huge"
       },
+      "valid": false
+    },
+    {
+      "id": "test-no-files",
+      "tool": "test",
+      "id": "claim-add-files",
+      "tool": "claim_add",
+      "arguments": {
+        "files": [
+          "src/a.ts",
+          "pkg/"
+        ]
+      },
+      "valid": true,
+      "argv": [
+        "claim",
+        "add",
+        "--json",
+        "--",
+        "src/a.ts",
+        "pkg/"
+      ],
+      "environment": {},
+      "agent": ""
+    },
+    {
+      "id": "claim-add-note",
+      "tool": "claim_add",
+      "arguments": {
+        "files": [
+          "src/a.ts"
+        ],
+        "note": "wip"
+      },
+      "valid": true,
+      "argv": [
+        "claim",
+        "add",
+        "--json",
+        "--note=wip",
+        "--",
+        "src/a.ts"
+      ],
+      "environment": {},
+      "agent": ""
+    },
+    {
+      "id": "claim-add-no-files",
+      "tool": "claim_add",
+      "arguments": {},
+      "valid": false
+    },
+    {
+      "id": "claim-add-empty-files",
+      "tool": "claim_add",
+      "arguments": {
+        "files": []
+      },
+      "valid": false
+    },
+    {
+      "id": "claim-release-fixed",
+      "tool": "claim_release",
+      "arguments": {
+        "files": [
+          "src/a.ts"
+        ],
+        "fixed": true
+      },
+      "valid": true,
+      "argv": [
+        "claim",
+        "release",
+        "--json",
+        "--fixed",
+        "--",
+        "src/a.ts"
+      ],
+      "environment": {},
+      "agent": ""
+    },
+    {
+      "id": "claim-release-no-files",
+      "tool": "claim_release",
+      "arguments": {},
+      "valid": false
+    },
+    {
+      "id": "claim-list",
+      "tool": "claim_list",
+      "arguments": {},
+      "valid": true,
+      "argv": [
+        "claim",
+        "list",
+        "--json"
+      ],
+      "environment": {},
+      "agent": ""
+    },
+    {
+      "id": "claim-list-rejects-files",
+      "tool": "claim_list",
+      "arguments": {
+        "files": [
+          "a.ts"
+        ]
+      },
+      "valid": false
+    },
+    {
+      "id": "claim-who",
+      "tool": "claim_who",
+      "arguments": {
+        "files": [
+          "src/a.ts"
+        ],
+        "agent": "planner"
+      },
+      "valid": true,
+      "argv": [
+        "claim",
+        "who",
+        "--json",
+        "--",
+        "src/a.ts"
+      ],
+      "environment": {},
+      "agent": "planner"
+    },
+    {
+      "id": "claim-who-no-files",
+      "tool": "claim_who",
+      "arguments": {},
       "valid": false
     },
     {
@@ -880,6 +1047,28 @@
         "--",
         "a.ts",
         "b.ts"
+      ],
+      "environment": {},
+      "agent": ""
+    },
+    {
+      "id": "test-file-affected",
+      "tool": "test_file",
+      "arguments": {
+        "files": [
+          "a/one.ts"
+        ],
+        "dry_run": true,
+        "affected": true
+      },
+      "valid": true,
+      "argv": [
+        "test-file",
+        "--json",
+        "--dry-run",
+        "--affected",
+        "--",
+        "a/one.ts"
       ],
       "environment": {},
       "agent": ""

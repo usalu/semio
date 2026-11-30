@@ -225,6 +225,18 @@ export async function reclaimUnitStorageV1(store:string,needBytes:number,options
  }finally{claim.release();}
 }
 
+/** 🔮️ What `reclaimUnitStorageV1` would free for `needBytes`, without removing, claiming or pruning anything: the same four stages in the same order (compiler temporaries, incremental sessions, stale build units, stale targets), each as a dry run asked for what the stages before it left over, the bytes they would free added up. An estimate, not a promise: a unit that becomes held or a session that goes live meanwhile stays.
+ * @see ./🧱️units/🧪️tests/🟦️.ts */
+export async function estimateUnitStorageV1(store:string,needBytes:number,options:Readonly<{signal?:AbortSignal;capacityBytes?:number}>={}):Promise<number>{
+ const root=join(store,"u"),before=measureVolumeV1(store,1);
+ let total=0;const left=()=>Math.max(0,needBytes-total);
+ const temporaries=await collectTemporariesV1(root,{dryRun:true,needBytes:()=>needBytes,satisfied:()=>false,signal:options.signal});total+=temporaries.freedBytes;
+ if(temporaries.removedFiles===0||left()>0)total+=(await collectIncrementalV1(store,{dryRun:true,volumeBytes:before.volumeBytes,needBytes:left,satisfied:()=>left()===0,signal:options.signal})).freedBytes;
+ if(left()>0||options.capacityBytes!==undefined)total+=(await collectUnitsV1(store,{dryRun:true,needBytes:left,budgetBytes:options.capacityBytes===undefined?undefined:unitBudgetBytesV1(options.capacityBytes),satisfied:()=>left()===0,signal:options.signal})).freedBytes;
+ if(left()>0)total+=(await collectStaleTargetsV1(store,{dryRun:true,needBytes:left,satisfied:()=>left()===0,signal:options.signal})).freedBytes;
+ return total;
+}
+
 function pruneEvents(root:string):void{
  const directory=join(root,UNIT_CACHE_POLICY_V1.layout.events);let names:string[];try{names=readdirSync(directory);}catch{return;}
  for(const name of names){try{const path=join(directory,name);{const size=statSync(path).size;if(size>policy.eventLogMaximumBytes){const keep=Math.floor(policy.eventLogMaximumBytes/2),fd=openSync(path,"r"),tail=Buffer.alloc(keep);try{readSync(fd,tail,0,keep,size-keep);}finally{closeSync(fd);}const text=tail.toString("utf8"),cut=text.indexOf("\n");writeFileSync(path,cut<0?"":text.slice(cut+1));}}}catch{}}

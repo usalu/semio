@@ -1,6 +1,8 @@
 //! 🔗️ Imprint vertices and edges: the welded imprint vertex, the imprint edge, the coincident boundary edge and the boundary vertex and sub-edge helpers. See [`super`].
 
 use super::*;
+use semio_framework_3d_brep_boolean_arrangement::EdgeSplit;
+use semio_framework_3d_brep_representation::arena::Curve3Id;
 
 // #region 🔖️Scoping
 // #region 🔖️Imprint
@@ -63,29 +65,45 @@ pub(super) fn coincident_boundary_edge(body: &Body, face: FaceId, ic: &IntCurve,
 /// already there, otherwise the welded imprint vertex for that point, spliced in (which subdivides
 /// whichever boundary edge carries it, updating every occurrence of that edge in the ring).
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn boundary_vertex_at(body: &mut Body, face: FaceId, position: Pnt3, (tol, weld): (f64, &mut Vec<(Pnt3, VertexId)>), rec: &mut OpRecorder) -> Result<VertexId, KernelError> {
-    let outer = body.faces.get(face).and_then(|f| f.outer).ok_or_else(|| KernelError::Operation(format!("face {face} has no outer loop")))?;
+pub(super) fn boundary_vertex_at(body: &mut Body, face: FaceId, position: Pnt3, (tol, weld, splits): (f64, &mut Vec<(Pnt3, VertexId)>, &mut Vec<EdgeSplit>), rec: &mut OpRecorder) -> Result<VertexId, KernelError> {
+    let face_data = body.faces.get(face).ok_or_else(|| KernelError::MissingEntity(format!("face {face}")))?;
+    let outer = face_data.outer.ok_or_else(|| KernelError::Operation(format!("face {face} has no outer loop")))?;
+    let loops: Vec<LoopId> = std::iter::once(outer).chain(face_data.inners.iter().copied()).collect();
     let linear = tol.max(1e-9);
-    for coedge_id in body.loop_coedges(outer) {
-        let Some((start, _)) = body.coedge_endpoints(coedge_id) else { continue };
-        if body.vertices.get(start).is_some_and(|v| v.position.distance(position) <= linear) {
-            if !weld.iter().any(|&(_, existing)| existing == start) {
-                weld.push((position, start));
+    for &ring in &loops {
+        for coedge_id in body.loop_coedges(ring) {
+            let Some((start, _)) = body.coedge_endpoints(coedge_id) else { continue };
+            if body.vertices.get(start).is_some_and(|v| v.position.distance(position) <= linear) {
+                if !weld.iter().any(|&(_, existing)| existing == start) {
+                    weld.push((position, start));
+                }
+                return Ok(start);
             }
-            return Ok(start);
         }
     }
+    let hosts = |body: &Body, ring: LoopId| body.loop_coedges(ring).into_iter().filter_map(|c| body.coedges.get(c)).filter_map(|c| body.edges.get(c.edge)).filter_map(|e| body.curves3.get(e.curve).map(|curve| closest_parameter(curve, e.range, position, linear).distance)).fold(f64::INFINITY, f64::min);
+    let outer = loops.iter().copied().min_by(|&a, &b| hosts(body, a).total_cmp(&hosts(body, b))).unwrap_or(outer);
     let vertex = welded_imprint_vertex(body, weld, position, Tol::new(tol.min(Tol::DEFAULT.value())), tol, rec);
+    let ring = |body: &Body| -> Vec<(EdgeId, Curve3Id, (f64, f64))> { body.loop_coedges(outer).into_iter().filter_map(|c| body.coedges.get(c)).filter_map(|c| body.edges.get(c.edge).map(|e| (c.edge, e.curve, e.range))).collect() };
+    let before = ring(body);
     splice_boundary_vertex(body, outer, vertex, position, tol, rec)?;
+    let after = ring(body);
+    for &(old, curve, (lo, hi)) in before.iter().filter(|(id, ..)| !after.iter().any(|(kept, ..)| kept == id)) {
+        let first = after.iter().find(|(id, c, (a, _))| *c == curve && (a - lo).abs() < 1e-12 * (hi - lo).abs().max(1.0) && !before.iter().any(|(b, ..)| b == id));
+        let second = after.iter().find(|(id, c, (_, b))| *c == curve && (b - hi).abs() < 1e-12 * (hi - lo).abs().max(1.0) && !before.iter().any(|(b, ..)| b == id));
+        if let (Some(&(first, _, (_, cut))), Some(&(second, ..))) = (first, second) {
+            splits.push(EdgeSplit { old, first, second, fraction: (cut - lo) / (hi - lo) });
+        }
+    }
     Ok(vertex)
 }
 
 /// 🔀 Subdivides `face`'s coincident boundary so exactly one edge spans `endpoints`, and returns
 /// it — the shared edge the OTHER operand imprints against. See [`coincident_boundary_edge`].
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-pub(super) fn boundary_subedge(body: &mut Body, face: FaceId, (p0, p1): (Pnt3, Pnt3), middle: Pnt3, (tol, weld): (f64, &mut Vec<(Pnt3, VertexId)>), rec: &mut OpRecorder) -> Result<EdgeId, KernelError> {
-    let va = boundary_vertex_at(body, face, p0, (tol, weld), rec)?;
-    let vb = boundary_vertex_at(body, face, p1, (tol, weld), rec)?;
+pub(super) fn boundary_subedge(body: &mut Body, face: FaceId, (p0, p1): (Pnt3, Pnt3), middle: Pnt3, (tol, weld, splits): (f64, &mut Vec<(Pnt3, VertexId)>, &mut Vec<EdgeSplit>), rec: &mut OpRecorder) -> Result<EdgeId, KernelError> {
+    let va = boundary_vertex_at(body, face, p0, (tol, &mut *weld, &mut *splits), rec)?;
+    let vb = boundary_vertex_at(body, face, p1, (tol, &mut *weld, &mut *splits), rec)?;
     if va == vb {
         return Err(KernelError::Boolean(BooleanError::ImprintFailed(format!("coincident imprint on face {face} collapsed to a single boundary vertex"))));
     }
@@ -109,8 +127,8 @@ pub(super) fn boundary_subedge(body: &mut Body, face: FaceId, (p0, p1): (Pnt3, P
 
 /// 🔗️ Retains one existing seam vertex for geometrically coincident closed operand boundaries.
 pub(super) fn unify_closed_boundary_vertices(body: &mut Body, from: EdgeId, to: EdgeId, tol: f64, weld: &mut [(Pnt3, VertexId)]) -> Result<(), KernelError> {
-    let from_vertex = body.edges.get(from).map(|edge| edge.v0).ok_or_else(|| KernelError::MissingEntity(format!("edge {from}")))?;
-    let to_vertex = body.edges.get(to).map(|edge| edge.v0).ok_or_else(|| KernelError::MissingEntity(format!("edge {to}")))?;
+    let from_vertex = body.edges.get(from).map(|edge| edge.v0).ok_or_else(|| KernelError::MissingEntity(format!("edge {from} [closed-from]")))?;
+    let to_vertex = body.edges.get(to).map(|edge| edge.v0).ok_or_else(|| KernelError::MissingEntity(format!("edge {to} [closed-to]")))?;
     let a = body.vertices.get(from_vertex).ok_or_else(|| KernelError::MissingEntity(format!("vertex {from_vertex}")))?.position;
     let b = body.vertices.get(to_vertex).ok_or_else(|| KernelError::MissingEntity(format!("vertex {to_vertex}")))?.position;
     if a.distance(b) > tol { return Err(KernelError::Boolean(BooleanError::ImprintFailed("closed coincident boundaries have distinct seam anchors".into()))); }
@@ -131,8 +149,8 @@ pub(super) fn unify_closed_boundary_vertices(body: &mut Body, from: EdgeId, to: 
 /// periodic one is rebuilt by the splitters from the shared edge). `from` is left without coedges for the job's orphan sweep.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub(super) fn unify_boundary_edges(body: &mut Body, from: EdgeId, to: EdgeId, tol: f64, weld: &mut [(Pnt3, VertexId)]) -> Result<(), KernelError> {
-    let (from_v0, from_v1) = body.edges.get(from).map(|edge| (edge.v0, edge.v1)).ok_or_else(|| KernelError::MissingEntity(format!("edge {from}")))?;
-    let (to_v0, to_v1) = body.edges.get(to).map(|edge| (edge.v0, edge.v1)).ok_or_else(|| KernelError::MissingEntity(format!("edge {to}")))?;
+    let (from_v0, from_v1) = body.edges.get(from).map(|edge| (edge.v0, edge.v1)).ok_or_else(|| KernelError::MissingEntity(format!("edge {from} [unify-from]")))?;
+    let (to_v0, to_v1) = body.edges.get(to).map(|edge| (edge.v0, edge.v1)).ok_or_else(|| KernelError::MissingEntity(format!("edge {to} [unify-to]")))?;
     let same_order = if from_v0 == from_v1 && to_v0 == to_v1 {
         body.edges.get(from).and_then(|edge| body.curves3.get(edge.curve).and_then(|curve| curve.tangent(edge.range.0)))
             .zip(body.edges.get(to).and_then(|edge| body.curves3.get(edge.curve).and_then(|curve| curve.tangent(edge.range.0))))

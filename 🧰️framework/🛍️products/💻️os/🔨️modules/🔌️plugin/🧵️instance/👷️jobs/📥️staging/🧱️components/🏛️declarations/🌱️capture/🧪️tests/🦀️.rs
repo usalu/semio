@@ -6,7 +6,7 @@ use semio_plugin_instance_jobs::jobs_components::{produce_declared_tool_catalog,
 use semio_plugin_mounted_owner::MountedOwnerPolicyV1;
 use semio_plugin_store_lifecycle::original_store_genesis::OriginalStoreBirth;
 const HEADER: RetainedCloneGrant = MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.preparation;
-const TURN: RetainedCloneGrant = RetainedCloneGrant { maximum_copy_bytes: 4096, maximum_capacity_bytes: 4096, ..HEADER };
+const TURN: RetainedCloneGrant = HEADER;
 fn caller() -> OriginalJobFixtureCaller {
     let mut caller = OriginalJobFixtureCaller::admit(
         OperationId(78222),

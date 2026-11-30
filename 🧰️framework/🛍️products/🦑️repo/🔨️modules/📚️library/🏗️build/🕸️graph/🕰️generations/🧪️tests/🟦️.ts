@@ -1,6 +1,7 @@
 /** 🕰️ Contract: many agents edit different projects of one folder while the graph is read, verified and published without any of them waiting for a whole-workspace rebuild. An edit in one project refreshes exactly its owners, never yields a stale graph for that project, a reader never sees a torn generation, concurrent writers coalesce under one builder, the exclusive hold of the facts resource is bounded to the pointer swap, and a graph policy decides who may wait. Every expectation is produced by the independent Python model in `🐍️.py`. */
 import {expect,test} from "bun:test";
 import {testPythonV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
+import {stretchedBudgetMillisecondsV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts";
 import {createHash} from "node:crypto";
 import {chmodSync,mkdirSync,mkdtempSync,readdirSync,realpathSync,rmSync,utimesSync,writeFileSync} from "node:fs";
 import {lstat,readFile,readdir,writeFile} from "node:fs/promises";
@@ -534,7 +535,7 @@ test("a shared file edited every few hundred milliseconds never restarts a 300 p
   let editing=true,edits=0;const editor=(async()=>{while(editing){await sleep(250);edits++;await writeFile(join(busy,"shared/common.json"),String(edits));}})();
   const begin=Date.now(),result=await world.refresh(),busyMs=Date.now()-begin;editing=false;await editor;
   expect(edits).toBeGreaterThanOrEqual(3);expect(world.log.length).toBe(1);expect(result.published).toBe(true);expect(result.current.manifest!.generation).toBe(0);
-  expect(busyMs).toBeLessThanOrEqual(1.2*quietMs+500);
+  expect(busyMs).toBeLessThanOrEqual(1.2*quietMs+stretchedBudgetMillisecondsV1(500));
   const current=sha(await readFile(join(busy,"shared/common.json"),"utf8")),graph:any=await world.graph(result.current),older=Object.keys(graph.projects).filter(name=>graph.projects[name].uses[0].sha256!==current).sort();
   expect(older.length).toBeGreaterThan(0);expect(new Set(Object.values(graph.projects).map((project:any)=>project.uses[0].sha256)).size).toBeGreaterThanOrEqual(3);
   for(const name of Object.keys(graph.projects))expect(Array.from({length:edits+2},(_,i)=>sha(String(i)))).toContain(graph.projects[name].uses[0].sha256);

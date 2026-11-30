@@ -515,6 +515,9 @@ pub mod demo_session;
 #[cfg(test)]
 #[path = "📚️examples/🎬️demo-session/🧪️tests/🧩️example/🦀️.rs"]
 mod example;
+#[cfg(test)]
+#[path = "🧪️tests/🧩️nested/🦀️.rs"]
+mod nested;
 //#endregion 🪢️TaxonomyMounts
 
 //#region 🪢️Mounts

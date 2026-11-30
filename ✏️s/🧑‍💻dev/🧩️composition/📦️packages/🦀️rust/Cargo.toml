@@ -140,6 +140,10 @@ name = "generation3d-app-laws-editor-unit"
 path = "../../🧪️tests/🧊️generation3d/🧮️editor-unit-laws/🦀️.rs"
 
 [[test]]
+name = "generation3d-app-laws-editor-unit-mesh"
+path = "../../🧪️tests/🧊️generation3d/🪄️editor-unit-mesh-laws/🦀️.rs"
+
+[[test]]
 name = "generation3d-app-laws-editor-surface"
 path = "../../🧪️tests/🧊️generation3d/🕹️editor-surface-laws/🦀️.rs"
 

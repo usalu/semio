@@ -660,6 +660,23 @@
           "additionalProperties": false,
           "required": [
             "kind",
+            "interpreter"
+          ],
+          "properties": {
+            "kind": {
+              "const": "managed-python"
+            },
+            "interpreter": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
             "package",
             "script",
             "via"

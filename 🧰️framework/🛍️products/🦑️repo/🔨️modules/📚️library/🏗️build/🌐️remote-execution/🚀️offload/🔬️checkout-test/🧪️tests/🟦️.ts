@@ -206,7 +206,7 @@ const RESULT=(file:string,failed:boolean)=>JSON.stringify({version:1,status:fail
 const program=(file:string,body:string)=>[process.execPath,"-e",`const file=${JSON.stringify(file)};${body}`];
 const PASS_OR_FAIL=(file:string):readonly string[]=>program(file,`process.stderr.write('progress '+file+' offload='+process.env.SEMIO_TEST_FILE_OFFLOAD+' language='+process.env.SEMIO_LANGUAGE+'\\n');process.stdout.write('bun test v1.4.2\\n');require('fs').writeFileSync(process.env.SEMIO_TEST_FILE_RESULT,${JSON.stringify(RESULT(file,file.includes('fail')))});process.exit(${file.includes('fail')?1:0});`);
 
-function fixture(input:Readonly<{overlay?:CheckoutTestOverlayPortV1;worker?:Partial<CheckoutTestReplicaV1>;argv?:(repo:string,file:string)=>readonly string[];actions?:"any"|"none";mount?:boolean;wait?:number;peers?:readonly string[];busyFor?:number;timeoutSeconds?:number;needsFor?:Readonly<Record<string,()=>Promise<TestFileNeedsOutcomeV1>>>;others?:Readonly<Record<string,Partial<CheckoutTestReplicaV1>>>}>={}){
+function fixture(input:Readonly<{overlay?:CheckoutTestOverlayPortV1;worker?:Partial<CheckoutTestReplicaV1>;argv?:(repo:string,file:string)=>readonly string[];actions?:"any"|"none";mount?:boolean;wait?:number;peers?:readonly string[];spread?:string;busyFor?:number;timeoutSeconds?:number;needsFor?:Readonly<Record<string,()=>Promise<TestFileNeedsOutcomeV1>>>;others?:Readonly<Record<string,Partial<CheckoutTestReplicaV1>>>}>={}){
  const verdicts=temporary(),memory=new Memory(),log:{properties:readonly {name:string;value:string}[];stage:string[];actions:string[];pins:(string|undefined)[];pauses:number[]}={properties:[],stage:[],actions:[],pins:[],pauses:[]},directory=temporary(),root=temporary();
  const requester=replica({origin:"g1-server",cut:async()=>cut(2,50),digest:()=>sha("file"),...input.peers===undefined?{}:{peers:async()=>input.peers!}}),worker=replica({origin:"g1-m06",cut:async()=>cut(2,60),...input.worker});
  const build=(own:CheckoutTestReplicaV1)=>createCheckoutTestsV1({root,replica:own,repo:process.execPath,environment:{...process.env},argv:input.argv??((_,file)=>PASS_OR_FAIL(file)),waitMilliseconds:input.wait??0,pollMilliseconds:1,scratch:verdicts,sleep:async()=>{},...input.overlay?{overlay:input.overlay}:{},...input.needsFor?.[own.origin]===undefined?{}:{needs:input.needsFor[own.origin]!}}),tests=build(worker),machines:Record<string,ReturnType<typeof build>>={"g1-m06":tests,...Object.fromEntries(Object.entries(input.others??{}).map(([origin,overrides])=>[origin,build(replica({origin,cut:async()=>cut(2,60),...overrides}))]))};
@@ -215,7 +215,7 @@ function fixture(input:Readonly<{overlay?:CheckoutTestOverlayPortV1;worker?:Part
   log.properties=action.platform.properties;log.actions.push(call.action.hash);
   const pin=action.platform.properties.find(row=>row.name==="semio-pin")?.value;log.pins.push(pin);
   if(log.actions.length<=(input.busyFor??0))return{kind:"declined",reason:"no-idle-machine",detail:"No other machine has headroom"} as const;
-  const chosen=pin===undefined?tests:machines[pin];
+  const chosen=pin===undefined?input.spread===undefined?tests:machines[input.spread]:machines[pin];
   if(chosen===undefined)return{kind:"declined",reason:"no-idle-machine",detail:"no such machine"} as const;
   call.onStage?.("EXECUTING");log.stage.push("EXECUTING");
   const result=await executeRemoteExecutionActionV1({instance:call.instance,action:{hash:call.action.hash,size:call.action.size_bytes},timeoutSeconds:input.timeoutSeconds??60,content:memory,directory,workerName:"host-1",sandbox:selectRemoteExecutionSandboxV1("isolated-root"),materialize:"copy",inlineOutputBytes:1<<20,signal:call.signal??new AbortController().signal,actions:input.actions??"any",...input.mount===false?{}:{checkoutTests:chosen}});
@@ -251,20 +251,21 @@ test("a test file goes through the scheduler to a worker and its result and exit
  expect(new Set(log.actions).size,"the same file asked twice is two actions, so no result is taken from a cache").toBe(log.actions.length);
 });
 
-test("a file is tried on the Ready machines one after the other, at most the declared number, and ends here when none takes it",async()=>{
+test("a file is first placed by the scheduler on any machine with room, then tried on the Ready machines one after the other when that one lacks what it needs, and ends here when none takes it",async()=>{
  const notReady={ready:async()=>({ready:false,detail:"working"})},behind={cut:async()=>cut(1,1)};
  const {ask,log}=fixture({peers:["g1-m05","g1-m04","g1-m06"],others:{"g1-m05":notReady,"g1-m04":behind}});
  const done=await ask("a/ok.ts");
  expect(done.kind).toBe("done");
  if(done.kind==="done")expect(done.origin).toBe("g1-m06");
- expect(log.pins).toEqual(["g1-m05","g1-m04","g1-m06"]);
- const crowded=fixture({peers:["g1-m01","g1-m02","g1-m03","g1-m04","g1-m05"],others:Object.fromEntries(["g1-m01","g1-m02","g1-m03","g1-m04","g1-m05"].map(origin=>[origin,notReady]))});
+ expect(log.pins,"no pin: the scheduler picks among every machine that has room").toEqual([undefined]);
+ const crowded=fixture({peers:["g1-m01","g1-m02","g1-m03","g1-m04","g1-m05"],spread:"g1-m01",others:Object.fromEntries(["g1-m01","g1-m02","g1-m03","g1-m04","g1-m05"].map(origin=>[origin,notReady]))});
  expect(await crowded.ask("a/ok.ts")).toMatchObject({kind:"local",reason:"no-idle-machine"});
- expect(crowded.log.pins.slice(0,CHECKOUT_TEST_POLICY_V1.limits.maximumCandidates)).toHaveLength(CHECKOUT_TEST_POLICY_V1.limits.maximumCandidates);
- const busy=fixture({peers:["g1-m05","g1-m06"],busyFor:3,others:{"g1-m05":{}}}),late=await busy.ask("a/ok.ts");
+ expect(crowded.log.pins.length,"asked again after each pause").toBeGreaterThan(1);
+ expect(crowded.log.pins.every(pin=>pin===undefined),"no machine has room for the scheduler: a pin could not find one either").toBe(true);
+ const busy=fixture({peers:["g1-m05","g1-m06"],busyFor:2,others:{"g1-m05":{}}}),late=await busy.ask("a/ok.ts");
  expect(late.kind,"every machine is full: all are asked again after a pause and one takes the file when it has room").toBe("done");
- expect(busy.log.pauses).toEqual([CHECKOUT_TEST_POLICY_V1.wait.pauseMilliseconds]);
- expect(busy.log.pins).toHaveLength(4);
+ expect(busy.log.pauses).toEqual([CHECKOUT_TEST_POLICY_V1.wait.pauseMilliseconds,CHECKOUT_TEST_POLICY_V1.wait.pauseMilliseconds]);
+ expect(busy.log.pins).toEqual([undefined,undefined,undefined]);
  const none=fixture({peers:[]});
  expect(await none.ask("a/ok.ts")).toMatchObject({kind:"local",reason:"no-idle-machine",detail:expect.stringContaining("Ready")});
  expect(none.log.pins).toEqual([]);
@@ -274,7 +275,7 @@ test("a file is tried on the Ready machines one after the other, at most the dec
  expect(await fixture({peers:["g1-m06"],busyFor:1e9}).ask("a/ok.ts",{retryMilliseconds:0}),"without a wait there is no second try").toMatchObject({kind:"local",reason:"no-idle-machine"});
  const failing=fixture({peers:["g1-m05","g1-m06"],others:{"g1-m05":{}},argv:(_,file)=>program(file,"process.stderr.write('boom');process.exit(2);")});
  expect(await failing.ask("a/ok.ts")).toMatchObject({kind:"local",reason:"remote-failed-local-redo"});
- expect(failing.log.pins,"a file that failed to run is not tried on a second machine").toEqual(["g1-m05"]);
+ expect(failing.log.pins,"a file that failed to run is not tried on a second machine").toEqual([undefined]);
 });
 
 test("every fault returns the file to this machine with its reason: worker not Ready, replica behind, other file content, no checkout test capability, an unreadable or oversized answer",async()=>{
@@ -522,12 +523,12 @@ test("H44: a running test file shows its output live: the first line arrives lon
  if(whole.kind==="done"){expect(whole.streamed).toBe(false);expect(shown).toEqual([]);expect(whole.stderr).toContain("first line of a/slow.ts");expect(whole.stderr).toContain("second line");}
 },30000);
 
-test("H44: files that are out at once never share a machine: a claimed machine is skipped, and a run whose Ready machines are all claimed ends here at once",async()=>{
+test("H44: files that are out at once leave the choice to the scheduler: a claimed machine is skipped by a pinned retry, and a run whose Ready machines are all claimed ends here at once",async()=>{
  const claim=new Set<string>(),first=fixture({peers:["g1-m05","g1-m06"],others:{"g1-m05":{}}});
  claim.add("g1-m05");
  const done=await first.ask("a/ok.ts",{claim});
  expect(done.kind).toBe("done");
- expect(first.log.pins).toEqual(["g1-m06"]);
+ expect(first.log.pins).toEqual([undefined]);
  expect(claim.size,"every claim is released when the run ends").toBe(1);
  const full=fixture({peers:["g1-m05"],others:{"g1-m05":{}}}),taken=new Set(["g1-m05"]);
  const outcome=await full.ask("a/ok.ts",{claim:taken});
@@ -537,7 +538,7 @@ test("H44: files that are out at once never share a machine: a claimed machine i
  const both=fixture({peers:["g1-m05","g1-m06"],others:{"g1-m05":{}},argv:(_,file)=>SLOW(file)}),shared=new Set<string>();
  const [one,two]=await Promise.all([both.ask("a/one.ts",{claim:shared}),both.ask("a/two.ts",{claim:shared})]);
  expect([one.kind,two.kind]).toEqual(["done","done"]);
- expect(new Set(both.log.pins).size,"two files in parallel went to two machines").toBe(2);
+ expect(both.log.pins,"two files in parallel are two actions of the scheduler, which spreads them").toEqual([undefined,undefined]);
  expect(shared.size).toBe(0);
 });
 
@@ -575,6 +576,30 @@ test("a worker builds the overlay of a changeset delta only on a replica that ho
  expect(broken.kind==="refuse"?broken.message:"").toContain("cannot build the overlay");
 });
 
+test("a cargo gate runs `repo cargo` for the crates its manifests name in the workspace they share (the manifest of a non-root workspace is passed), declares the memory of its jobs, and wraps the exit status, the first errors and the tail",async()=>{
+ const signal=new AbortController().signal,directory=temporary(),put=(path:string,text:string)=>{mkdirSync(dirname(join(directory,path)),{recursive:true});writeFileSync(join(directory,path),text);};
+ put("Cargo.toml","[workspace]\nmembers=[]\n");put("hub/Cargo.toml","[workspace]\nmembers=[\"api\",\"core\"]\n");
+ put("hub/api/Cargo.toml","[package]\nname=\"hubapi\"\nversion=\"0.1.0\"\n");put("hub/core/Cargo.toml","[package]\nname=\"hubcore\"\nversion=\"0.1.0\"\n");put("lone/Cargo.toml","[package]\nname=\"lone\"\nversion=\"0.1.0\"\n");
+ const make=()=>createCheckoutTestsV1({root:"/checkout",replica:replica({origin:"g1-m06",digest:file=>({"hub/api/Cargo.toml":sha("old")} as Record<string,string|undefined>)[file]}),repo:"/bin/repo",environment:{PATH:"/bin"},waitMilliseconds:0,pollMilliseconds:1,sleep:async()=>{},now:(()=>{let at=0;return()=>at+=1;})(),overlay:async()=>({directory,dispose:()=>{}})});
+ const ask=(paths:readonly string[])=>make().begin(request({overlay:{entries:[{path:"hub/api/Cargo.toml",op:"write",base:sha("old"),after:sha("new")}],gate:{kind:"cargo",paths}}}),signal,async()=>new Uint8Array());
+ const run=await ask(["hub/api/Cargo.toml","hub/core/Cargo.toml"]);
+ expect(run.kind).toBe("run");
+ if(run.kind==="run"){
+  const jobs=run.argv[run.argv.indexOf("--jobs")+1]!;
+  expect(run.argv).toEqual(["/bin/repo","cargo","--store=shared","--configuration=prototype","--","check","--keep-going","--tests","--message-format=json","--manifest-path","hub/Cargo.toml","--jobs",jobs,"-p","hubapi","-p","hubcore"]);
+  expect(Number(jobs)).toBeGreaterThanOrEqual(1);
+  expect(run.cwd).toBe(directory);
+  expect(run.env).toMatchObject({SEMIO_MACHINE_STATE_DIRECTORY:"/checkout/.cache",SEMIO_WORKSPACE_ROOT:directory});
+  const wrapped=await run.finish({exitCode:101,stdout:new TextEncoder().encode(""),stderr:new TextEncoder().encode("error: could not compile")});
+  expect(JSON.parse(new TextDecoder().decode(wrapped.stdout))).toMatchObject({version:1,origin:"g1-m06",result:{kind:"cargo",exitCode:101,errors:{},built:[],tail:"error: could not compile"}});
+ }
+ const root=await ask(["lone/Cargo.toml"]);
+ expect(root.kind==="run"?root.argv.slice(-2):[]).toEqual(["-p","lone"]);
+ expect(root.kind==="run"?root.argv.includes("--manifest-path"):true,"a crate of the root workspace needs no manifest argument").toBe(false);
+ const mixed=await ask(["hub/api/Cargo.toml","lone/Cargo.toml"]);
+ expect(mixed,"manifests of two workspaces are not one cargo call").toMatchObject({kind:"fail"});
+});
+
 test("the overlay request satisfies its closed schema under both validators and both reject the same mutations",()=>{
  const base=JSON.parse(new TextDecoder().decode(overlayRequest("typecheck")));
  expect(checkoutTestProblemV1("Request",base)).toBeUndefined();
@@ -599,18 +624,18 @@ test("a gate of a changeset goes through the scheduler: the delta travels as inp
 
 test("H159: a file that declares needs is claimed only by a machine that has them: the others answer typed and the next is asked, no machine with them is a typed answer and never a run",async()=>{
  const lacking=async():Promise<TestFileNeedsOutcomeV1>=>({met:false,unmet:[{kind:"managed",id:"cargo-nextest"}],provisioned:[]}),equipped=async():Promise<TestFileNeedsOutcomeV1>=>({met:true,provisioned:["cargo-nextest"]}),needs={managed:["cargo-nextest"]};
- const mixed=fixture({peers:["g1-m05","g1-m06"],others:{"g1-m05":{}},needsFor:{"g1-m05":lacking,"g1-m06":equipped}}),done=await mixed.ask("a/ok.ts",{needs});
+ const mixed=fixture({peers:["g1-m05","g1-m06"],spread:"g1-m05",others:{"g1-m05":{}},needsFor:{"g1-m05":lacking,"g1-m06":equipped}}),done=await mixed.ask("a/ok.ts",{needs});
  expect(done.kind).toBe("done");
  if(done.kind==="done")expect(done.origin).toBe("g1-m06");
- expect(mixed.log.pins,"the machine without the tool is asked first and the next one takes the file").toEqual(["g1-m05","g1-m06"]);
- const nobody=fixture({peers:["g1-m05","g1-m06"],others:{"g1-m05":{}},needsFor:{"g1-m05":lacking,"g1-m06":lacking}}),unmet=await nobody.ask("a/ok.ts",{needs});
+ expect(mixed.log.pins,"the machine without the tool is asked first and the next one takes the file").toEqual([undefined,"g1-m06"]);
+ const nobody=fixture({peers:["g1-m05","g1-m06"],spread:"g1-m05",others:{"g1-m05":{}},needsFor:{"g1-m05":lacking,"g1-m06":lacking}}),unmet=await nobody.ask("a/ok.ts",{needs});
  expect(unmet).toMatchObject({kind:"unmet",origin:"g1-m06",unmet:[{kind:"managed",id:"cargo-nextest"}]});
  expect(unmet.kind==="unmet"?unmet.detail:"").toContain("cargo-nextest");
  expect(unmet.kind==="unmet"?unmet.detail:"").toContain("Maschinen");
- expect(nobody.log.pins).toEqual(["g1-m05","g1-m06"]);
- const crowded=fixture({peers:["g1-m06","g1-m05"],busyFor:1,others:{"g1-m05":{}},needsFor:{"g1-m05":lacking,"g1-m06":equipped}}),late=await crowded.ask("a/ok.ts",{needs});
+ expect(nobody.log.pins).toEqual([undefined,"g1-m06"]);
+ const crowded=fixture({peers:["g1-m06","g1-m05"],spread:"g1-m05",busyFor:1,others:{"g1-m05":{}},needsFor:{"g1-m05":lacking,"g1-m06":equipped}}),late=await crowded.ask("a/ok.ts",{needs});
  expect(late.kind,"a machine that was too busy to answer may have the tool: it is asked again, not counted as lacking").toBe("done");
- expect(crowded.log.pins).toEqual(["g1-m06","g1-m05","g1-m06"]);
+ expect(crowded.log.pins).toEqual([undefined,undefined,"g1-m06"]);
  const plain=fixture({needsFor:{"g1-m06":async()=>{throw Error("a file without needs is never checked");}}});
  expect((await plain.ask("a/ok.ts")).kind).toBe("done");
 });
@@ -634,4 +659,13 @@ test("H159: the typed answer of a machine that lacks a need satisfies its closed
  expect(checkRequest(request)).toBe(true);
  expect(checkoutTestProblemV1("Request",request)).toBeUndefined();
  for(const bad of [{managed:["Cargo"]},{extra:[]},{managed:"cargo-nextest"}]){expect(checkRequest({...request,needs:bad})).toBe(false);expect(checkoutTestProblemV1("Request",{...request,needs:bad})).toBeDefined();}
+});
+
+test("the action declares the need of its file: the megabytes of its budget row, the class megabytes for a file nobody measured",async()=>{
+ const sized=fixture(),plain=fixture();
+ expect((await sized.ask("a/ok.ts",{needMegabytes:1400})).kind).toBe("done");
+ expect(sized.log.properties).toContainEqual({name:"semio-peak-mb",value:"1400"});
+ expect(sized.log.properties).toContainEqual({name:"semio-need-class",value:"test-file"});
+ expect((await plain.ask("a/ok.ts")).kind).toBe("done");
+ expect(plain.log.properties).toContainEqual({name:"semio-peak-mb",value:"2304"});
 });

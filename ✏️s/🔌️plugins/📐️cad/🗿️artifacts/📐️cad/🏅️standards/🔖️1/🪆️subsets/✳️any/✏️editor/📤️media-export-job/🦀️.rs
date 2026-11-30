@@ -12,18 +12,18 @@ pub(super) fn cad_import_geometry_media(media:&Media,doc:&ArtifactView<'_,CadSna
   MediaPayload::Binary{..}=>return Err(Fault::new(semio_framework_diagnostic::FaultOrigin::App,semio_framework_diagnostic::FaultCode::new("cad.media.input-shape"),"geometry:in requires an intrinsic or structured file payload")),
  };
  let bytes=payload.as_bytes().map(<[u8]>::len).or_else(||payload.as_str().map(str::len)).unwrap_or(0);
- let format=admit_cad_import(name,bytes).map_err(|refusal|refusal.fault(name))?;
- let imported=decode_cad_import_object(format,payload).map_err(|refusal|refusal.fault(name))?;
+ let format=admit_cad_import(name,bytes).map_err(|refusal|refusal.fault())?;
+ let imported=decode_cad_import_object(format,payload).map_err(|refusal|refusal.fault())?;
  cad_import_object_emit(doc,CadPaneId::Shape,"import-media",imported)
 }
 #[derive(Default)]
-pub(super) struct CadMediaWork{
- pub(super) priced_bytes:usize,pub(super) price_checksum:u64,pub(super) pricing_complete:bool,validated:bool,completed:bool,closing:bool,
+pub struct CadMediaWork{
+ pub priced_bytes:usize,pub price_checksum:u64,pub pricing_complete:bool,validated:bool,completed:bool,closing:bool,
  rejection:std::mem::ManuallyDrop<Option<semio_plugin::app::ArtifactToolCompletionRejection<EditorApp<CadPlayApp>>>>,
  retirement:semio_framework_value::retained_clone::RetainedCloneClose,
 }
 impl CadMediaWork{
- pub(super) fn borrowed_source(media:&Media)->Result<&[u8],Fault>{match &media.payload{
+ pub fn borrowed_source(media:&Media)->Result<&[u8],Fault>{match &media.payload{
   MediaPayload::Structured{json,..}=>Ok(json.as_bytes()),
   MediaPayload::Intrinsic{value,..}=>value.as_bytes().or_else(||value.as_str().map(str::as_bytes)).ok_or_else(||Fault::new(semio_framework_diagnostic::FaultOrigin::App,semio_framework_diagnostic::FaultCode::new("cad.media.input-shape"),"Cad file media requires borrowed intrinsic text or bytes")),
   MediaPayload::Binary{..}=>Err(Fault::new(semio_framework_diagnostic::FaultOrigin::App,semio_framework_diagnostic::FaultCode::new("cad.media.input-shape"),"Cad file media requires a retained source rather than a binary address")),
@@ -31,7 +31,7 @@ impl CadMediaWork{
  fn price_source(&mut self,media:&Media,maximum_bytes:usize)->Result<usize,Fault>{
   if maximum_bytes==0||self.pricing_complete{return Ok(0)}let source=Self::borrowed_source(media)?;if source.len()>semio_plugin::CONTRIBUTIONS_COMMAND_RAW_WIRE_BYTES{return Err(Fault::new(semio_framework_diagnostic::FaultOrigin::App,semio_framework_diagnostic::FaultCode::new("cad.media.input-capacity"),"Cad media source exceeds its declared retained raw-byte authority"))}let end=self.priced_bytes.saturating_add(maximum_bytes.min(64)).min(source.len());let mut checksum=self.price_checksum;for byte in &source[self.priced_bytes..end]{checksum=checksum.wrapping_mul(31).wrapping_add(u64::from(*byte));}let charged=end-self.priced_bytes;self.price_checksum=checksum;self.priced_bytes=end;self.pricing_complete=end==source.len();Ok(charged)
  }
- pub(super) fn price_step(&mut self,media:&Media,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,Fault>{
+ pub fn price_step(&mut self,media:&Media,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,Fault>{
   if cx.is_cancelled(){return Err(Fault::new(semio_framework_diagnostic::FaultOrigin::Framework,semio_framework_diagnostic::FaultCode::new("interactive-job.cancelled"),"Cad file import was cancelled before conversion"))}if cx.should_yield(){return Ok(false)}if !self.pricing_complete{let result=self.price_source(media,64);cx.consume_fuel(1);result?;return Ok(false)}Ok(true)
  }
  fn step_value<'a>(&'a mut self,request:&semio_plugin::ArtifactReservedToolJobRequest<EditorApp<CadPlayApp>>,cx:&mut semio_framework_job::StepContext<'_>)->Result<Option<semio_framework_job::JobOutcomeBorrow<'a>>,semio_framework_job::OriginalTurnFailure>{

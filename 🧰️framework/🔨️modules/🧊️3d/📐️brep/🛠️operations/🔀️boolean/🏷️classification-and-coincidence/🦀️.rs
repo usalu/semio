@@ -72,13 +72,6 @@ pub(super) fn sample_loop_uv(body: &Body, loop_id: LoopId, surface: &Surface, pe
     pts
 }
 
-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-pub(super) fn unwrap_to(prev: f64, u: f64) -> f64 {
-    let tau = std::f64::consts::TAU;
-    let diff = u - prev;
-    prev + diff - tau * ((diff + std::f64::consts::PI) / tau).floor()
-}
-
 /// 🔀 Six fixed irrational-ish ray directions for [`local_point_in_solid`]'s retry consensus —
 /// same role as `classification.rs`'s own private `RAY_RETRY_DIRS` (kept independent since that
 /// one isn't `pub`).
@@ -187,13 +180,61 @@ pub(super) fn local_point_in_solid(body: &Body, solid: SolidId, point: Pnt3, tol
     }
 }
 
+/// 🔀 Up to `count` UV points of `face`'s trim spread over its bounding box (the centroid first when it lies inside): a face that touches a solid along a stretch is on its boundary at every one of them, a face that only grazes it at one point is not.
+// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+fn spread_interior_points(body: &Body, face: FaceId, tol: f64, count: usize) -> Vec<Pnt3> {
+    let Some(face_data) = body.faces.get(face) else { return Vec::new() };
+    let Some(surface) = body.surfaces.get(face_data.surface).cloned() else { return Vec::new() };
+    let Some(outer) = face_data.outer else { return Vec::new() };
+    let pts = sample_loop_uv(body, outer, &surface, 12);
+    if pts.is_empty() {
+        return Vec::new();
+    }
+    let (mut umin, mut umax, mut vmin, mut vmax) = (f64::INFINITY, f64::NEG_INFINITY, f64::INFINITY, f64::NEG_INFINITY);
+    for p in &pts {
+        umin = umin.min(p.x);
+        umax = umax.max(p.x);
+        vmin = vmin.min(p.y);
+        vmax = vmax.max(p.y);
+    }
+    const STEPS: usize = 7;
+    let mut out = Vec::new();
+    for i in 0..STEPS {
+        for j in 0..STEPS {
+            let u = umin + (umax - umin) * (i as f64 + 0.5) / STEPS as f64;
+            let v = vmin + (vmax - vmin) * (j as f64 + 0.5) / STEPS as f64;
+            if point_in_face_uv_periodic(body, face, Pnt2::new(u, v), tol) {
+                out.push(surface.eval(u, v));
+            }
+        }
+    }
+    let stride = (out.len() / count.max(1)).max(1);
+    out.into_iter().step_by(stride).take(count).collect()
+}
+
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub(super) fn classify_face_against_solid(body: &Body, face: FaceId, other: SolidId, tol: f64) -> Result<PointClassification, KernelError> {
     let Some(p) = interior_point_of_face(body, face, tol) else {
         let outline = body.faces.get(face).and_then(|f| f.outer.zip(body.surfaces.get(f.surface))).map(|(outer, surface)| sample_loop_uv(body, outer, surface, 4).iter().take(14).map(|p| format!("({:.3},{:.3})", p.x, p.y)).collect::<Vec<_>>().join(" ")).unwrap_or_default();
-        return Err(KernelError::Boolean(BooleanError::ClassificationAmbiguous(format!("no interior UV sample found for face {face}: outer loop {outline}"))));
+        return Err(KernelError::Boolean(BooleanError::ClassificationAmbiguous(format!("no interior UV sample found for face {face}: outer loop {outline}; holes {:?}", body.faces.get(face).zip(body.faces.get(face).and_then(|f| body.surfaces.get(f.surface))).map(|(f, surface)| f.inners.iter().map(|&l| sample_loop_uv(body, l, surface, 4).iter().take(5).map(|p| format!("({:.2},{:.2})", p.x, p.y)).collect::<Vec<_>>().join(" ")).collect::<Vec<_>>())))));
     };
-    local_point_in_solid(body, other, p, tol)
+    let class = local_point_in_solid(body, other, p, tol)?;
+    if class != PointClassification::OnBoundary {
+        return Ok(class);
+    }
+    let (mut inside, mut outside) = (0usize, 0usize);
+    for q in spread_interior_points(body, face, tol, 6) {
+        match local_point_in_solid(body, other, q, tol)? {
+            PointClassification::Inside => inside += 1,
+            PointClassification::Outside => outside += 1,
+            PointClassification::OnBoundary => {}
+        }
+    }
+    Ok(match (inside, outside) {
+        (0, 0) => PointClassification::OnBoundary,
+        (i, o) if i >= o => PointClassification::Inside,
+        _ => PointClassification::Outside,
+    })
 }
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9

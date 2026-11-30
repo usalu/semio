@@ -13,7 +13,7 @@ import {Database} from "bun:sqlite";
 import bootstrapSchema from "../../🧬️schema/🔣️.json";
 import { nativeBootstrapCommandV1 } from "../../🟦️.ts";
 import { nativeTemporaryPlanV1, withNativeTemporaryDirectoryV1, type NativeTemporaryPortV1 } from "../../📁️temporary/🟦️.ts";
-const semver:{gte(actual:string,required:string):boolean}=createRequire(import.meta.url)("semver");
+const semver:{gte(actual:string,required:string):boolean;eq(actual:string,required:string):boolean}=createRequire(import.meta.url)("semver");
 
 
 const root = findWorkspaceRoot(import.meta.dir);
@@ -221,6 +221,7 @@ test("concurrent native Rust setup processes serialize the same physical Rustup 
   const script=body("pin_field","host_pin")+body("ensure_rust_toolchain","ensure_node")+`
 log() { :; }
 rustup() {
+  if [ "$1" = "--version" ]; then printf 'rustup %s (fixture)\\n' "$(pin_field "$(host_pin rustup)" version)"; return 0; fi
   printf 'start %s\\n' "$ID" >> "$EVENTS"
   if [ "$ID" = "${writers.first}" ]; then
     while [ ! -f "$RELEASE" ]; do sleep .03; done
@@ -323,6 +324,37 @@ ensure_rust_toolchain
   for (const argument of corpus.rustupRequiredArguments) expect(actual).toContain(argument);
   expect(readFileSync(toolchainArgs, "utf8").trim().split("\n")).toEqual(corpus.rustupToolchainArguments);
   expect(bootstrap).toContain("unset RUSTUP_TOOLCHAIN");
+});
+
+test("Rust bootstrap replaces an installed rustup whose version is not the pin, and keeps one that is",()=>{
+ for(const [index,row] of corpus.rustupVersionRows.entries()){
+  const installer=join(generated,"rustup-init-"+index),marker=join(generated,"reinstalled-"+index);
+  writeFileSync(installer,'#!/usr/bin/env bash\n: > "$SEMIO_TEST_MARKER"\n');
+  const script=body("pin_field","host_pin")+body("ensure_rust_toolchain","ensure_node")+`
+log() { :; }
+host_pin() { printf '{"version":"%s"}' "$SEMIO_TEST_PIN"; }
+fetch_pinned() { cp "$SEMIO_TEST_INSTALLER" "$2"; }
+command() { if [ "$1" = "-v" ] && [ "$2" = rustup ]; then [ -n "$SEMIO_TEST_FOUND" ]; return; fi; builtin command "$@"; }
+rustup() { if [ "$1" = "--version" ]; then printf 'rustup %s (28d1352db 2026-03-05)\\n' "$SEMIO_TEST_FOUND"; fi; }
+ensure_rust_toolchain
+`;
+  const result=execute(script,{REPO_ROOT:root,PINS_FILE:pins,CARGO_HOME:join(generated,"cargo-"+index),RUSTUP_HOME:join(generated,"rustup-"+index),TMPDIR:generated,SEMIO_TEST_INSTALLER:installer,SEMIO_TEST_MARKER:marker,SEMIO_TEST_FOUND:row.found,SEMIO_TEST_PIN:row.pin});
+  expect(result.status,result.stderr).toBe(0);
+  expect(existsSync(marker),JSON.stringify(row)).toBe(row.reinstall);
+  const oracle=row.found===""||(row.pin!==""&&!semver.eq(row.found,row.pin));
+  expect(oracle,JSON.stringify(row)).toBe(row.reinstall);
+ }
+});
+
+test("the Windows bootstrap reads the installed rustup version with the same decision as the shell table",()=>{
+ const windows=readFileSync(join(root,"🧰️framework/🛍️products/🦑️repo/🔨️modules/🔩️native/🥾️bootstrap/🔵️.ps1"),"utf8"),match=/-replace '([^']+)', '\$1'\)/u.exec(windows.slice(windows.indexOf("function Ensure-RustupUnderLock")));
+ expect(match).not.toBeNull();
+ const pattern=new RegExp(match![1]!,"u");
+ for(const row of corpus.rustupVersionRows.filter(entry=>entry.found!=="")){
+  const line=`rustup ${row.found} (28d1352db 2026-03-05)`,parsed=line.replace(pattern,"$1");
+  expect(parsed,line).toBe(row.found);
+  expect(row.pin!==""&&parsed!==row.pin,JSON.stringify(row)).toBe(row.reinstall);
+ }
 });
 
 test.skipIf(process.platform!=="win32")("the Windows child inherits the native lock across bootstrap process death",async()=>{

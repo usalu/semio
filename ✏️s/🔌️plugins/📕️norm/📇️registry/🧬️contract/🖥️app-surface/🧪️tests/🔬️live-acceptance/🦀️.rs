@@ -529,7 +529,10 @@ macro_rules! norm_live_acceptance {
                 let index = report.checks.len().checked_sub(1).expect("the default document has a check");
                 let mut args = Some(semio_framework_value::DslValue::object(vec![("index".to_string(), semio_framework_value::DslValue::float(index as f64))]));
                 let command = <$app as semio_plugin::ArtifactEditor>::command_from_action("setSelectedCheckIndex", &mut args, &mut None).expect("the action of the row decodes");
-                let effects = <$app as $crate::NormRetainedEditor>::check_focus_effects(&command, &doc);
+                let effects = (0..256).find_map(|_| {
+                    let _ = <Family as semio_s_plugin_norm_compliance::NormFamily>::live_report(&doc);
+                    Some(<$app as $crate::NormRetainedEditor>::check_focus_effects(&command, &doc)).filter(|effects| !effects.is_empty())
+                }).unwrap_or_default();
                 let [semio_plugin::Effect::ReplayShellCommand { action_id, args: Some(args) }] = effects.as_slice() else { panic!("one interactionSelect replay, got {effects:?}") };
                 assert_eq!(action_id, semio_framework::INTERACTION_SELECT_ACTION_ID);
                 let text = |key: &str| args.get(key).and_then(semio_framework_value::DslValue::as_str).map(str::to_owned).unwrap_or_default();

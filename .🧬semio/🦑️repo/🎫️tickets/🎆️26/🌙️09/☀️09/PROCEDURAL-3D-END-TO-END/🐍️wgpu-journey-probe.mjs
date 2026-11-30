@@ -51,7 +51,7 @@ const note = (text) => {
   console.log(`[DEBUG] ${text}`);
 };
 
-const browser = await chromium.launch({ headless: true, args: ["--enable-unsafe-webgpu", "--ignore-gpu-blocklist", "--use-angle=metal"] });
+const browser = await chromium.launch({ headless: true, args: ["--enable-unsafe-webgpu", "--ignore-gpu-blocklist", "--use-angle=metal", "--js-flags=--max-old-space-size=1024"] });
 const page = await browser.newPage({ viewport });
 page.on("console", (message) => {
   const body = message.text();

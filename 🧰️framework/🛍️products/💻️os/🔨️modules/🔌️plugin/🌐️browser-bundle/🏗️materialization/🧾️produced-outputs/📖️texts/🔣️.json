@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "id": "produced-outputs",
+  "languages": ["en", "de"],
+  "messages": {
+    "catalog": {
+      "en": "The generated playground catalog is missing at {path}. Produce it with `repo run {producer}`.",
+      "de": "Der generierte Playground-Katalog fehlt unter {path}. Erzeuge ihn mit `repo run {producer}`."
+    },
+    "native-transpile": {
+      "en": "The native transpile binary is missing at {path}. Produce it with `repo run {producer}`.",
+      "de": "Die native Transpile-Binärdatei fehlt unter {path}. Erzeuge sie mit `repo run {producer}`."
+    },
+    "vendor-shims": {
+      "en": "The browser vendor shims are missing at {path}. Produce them with `repo run {producer}`.",
+      "de": "Die Browser-Vendor-Shims fehlen unter {path}. Erzeuge sie mit `repo run {producer}`."
+    },
+    "shard-worker": {
+      "en": "The shard worker is missing at {path}. Produce it with `repo run {producer}`.",
+      "de": "Der Shard-Worker fehlt unter {path}. Erzeuge ihn mit `repo run {producer}`."
+    },
+    "shard-worker.stale": {
+      "en": "The shard worker at {path} is stale. Produce it again with `repo run {producer}`.",
+      "de": "Der Shard-Worker unter {path} ist veraltet. Erzeuge ihn erneut mit `repo run {producer}`."
+    },
+    "fonts": {
+      "en": "The guestslim font asset is missing at {path}. Produce it with `repo run {producer}`.",
+      "de": "Das Guestslim-Schriftpaket fehlt unter {path}. Erzeuge es mit `repo run {producer}`."
+    },
+    "engine-bindings": {
+      "en": "The wasm bindings {file} are missing at {path}. Produce them with `repo run {producer}`.",
+      "de": "Die Wasm-Bindings {file} fehlen unter {path}. Erzeuge sie mit `repo run {producer}`."
+    },
+    "engine-producer": {
+      "en": "The engine at {path} declares no wasm producer script in its project. Declare a `wasm` target with the command `repo <script> wasm`.",
+      "de": "Die Engine unter {path} deklariert kein Wasm-Produzentenskript in ihrem Projekt. Deklariere ein `wasm`-Target mit dem Befehl `repo <script> wasm`."
+    }
+  }
+}

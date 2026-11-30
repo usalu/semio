@@ -1,4 +1,5 @@
 import schema from "./🧬️schema/🔣️.json" with { type: "json" };
+import{packRowListV1,sharedPackedRowStoreV1}from"../../../../🧠️memory/🗜️packed-rows/🟨️.mjs";
 
 export const TAKEN_MEMO_POLICY_V1=Object.freeze({...schema.definitions.Policy.const});
 const MEGABYTE=1048576,YIELD_OWNERS_V1=64;
@@ -13,12 +14,15 @@ export function createPathRowMatcherV1(paths){
 /** ♻️ The owners one read took in this process, kept from one pass over the owners to the next: an owner is answered from here only while the key of its job is the same and every row its record consumed still holds, which is the question a full look answers by reading its stored record again; the rows are retained into the running capture exactly as a look retains them, so the final verification of the pass covers them.
  * A trusted entry (every survivor of a pass that ended complete, after the moved paths evicted theirs) is answered without verifying its rows again until `distrust()` (any pass that did not end complete, or an attempt that carries the memo over) clears the marks, the same rule as the trust set of the inventory.
  * The answer of an owner is kept as its JSON text, so a pass never shares a project object another pass may have changed.
+ * Its rows are kept as numbers of the process-wide packed row store (`store`, never clearing, see the packed rows law): a replay makes the rows from the columns, so the memo holds no row object between two passes.
  * The bytes it keeps are bounded by the declared budget (see the schema): the owner kept longest ago leaves first.
  * @see ./🧪️tests/🟦️.ts */
-export function createTakenMemoV1({holds,retain,policy=TAKEN_MEMO_POLICY_V1}){
+export function createTakenMemoV1({holds,retain,policy=TAKEN_MEMO_POLICY_V1,store=sharedPackedRowStoreV1()}){
  if(typeof holds!=="function"||typeof retain!=="function")throw Error("Row verification and row retention ports required");
  const entries=new Map(),counters={remembered:0,reused:0,evictedNamed:0,evictedChanged:0,evictedKey:0,evictedBudget:0,passes:0,trusted:0},budget=policy.maximumMegabytes*MEGABYTE;
  let retained=0,peak=0;
+ const readRows=entry=>entry.list===undefined?entry.plain:entry.list.rows();
+ const rowsOf=(entry,matches)=>entry.list===undefined?entry.plain.some(matches):entry.list.some((kind,path)=>matches({kind,path}));
  const drop=name=>{const entry=entries.get(name);if(entry===undefined)return false;retained-=entry.bytes;return entries.delete(name);};
  return Object.freeze({
   remember(name,{key,project,rows}){
@@ -26,7 +30,7 @@ export function createTakenMemoV1({holds,retain,policy=TAKEN_MEMO_POLICY_V1}){
    const text=JSON.stringify(project),bytes=text.length+rows.length*policy.rowBytes;
    drop(name);
    if(bytes>budget){counters.evictedBudget++;return false;}
-   entries.set(name,{key,text,rows,bytes,trusted:false});retained+=bytes;counters.remembered++;
+   const list=packRowListV1(store,rows);entries.set(name,{key,text,list,plain:list===undefined?rows:undefined,bytes,trusted:false});retained+=bytes;counters.remembered++;
    while(retained>budget){drop(entries.keys().next().value);counters.evictedBudget++;}
    if(retained>peak)peak=retained;
    return true;
@@ -34,7 +38,7 @@ export function createTakenMemoV1({holds,retain,policy=TAKEN_MEMO_POLICY_V1}){
   evictReferencing(paths){
    if(paths.length===0)return 0;
    const matches=createPathRowMatcherV1(paths);let evicted=0;
-   for(const[name,entry]of[...entries])if(entry.rows.some(matches)){drop(name);evicted++;}
+   for(const[name,entry]of[...entries])if(rowsOf(entry,matches)){drop(name);evicted++;}
    counters.evictedNamed+=evicted;return evicted;
   },
   async replay(wanted,{signal}={}){
@@ -43,8 +47,8 @@ export function createTakenMemoV1({holds,retain,policy=TAKEN_MEMO_POLICY_V1}){
     const entry=entries.get(name);if(entry===undefined)continue;
     if(visited++%YIELD_OWNERS_V1===YIELD_OWNERS_V1-1){signal?.throwIfAborted();await new Promise(done=>setImmediate(done));}
     if(entry.key!==key){drop(name);counters.evictedKey++;continue;}
-    if(entry.trusted)counters.trusted++;else if(!holds(entry.rows)){drop(name);counters.evictedChanged++;continue;}
-    retain(entry.rows);counters.reused++;reused.push({name,project:JSON.parse(entry.text),rows:entry.rows});
+    if(entry.trusted)counters.trusted++;else if(!holds(readRows(entry))){drop(name);counters.evictedChanged++;continue;}
+    const rows=readRows(entry);retain(rows);counters.reused++;reused.push({name,project:JSON.parse(entry.text),rows});
    }
    return reused;
   },

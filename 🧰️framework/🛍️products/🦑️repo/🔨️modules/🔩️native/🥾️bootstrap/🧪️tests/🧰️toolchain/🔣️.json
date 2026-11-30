@@ -146,5 +146,12 @@
     "libsOnlyLdir": "-L/opt/base/lib -L/opt/demo/lib",
     "cflagsOnlyI": "-I/opt/base/include -I/opt/demo/include",
     "definedPrefix": "/override"
-  }
+  },
+  "rustupVersionRows": [
+    {"found": "", "pin": "1.29.0", "reinstall": true},
+    {"found": "1.29.0", "pin": "1.29.0", "reinstall": false},
+    {"found": "1.29.2", "pin": "1.29.0", "reinstall": true},
+    {"found": "1.28.2", "pin": "1.29.0", "reinstall": true},
+    {"found": "1.29.0", "pin": "", "reinstall": false}
+  ]
 }

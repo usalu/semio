@@ -59,7 +59,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> V
             let step=if matches!(unit,MaintenanceUnit::ToolOverlay)&&self.tools.original_tool_follow.is_some(){
                 LAST_MAINTENANCE_STAGE.store(unit.trace(),std::sync::atomic::Ordering::Relaxed);
                 self.ladder_ctx().maintenance_unit_step(unit,cx,loan)?
-            }else if let MaintenanceUnit::Stage(stage @ (0 | 14 | 24))=unit{
+            }else if let MaintenanceUnit::Stage(stage @ (0 | 7 | 14 | 24))=unit{
                 self.maintenance.maintenance_stage=(stage+1)%MAINTENANCE_STAGES;
                 LAST_MAINTENANCE_STAGE.store(unit.trace(),std::sync::atomic::Ordering::Relaxed);
                 self.ladder_ctx().maintenance_unit_step(unit,cx,loan)?

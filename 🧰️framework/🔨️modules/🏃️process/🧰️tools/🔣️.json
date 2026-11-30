@@ -1327,22 +1327,16 @@
         "win32"
       ],
       "pin": {
-        "state": "constrained",
+        "state": "pinned",
         "version": {
-          "file": "pyproject.toml",
-          "format": "toml",
-          "table": "project",
-          "key": "requires-python"
+          "file": "🧰️framework/🔨️modules/🏃️process/🏗️build/🧰️toolchains/🔣️.json",
+          "format": "json",
+          "pointer": "/python/cpython/series/3.14/version"
         }
       },
       "provision": {
-        "kind": "system",
-        "command": "repo tools verify",
-        "hints": {
-          "darwin": "brew install python@3.14",
-          "linux": "apt-get install python3",
-          "win32": "winget install Python.Python.3.14"
-        }
+        "kind": "toolchain-file",
+        "command": "repo tools setup toolchains python"
       },
       "locate": [
         {
@@ -1350,15 +1344,8 @@
           "name": "SEMIO_TOOL_PYTHON"
         },
         {
-          "kind": "path",
-          "directories": [
-            "~/.local/bin"
-          ],
-          "names": [
-            "python3",
-            "python",
-            "py"
-          ]
+          "kind": "managed-python",
+          "interpreter": "main"
         }
       ],
       "adapter": "🧰️framework/🔨️modules/🖱️ui/🎨️styling/🏗️builder/🐍️python/📜️script.ts",

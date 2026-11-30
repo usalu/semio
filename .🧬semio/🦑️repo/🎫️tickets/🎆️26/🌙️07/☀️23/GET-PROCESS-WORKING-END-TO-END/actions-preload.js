@@ -29,21 +29,31 @@
   window.__h = {
     wait: (ms) => new Promise((r) => setTimeout(r, ms)),
     text: () => document.body.innerText,
+    nm(e) {
+      const a = e.getAttribute("aria-label"); if (a && a.trim()) return a.trim();
+      const first = e.innerText.trim().split("\n")[0].trim();
+      const leaf = [...e.querySelectorAll("*")].find((x) => !x.children.length && x.textContent.trim());
+      const l = leaf ? leaf.textContent.trim() : "";
+      return l && l.length < first.length && first.startsWith(l) ? l : first;
+    },
     find(label, scope) {
       const root = scope || document;
       const norm = (s) => String(s || "").trim();
-      return [...root.querySelectorAll("button,[role=tab],[role=menuitem],[role=option],[role=button]")].find((b) => norm(b.getAttribute("aria-label")) === label || norm(b.innerText) === label || norm(b.innerText).split("\n")[0].trim() === label);
+      return [...root.querySelectorAll("button,[role=tab],[role=menuitem],[role=option],[role=button]")].find((b) => norm(b.getAttribute("aria-label")) === label || norm(b.innerText) === label || this.nm(b) === label);
     },
     async click(label, scope) {
       if (!scope) await this.reveal(label).catch(() => {});
-      const b = this.find(label, scope);
+      const pane = document.querySelector("[data-slot=window-action-pane]");
+      const b = (!scope && pane && this.find(label, pane)) || this.find(label, scope);
       if (!b) throw new Error("no button: " + label + " in " + document.body.innerText.slice(0, 300).replace(/\n/g, "|"));
       b.click();
       return label;
     },
     steps() {
       const m = document.body.innerText.match(/(\d+)\/(\d+) Steps · ([\d.]+(?:e-?\d+)?) m³/);
-      return m ? { k: +m[1], n: +m[2], vol: +m[3] } : null;
+      if (m) return { k: +m[1], n: +m[2], vol: +m[3] };
+      const f = document.body.innerText.match(/(\d+)\/(\d+) Steps · (Preview failed[^\n]{0,80})/);
+      return f ? { k: +f[1], n: +f[2], vol: null, preview: f[3] } : null;
     },
     async until(fn, ms = 20000, what = "condition") {
       const t0 = Date.now(), end = t0 + ms;
@@ -58,25 +68,47 @@
     frames: () => [...document.querySelectorAll("[data-slot=panel-tab-frame]")],
     groupTabs() { return [...document.querySelectorAll('[role=tablist][aria-label$=" groups"] [role=tab], [role=tablist][aria-label^="Gruppen von"] [role=tab]')]; },
     tabBtn(name) { return document.querySelector('button[aria-label="' + name + '"][data-slot=panel-tab-button]'); },
-    paneOpen: () => !![...document.querySelectorAll("button")].find((b) => b.innerText.trim() === "Select All"),
+    paneOpen: () => !!document.querySelector("[data-slot=window-action-pane] [data-slot=tree-label]"),
     async surfaces() {
       if (!this.paneOpen()) { const t = [...document.querySelectorAll("[data-slot=window-pane-chrome-toggle]")].find((b) => b.innerText.trim() === "Actions"); if (!t) throw new Error("ASSERT no Actions toggle"); if (!t.getAttribute("aria-controls")) throw new Error("ASSERT Actions toggle lacks aria-controls"); t.click(); const live = () => document.getElementById(t.id); await this.until(() => live() && live().getAttribute("aria-expanded") === "true", 20000, "actions toggle expanded"); await this.until(() => this.paneOpen(), 20000, "actions pane"); }
       const c = () => this.tabBtn("Command"); if (c().getAttribute("aria-pressed") !== "true") { c().click(); await this.until(() => c().getAttribute("aria-pressed") === "true" && this.groupTabs().length, 20000, "command panel"); }
     },
-    async actions() { await this.surfaces(); },
-    async reveal(label) {
-      if (this.find(label)) return;
-      if (/^(Undo|Redo|Commit Checkpoint|Create Alternative|Checkout Checkpoint)$/.test(label)) { const h = this.tabBtn("History"); if (h.getAttribute("aria-pressed") !== "true") h.click(); await this.until(() => this.find(label), 8000, label).catch(() => {}); if (this.find(label)) return; }
+    async missing(list) { const m = []; for (const a of list) { try { await this.reveal(a); } catch { m.push(a); } } return m; },
+    async actionSet() {
       await this.surfaces();
-      if (this.find(label)) return;
-      for (const g of this.groupTabs()) { g.click(); await this.until(() => this.find(label), 3000, label).catch(() => {}); if (this.find(label)) return; }
+      const pick = (root) => [...root.querySelectorAll("[data-slot=tree-item-row]")].filter((r) => /^(action\.|command[.-])/.test(r.id)).map((r) => this.nm(r.querySelector("[data-slot=tree-label]")));
+      const set = pick(document.querySelector("[data-slot=window-action-pane]"));
+      for (const g of this.groupTabs()) { if (!/^(Document|Transfer|Dokument|Übertragung)$/.test(g.getAttribute("aria-label"))) continue; g.click(); await this.wait(900); set.push(...pick(document)); }
+      return [...new Set(set)];
+    },
+    async openWith(entry = "View with…") {
+      await this.reveal(entry); this.find(entry).click(); await this.wait(1500);
+      const rows = () => [...document.querySelectorAll("[data-slot=tree-section-row]")].filter((r) => /OPEN WITH/.test(r.innerText));
+      await this.until(() => rows().length === 2, 15000, "open-with sections");
+      for (const r of rows()) { if (r.getAttribute("aria-expanded") !== "true") { r.click(); await this.wait(900); } }
+      const o = {}; for (const r of rows()) o[r.innerText.trim()] = [...r.closest("[data-slot=tree-section-wrapper]").querySelectorAll("[data-slot=tree-label]")].map((e) => this.nm(e)).filter((t) => t !== r.innerText.trim());
+      return o;
+    },
+    async actions() { await this.surfaces(); },
+    has(label) { return !!this.find(label) || this.formOpen(label); },
+    async reveal(label) {
+      if (this.has(label)) return;
+      if (/^(Undo|Redo|Commit Checkpoint|Create Alternative|Checkout Checkpoint)$/.test(label)) { const h = this.tabBtn("History"); if (h.getAttribute("aria-pressed") !== "true") h.click(); await this.until(() => this.has(label), 8000, label).catch(() => {}); if (this.has(label)) return; }
+      await this.surfaces();
+      if (this.has(label)) return;
+      const back = () => document.getElementById("command.category.list");
+      if (back()) { back().click(); await this.until(() => !back() && this.groupTabs().length, 8000, "command list").catch(() => {}); if (this.has(label)) return; }
+      for (const g of this.groupTabs()) { g.click(); await this.until(() => this.has(label), 3000, label).catch(() => {}); if (this.has(label)) return; }
+      { const hb = this.tabBtn("History"); if (hb && hb.getAttribute("aria-pressed") !== "true") { hb.click(); await this.until(() => this.has(label), 8000, label).catch(() => {}); if (this.has(label)) return; } }
       throw new Error("ASSERT no action: " + label + " groups=" + this.groupTabs().map((g) => g.getAttribute("aria-label") + ":" + g.getAttribute("aria-selected")).join(",") + " lists=" + [...document.querySelectorAll("[role=tablist]")].map((l) => l.getAttribute("aria-label")).join(",") + " cmd=" + (this.tabBtn("Command") && this.tabBtn("Command").getAttribute("aria-pressed")) + " btns=" + [...document.querySelectorAll("button")].map((b) => b.innerText.trim().split("\n")[0]).slice(0, 60).join("|"));
     },
     async panel(name) { const b = () => this.tabBtn(name); if (b().getAttribute("aria-pressed") !== "true") { b().click(); await this.until(() => b().getAttribute("aria-pressed") === "true", 10000, name + " panel"); } await this.wait(1200); },
-    formOpen(label) { const head = label.replace("…", "").trim().toUpperCase(); return !!this.find("Execute") && document.body.innerText.includes(head + "\n"); },
-    async form(label) { await this.actions(); if (this.formOpen(label)) return; await this.reveal(label); this.find(label).click(); await this.until(() => this.formOpen(label), 8000, "form " + label); await this.wait(300); },
+    formRow(label) { const head = label.replace("…", "").trim().toUpperCase(); return [...document.querySelectorAll("[data-slot=tree-section-row]")].find((r) => r.innerText.trim().split("\n")[0].trim() === head && [...r.querySelectorAll("button")].some((x) => x.innerText.trim() === "Execute")); },
+    formOpen(label) { return !!this.formRow(label); },
+    async form(label) { await this.actions(); this.lastForm = label; if (this.formOpen(label)) return; await this.reveal(label); if (!this.formOpen(label)) this.find(label).click(); await this.until(() => this.formOpen(label), 8000, "form " + label); await this.wait(300); },
+    formScope() { const r = this.lastForm && this.formRow(this.lastForm); return (r && r.closest("[data-slot=tree-section-wrapper]")) || document; },
     async pick(option) {
-      const boxes = [...document.querySelectorAll("[role=combobox]")].filter((b) => b.getAttribute("aria-label") !== "Example");
+      const boxes = [...this.formScope().querySelectorAll("[role=combobox]")].filter((b) => b.getAttribute("aria-label") !== "Example");
       const box = boxes[boxes.length - 1];
       if (!box) throw new Error("ASSERT no form combobox");
       box.click();
@@ -84,14 +116,15 @@
       opt.click();
       await this.wait(500);
     },
-    async exec() { this.find("Execute").click(); await this.wait(800); },
+    async exec() { const r = this.lastForm && this.formRow(this.lastForm); const b = r ? [...r.querySelectorAll("button")].find((x) => x.innerText.trim() === "Execute") : this.find("Execute"); if (!b) throw new Error("ASSERT no Execute for " + this.lastForm); b.click(); await this.wait(800); },
     setInput(el, value) {
       const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
       el.focus(); setter.call(el, String(value));
       el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true }));
       el.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); el.blur();
     },
-    labels: () => [...document.querySelectorAll("[data-slot=tree-label]")].map((e) => e.innerText.trim()),
+    treeLabels() { return [...document.querySelectorAll("[data-slot=tree-label]")].filter((e) => { const r = e.closest("[data-slot=tree-item-row][id],[data-slot=tree-section-row][id],[data-slot=tree-property-item][id]"); return !(r && /^(action\.|command[.-]|panel:framework\.panel\.history)/.test(r.id)); }); },
+    labels() { return this.treeLabels().map((e) => this.nm(e)); },
     async stepsNow(pred, ms = 30000, what = "steps") { return this.until(() => { const s = this.steps(); return s && pred(s) ? s : null; }, ms, what); },
     row(label) { return this.find(label).closest("[data-slot=tree-row-content]"); },
     notices: () => [...document.querySelectorAll("[role=status],[role=alert],[data-slot=toast],[data-sonner-toast],[data-slot=notice]")].map((e) => e.innerText.trim()).filter(Boolean),
@@ -105,8 +138,8 @@
   });
 
   Object.assign(window.__h, {
-    rowStart(prefix) { return [...document.querySelectorAll("[data-slot=tree-label]")].find((e) => e.innerText.trim().split("\n")[0].trim().startsWith(prefix)); },
-    rowLabels: () => [...document.querySelectorAll("[data-slot=tree-label]")].map((e) => e.innerText.trim().split("\n")[0].trim().replace(/ pending$/, "")),
+    rowStart(prefix) { return this.treeLabels().find((e) => this.nm(e).startsWith(prefix)); },
+    rowLabels() { return this.treeLabels().map((e) => this.nm(e).replace(/ pending$/, "")); },
     async stepsRows(names, ms = 120000) { return this.until(() => { const l = this.rowLabels(); return names.every((n) => l.includes(n)) && !l.includes("__none__") ? l : null; }, ms, "rows " + names.join(",")); },
     ptr(el) { el.scrollIntoView({ block: "center" }); const r = el.getBoundingClientRect(); return JSON.stringify([r.x + Math.min(40, r.width / 2), r.y + r.height / 2]); },
   });

@@ -782,6 +782,10 @@
           "type": "integer",
           "minimum": 1,
           "description": "The peak megabytes the requester declared for the action (`semio-peak-mb`); absent when it declared none. The worker admits the action by this size."
+        },
+        "needClass": {
+          "enum": ["typecheck", "test-file"],
+          "description": "The gate class the requester declared for the action (`semio-need-class`); absent for every other action. The worker admits a gate action by the memory physically free against the need of its class, not by the host capacity ledger."
         }
       }
     },
@@ -1945,6 +1949,9 @@
         "headroom": {
           "type": "boolean"
         },
+        "need": {
+          "$ref": "#/definitions/NeedReport"
+        },
         "wallMs": {
           "type": "integer",
           "minimum": 0,
@@ -1960,6 +1967,46 @@
         },
         "counters": {
           "$ref": "#/definitions/MachineCounters"
+        }
+      }
+    },
+    "NeedReport": {
+      "description": "What a machine tells the scheduler for the admission of gate actions by their declared need: whether it takes one by everything but memory (ready, disk, load, not draining), the memory available, its floor, the swap rate, its fresh warden state and the background work by kind. The placement judges a gate action with the same decision the worker applies, from this and the scheduler's own charge; a machine that reports none is given no gate action.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["admits", "availableMegabytes", "floorMegabytes", "swapOutMegabytesPerSecond", "warden", "background"],
+      "properties": {
+        "admits": {"type": "boolean"},
+        "availableMegabytes": {"type": "integer", "minimum": 0},
+        "floorMegabytes": {"type": "integer", "minimum": 0},
+        "swapOutMegabytesPerSecond": {"oneOf": [{"type": "number", "minimum": 0}, {"type": "null"}]},
+        "warden": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["level", "trigger", "guardMegabytes"],
+              "properties": {
+                "level": {"enum": ["calm", "guard", "danger"]},
+                "trigger": {"oneOf": [{"type": "string", "minLength": 1, "maxLength": 64}, {"type": "null"}]},
+                "guardMegabytes": {"type": "integer", "minimum": 0}
+              }
+            },
+            {"type": "null"}
+          ]
+        },
+        "background": {
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "megabytes"],
+            "properties": {
+              "kind": {"type": "string", "minLength": 1, "maxLength": 64},
+              "megabytes": {"type": "integer", "minimum": 0}
+            }
+          }
         }
       }
     },

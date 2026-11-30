@@ -4,7 +4,7 @@
  * @see ../../🪪️WasmSessionLoader/🟦️.tsx
  */
 import type { PickedFileFormatCatalogPortV1 } from "../📂️picked-file-opening/🟦️.ts";
-import type { UiPreferenceVocabularyV1 } from "../../🎚️UiPreferences/🟦️.ts";
+import type { OperationRevealDelayBoundsV1, UiPreferenceVocabularyV1 } from "../../🎚️UiPreferences/🟦️.ts";
 import type { WasmBindingsV1 } from "../../🪪️WasmSessionLoader/🟦️.tsx";
 import type { HubPluginSourceNoticeV1, HubPluginSourceV1 } from "@semio-tech/framework/plugin-module/hub-source/port";
 import type { DirectorySpaceRole } from "@semio-tech/framework/directory/schema";
@@ -35,5 +35,6 @@ export type ShellHostPortsV1 = Readonly<{
   documentAccess?: DocumentAccessPortV1;
   formatCatalog?: PickedFileFormatCatalogPortV1;
   preferenceVocabulary?: UiPreferenceVocabularyV1;
+  operationRevealDelay?: OperationRevealDelayBoundsV1;
   wasmBindings?: WasmBindingsV1;
 }>;

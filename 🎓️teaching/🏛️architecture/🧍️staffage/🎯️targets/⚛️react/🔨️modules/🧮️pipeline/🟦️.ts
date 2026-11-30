@@ -14,7 +14,7 @@ import { solveStructure } from "../../../../🔨️modules/🏗️structure/🟦
 import { solveThermal } from "../../../../🔨️modules/🌡️thermal/🟦️.ts";
 import { writeSvg } from "../../../../🔨️modules/📤️export/🖼️svg/🟦️.ts";
 import { textOverhang } from "./🔤️text/🟦️.ts";
-import type { Asset, DepictionOptions, DisplayRange, DrawingScene, DrawingScale, Environment, EvaluatedState, EvaluationQuery, FlowConditions, FlowLayer, FlowMarkDetail, ForceQuantity, Language, PrintProfile, RepresentationSelector, StructuralResult, ThermalField, ThermalQuantity, TransportField, View, Viewpoint } from "@teaching/staffage";
+import type { Asset, DepictionOptions, DisplayRange, DrawingScene, DrawingScale, Environment, EvaluatedState, EvaluationQuery, FlowConditions, FlowLayer, FlowMarkDetail, ForceQuantity, Language, PrintProfile, RepresentationSelector, StructuralResult, StyleId, Styling, ThermalField, ThermalQuantity, TransportField, View, Viewpoint } from "@teaching/staffage";
 
 /** 🖥️ The profile of an on-screen figure: the archive is read on a display, so pen and gap floors of a printer do not hide the drawing. A file exported from the site names this profile and does not claim a printer check. */
 const SCREEN_PROFILE: PrintProfile = {
@@ -34,6 +34,10 @@ export type StaffageFrame = { readonly state: EvaluatedState; readonly thermal: 
 /** 🎛️ The viewer-level options of a depiction, before they merge into {@link DepictionOptions}. */
 export type DepictionRequest = {
   readonly view: View;
+  /** 🎭️ The style the drawing is painted in, never defaulted; every style but realistic needs its {@link DepictionRequest.styling}. */
+  readonly style: StyleId;
+  /** 🧩️ The registry entry and rendition of the style, for the states the request evaluates itself; absent for realistic. */
+  readonly styling?: Styling;
   readonly scale: DrawingScale;
   readonly language: Language;
   readonly viewpoint: Viewpoint;
@@ -104,11 +108,11 @@ export const evaluatedStateLoad = (): { readonly states: number; readonly points
  * @see ../🖼️previews/🚦️live/🟦️.ts — `PREVIEW_LIVE_BUDGET_POINTS` */
 export const statePoints = (state: EvaluatedState): number => state.shapes.elevation.reduce((sum, shape) => sum + shape.rings.reduce((ring, at) => ring + at.length, 0), 1);
 
-/** 🧮️ Evaluates (memoised within {@link STATE_BUDGET_POINTS}) an asset at a query, projecting front and plan views on demand. A selector picks the authored drawing; without one the state carries rig and physics only. */
-export function evaluateState(asset: Asset, query: EvaluationQuery, selector?: RepresentationSelector): EvaluatedState {
+/** 🧮️ Evaluates (memoised within {@link STATE_BUDGET_POINTS}) an asset at a query, projecting front and plan views on demand. A selector picks the authored drawing; without one the state carries rig and physics only. A styling replaces the authored shapes by those of the rendition; its style is part of the memo key, so one styling per asset and style is expected. */
+export function evaluateState(asset: Asset, query: EvaluationQuery, selector?: RepresentationSelector, styling?: Styling): EvaluatedState {
   let cache = states.get(asset);
   if (cache === undefined) states.set(asset, (cache = new Map()));
-  const key = JSON.stringify([query, selector ?? null]);
+  const key = JSON.stringify([query, selector ?? null, styling?.style.id ?? null]);
   const hit = cache.get(key);
   if (hit !== undefined) {
     const entry = kept.get(hit)!;
@@ -116,7 +120,7 @@ export function evaluateState(asset: Asset, query: EvaluationQuery, selector?: R
     kept.set(hit, entry);
     return hit;
   }
-  const state = evaluateDrawing(asset, query, selector);
+  const state = evaluateDrawing(asset, query, selector, styling);
   const points = statePoints(state);
   cache.set(key, state);
   kept.set(state, { cache, key, points });
@@ -135,7 +139,7 @@ function represented(state: EvaluatedState, options: DepictionOptions): Evaluate
   const resolution = resolveDepiction(state.asset, options);
   const mine = state.representation;
   const aligned = resolution.kind === "symbol" ? mine.kind === "symbol" && mine.symbol === resolution.symbol.id : mine.kind === "scale" && mine.denominator === resolution.denominator && mine.requested === resolution.requested;
-  return aligned ? state : evaluateState(state.asset, state.query, options.representation);
+  return aligned ? state : evaluateState(state.asset, state.query, options.representation, state.styled);
 }
 
 /** 🌡️ Solves (memoised) the thermal field of a state under an environment. */
@@ -154,7 +158,7 @@ export function structureOf(state: EvaluatedState): StructuralResult {
 
 /** 🎛️ Merges viewer options over {@link defaultDepictionOptions}. */
 export function depictionOptions(request: DepictionRequest): DepictionOptions {
-  const base = defaultDepictionOptions(request.view, request.language, request.scale.denominator, request.viewpoint, request.theme);
+  const base = defaultDepictionOptions(request.style, request.view, request.language, request.scale.denominator, request.viewpoint, request.theme);
   return {
     ...base,
     profile: SCREEN_PROFILE,
@@ -193,7 +197,7 @@ export function sceneWithAir(state: EvaluatedState, options: DepictionOptions, t
 /** 🧾️ One instant as a frame: scene now, analyses on first read. */
 export function figureFrame(asset: Asset, query: EvaluationQuery, request: DepictionRequest): StaffageFrame {
   const options = depictionOptions(request);
-  const state = evaluateState(asset, query, options.representation);
+  const state = evaluateState(asset, query, options.representation, request.styling);
   const scene = sceneOf(state, options);
   return {
     state,

@@ -1,0 +1,37 @@
+/** 🔬️ Probe (no source instrumentation): the order in which the host DISPATCHED pointer presses/releases and the Enter commit to the guest. Reads the hop tracer's User Timing measures (`semio:hop:invoke`, detail.actionId) plus DOM event times. Usage: repo tools exec --light bun -- probe-input-order-28.mjs <en|de> <pen|shapePolygon> [baseUrl] */
+import { createRequire } from "node:module";
+import { resolve, join } from "node:path";
+import { mkdirSync, writeFileSync } from "node:fs";
+const { chromium } = createRequire(resolve("✏️s/🔌️plugins/🖍️draw/🧪️tests/🌐️browser/🟦️.mjs"))("playwright");
+const [locale = "en", utility = "pen", base = process.env.SEMIO_DRAW_URL ?? "http://127.0.0.1:60231/"] = process.argv.slice(2);
+const out = join(import.meta.dir, "🗑️generated", `probe-input-order-${locale}-${utility}`); mkdirSync(out, { recursive: true });
+const browser = await chromium.launch({ headless: true, args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--enable-unsafe-webgpu"] });
+const page = await (await browser.newContext({ locale, viewport: { width: 1600, height: 1000 } })).newPage();
+await page.routeWebSocket(a => a.searchParams.has("token"), () => undefined);
+await page.addInitScript(() => { globalThis.__dom = []; for (const type of ["pointerdown", "pointerup", "keydown"]) addEventListener(type, e => globalThis.__dom.push({ type, key: e.key, at: Math.round(performance.now()) }), true); });
+await page.goto(`${base}?plugin=draw`, { waitUntil: "domcontentloaded", timeout: 60000 });
+await page.waitForFunction(() => document.documentElement.dataset.semioOsReady || document.documentElement.dataset.semioOsError, undefined, { timeout: 120000 });
+await page.waitForTimeout(8000);
+const canvas = page.locator('[data-surface-role="editor"] [data-ui-node-key="drawing.play.composite"] canvas').first();
+await canvas.waitFor({ state: "visible", timeout: 30000 });
+await page.locator('[id^="framework.window."][id$=".utilityBar.unfold"]').first().click({ timeout: 15000 }).catch(() => {});
+for (const g of ["Drawing"]) await page.locator(`[id^="ui.utilities."][id$=".group.group:${g}"]`).first().click({ timeout: 8000 }).catch(() => {});
+await page.locator(`[id="${utility}"]`).first().click({ timeout: 15000 });
+await page.waitForTimeout(1000);
+await page.evaluate(() => { performance.clearMeasures(); globalThis.__dom.length = 0; });
+const box = await canvas.boundingBox();
+const at = (fx, fy) => [box.x + box.width * fx, box.y + box.height * fy];
+for (const p of [[0.3, 0.7], [0.4, 0.7], [0.4, 0.8]]) { const [x, y] = at(...p); await page.mouse.click(x, y); await page.waitForTimeout(250); }
+await canvas.focus().catch(() => {}); await page.keyboard.press("Enter");
+await page.waitForTimeout(20000);
+const rows = await page.evaluate(() => performance.getEntriesByType("measure").filter(m => /invoke$/.test(m.name)).map(m => ({ action: m.detail?.actionId, start: Math.round(m.startTime), end: Math.round(m.startTime + m.duration) })).sort((a, b) => a.start - b.start));
+const dom = await page.evaluate(() => globalThis.__dom);
+const guest = rows.filter(r => /^canvas(PointerDown|PointerUp|CommitDraft|DoubleClick)$/.test(r.action));
+const commit = guest.find(r => r.action === "canvasCommitDraft");
+const lastUp = [...guest].reverse().find(r => r.action === "canvasPointerUp");
+const lastUpEnd = lastUp?.end, commitStart = commit?.start;
+const verdict = commit === undefined ? "NO-COMMIT-DISPATCHED" : lastUp === undefined ? "NO-RELEASE" : commitStart < lastUpEnd ? "COMMIT-OVERTOOK-A-PRESS-OR-RELEASE" : "ORDERED";
+const report = { locale, utility, dom, guest, verdict, pressesSentAfterCommitStart: guest.filter(r => /Pointer/.test(r.action) && r.start > (commitStart ?? Infinity)).length };
+writeFileSync(join(out, "report.json"), JSON.stringify(report, null, 2));
+console.log(JSON.stringify({ locale, utility, verdict, dom: dom.map(d => `${d.type}${d.key === "Enter" ? ":Enter" : ""}@${d.at}`).join(" "), guest: guest.map(r => `${r.action}[${r.start}-${r.end}]`).join(" ") }, null, 1));
+await browser.close();

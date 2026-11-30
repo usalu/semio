@@ -55,6 +55,12 @@ fn emitted(json: &str, pack: &[u8]) -> std::path::PathBuf {
     directory
 }
 
+/// 📖️ One committed descriptor file, read at runtime so the megabyte-sized pair never counts against the crate's compiled source boundary.
+fn committed_file(name: &str) -> Vec<u8> {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../🧩️component").join(name);
+    std::fs::read(&path).unwrap_or_else(|error| panic!("committed descriptor file {}: {error}", path.display()))
+}
+
 #[test]
 fn the_committed_descriptor_pair_is_the_pair_the_assembly_describes() {
     let value = semio_framework_value::ToValue::to_value(&described());
@@ -62,11 +68,12 @@ fn the_committed_descriptor_pair_is_the_pair_the_assembly_describes() {
     let pack = semio_os_kernel::pack_rt::encode_wire_value(CanonicalDescriptorValue::new(value).value());
     let directory = emitted(&json, &pack);
     assert!(json.len() <= CATALOG_DESCRIPTOR_MAX_BYTES && pack.len() <= CATALOG_DESCRIPTOR_MAX_BYTES, "the described stdio-pdf descriptor exceeds the catalog bound ({} JSON bytes, {} pack bytes, limit {CATALOG_DESCRIPTOR_MAX_BYTES}); written to {}", json.len(), pack.len(), directory.display());
-    let committed = include_str!("../../🧩️component/🔣️.json");
+    let committed_bytes = committed_file("🔣️.json");
+    let committed = std::str::from_utf8(&committed_bytes).expect("committed descriptor JSON is UTF-8");
     if json != committed {
         let mut rows = Vec::new();
         differences(&serde_json::from_str(committed).expect("committed descriptor JSON"), &serde_json::from_str(&json).expect("described descriptor JSON"), "$".into(), &mut rows);
         panic!("the committed stdio-pdf descriptor is stale; regenerate it with `{REGENERATE}` (the described pair is at {}):\n  {}", directory.display(), if rows.is_empty() { "$: byte encoding differs".into() } else { rows.join("\n  ") });
     }
-    assert!(pack.as_slice() == include_bytes!("../../🧩️component/🛂️.descriptor.semio").as_slice(), "the committed stdio-pdf descriptor pack is stale; regenerate it with `{REGENERATE}` (the described pair is at {})", directory.display());
+    assert!(pack.as_slice() == committed_file("🛂️.descriptor.semio").as_slice(), "the committed stdio-pdf descriptor pack is stale; regenerate it with `{REGENERATE}` (the described pair is at {})", directory.display());
 }

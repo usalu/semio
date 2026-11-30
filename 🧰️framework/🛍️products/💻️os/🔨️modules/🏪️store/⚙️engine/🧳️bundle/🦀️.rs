@@ -376,6 +376,7 @@ where
                 if store.log.envelope.edit_messages.get_by_id(identity).is_some()&&staged.diagnostics.displaced.is_none(){let receipt=staged.diagnostics.admit_displaced(grant.retained_grant()).map_err(refusal)?;return Ok(if receipt==RetainedCloneProgress::default(){ArtifactStoreOneItemAdvance::Blocked}else{ArtifactStoreOneItemAdvance::PreparationProgress(publication.progress(),receipt)});}
                 let copy=ArtifactStoreDiagnosticStage::transfer_copy_demand();if grant.maximum_copy_bytes<copy{return Ok(blocked_here());}
             }
+            if staged.diagnostics.prepared(){eprintln!("[TRACE] batch gate messages={} policy={:?}",staged.diagnostics.original_messages().len(),store.log.merge_policy);if let Some(refusal)=semio_os_store_one_item_publication::diagnostics::policy_rejection(store.log.merge_policy,staged.diagnostics.original_messages()){return Err(refusal)}}
             if let Some(edit_id) = batch_amend_target(store, publication.transaction.as_ref()) {
                 let stage = publication.take_stage().ok_or_else(|| VcsError::ValidationFailed("batched publication lost its staged edit at atomic transfer".into()))?;
                 let ArtifactStoreBatchStage { edit, post, next_clock, local_actor: _, unit_flags, mut diagnostics, .. } = *stage;

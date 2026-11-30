@@ -10014,8 +10014,8 @@
      "running": 5,
      "blocked": 1,
      "waiting": 0,
-     "alerts": 3,
-     "warnings": 13
+     "alerts": 5,
+     "warnings": 12
     },
     "memory": {
      "totalMegabytes": 16384,
@@ -10359,6 +10359,18 @@
       "text": "pid 355 hält bazel-slot-s1 seit 78 min ohne Fortschritt"
      },
      {
+      "id": "worker-offline-down",
+      "severity": "alert",
+      "subject": "g1-m04",
+      "values": {
+       "origin": "g1-m04",
+       "age": "2.0 h",
+       "recorded": "waiting",
+       "stage": "dependencies"
+      },
+      "text": "Worker g1-m04 zeigte 2.0 h lang kein Lebenszeichen (letzter Eintrag: waiting, Stufe dependencies); nichts, was er veröffentlichte, erklärt es: die Maschine ist aus, schläft, ist abgemeldet oder wurde neu gestartet. Maßnahme: Strom, Netz und Anmeldesitzung der Maschine prüfen; ihre Dienste starten bei der Anmeldung"
+     },
+     {
       "id": "worker-warden-intervened",
       "severity": "alert",
       "subject": "g1-m04",
@@ -10387,6 +10399,17 @@
        "alarm": "report PID 7 (Agent) bei 8 MB"
       },
       "text": "Worker g1-m20: sein Wächter hat in den letzten 15 min 2 Vorgänge abgebrochen (3 angehalten, 3 fortgesetzt, 0 abgebrochen seit dem Start); zuletzt: report PID 7 (Agent) bei 8 MB"
+     },
+     {
+      "id": "workers-missing",
+      "severity": "alert",
+      "subject": "fleet",
+      "values": {
+       "expected": 2,
+       "present": 0,
+       "missing": "g1-m04, g1-m09"
+      },
+      "text": "die Flotte erwartet 2 Worker, aber nur 0 sind da; es fehlen: g1-m04, g1-m09"
      },
      {
       "id": "capacity-wait",
@@ -10507,18 +10530,6 @@
        "pressure": "warn"
       },
       "text": "Worker g1-m20 ist auf Speicherstufe Wache: 1500 MB verfügbar (Wache 2048 MB, Gefahr 1024 MB), Swap 1500 MB, Druck warn"
-     },
-     {
-      "id": "worker-offline",
-      "severity": "warn",
-      "subject": "g1-m04",
-      "values": {
-       "origin": "g1-m04",
-       "age": "2.0 h",
-       "recorded": "waiting",
-       "stage": "dependencies"
-      },
-      "text": "Worker g1-m04 zeigte 2.0 h lang kein Lebenszeichen; sein Eintrag sagt noch waiting in Stufe dependencies und ist veraltet"
      },
      {
       "id": "worker-silent",

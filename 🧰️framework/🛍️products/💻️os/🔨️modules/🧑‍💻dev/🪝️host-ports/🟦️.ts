@@ -3,9 +3,10 @@
  * Every root that mounts the React shell (`bootFrameworkOsDev`, the `✏️s` dev entry, the demonstrator and play pages) passes the result as its host ports.
  * @see ../../📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🪝️host-ports/🟦️.ts
  */
-import type { CatalogAdmissionPortV1, DocumentAccessPortV1, PluginDistributionPortV1, ShellHostPortsV1, UiPreferenceVocabularyV1 } from "@semio-tech/framework-renderer-react";
+import type { CatalogAdmissionPortV1, DocumentAccessPortV1, OperationRevealDelayBoundsV1, PluginDistributionPortV1, ShellHostPortsV1, UiPreferenceVocabularyV1 } from "@semio-tech/framework-renderer-react";
 import accessPolicy from "@semio-tech/framework-os/modules/directory/access-policy.json";
 import { directoryAccessPermits, parseDirectoryAccessPolicyV1 } from "@semio-tech/framework-os/modules/directory/access-policy/schema";
+import { UI_OPERATION_REVEAL_DELAY_V1 } from "@semio-tech/framework-os/config/schema";
 import { UI_PREFERENCE_MUTATION_KEYS, uiPreferenceMutationDataClassV1 } from "@semio-tech/framework-os/config/schema/mutations";
 import { MODULE_EXTENSION_ROUTE } from "@semio-tech/plugin-registry/deployment";
 import { createHubPluginSource, HUB_SAME_ORIGIN_MOUNT } from "@semio-tech/plugin-registry/hub-source";
@@ -21,6 +22,9 @@ export const UI_PREFERENCE_VOCABULARY_V1: UiPreferenceVocabularyV1 = Object.free
   keyOf: (mutation) => UI_PREFERENCE_MUTATION_KEYS[mutation.mutation],
   dataClassOf: uiPreferenceMutationDataClassV1,
 });
+
+/** ⏳️ The operation reveal delay bounds read from the UI-preferences schema (`operationRevealDelay`). */
+export const OPERATION_REVEAL_DELAY_BOUNDS_V1: OperationRevealDelayBoundsV1 = UI_OPERATION_REVEAL_DELAY_V1;
 
 const CATALOG_ADMISSION_PORT_V1: CatalogAdmissionPortV1 = Object.freeze({ admit: admitPluginCatalogV1, catalogOf: pluginCatalogV1 });
 
@@ -51,6 +55,7 @@ export function createFrameworkOsHostPortsV1(productPorts: Pick<ShellHostPortsV1
     pluginDistribution: PLUGIN_DISTRIBUTION_PORT_V1,
     documentAccess: DOCUMENT_ACCESS_PORT_V1,
     preferenceVocabulary: UI_PREFERENCE_VOCABULARY_V1,
+    operationRevealDelay: OPERATION_REVEAL_DELAY_BOUNDS_V1,
     wasmBindings: WASM_BINDINGS_V1,
   });
 }

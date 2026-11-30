@@ -192,6 +192,7 @@ const engineTestSuites = [
   engineSuite("⌨️caret-cadence"),
   engineSuite("⚙️settings-general-layout"),
   engineSuite("🌐️settings-locale-panel-refresh", "tsx"),
+  engineSuite("⏳️operation-reveal-delay", "tsx"),
   engineSuite("🎨️settings-theme-publication", "tsx"),
   engineSuite("🎨️chrome-palette"),
   engineSuite("♻️shell-document-retirement-index"),

@@ -33,13 +33,13 @@ describe("🧊️ one model per scale and mode", () => {
     expect(findings.filter((finding) => finding.rule === "volumes-availability" || finding.rule === "volumes-feature")).toEqual([]);
     const oversized = { ...digital, dimensions: { ...digital.dimensions, widthM: 50 } };
     expect(checkVolumes(oversized, { scale, rules: ["volumes-bounds"] }).some((finding) => finding.rule === "volumes-bounds")).toBe(true);
-    const document = await modelOfAsset(digital, { scales: [scale], poses: [asset.presentation.defaultPose], clips: [] });
+    const document = await modelOfAsset(digital, { style: "realistic", scales: [scale], poses: [asset.presentation.defaultPose], clips: [] });
     expect(validateSchema(document), JSON.stringify(validateSchema.errors)).toBe(true);
     expect(document.scenes?.map((scene) => scene.id)).toEqual(MODES.map((mode) => sceneIdOf(scale, mode)));
   });
 
   it.each(SCALES.flatMap((scale) => VIEWS.map((view) => [scale, view] as const)))("1:%i %s: modelOf is a valid kernel document of the mode's own list", async (scale, view) => {
-    const document = await modelOf(asset, { scale, view });
+    const document = await modelOf(asset, { style: "realistic", scale, view });
     expect(errorsOf(document)).toEqual([]);
     expect(validateSchema(document), JSON.stringify(validateSchema.errors)).toBe(true);
     expect(document.scenes).toBeUndefined();
@@ -52,7 +52,7 @@ describe("🧊️ one model per scale and mode", () => {
 
   it("the three lists differ in geometry at one scale and the scales differ in solid count", async () => {
     const counts = new Map<string, number>();
-    for (const scale of SCALES) for (const mode of MODES) counts.set(`${scale}-${mode}`, (await modelOf(asset, { scale, view: VIEWS_OF[mode][0]! })).solids.filter((s) => s.tags?.includes("glyph") !== true).length);
+    for (const scale of SCALES) for (const mode of MODES) counts.set(`${scale}-${mode}`, (await modelOf(asset, { style: "realistic", scale, view: VIEWS_OF[mode][0]! })).solids.filter((s) => s.tags?.includes("glyph") !== true).length);
     expect(counts.get("50-body")).toBeGreaterThan(counts.get("100-body")!);
     expect(counts.get("100-body")).toBeGreaterThan(counts.get("200-body")!);
     expect(counts.get("50-structure")).toBeGreaterThan(counts.get("500-structure")!);
@@ -60,8 +60,8 @@ describe("🧊️ one model per scale and mode", () => {
   });
 
   it("a thermal solid that references a body solid shares its geometry by construction", async () => {
-    const body = await modelOf(asset, { scale: 50, view: "light-solid" });
-    const thermal = await modelOf(asset, { scale: 50, view: "thermal" });
+    const body = await modelOf(asset, { style: "realistic", scale: 50, view: "light-solid" });
+    const thermal = await modelOf(asset, { style: "realistic", scale: 50, view: "thermal" });
     const bodyHead = body.solids.find((s) => s.id === "head")!;
     const thermalHead = thermal.solids.find((s) => s.id === "t-head")!;
     expect({ ...thermalHead, id: "", material: "", tags: [] }).toEqual({ ...bodyHead, id: "", material: "", tags: [] });
@@ -69,7 +69,7 @@ describe("🧊️ one model per scale and mode", () => {
   });
 
   it("the thermal model has one material per region and layer, painted from the field", async () => {
-    const document = await modelOf(asset, { scale: 50, view: "thermal" });
+    const document = await modelOf(asset, { style: "realistic", scale: 50, view: "thermal" });
     const variant = document.variants.find((v) => v.id === "thermal")!;
     const used = new Set(Object.values(variant.bindings));
     const titles = new Set([...used].map((id) => document.materials.find((m) => m.id === id)!.title.en));
@@ -79,7 +79,7 @@ describe("🧊️ one model per scale and mode", () => {
   });
 
   it("the structure model colours member solids by their member's value and the joint solids like their member", async () => {
-    const document = await modelOf(asset, { scale: 50, view: "forces" });
+    const document = await modelOf(asset, { style: "realistic", scale: 50, view: "forces" });
     const bind = document.variants.find((v) => v.id === "forces")!.bindings;
     const colourOf = (solid: string): string => document.materials.find((m) => m.id === bind[document.solids.find((s) => s.id === solid)!.material])!.baseColor.join(",");
     expect(colourOf("j-hip-l")).toBe(colourOf("m-thigh-l"));
@@ -87,31 +87,31 @@ describe("🧊️ one model per scale and mode", () => {
   });
 
   it("refuses an unknown scale and an unavailable scale by name, never answers with another scale", async () => {
-    await expect(modelOf(asset, { scale: 77, view: "light-solid" })).rejects.toMatchObject({ code: "model-scale-unknown" });
+    await expect(modelOf(asset, { style: "realistic", scale: 77, view: "light-solid" })).rejects.toMatchObject({ code: "model-scale-unknown" });
     const unavailable = { ...asset, volumes: { ...asset.volumes, "200": { status: "unavailable", denominator: 200 } } } as typeof asset;
-    await expect(modelOf(unavailable, { scale: 200, view: "thermal" })).rejects.toBeInstanceOf(ModelRequestError);
-    await expect(modelOf(unavailable, { scale: 200, view: "thermal" })).rejects.toMatchObject({ code: "model-scale-unavailable" });
-    await expect(modelOfAsset(unavailable, { scales: [200] })).rejects.toMatchObject({ code: "model-scale-unavailable" });
+    await expect(modelOf(unavailable, { style: "realistic", scale: 200, view: "thermal" })).rejects.toBeInstanceOf(ModelRequestError);
+    await expect(modelOf(unavailable, { style: "realistic", scale: 200, view: "thermal" })).rejects.toMatchObject({ code: "model-scale-unavailable" });
+    await expect(modelOfAsset(unavailable, { style: "realistic", scales: [200] })).rejects.toMatchObject({ code: "model-scale-unavailable" });
     const none = { ...asset, volumes: Object.fromEntries(SCALES.map((s) => [`${s}`, { status: "unavailable", denominator: s }])) } as unknown as typeof asset;
-    await expect(modelOfAsset(none)).rejects.toMatchObject({ code: "model-no-authored-scale" });
+    await expect(modelOfAsset(none, { style: "realistic" })).rejects.toMatchObject({ code: "model-no-authored-scale" });
   });
 
   it("modelOfAsset holds one scene per authored scale and mode over one skeleton and skips an unavailable scale", async () => {
-    const full = await modelOfAsset(asset);
+    const full = await modelOfAsset(asset, { style: "realistic" });
     expect(errorsOf(full)).toEqual([]);
     expect(validateSchema(full), JSON.stringify(validateSchema.errors)).toBe(true);
     expect(full.scenes!.map((s) => s.id)).toEqual(SCALES.flatMap((scale) => MODES.map((mode) => sceneIdOf(scale, mode))));
     expect(full.variants.map((v) => v.id)).toEqual([...VIEWS]);
     expect(full.nodes.filter((n) => n.tags?.includes("bone"))).toHaveLength(asset.rig.bones.length);
-    for (const scale of SCALES) expect(solidCount(full, `s${scale}-body`)).toBe((await modelOf(asset, { scale, view: "light-solid" })).solids.filter((s) => s.tags?.includes("glyph") !== true).length);
-    const partial = await modelOfAsset({ ...asset, volumes: { ...asset.volumes, "100": { status: "unavailable", denominator: 100 } } } as typeof asset);
+    for (const scale of SCALES) expect(solidCount(full, `s${scale}-body`)).toBe((await modelOf(asset, { style: "realistic", scale, view: "light-solid" })).solids.filter((s) => s.tags?.includes("glyph") !== true).length);
+    const partial = await modelOfAsset({ ...asset, volumes: { ...asset.volumes, "100": { status: "unavailable", denominator: 100 } } } as typeof asset, { style: "realistic" });
     expect(partial.scenes!.map((s) => s.id)).not.toContain("s100-body");
     expect(partial.scenes).toHaveLength(9);
     expect(scenesOf(partial).map((s) => s.id)).toEqual(partial.scenes!.map((s) => s.id));
   });
 
   it("every scene tessellates on its own and its triangle count does not grow towards coarser scales", async () => {
-    const full = await modelOfAsset(asset, { poses: [asset.presentation.defaultPose], clips: [] });
+    const full = await modelOfAsset(asset, { style: "realistic", poses: [asset.presentation.defaultPose], clips: [] });
     const resolved = await tessellate(full, qualityOf(asset), { report: () => {}, cancelled: () => false });
     expect(errorsOf(resolved)).toEqual([]);
     const trianglesOf = async (scene: string): Promise<number> => {
@@ -124,11 +124,11 @@ describe("🧊️ one model per scale and mode", () => {
   });
 
   it("modelOfAsset is deterministic and cancellable", async () => {
-    const a = JSON.stringify(await modelOfAsset(asset, { poses: [asset.presentation.defaultPose], clips: [] }));
-    const b = JSON.stringify(await modelOfAsset(asset, { poses: [asset.presentation.defaultPose], clips: [] }));
+    const a = JSON.stringify(await modelOfAsset(asset, { style: "realistic", poses: [asset.presentation.defaultPose], clips: [] }));
+    const b = JSON.stringify(await modelOfAsset(asset, { style: "realistic", poses: [asset.presentation.defaultPose], clips: [] }));
     expect(a).toBe(b);
     let polled = 0;
-    await expect(modelOfAsset(asset, {}, { report: () => {}, cancelled: () => ++polled > 3 })).rejects.toThrow();
+    await expect(modelOfAsset(asset, { style: "realistic" }, { report: () => {}, cancelled: () => ++polled > 3 })).rejects.toThrow();
     expect(polled).toBeGreaterThan(3);
   });
 

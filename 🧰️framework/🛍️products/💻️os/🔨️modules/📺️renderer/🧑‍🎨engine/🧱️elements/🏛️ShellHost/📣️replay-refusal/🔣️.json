@@ -38,9 +38,25 @@
     "local-catalog-unavailable": {
       "en": "This shell cannot keep a studio on this device — open it in the web shell or keep it in a hub space.",
       "de": "Diese Shell kann kein Studio auf diesem Gerät behalten — in der Web-Shell öffnen oder in einem Hub-Space behalten."
+    },
+    "role-switch-unavailable": {
+      "en": "This document has no other view to switch to.",
+      "de": "Dieses Dokument hat keine andere Ansicht zum Wechseln."
     }
   },
   "vectors": [
+    {
+      "reason": "role-switch-unavailable",
+      "locale": "de",
+      "text": "Dieses Dokument hat keine andere Ansicht zum Wechseln.",
+      "code": "shell.replayShellCommand.role-switch-unavailable"
+    },
+    {
+      "reason": "role-switch-unavailable",
+      "locale": "en",
+      "text": "This document has no other view to switch to.",
+      "code": "shell.replayShellCommand.role-switch-unavailable"
+    },
     {
       "reason": "local-catalog-unavailable",
       "locale": "de",

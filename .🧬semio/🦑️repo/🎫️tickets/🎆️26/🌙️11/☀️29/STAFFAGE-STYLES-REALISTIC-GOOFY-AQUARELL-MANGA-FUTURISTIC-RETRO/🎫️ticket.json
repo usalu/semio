@@ -1,0 +1,117 @@
+{
+  "title": "Staffage Styles Realistic Goofy Aquarell Manga Futuristic Retro",
+  "emoji": "🎭",
+  "status": "closed",
+  "description": "Extend staffage with handcrafted depiction styles (currently implicitly realistic): Realistic, Goofy, Aquarell, Manga, Futuristic, Retro. All styles visually distinct, capturing their essence, every asset consistent within its style. Start with a cross-section through different object kinds and return a perfect small approval set; every asset completely handcrafted per style.",
+  "summary": "Handcrafted styled 3D models.\n\n- Every style rendition of the six approval assets now carries its own body volumes (`rendition.volumes[\"50\"]`, swatch per solid). Five Fable modellers built 30 models; each matches its 2D rendition (silhouette ≤3.6 %), stays within the style envelope in poses and clips, and hangs on the asset's bones.\n- Schema: `StyleVolume`, `StyleVolumeSolid`, `StyleLook` (lit/unlit, roughness, metallic, outline, emissive swatches) plus validators.\n- `modelOf`/`modelOfAsset` take a required `style`. Graphic views build the styled body; the thermal and structure scenes stay realistic.\n- The axonometric view draws styled volumes. GLB/FBX/model/ZIP/batch take `--style`, and the style goes in the file name.\n- Glazing is opaque in styles, and futuristic accents are emissive.\n- New domain-neutral kernel feature: an inverted-hull `shell` outline, offset along angle-weighted smoothed normals so it is watertight across creases (trimesh cross-check), and skinned with clips.\n- Viewer: the style applies to the 3D model, the axonometric view, the 3D playground (`st=`) and the downloads; it is disabled with a reason at scales without volumes.\n- Fixed:\n  - rendition loading stall in `loadRenditions`;\n  - model-batch slowdown (polyhedron validation verdict cache, developed-flow cache): 420 s cancel → 264 s pass;\n  - portable atan2 in the kernel outline.\n- Tests green: style-volumes 23, style-schema, model-exports 18, model-looks, model-scales, axonometric-depiction, style-paint, model-batch 11, kernel shell 28 plus the kernel suites, React style-model 15, model-view 26. Typecheck is clean.\n- check-styles-all: 0 problems. check-volumes: all valid. Sheets: 🖼️approval/model-3d.png, model-3d-clip.png. Report: 📋️approval-set.md.",
+  "github": {
+    "issue": "https://github.com/usalu/semio/issues/2815"
+  },
+  "goal": "animate",
+  "sessions": [
+    "dc0b4bbc-a9a8-4ae0-97e5-8c12045e0db8",
+    "466b57a4-3374-4b3e-bff9-17aa73c4f697",
+    "ea1d1cac-f9b2-4f49-93b8-9aef5ce655b6"
+  ],
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-11-29 17:38:14",
+      "author": "",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "",
+      "prompt": "Extend staffage with handcrafted depiction styles (currently implicitly realistic): Realistic, Goofy, Aquarell, Manga, Futuristic, Retro. All styles visually distinct, capturing their essence, every asset consistent within its style. Start with a cross-section through different object kinds and return a perfect small approval set; every asset completely handcrafted per style.",
+      "llm": "opus-5-5",
+      "effort": "medium"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-11-29 20:26:05",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "a3fa1c8d2c7747aa7b8d0f57cc6978996f57ce2f",
+      "summary": "Added a closed style dimension to staffage: realistic, goofy, aquarell, manga, futuristic, retro. It is schema-first (🧬️schema/🎭️style + StyleId in the main schema) with one registry document per style in 🗂️catalog/🎭️styles/\u003cstyle\u003e. 30 handcrafted 1:50 renditions on the asset rig cover the approval set: standing-adult, apple-tree, domestic-cat, cafe-chair, city-car, street-lamp. The geometric paint engine (🔨️modules/🎨️depiction/🎭️style) supports flat, wash, tone, bands and halftone fills; uniform, pencil, brush and glow outlines; per-role outlines and line roles; and treated swatches. Validators (🔨️modules/🗂️catalog/🎭️styles) and the manifest `styles` field are added, and every manifest row is synced. The style is required in depiction, the CLI (--style) and the React viewer (st=, sty=, en/de). Analytic and 3D views stay realistic and are refused with style-analytic-view. Language-agnostic tests with a jsonschema/Python cross-check are in place. Integration: the S library and React typecheck clean. The style checks over 6 styles, 30 renditions and 375 rows find 0 issues. Remaining suite failures are unrelated to styles: humans re-modelling drift in export-performance digests, plan-projection and catalog-silhouette, plus the catalog-loading timeout, which also occurs on pre-style code. Approval contact sheets are in 🖼️approval/, and the report is 📋️approval-set.md. Next phase after approval: other scales, styled volumes, roll-out to the remaining 369 assets.",
+      "files": [
+        {
+          "path": "🛅🎓️teaching🗃️🏛️architecture🗃️🧍️staffage🗃️🗂️catalog⚙️🔣️"
+        },
+        {
+          "path": "🛅🎓️teaching🗃️🏛️architecture🗃️🧍️staffage📃readme"
+        },
+        {
+          "path": "🛅🎓️teaching🗃️🏛️architecture🗃️🧍️staffage🗃️🧪️tests🗃️🧊️modelsilhouette💻🟦️"
+        },
+        {
+          "path": "🛅🎓️teaching🗃️🏛️architecture🗃️🧍️staffage🗃️🧬️schema⚙️🔣️"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-11-29 22:55:41",
+      "author": "",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "",
+      "prompt": "Run the viewer so the dev can see styles, 3D models and clips; fix the rendition loading that stalled in the viewer.",
+      "llm": "opus-5-5",
+      "effort": "medium"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-11-29 22:56:00",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "a3fa1c8d2c7747aa7b8d0f57cc6978996f57ce2f",
+      "summary": "Started the viewer (staffage-site-native, port 6072). Fixed a stalled style load in CatalogStore.loadRenditions. A load whose signal was already cancelled (React effect re-run) was reused by the next call. Its state was then dropped and never retried, so the viewer showed \"Loading renditions 5/5\" while staying realistic. Each style now retries until its rendition is ready or failed, unless the call itself is cancelled. Verified: all five renditions load and the goofy drawing is shown.",
+      "files": [
+        {
+          "path": "🛅🎓️teaching🗃️🏛️architecture🗃️🧍️staffage🗃️🎯️targets🗃️⚛️react🗃️🔨️modules🗃️📚️catalog💻🟦️"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-11-29 22:57:05",
+      "author": "",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "",
+      "prompt": "Handcraft a 3D model (volumes) for every style rendition of the six approval assets, so the 3D model, axonometric view and GLB/FBX/stage follow the chosen style.",
+      "llm": "opus-5-5",
+      "effort": "medium"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-11-30 01:20:43",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "a3fa1c8d2c7747aa7b8d0f57cc6978996f57ce2f",
+      "summary": "Handcrafted styled 3D models.\n\n- Every style rendition of the six approval assets now carries its own body volumes (`rendition.volumes[\"50\"]`, swatch per solid). Five Fable modellers built 30 models; each matches its 2D rendition (silhouette ≤3.6 %), stays within the style envelope in poses and clips, and hangs on the asset's bones.\n- Schema: `StyleVolume`, `StyleVolumeSolid`, `StyleLook` (lit/unlit, roughness, metallic, outline, emissive swatches) plus validators.\n- `modelOf`/`modelOfAsset` take a required `style`. Graphic views build the styled body; the thermal and structure scenes stay realistic.\n- The axonometric view draws styled volumes. GLB/FBX/model/ZIP/batch take `--style`, and the style goes in the file name.\n- Glazing is opaque in styles, and futuristic accents are emissive.\n- New domain-neutral kernel feature: an inverted-hull `shell` outline, offset along angle-weighted smoothed normals so it is watertight across creases (trimesh cross-check), and skinned with clips.\n- Viewer: the style applies to the 3D model, the axonometric view, the 3D playground (`st=`) and the downloads; it is disabled with a reason at scales without volumes.\n- Fixed:\n  - rendition loading stall in `loadRenditions`;\n  - model-batch slowdown (polyhedron validation verdict cache, developed-flow cache): 420 s cancel → 264 s pass;\n  - portable atan2 in the kernel outline.\n- Tests green: style-volumes 23, style-schema, model-exports 18, model-looks, model-scales, axonometric-depiction, style-paint, model-batch 11, kernel shell 28 plus the kernel suites, React style-model 15, model-view 26. Typecheck is clean.\n- check-styles-all: 0 problems. check-volumes: all valid. Sheets: 🖼️approval/model-3d.png, model-3d-clip.png. Report: 📋️approval-set.md.",
+      "files": [
+        {
+          "path": "🛅🎓️teaching🗃️🏛️architecture🗃️🧍️staffage📃readme"
+        },
+        {
+          "path": "🛅🎓️teaching🗃️🏛️architecture🗃️🧍️staffage🗃️🎯️targets🗃️⚛️react🗃️🔨️modules🗃️📚️catalog💻🟦️"
+        },
+        {
+          "path": "🛅🎓️teaching🗃️🏛️architecture🗃️🧍️staffage🗃️🔨️modules🗃️🧊️volume💻🟦️"
+        },
+        {
+          "path": "🛅🎓️teaching🗃️🏛️architecture🗃️🧍️staffage🗃️🧬️schema⚙️🔣️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🔨️modules🗃️🧊️3d🗃️🗿️model🗃️✅️validation🗃️🪨️polyhedron💻🟦️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🔨️modules🗃️🧊️3d🗃️🗿️model🗃️🔺️tessellation💻🟦️"
+        }
+      ]
+    }
+  ]
+}

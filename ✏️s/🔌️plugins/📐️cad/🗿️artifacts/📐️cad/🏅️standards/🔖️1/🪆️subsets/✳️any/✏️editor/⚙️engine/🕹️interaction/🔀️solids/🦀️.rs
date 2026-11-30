@@ -87,21 +87,43 @@ fn crosses(bounds: ([f64; 3], [f64; 3]), origin: Point, normal: Point) -> bool {
     low < -1e-7 && high > 1e-7
 }
 
-/// 🧱️ A convex slab on one side of the plane (`side` is `1.0` along the normal, `-1.0` against it), its face lying exactly in the plane and its extent twice the diagonal of `bounds`, so intersecting a solid with it keeps that side whatever the solid is built from.
+/// 🧱️ An axis-boxed slab on one side of the plane (`side` is `1.0` along the normal, `-1.0` against it): a six-face box whose face lies exactly in the plane, `reach` wide (twice the diagonal of `bounds` plus the distance to the plane), so intersecting a solid with it keeps that side whatever the solid is built from.
 fn half_space(kernel: &mut Brep, bounds: ([f64; 3], [f64; 3]), origin: Point, normal: Point, side: f64) -> Result<GeometryHandle, String> {
-    let axis = if normal[0].abs() <= normal[1].abs() && normal[0].abs() <= normal[2].abs() { [1.0, 0.0, 0.0] } else if normal[1].abs() <= normal[2].abs() { [0.0, 1.0, 0.0] } else { [0.0, 0.0, 1.0] };
-    let u = unit(cross(normal, axis)).ok_or("the cutting plane is degenerate")?;
-    let v = cross(normal, u);
     let center = [0, 1, 2].map(|i| (bounds.0[i] + bounds.1[i]) / 2.0);
-    let reach = 2.0 * (0..3).map(|i| (bounds.1[i] - bounds.0[i]).powi(2)).sum::<f64>().sqrt() + 2.0 * dot(sub(center, origin), sub(center, origin)).sqrt() + 1.0;
-    let point = |s: f64, t: f64, h: f64| [0, 1, 2].map(|i| origin[i] + u[i] * s * reach + v[i] * t * reach + normal[i] * h * side * reach);
-    let corners: Vec<Point> = [-1.0, 1.0].into_iter().flat_map(|s| [-1.0, 1.0].into_iter().flat_map(move |t| [0.0, 1.0].into_iter().map(move |h| (s, t, h)))).map(|(s, t, h)| point(s, t, h)).collect();
-    kernel.convex_hull_sync(&corners).map_err(|error| error.to_string())
+    let apart = sub(center, origin);
+    let reach = 2.0 * (0..3).map(|i| (bounds.1[i] - bounds.0[i]).powi(2)).sum::<f64>().sqrt() + dot(apart, apart).sqrt() + 1.0;
+    let fail = |error: semio_framework_3d_brep_engine::BrepError| error.to_string();
+    let slab = kernel.box_prim_sync(2.0 * reach, 2.0 * reach, reach).map_err(fail)?;
+    let slab = kernel.translate_sync(&slab, [-reach, -reach, if side < 0.0 { -reach } else { 0.0 }]).map_err(fail)?;
+    let axis = cross([0.0, 0.0, 1.0], normal);
+    let sine = dot(axis, axis).sqrt();
+    let slab = if sine > 1e-9 {
+        kernel.rotate_sync(&slab, axis.map(|component| component / sine), sine.atan2(normal[2])).map_err(fail)?
+    } else if normal[2] < 0.0 {
+        kernel.rotate_sync(&slab, [1.0, 0.0, 0.0], std::f64::consts::PI).map_err(fail)?
+    } else {
+        slab
+    };
+    kernel.translate_sync(&slab, origin).map_err(fail)
+}
+
+/// ✂️ The two sides of `piece` at the plane: a certified primitive (box, cylinder, cone) goes through the kernel's exact plane split first; every other solid, and a certified one the split refuses, is intersected with the two half-space slabs, so the kernel boolean's own typed reason is the answer when that refuses too.
+fn split_piece(kernel: &mut Brep, piece: &GeometryHandle, certified: bool, origin: Point, normal: Point) -> Result<(GeometryHandle, GeometryHandle), String> {
+    if certified {
+        if let Ok(pair) = kernel.split(piece, origin, normal) {
+            return Ok(pair);
+        }
+    }
+    let bounds = shape_bounds(kernel, piece)?;
+    let (above, below) = (half_space(kernel, bounds, origin, normal, 1.0)?, half_space(kernel, bounds, origin, normal, -1.0)?);
+    let a = kernel.intersect_sync(piece, &above).map_err(|error| error.to_string())?;
+    let b = kernel.intersect_sync(piece, &below).map_err(|error| error.to_string())?;
+    Ok((a, b))
 }
 
 /// ✂️ Splits `solids` by every plane in turn; a plane the pieces do not reach leaves them whole. `drop_side` removes, per
 /// cut, the piece lying on the same side as the reference point (a trim) instead of keeping both (a split).
-fn cut_solids(kernel: &mut Brep, solids: Vec<GeometryHandle>, planes: &[(Point, Point)], drop_side: Option<Point>) -> Result<(Vec<GeometryHandle>, bool), String> {
+fn cut_solids(kernel: &mut Brep, solids: Vec<GeometryHandle>, certified: bool, planes: &[(Point, Point)], drop_side: Option<Point>) -> Result<(Vec<GeometryHandle>, bool), String> {
     let mut pieces = solids;
     let mut cut_any = false;
     for (origin, normal) in planes {
@@ -111,10 +133,7 @@ fn cut_solids(kernel: &mut Brep, solids: Vec<GeometryHandle>, planes: &[(Point, 
                 next.push(piece);
                 continue;
             }
-            let bounds = shape_bounds(kernel, &piece)?;
-            let (above, below) = (half_space(kernel, bounds, *origin, *normal, 1.0)?, half_space(kernel, bounds, *origin, *normal, -1.0)?);
-            let a = kernel.intersect_sync(&piece, &above).map_err(|error| error.to_string())?;
-            let b = kernel.intersect_sync(&piece, &below).map_err(|error| error.to_string())?;
+            let (a, b) = split_piece(kernel, &piece, certified, *origin, *normal)?;
             cut_any = true;
             for half in [a, b] {
                 let center = kernel.center_of_mass(&half).map_err(|error| error.to_string())?;
@@ -147,7 +166,7 @@ pub fn cut_targets(kernel: &mut Brep, request: &Request<'_, impl Fn(&str) -> Str
             return Err(format!("{id} has no kernel solid to cut"));
         }
         let reference = trim.then(|| if planes.iter().all(|(origin, normal)| dot(sub(object.origin, *origin), *normal).abs() > 1e-7) { object.origin } else { scene.center(id).unwrap_or(object.origin) });
-        let (pieces, cut_any) = cut_solids(kernel, handles, planes, reference)?;
+        let (pieces, cut_any) = cut_solids(kernel, handles, matches!(object.typology.as_str(), "spatial.shape.primitive.box" | "spatial.shape.solid.cylinder" | "spatial.shape.solid.cone"), planes, reference)?;
         if !cut_any {
             return Err("the cutters do not cross the objects".into());
         }

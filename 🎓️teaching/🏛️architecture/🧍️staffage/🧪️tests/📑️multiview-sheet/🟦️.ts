@@ -84,7 +84,7 @@ const mm = (metres: number, denominator: number): number => (metres * 1000) / de
 const near = (actual: number, expected: number, label: string, tolerance = 0.02): void => expect(Math.abs(actual - expected), `${label}: ${actual} against ${expected}`).toBeLessThanOrEqual(tolerance);
 const extentMm = (box: NonNullable<Box>): { x: number; up: number } => ({ x: box[2] - box[0], up: box[3] - box[1] });
 const optionsOf = (view: View, denominator: number, language: "en" | "de"): DrawOptions => {
-  const { view: _view, viewpoint: _viewpoint, scale: _scale, representation: _representation, ...rest } = defaultDepictionOptions(view, language, denominator);
+  const { view: _view, viewpoint: _viewpoint, scale: _scale, representation: _representation, ...rest } = defaultDepictionOptions("realistic", view, language, denominator);
   return rest as DrawOptions;
 };
 const diagramsOf = (view: View) => (view === "forces" || view === "moments" ? (["moment"] as const) : []);
@@ -290,7 +290,7 @@ describe("📑️ multiview sheet", () => {
 });
 
 describe("📑️ export paths name their view", () => {
-  const base = (extra: readonly string[]): readonly string[] => ["--asset", "standing-adult", "--pose", "relaxed", "--view", "light-line", "--scale", "100", "--lang", "en", "--out", "scratch", ...extra];
+  const base = (extra: readonly string[]): readonly string[] => ["--style", "realistic", "--asset", "standing-adult", "--pose", "relaxed", "--view", "light-line", "--scale", "100", "--lang", "en", "--out", "scratch", ...extra];
   const quiet: ToolPort = { run: async () => "" };
 
   it("requires a viewpoint or a projection and refuses a mix", () => {
@@ -322,10 +322,10 @@ describe("📑️ export paths name their view", () => {
 
   it("exports one instant of a clip with --time and keeps the instant in the name", async () => {
     await withScratch(async (directory) => {
-      const options = parseArguments(["--asset", "walking-commuter", "--clip", "walk-cycle", "--time", "0.3", "--view", "light-line", "--viewpoint", "front", "--scale", "100", "--lang", "en", "--format", "svg", "--out", directory]);
+      const options = parseArguments(["--style", "realistic", "--asset", "walking-commuter", "--clip", "walk-cycle", "--time", "0.3", "--view", "light-line", "--viewpoint", "front", "--scale", "100", "--lang", "en", "--format", "svg", "--out", directory]);
       const written = await runExport(options);
       expect(written).toHaveLength(1);
-      expect(written[0]).toContain("-t0.3-light-line-front-1to100-");
+      expect(written[0]).toContain("-t0.3-light-line-realistic-front-1to100-");
       expect(readFileSync(written[0]!, "utf8")).toContain(`viewpoint="front"`);
     });
   }, 60_000);
@@ -337,7 +337,7 @@ describe("📑️ export paths name their view", () => {
         const denominator = scaleOf(asset, 0);
         const state = evaluate(asset, { kind: "pose", pose: asset.presentation.defaultPose }, { kind: "scale", scale: { denominator } });
         const browser = writeDxf(modelScene(state, { viewpoint: "elevation", analysis: { structure: solveStructure(state) }, diagrams: ["moment"] }));
-        const options = parseArguments(["--asset", "forklift", "--pose", asset.presentation.defaultPose, "--view", view, "--viewpoint", "elevation", "--scale", String(denominator), "--lang", "en", "--format", "dxf", "--out", directory]);
+        const options = parseArguments(["--style", "realistic", "--asset", "forklift", "--pose", asset.presentation.defaultPose, "--view", view, "--viewpoint", "elevation", "--scale", String(denominator), "--lang", "en", "--format", "dxf", "--out", directory]);
         const cli = readFileSync((await runExport(options))[0]!, "utf8");
         const layers = (text: string): string[] => [...new Set([...text.matchAll(/\n {2}8\n([^\n]+)\n/gu)].map((match) => match[1]!))].filter((name) => name !== "STAFFAGE-NOTE").sort();
         const count = (text: string): number => [...text.matchAll(/\n {2}0\nLWPOLYLINE\n/gu)].length;
@@ -355,7 +355,7 @@ describe("📑️ export paths name their view", () => {
     try {
       await withScratch(async (directory) => {
         const run = async (name: string): Promise<string> => {
-          const options = parseArguments(["--asset", "standing-adult", "--pose", "relaxed", "--view", "light-line", "--viewpoint", "front", "--scale", "100", "--lang", "en", "--format", "dwg", "--out", join(directory, name)]);
+          const options = parseArguments(["--style", "realistic", "--asset", "standing-adult", "--pose", "relaxed", "--view", "light-line", "--viewpoint", "front", "--scale", "100", "--lang", "en", "--format", "dwg", "--out", join(directory, name)]);
           return readFileSync((await runExport(options, copy))[0]!, "utf8");
         };
         const first = await run("a");
@@ -388,7 +388,7 @@ describe("📑️ export paths name their view", () => {
     ensureDwgWasm();
     configureDwg({});
     await withScratch(async (directory) => {
-      const options = parseArguments(["--asset", "standing-adult", "--pose", "relaxed", "--view", "light-line", "--projection", "third", "--scale", "100", "--lang", "en", "--format", "sheet-dwg", "--out", directory]);
+      const options = parseArguments(["--style", "realistic", "--asset", "standing-adult", "--pose", "relaxed", "--view", "light-line", "--projection", "third", "--scale", "100", "--lang", "en", "--format", "sheet-dwg", "--out", directory]);
       const files = await runExport(options);
       expect(files).toHaveLength(1);
       expect(files[0]).toContain("sheet-third");
@@ -405,9 +405,9 @@ describe("📑️ export paths name their view", () => {
     await withScratch(async (directory) => {
       const calls: { tool: string; args: readonly string[] }[] = [];
       const record: ToolPort = { run: async (tool, args) => (calls.push({ tool, args }), "") };
-      const options = parseArguments(["--asset", "standing-adult", "--pose", "relaxed", "--view", "light-line", "--viewpoint", "plan", "--scale", "100", "--lang", "en", "--format", "mp4", "--out", directory]);
+      const options = parseArguments(["--style", "realistic", "--asset", "standing-adult", "--pose", "relaxed", "--view", "light-line", "--viewpoint", "plan", "--scale", "100", "--lang", "en", "--format", "mp4", "--out", directory]);
       const written = await runExport(options, record);
-      expect(written[0]).toContain("-light-line-plan-1to100.mp4");
+      expect(written[0]).toContain("-light-line-realistic-plan-1to100.mp4");
       const ffmpeg = calls.find((call) => call.tool === "ffmpeg")!;
       expect(ffmpeg.args.join(" ")).toContain("comment=staffage standing-adult relaxed light-line plan 1:100 physical");
     });

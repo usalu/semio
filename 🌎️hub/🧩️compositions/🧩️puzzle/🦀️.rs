@@ -65,3 +65,11 @@ pub fn plugin() -> Result<Plugin<PuzzleApps>, PluginAssemblyError> {
         .asset(semio_s_artifact_puzzle_5d::examples::puzzle5d::capsule_dream::dsl_asset_declaration())
         .try_build()
 }
+
+//#region 🔖️SurfaceTests
+#[cfg(test)]
+#[path = "🧪️tests/🔬️surface/🦀️.rs"]
+mod surface_tests;
+//#endregion 🔖️SurfaceTests
+
+

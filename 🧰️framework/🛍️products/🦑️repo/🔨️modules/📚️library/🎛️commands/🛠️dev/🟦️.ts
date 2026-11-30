@@ -145,23 +145,25 @@ export class DevScript extends Script {
    * Extra argv passes straight through to the binary (`--folder`, `--hub`, `--principal`, `--scopes`, `--auto-approve`, …). */
   private async runMcpOs(extra: string[]): Promise<void> {
     const { servePublishedMcpStdioV1, createMcpPublicationProbeV1, takeMcpPluginCatalog, stageMcpBinaryAsync, buildMcpArtifactV1, MCP_BINARY_TARGET } = await import("../../../../../💻️os/🔨️modules/🌉️mcp/📦️packages/🟦️typescript/🟦️.ts");
-    const {withHandledScriptInvocationSignalV1} = await import("../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts");
+    const {withHandledScriptInvocationSignalV1,withContainedScriptInvocationV1} = await import("../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts");
     const catalog = takeMcpPluginCatalog(extra, this.root), stopped = new AbortController();
     const result = await withHandledScriptInvocationSignalV1(this.invocation,stopped.signal,async invocation=>{
       const control = createIssuedResourceControlV1(invocation, "dev:mcp:stdio", 0);
       const {projectOwnedBuildChildEnvironmentV1} = await import("../../🏗️build/📥️caller/📤️child/🟦️.ts");
       const [{ ensureRootDependenciesV1 }, { rootCommandRegistryV1 }] = await Promise.all([import("../🗂️registry/🥾️provision/🟦️.ts"), import("../🗂️registry/🟦️.ts")]);
-      const stage = async (target: string, progress: (line: string) => void, signal: AbortSignal): Promise<number> => {
+      const { withMcpBuildCapacityV1 } = await import("../../../../../💻️os/🔨️modules/🌉️mcp/📡️stdio/🎟️capacity/🟦️.ts");
+      const stage = (target: string, progress: (line: string) => void, signal: AbortSignal): Promise<number> => withMcpBuildCapacityV1(`mcp staging ${target}`, signal, progress, async () => {
         await ensureRootDependenciesV1(this.root, rootCommandRegistryV1(), "dev", signal);
         if (target === MCP_BINARY_TARGET) {
           progress("[semio-os-mcp] building the owned native publication");
-          await buildMcpArtifactV1(this.root,invocation,scriptCompilerAdmissionControlV1(invocation,"dev:mcp:build",0,signal),progress);
+          const built = await withContainedScriptInvocationV1(invocation, inner => buildMcpArtifactV1(this.root, inner, scriptCompilerAdmissionControlV1(inner, "dev:mcp:build", 0, signal), progress));
+          if (built.status === "failed") throw built.error;
           return 0;
         }
         const phase = createRequestedIssuedResourceControlV1(control,0,signal);
         const environment = await projectOwnedBuildChildEnvironmentV1(this.root, ["run", target, "--output=stream"], invocation, phase);
         return stageMcpBinaryAsync(this.root, progress, signal, target, environment);
-      };
+      });
       const launchEnvironment = scriptInvocationEnvironment(invocation, { ...process.env, ...catalog.env });
       return servePublishedMcpStdioV1(this.root, catalog.args, invocation, control, launchEnvironment, catalog.target, stage,reason=>stopped.abort(reason), createMcpPublicationProbeV1(launchEnvironment));
     });

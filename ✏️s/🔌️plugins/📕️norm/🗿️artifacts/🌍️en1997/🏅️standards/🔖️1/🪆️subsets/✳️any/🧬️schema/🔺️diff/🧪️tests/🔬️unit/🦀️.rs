@@ -10,6 +10,8 @@ use semio_s_artifact_norm_en1997_model::En1997Snapshot;
 use protocol::{DiffAlgebra as _, Mutation as _, MutationDiff as _};
 use protocol::ColdMutationDiff;
 use protocol::{ColdDiffAlgebra as _, ColdMutation as _};
+use semio_s_artifact_norm_en1997_mut_foundations::FoundationsMutation;
+use semio_s_artifact_norm_en1997_mut_foundations_more::FoundationsMoreMutation;
 
 fn base() -> En1997Snapshot {
     let mut base = En1997Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De);
@@ -45,7 +47,7 @@ async fn law(base: &En1997Snapshot, first: &En1997Mutation, second: impl Fn(&En1
 async fn patches_on_one_row_coalesce_into_one_patch() {
     let base = base();
     let id = base.footings[0].id.clone();
-    let sum = law(&base, &En1997Mutation::ChangeFootingWidth(ChangeFootingWidth { id: id.clone(), new_width: 2.9 }), |_| En1997Mutation::ChangeFootingEmbedment(ChangeFootingEmbedment { id: id.clone(), new_embedment: 1.7 })).await;
+    let sum = law(&base, &En1997Mutation::Foundations(FoundationsMutation::ChangeFootingWidth(ChangeFootingWidth { id: id.clone(), new_width: 2.9 })), |_| En1997Mutation::Foundations(FoundationsMutation::ChangeFootingEmbedment(ChangeFootingEmbedment { id: id.clone(), new_embedment: 1.7 }))).await;
     let rows = sum.footings.expect("footings");
     assert_eq!(rows.modified.len(), 1);
     assert_eq!(rows.modified[0].patch.width, Some(2.9));
@@ -56,9 +58,9 @@ async fn patches_on_one_row_coalesce_into_one_patch() {
 async fn insert_then_remove_cancels_and_a_patch_on_an_added_row_folds_into_it() {
     let base = base();
     let created = fresh(&base);
-    let sum = law(&base, &En1997Mutation::InsertFooting(InsertFooting { index: 1, footing: created.clone() }), |_| En1997Mutation::RemoveFooting(RemoveFooting { index: 1 })).await;
+    let sum = law(&base, &En1997Mutation::FoundationsMore(FoundationsMoreMutation::InsertFooting(InsertFooting { index: 1, footing: created.clone() })), |_| En1997Mutation::FoundationsMore(FoundationsMoreMutation::RemoveFooting(RemoveFooting { index: 1 }))).await;
     assert!(sum.is_empty(), "create∘delete must cancel: {sum:?}");
-    let sum = law(&base, &En1997Mutation::InsertFooting(InsertFooting { index: 0, footing: created.clone() }), |_| En1997Mutation::ChangeFootingWidth(ChangeFootingWidth { id: created.id.clone(), new_width: 3.3 })).await;
+    let sum = law(&base, &En1997Mutation::FoundationsMore(FoundationsMoreMutation::InsertFooting(InsertFooting { index: 0, footing: created.clone() })), |_| En1997Mutation::Foundations(FoundationsMutation::ChangeFootingWidth(ChangeFootingWidth { id: created.id.clone(), new_width: 3.3 }))).await;
     let rows = sum.footings.expect("footings");
     assert!(rows.modified.is_empty(), "{:?} with inserted {:?}", rows.modified, rows.inserted.iter().map(|row| (&row.row.id, row.index)).collect::<Vec<_>>());
     assert_eq!(rows.inserted[0].row.width, 3.3);
@@ -69,17 +71,17 @@ async fn insert_then_remove_cancels_and_a_patch_on_an_added_row_folds_into_it() 
 async fn remove_then_insert_replaces_the_row_in_place() {
     let base = base();
     let removed = base.footings[0].clone();
-    let sum = law(&base, &En1997Mutation::RemoveFooting(RemoveFooting { index: 0 }), |_| En1997Mutation::InsertFooting(InsertFooting { index: 0, footing: removed.clone() })).await;
+    let sum = law(&base, &En1997Mutation::FoundationsMore(FoundationsMoreMutation::RemoveFooting(RemoveFooting { index: 0 })), |_| En1997Mutation::FoundationsMore(FoundationsMoreMutation::InsertFooting(InsertFooting { index: 0, footing: removed.clone() }))).await;
     assert_eq!(protocol::apply_diff_cold(&sum, &base).expect("replace"), base);
 }
 
 #[semio_framework_async_macros::async_test]
 async fn inverse_follows_the_state() {
     let base = base();
-    let inserted = diff_of(&En1997Mutation::InsertFooting(InsertFooting { index: 0, footing: fresh(&base) }), &base);
+    let inserted = diff_of(&En1997Mutation::FoundationsMore(FoundationsMoreMutation::InsertFooting(InsertFooting { index: 0, footing: fresh(&base) })), &base);
     let after = protocol::apply_diff_cold(&inserted, &base).expect("insert");
     assert_eq!(protocol::apply_diff_cold(&inserted.inverse(&base), &after).expect("inverse"), base);
-    let removed = diff_of(&En1997Mutation::RemoveFooting(RemoveFooting { index: 0 }), &base);
+    let removed = diff_of(&En1997Mutation::FoundationsMore(FoundationsMoreMutation::RemoveFooting(RemoveFooting { index: 0 })), &base);
     let after = protocol::apply_diff_cold(&removed, &base).expect("remove");
     assert_eq!(protocol::apply_diff_cold(&removed.inverse(&base), &after).expect("inverse"), base);
 }

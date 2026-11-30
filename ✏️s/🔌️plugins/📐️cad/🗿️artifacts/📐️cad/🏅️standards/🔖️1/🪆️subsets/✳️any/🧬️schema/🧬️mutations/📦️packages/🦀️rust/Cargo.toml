@@ -16,40 +16,8 @@ workspace = true
 path = "../../🦀️.rs"
 
 [[test]]
-name = "cad_binary_mutations"
-path = "../../../../🚪️io/💾️binary/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs"
-
-[[test]]
-name = "cad_create_shape_model"
-path = "../../🧱create-shape-model/🧪️tests/🧱️rehandles/🦀️.rs"
-
-[[test]]
-name = "cad_delete_shape_model"
-path = "../../🧨delete-shape-model/🧪️tests/🕳️vacates-the-shape-slot/🦀️.rs"
-
-[[test]]
-name = "cad_create_building_model"
-path = "../../🏢create-building-model/🧪️tests/🏢️rehandles/🦀️.rs"
-
-[[test]]
-name = "cad_delete_building_model"
-path = "../../💥delete-building-model/🧪️tests/🏚️vacates/🦀️.rs"
-
-[[test]]
-name = "cad_create_energy_model"
-path = "../../⚡create-energy-model/🧪️tests/⚡️rehandles/🦀️.rs"
-
-[[test]]
-name = "cad_delete_energy_model"
-path = "../../🔌delete-energy-model/🧪️tests/🔌️vacates/🦀️.rs"
-
-[[test]]
-name = "cad_create_structure_classic_model"
-path = "../../🏛️create-structure-classic-model/🧪️tests/🏛️rehandles/🦀️.rs"
-
-[[test]]
-name = "cad_delete_structure_classic_model"
-path = "../../💣delete-structure-classic-model/🧪️tests/🏚️vacates/🦀️.rs"
+name = "cad_mutation_laws"
+path = "../../🧪️tests/🔭️integration/🦀️.rs"
 
 [dependencies]
 semio-framework-diagnostic = { workspace = true }

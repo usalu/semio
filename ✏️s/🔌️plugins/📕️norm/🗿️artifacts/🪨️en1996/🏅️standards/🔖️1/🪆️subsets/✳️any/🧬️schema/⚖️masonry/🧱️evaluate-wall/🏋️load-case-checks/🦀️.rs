@@ -116,8 +116,7 @@ fn check_wall_compression(annex: AnnexChoice, gamma_m: f64, gamma_ndp: &'static 
         if let Some(x) = solve_threshold(t, 3.0, 1e-3, |x| passes(&|w, _, v| w.thickness_m = v, x, mid)) {
             r.push(Remedy::at_least(wall_subject(wall, &path_t), Quantity::length_m(t), Quantity::length_m(x), loc("Increase thickness.", "Dicke erhöhen.")));
         } else if let Some(x) = solve_threshold(t, 3.0, 1e-3, |x| passes(&|w, _, v| { w.thickness_m = v; w.slab_bearing_depth_m = w.slab_bearing_depth_m.max(v) }, x, mid)) {
-            r.push(Remedy::at_least(wall_subject(wall, &path_t), Quantity::length_m(t), Quantity::length_m(x), loc("Increase thickness together with the slab bearing depth (a thicker wall under a fixed bearing raises the slab eccentricity).", "Dicke zusammen mit der Deckenauflagertiefe erhöhen (eine dickere Wand unter festem Auflager erhöht die Deckenexzentrizität).")));
-            r.push(Remedy::at_least(wall_subject(wall, &path_bearing), Quantity::length_m(wall.slab_bearing_depth_m), Quantity::length_m(x), loc("Increase slab bearing depth to the new wall thickness.", "Deckenauflagertiefe auf die neue Wanddicke erhöhen.")));
+            r.push(Remedy::advisory(wall_subject(wall, &path_t), loc(&format!("Increase the thickness to {:.3} m together with the slab bearing depth to the same value (a thicker wall under a fixed bearing raises the slab eccentricity).", x), &format!("Dicke zusammen mit der Deckenauflagertiefe auf {:.3} m erhöhen (eine dickere Wand unter festem Auflager erhöht die Deckenexzentrizität).", x))));
         }
         if !mid {
             if let Some(x) = solve_threshold(wall.f_b_pa, 1000e6, 1e5, |x| passes(&|w, _, v| w.f_b_pa = v, x, false)) {
@@ -201,9 +200,14 @@ fn check_wall_compression(annex: AnnexChoice, gamma_m: f64, gamma_ndp: &'static 
         &format!("e_oben,ang={:.4} m; e_unten={:.4} m; Grenze {limit_ratio}t={e_lim:.4} m.", wall.eccentricity_top_m.abs(), wall.eccentricity_bottom_m.abs()),
     ));
     if e_decl > e_lim {
-        be = be
-            .remedy(Remedy::at_most(wall_subject(wall, &wall_path(wall, "eccentricityBottomM")), Quantity::length_m(wall.eccentricity_bottom_m.abs()), Quantity::length_m(e_lim), loc("Reduce bottom eccentricity.", "Exzentrizität unten reduzieren.")))
-            .remedy(Remedy::at_most(wall_subject(wall, &wall_path(wall, "eccentricityTopM")), Quantity::length_m(wall.eccentricity_top_m.abs()), Quantity::length_m(e_lim), loc("Reduce top eccentricity.", "Exzentrizität oben reduzieren.")));
+        let (bottom, top) = (wall.eccentricity_bottom_m.abs(), wall.eccentricity_top_m.abs());
+        be = if bottom > top {
+            be.remedy(Remedy::at_most(wall_subject(wall, &wall_path(wall, "eccentricityBottomM")), Quantity::length_m(bottom), Quantity::length_m(e_lim), loc("Reduce bottom eccentricity.", "Exzentrizität unten reduzieren.")))
+        } else if top > bottom {
+            be.remedy(Remedy::at_most(wall_subject(wall, &wall_path(wall, "eccentricityTopM")), Quantity::length_m(top), Quantity::length_m(e_lim), loc("Reduce top eccentricity.", "Exzentrizität oben reduzieren.")))
+        } else {
+            be.remedy(Remedy::advisory(wall_subject(wall, &wall_path(wall, "eccentricityBottomM")), loc(&format!("Reduce the top and the bottom eccentricity to at most {e_lim:.4} m."), &format!("Die obere und die untere Exzentrizität auf höchstens {e_lim:.4} m reduzieren."))))
+        };
     }
     out.push(be.ndps(ECCENTRICITY).build());
 }
@@ -355,10 +359,11 @@ fn check_wall_flexure(annex: AnnexChoice, gamma_m: f64, gamma_ndp: &'static str,
         }
         let f_yd = if wall.f_yd_pa > 0.0 { wall.f_yd_pa } else { f_yd_b500_pa(annex) };
         let as_req = ceil_to((f.m_ed - f.m_masonry) / (f_yd * 0.9 * t), 1e-6);
-        b = b.remedy(Remedy::at_least(wall_subject(wall, &path_as_v), Quantity::new(QuantityKind::Area, wall.as_vertical_m2), Quantity::new(QuantityKind::Area, as_req), loc("Add vertical reinforcement As,v for the vertical span.", "Vertikalbewehrung As,v für die vertikale Spannrichtung ergänzen.")));
-        if wall.f_yd_pa <= 0.0 {
-            b = b.remedy(Remedy::at_least(wall_subject(wall, &path_fyd), Quantity::new(QuantityKind::Stress, 0.0), Quantity::new(QuantityKind::Stress, f_yd_b500_pa(annex)), loc("Declare f_yd = f_yk/γ_S for the bed-joint reinforcement.", "f_yd = f_yk/γ_S für die Lagerfugenbewehrung angeben.")));
-        }
+        b = b.remedy(if wall.f_yd_pa > 0.0 {
+            Remedy::at_least(wall_subject(wall, &path_as_v), Quantity::new(QuantityKind::Area, wall.as_vertical_m2), Quantity::new(QuantityKind::Area, as_req), loc("Add vertical reinforcement As,v for the vertical span.", "Vertikalbewehrung As,v für die vertikale Spannrichtung ergänzen."))
+        } else {
+            Remedy::advisory(wall_subject(wall, &path_as_v), loc(&format!("Add vertical reinforcement As,v ≥ {:.6} m² and declare f_yd = {:.0} Pa for the bed-joint reinforcement.", as_req, f_yd), &format!("Vertikalbewehrung As,v ≥ {:.6} m² ergänzen und f_yd = {:.0} Pa für die Lagerfugenbewehrung angeben.", as_req, f_yd)))
+        });
     }
     let m_rd = f.m_rd().max(1e-9);
     let profile = (0..=10).map(|i| {

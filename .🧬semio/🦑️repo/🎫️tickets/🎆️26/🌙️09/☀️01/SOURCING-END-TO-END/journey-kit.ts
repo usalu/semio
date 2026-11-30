@@ -1,5 +1,6 @@
 import { strict as assert } from "node:assert";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { homedir } from "node:os";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import type { Browser, Locator, Page } from "playwright";
@@ -36,12 +37,25 @@ const allEnglish = [...kinds, "Hexagonal Cut Concrete Forest Left", "Hexagonal C
 const allGerman = [...stockNames.de.kinds, ...stockNames.de.reuseRows];
 export const BAD = /program load failed sourcing|plugin\.descriptor-invalid|ui\.fixed-capacity|program module unavailable sourcing|Plugin Recovery/u;
 export const DEBUG = /\[DEBUG\]/u;
+export const incidents: string[] = [];
+
+/** 🚨️ Names who ended the browser: the last warden cancellation of this runner or its browser tree, read from the warden log, or the page's own crash. */
+async function wardenCancellation(): Promise<string> {
+  const log = await readFile(join(homedir(), "Library/Caches/semio/host-capacity/warden/warden.log"), "utf8").catch(() => "");
+  const line = log.split("\n").reverse().find(entry => entry.startsWith("[warden] cancelled") && entry.includes(`pid ${process.pid} `));
+  return line ? `warden: ${line.slice(0, 400)}` : "warden: no cancellation of this runner in the log";
+}
+/** 🚨️ Records one browser-loss incident once, with its cause evidence. */
+async function lost(what: string) {
+  incidents.push(`${new Date().toISOString()} ${what}; ${await wardenCancellation()}`);
+}
 
 /** 🪟️ One browser session in one locale with console-fault recording and per-step verdicts. */
 export async function session(browser: Browser, language: "en" | "de") {
   const context = await browser.newContext({ locale: language === "en" ? "en-US" : "de-DE", viewport: { width: 1800, height: 1100 } });
   const page = await context.newPage();
   const faults: string[] = [];
+  page.on("crash", () => { faults.push("crash: page renderer crashed"); void lost(`${language}: page crash event (renderer died)`); });
   page.on("pageerror", error => faults.push(`pageerror: ${error.message}`.slice(0, 400)));
   page.on("console", message => { if (!DEBUG.test(message.text()) && (message.type() === "error" || BAD.test(message.text()))) faults.push(`${message.type()}: ${message.text()}`.slice(0, 400)); });
   const t = text[language];
@@ -110,11 +124,21 @@ export function commandKit(page: Page, settle: (ms?: number) => Promise<void>, e
     const tab = `[id="command.category.${commandCategories[id]}"]`;
     if (!(await visible(tab))) await page.locator('[id="framework.category.command"]').click();
     await eventually(async () => assert.ok(await visible(tab), `Command panel category ${commandCategories[id]} not visible`));
-    await page.locator(tab).click();
+    if (!(await row(id).isVisible()) && !(await execute(id).isVisible())) await page.locator(tab).click();
     await eventually(async () => assert.ok(await row(id).isVisible() || await execute(id).isVisible(), `command ${id} not listed in ${commandCategories[id]}`));
     if (await execute(id).isVisible()) return;
     await row(id).click();
     await settle(900);
+  };
+  const offered = () => page.evaluate(() => [...document.querySelectorAll('[id^="command."][role=treeitem], [id^="command-"][id$="-execute"]')].filter(element => !element.id.includes(".arg.") && !element.id.startsWith("command.category.")).map(element => element.id.replace(/^command[.-]app\..*#[a-z]+\./u, "").replace(/-execute$/u, "")));
+  const list = async (category: string) => {
+    const tab = `[id="command.category.${category}"]`;
+    if (!(await visible(tab))) await page.locator('[id="framework.category.command"]').click();
+    await eventually(async () => assert.ok(await visible(tab), `Command panel category ${category} not visible`));
+    const known = Object.entries(commandCategories).filter(([, name]) => name === category).map(([id]) => id);
+    if (!(await offered()).some(id => known.includes(id))) await page.locator(tab).click();
+    await eventually(async () => assert.ok((await offered()).some(id => known.includes(id)), `Command panel category ${category} lists none of ${known}`));
+    return offered();
   };
   const commandForm = async (id: CommandId, args: Record<string, string | number>) => {
     await open(id);
@@ -137,8 +161,10 @@ export function commandKit(page: Page, settle: (ms?: number) => Promise<void>, e
     const category = commandCategories[id], tab = `[id="command.category.${category}"]`;
     if (!(await visible(tab))) { await page.locator('[id="framework.category.command"]').focus(); await page.keyboard.press("Enter"); }
     await eventually(async () => assert.ok(await visible(tab), `Command panel category ${category} not visible`));
-    await page.locator(tab).focus();
-    await page.keyboard.press("Enter");
+    if (!(await row(id).isVisible()) && !(await execute(id).isVisible())) {
+      await page.locator(tab).focus();
+      await page.keyboard.press("Enter");
+    }
     await eventually(async () => assert.ok(await row(id).isVisible() || await execute(id).isVisible(), `command ${id} not listed in ${category}`));
     if (await execute(id).isVisible()) return focused();
     await page.locator('[id^="command.app"][role=treeitem][tabindex="0"]').first().focus();
@@ -150,7 +176,7 @@ export function commandKit(page: Page, settle: (ms?: number) => Promise<void>, e
     await settle(900);
     return reached;
   };
-  return { open, keyboardOpen, commandForm, row, execute };
+  return { open, list, keyboardOpen, commandForm, row, execute };
 }
 
 /** 📎️ Attaches `folder` through the sync status menu and waits for the first sync; a folder remembered by an earlier step is forgotten first. */
@@ -173,10 +199,14 @@ export async function attachFolder(s: { page: Page; settle: (ms?: number) => Pro
 /** 🏁️ Runs one journey per requested language in a fresh browser, writes `<name>.json` of all verdicts and sets the exit code. */
 export async function runJourneys(name: string, journey: (browser: Browser, language: "en" | "de") => Promise<void>) {
   const browser = await chromium.launch();
+  let closing = false;
+  browser.on("disconnected", () => { if (!closing) void lost("browser disconnected (process gone, not closed by the journey)"); });
   try {
     for (const language of languages) await journey(browser, language as "en" | "de").catch(error => verdicts.push({ step: `${language}: journey`, pass: false, evidence: { error: String(error).slice(0, 1500) } }));
   } finally {
-    await browser.close();
+    closing = true;
+    await browser.close().catch(() => undefined);
+    if (incidents.length > 0) verdicts.push({ step: "browser: lost during the journey", pass: false, evidence: { incidents } });
     await writeFile(join(out, `${name}.json`), `${JSON.stringify(verdicts, null, 2)}\n`);
   }
   for (const verdict of verdicts) console.log(`${verdict.pass ? "PASS" : "FAIL"} ${verdict.step}`);

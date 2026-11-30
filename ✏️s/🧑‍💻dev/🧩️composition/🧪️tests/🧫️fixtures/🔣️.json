@@ -124,6 +124,32 @@
       "targetPath": "🧪️tests/🧊️generation3d/🧵️viewer-preview-eval-laws/🦀️.rs"
     },
     {
+      "target": "generation3d-app-laws-viewer-preview-eval",
+      "path": "🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/🧪️tests/🔬️unit/🖼️publication-and-cancel-laws/🦀️.rs",
+      "previousPath": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/🧪️tests/🔬️unit/🦀️.rs",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "laws": [
+        "preview_eval_tests_laws::laws::publication_and_cancel_laws::geometry_inference_dependencies_include_sources_and_wiring_without_presentation",
+        "preview_eval_tests_laws::laws::publication_and_cancel_laws::bounded_cancel_replies_poll_the_same_capability_without_rearming_evaluation",
+        "preview_eval_tests_laws::laws::publication_and_cancel_laws::release_cancels_each_parked_contributed_extension_and_retries_its_own_actor",
+        "preview_eval_tests_laws::laws::publication_and_cancel_laws::inspector_evaluation_wire_uses_actual_neuron_identity_and_context_authority",
+        "preview_eval_tests_laws::laws::publication_and_cancel_laws::inspector_close_original_context_reports_one_debit_and_whole_paired_failure",
+        "preview_eval_tests_laws::laws::publication_and_cancel_laws::hovered_graph_connections_identify_their_preview_endpoints",
+        "preview_eval_tests_laws::laws::publication_and_cancel_laws::wireframe_synthesizes_missing_triangle_edges",
+        "preview_eval_tests_laws::laws::publication_and_cancel_laws::nested_outputs_and_sink_inputs_keep_their_channel_address",
+        "preview_eval_tests_laws::laws::publication_and_cancel_laws::spatial_vector_arrows_have_a_visible_tip_for_every_axis",
+        "preview_eval_tests_laws::laws::publication_and_cancel_laws::scalar_readout_rows_preserve_graph_targets",
+        "preview_eval_tests_laws::laws::publication_and_cancel_laws::preview_mesh_publication_requires_its_exact_session_and_resolved_source",
+        "preview_eval_tests_laws::laws::publication_and_cancel_laws::preview_mesh_sources_stay_channel_local_until_the_live_pack_arrives",
+        "preview_eval_tests_laws::laws::publication_and_cancel_laws::pending_preview_uses_the_same_nested_value_path_as_its_previous_mesh",
+        "preview_eval_tests_laws::laws::publication_and_cancel_laws::inline_preview_mesh_bodies_keep_their_evaluated_text",
+        "preview_eval_tests_laws::laws::publication_and_cancel_laws::stale_preview_detail_closes_the_reply_and_preserves_the_active_request",
+        "preview_eval_tests_laws::laws::publication_and_cancel_laws::preview_tessellation_fault_settles_its_window_and_blocks_only_that_detail",
+        "preview_eval_tests_laws::laws::publication_and_cancel_laws::a_parked_preview_asks_once_per_generation_and_resumes_after_registration"
+      ],
+      "targetPath": "🧪️tests/🧊️generation3d/🧵️viewer-preview-eval-laws/🦀️.rs"
+    },
+    {
       "target": "generation3d-app-laws-viewer-eval-chain",
       "path": "🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧪️tests/🔬️eval-chain/🦀️.rs",
       "previousPath": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧪️tests/🔬️eval-chain/🦀️.rs",
@@ -459,7 +485,7 @@
       "target": "generation3d-app-laws-editor-unit",
       "path": "🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️extension-round-trip/🦀️.rs",
       "previousPath": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs",
-      "sha256": "9f494450fe1a55934c8a1f44ddf519c68ded9d07c616f9bd7216fc6b4156690a",
+      "sha256": "646608e2b9453ad6a428403880997de9df1b0c22ae0adfbeacf51acb0bf5f623",
       "laws": [
         "editor_domain::editor_laws::typed_publication_future_fits_the_bounded_reactor_dispatch",
         "editor_domain::editor_laws::hex_column_evaluates_end_to_end_through_the_extension_round_trip",
@@ -470,12 +496,13 @@
         "editor_domain::editor_laws::extension_invocations_address_the_contributing_plugin_and_a_missing_contribution_faults_the_preview",
         "editor_domain::editor_laws::a_late_contributions_install_re_arms_the_evaluation_the_empty_registry_faulted",
         "editor_domain::editor_laws::re_pushing_an_unchanged_closure_owes_the_settled_run_nothing",
-        "editor_domain::editor_laws::a_resumable_phase_answer_costs_the_requester_a_bounded_number_of_clock_reads"
+        "editor_domain::editor_laws::a_resumable_phase_answer_costs_the_requester_a_bounded_number_of_clock_reads",
+        "editor_domain::editor_laws::a_poll_that_changed_nothing_never_wakes_a_parked_run_job"
       ],
       "targetPath": "🧪️tests/🧊️generation3d/🧮️editor-unit-laws/🦀️.rs"
     },
     {
-      "target": "generation3d-app-laws-editor-unit",
+      "target": "generation3d-app-laws-editor-unit-mesh",
       "path": "🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📈️hot-path-and-fault-laws/🦀️.rs",
       "previousPath": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs",
       "sha256": "4cfe7467dacce8b68ee1ac054574cc44d05dbc98b3e97bdd8f2c1bb8d6ff764b",
@@ -485,10 +512,10 @@
         "editor_domain::editor_laws::an_evaluate_fault_outranks_the_addressing_miss_and_a_contribution_install_clears_it",
         "editor_domain::editor_laws::staged_argument_actions_declare_no_trailing_ellipsis"
       ],
-      "targetPath": "🧪️tests/🧊️generation3d/🧮️editor-unit-laws/🦀️.rs"
+      "targetPath": "🧪️tests/🧊️generation3d/🪄️editor-unit-mesh-laws/🦀️.rs"
     },
     {
-      "target": "generation3d-app-laws-editor-unit",
+      "target": "generation3d-app-laws-editor-unit-mesh",
       "path": "🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪄️mesh-component-laws/🦀️.rs",
       "previousPath": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs",
       "sha256": "6eb422655c05b723b9b27c8ce20dbda504294ea7d51c8a015437acca5d573505",
@@ -504,7 +531,7 @@
         "editor_domain::editor_laws::mesh_component_gumball_retains_selection_coalesces_drags_and_round_trips_history",
         "editor_domain::editor_laws::mesh_quick_actions_execute_through_the_registered_preview_app"
       ],
-      "targetPath": "🧪️tests/🧊️generation3d/🧮️editor-unit-laws/🦀️.rs"
+      "targetPath": "🧪️tests/🧊️generation3d/🪄️editor-unit-mesh-laws/🦀️.rs"
     },
     {
       "target": "generation3d-app-laws-editor-modes",
@@ -1170,14 +1197,12 @@
         "kind": "lib",
         "name": "semio_s_artifact_procedural_3d_preview_eval"
       },
-      "sha256": "0db2284eb51cf64061b73591ae3f9d3514697bdcca6d43d035f396745a1fc612",
+      "sha256": "04b997915ca6a0ab6af1107daa7e1e274e07df6f139862faef9929c92a3e4100",
       "laws": [
         "tests::every_run_effects_row_starts_finalizes_or_leaves_the_run",
         "tests::every_gesture_rearm_row_owes_one_tick_per_preview_and_at_most_one_start",
         "tests::a_history_verb_owes_the_previews_the_evaluation_a_gesture_would_have",
-        "tests::every_job_supersession_row_lets_only_the_owning_job_quiesce_the_session",
-        "tests::bounded_cancel_replies_poll_the_same_capability_without_rearming_evaluation",
-        "tests::a_poll_that_changed_nothing_never_wakes_a_parked_run_job"
+        "tests::every_job_supersession_row_lets_only_the_owning_job_quiesce_the_session"
       ]
     },
     {

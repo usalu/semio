@@ -1,6 +1,7 @@
 {
   "version": 1,
-  "passthrough": ["build", "test"],
+  "passthrough": ["build"],
+  "aliases": [{ "command": "test", "operation": "test-file", "insert": ["--affected"] }],
   "fullTargetPrefixes": ["@semio-tech/repo-dashboard-rs:"],
   "environment": { "--tool": "SEMIO_BUILD_TOOL", "--workers": "SEMIO_BUILD_WORKERS" },
   "light": [

@@ -1,7 +1,7 @@
 import {createHash} from "node:crypto";
 import {readdirSync,readFileSync,renameSync,statSync,writeFileSync} from "node:fs";
 import {fileURLToPath} from "node:url";
-import {join} from "node:path";
+import {dirname,join,relative,resolve,sep} from "node:path";
 import {guardPlanVerdictV1} from "./🏁️verdict/🟦️.ts";
 import {requestPerTargetPlansV1} from "./🎯️per-target/🟦️.ts";
 import {validateJsonSchemaSubset} from "../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
@@ -48,14 +48,23 @@ export async function invocationPlanRequestV1(root:string,args:readonly string[]
  return Object.freeze({arguments:resolved,tool:selected.tool,...selected.graphPolicy?{graphPolicy:selected.graphPolicy}:{},targets});
 }
 
-const revisionLibraryV1=fileURLToPath(new URL("../../",import.meta.url)),revisionSkippedV1=new Set(["🧪️tests","📖️texts"]),revisionFileV1=/\.(?:ts|mjs|json)$/u;
+const revisionLibraryV1=fileURLToPath(new URL("../../",import.meta.url)),revisionSkippedV1=new Set(["🧪️tests","📖️texts"]),revisionFileV1=/\.(?:ts|mjs|json)$/u,revisionImportV1=/(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(["'])(\.{1,2}\/[^"'\n]+)\1/gu;
 
-/** 📂️ The files `HostPolicy.serviceRevisionFiles` names, relative to the build library, in policy order. A name ending in `/` is a folder of rules (the host capacity decision, its gate and sampling) and stands for every `.ts`, `.mjs` and `.json` file below it outside `🧪️tests` and `📖️texts` folders, in UTF-8 byte order, so a module the folder gains is part of the identity without a hand-kept list (the session-cap decision was missing from one, and a waiting service kept its old rule for hours). A folder that cannot be read stands for no file.
+/** 📂️ The files of the service code, relative to the build library, in policy order: the files `HostPolicy.serviceRevisionFiles` names, then the modules of every named folder (the host capacity rules the service decides with) that the named files import, directly or through each other, in UTF-8 byte order. A name ending in `/` is only the boundary of that closure: a module of the folder that no service file imports (the disk recovery, the admission command, the cargo grant, a warden entry point) is not service code, so an edit of it never replaces the service, while a module the service gains an import of is part of the identity without a hand-kept list. Tests and texts folders never count; a file or folder that cannot be read stands for no file.
  * @see ../../🏡️resident/🧪️tests/🔖️revision/🟦️.ts */
 export function hostServiceRevisionPathsV1(library:string=revisionLibraryV1):readonly string[]{
- const rows:string[]=[],walk=(folder:string,found:string[]):void=>{let entries;try{entries=readdirSync(join(library,folder),{withFileTypes:true});}catch{return;}for(const entry of entries){const path=folder+entry.name;if(entry.isDirectory()){if(!revisionSkippedV1.has(entry.name))walk(path+"/",found);}else if(entry.isFile()&&revisionFileV1.test(entry.name))found.push(path);}};
- for(const path of residentSchema.definitions.HostPolicy.const.serviceRevisionFiles){if(!path.endsWith("/")){rows.push(path);continue;}const found:string[]=[];walk(path,found);rows.push(...found.sort((left,right)=>Buffer.compare(Buffer.from(left),Buffer.from(right))));}
- return Object.freeze(rows);
+ const names=residentSchema.definitions.HostPolicy.const.serviceRevisionFiles as string[],files=names.filter(path=>!path.endsWith("/")),bounds=names.filter(path=>path.endsWith("/")).map(path=>resolve(library,path)+sep);
+ const inside=(path:string):boolean=>bounds.some(bound=>path.startsWith(bound))&&!path.split(sep).some(part=>revisionSkippedV1.has(part))&&revisionFileV1.test(path);
+ const importsOf=(path:string):string[]=>{let text:string;try{text=readFileSync(path,"utf8");}catch{return[];}return/\.(?:ts|mjs)$/u.test(path)?[...text.matchAll(revisionImportV1)].map(match=>resolve(dirname(path),match[2]!)):[];};
+ const stack=files.flatMap(path=>importsOf(resolve(library,path))),found=new Set<string>();
+ while(stack.length>0){
+  const path=stack.pop()!;
+  if(found.has(path)||!inside(path))continue;
+  try{if(!statSync(path).isFile())continue;}catch{continue;}
+  found.add(path);stack.push(...importsOf(path));
+ }
+ const listed=new Set(files),closure=[...found].map(path=>relative(library,path).split(sep).join("/")).filter(path=>!listed.has(path)).sort((left,right)=>Buffer.compare(Buffer.from(left),Buffer.from(right)));
+ return Object.freeze([...files,...closure]);
 }
 
 /** 🔖️ The digest of the code the host service runs on (the files of `hostServiceRevisionPathsV1`): a service started on older code of these files is another implementation than a client on the current code, so it is replaced and retires, instead of a service that has run since the night holding the budget of its old rules. A file that cannot be read counts as absent. */
@@ -128,7 +137,7 @@ async function requestInvocationPlanInnerV1(options:Readonly<{root:string;reques
  if(probe.state==="denied"||probe.state==="waiting"){const fields={folder:probe.folder,root,identity:resident.consentIdentityV1()?.path??"repo"};throw probe.state==="denied"?refuseBuildV1("consent","graph.consent-denied",{...fields,place:(probe as {place?:string}).place??root}):refuseBuildV1("consent","graph.consent-waiting",fields);}
  const askWith=(starting:NodeJS.ProcessEnv,ignorePids:readonly number[]=[],observe:(frame:{observed?:boolean})=>void=()=>undefined)=>{
   const spawnService=spawn({command:[process.execPath,script,"repo","service","host","run"],environment:starting,cwd:root});
-  return requestPerTargetPlansV1<any,{message?:Record<string,string>;observed?:boolean;phase?:string}>({targets:request.targets,...signal?{signal}:{},notice:write,onProgress:frame=>{const text=frame.message?.[language]??frame.message?.en;if(text)write(text);},ask:own=>ask({root,implementation,identify:()=>hostImplementationV1(root,environment),targets:own.targets,...own.batch?{batch:own.batch}:{},agent,priority:planPriorityV1(environment),language,signal:own.signal,environment,arguments:request.arguments,tool:request.tool,...request.graphPolicy?{graphPolicy:request.graphPolicy}:{},spawnService,...ignorePids.length>0?{ignorePids}:{},onProgress:(frame:{message?:Record<string,string>;observed?:boolean;phase?:string})=>{observe(frame);own.onProgress(frame);}})});
+  return requestPerTargetPlansV1<any,{message?:Record<string,string>;observed?:boolean;phase?:string}>({targets:request.targets,...signal?{signal}:{},notice:write,onProgress:frame=>{const text=frame.message?.[language]??frame.message?.en;if(text)write(text);},ask:own=>ask({root,implementation,identify:()=>hostImplementationV1(root,environment),settled:()=>settledHostImplementationV1(root,environment,hostImplementationV1(root,environment)),targets:own.targets,...own.batch?{batch:own.batch}:{},agent,priority:planPriorityV1(environment),language,signal:own.signal,environment,arguments:request.arguments,tool:request.tool,...request.graphPolicy?{graphPolicy:request.graphPolicy}:{},spawnService,...ignorePids.length>0?{ignorePids}:{},onProgress:(frame:{message?:Record<string,string>;observed?:boolean;phase?:string})=>{observe(frame);own.onProgress(frame);}})});
  };
  const handovers=(await import("../../🕸️graph/🕰️generations/🔐️custody/🟨️.mjs")).CUSTODY_POLICY_V1.maximumStalledHandovers;
  const askHanded=async(stalled:number):Promise<any>=>{

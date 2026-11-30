@@ -245,7 +245,7 @@ describe("🦴️ every consumer of the bone frames carries the lateral bone", (
   const source = { kind: "scale", denominator: vectors.scale } as const;
   const shrug = { kind: "pose", pose: consumers.pose } as const;
   const optionsOf = (view: View): DrawOptions => {
-    const { view: _view, viewpoint: _viewpoint, scale: _scale, representation: _representation, ...rest } = defaultDepictionOptions(view, "en", vectors.scale);
+    const { view: _view, viewpoint: _viewpoint, scale: _scale, representation: _representation, ...rest } = defaultDepictionOptions("realistic", view, "en", vectors.scale);
     return rest as DrawOptions;
   };
   const sceneOf = (view: View, viewpoint: PlanarViewpoint, query: Parameters<typeof resolveViews>[1] = shrug): DrawingScene => {
@@ -388,8 +388,8 @@ describe("🦴️ every consumer of the bone frames carries the lateral bone", (
 
   it("poses the 3D model: the node of the clavicle reaches its hand-computed tip in a pose and through a clip (kernel replay of modelOf and of the viewer's modelOfAsset)", async () => {
     const half = consumers.instants.find((instant) => instant.timeS === 0.5)!;
-    const single = await modelOf(fitted, { scale: vectors.scale, view: "light-solid", poses: [consumers.pose], clips: [consumers.clip.id] });
-    const whole = await modelOfAsset(fitted, { at: shrug, poses: [consumers.pose], clips: [consumers.clip.id], scales: [vectors.scale] });
+    const single = await modelOf(fitted, { style: "realistic", scale: vectors.scale, view: "light-solid", poses: [consumers.pose], clips: [consumers.clip.id] });
+    const whole = await modelOfAsset(fitted, { style: "realistic", at: shrug, poses: [consumers.pose], clips: [consumers.clip.id], scales: [vectors.scale] });
     for (const [label, document] of [["modelOf", single], ["modelOfAsset", whole]] as const) {
       const posed = poseModel(document, consumers.pose);
       expect(posed.issues, label).toEqual([]);
@@ -405,7 +405,7 @@ describe("🦴️ every consumer of the bone frames carries the lateral bone", (
   }, 300_000);
 
   it("exports the 3D model: three loads the GLB with the clavicle solid at its place and replays the FBX clip", async () => {
-    const { scene } = await loadGlb(await writeGlb(fitted, { pose: consumers.pose, scales: [vectors.scale] }));
+    const { scene } = await loadGlb(await writeGlb(fitted, { style: "realistic", pose: consumers.pose, scales: [vectors.scale] }));
     scene.updateMatrixWorld(true);
     const bone = scene.getObjectByName("clavicle-l")!;
     expect(bone, "the GLB has the clavicle node").toBeDefined();
@@ -418,7 +418,7 @@ describe("🦴️ every consumer of the bone frames carries the lateral bone", (
     expect(box.isEmpty(), "the clavicle node carries its solid").toBe(false);
     const got = { left: [box.min.x, box.max.x], up: [box.min.y, box.max.y], ahead: [box.min.z, box.max.z] } as const;
     for (const axis of ["ahead", "up", "left"] as const) for (const end of [0, 1] as const) expect(Math.abs(got[axis][end] - consumers.capsule[axis][end]), `glb ${axis}[${end}]: ${got[axis][end]} vs ${consumers.capsule[axis][end]}`).toBeLessThanOrEqual(consumers.meshToleranceM);
-    const fbx = loadFbx(await writeFbx(fitted, { clip: consumers.clip.id, scale: vectors.scale }));
+    const fbx = loadFbx(await writeFbx(fitted, { style: "realistic", clip: consumers.clip.id, scale: vectors.scale }));
     const mixer = new AnimationMixer(fbx);
     mixer.clipAction(fbx.animations[0]!).play();
     for (const instant of consumers.instants) {

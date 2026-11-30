@@ -12,7 +12,7 @@ async function journey(browser: Browser, language: "en" | "de") {
     await boot(s);
     await c.awaitDocumentLoaded(); await c.openPanel(panelNames[language].artifact);
     await eventually(async () => assert.ok(await c.treeCount() > 0, "tree empty"), 30_000);
-    const base = await c.treeCount();
+    const base = await c.stableCount();
     await c.palette(n.addObject);
     await eventually(async () => assert.equal(await c.treeCount(), base + 1), 15_000);
     await step("undo by keyboard removes the added object", async () => {

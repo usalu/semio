@@ -74,14 +74,18 @@ def swap_depth(policy, host):
     capacity = used + free + growth if used is not None and free is not None else 0
     allocated = used + free if used is not None and free is not None else 0
     file = host.get("swapFileMegabytes", policy["swapFileDefaultMegabytes"])
+    guard_line = min(policy["guardMaximumMegabytes"], max(policy["guardMinimumMegabytes"], total * policy["guardBasisPoints"] // 10000))
+    resume_line = max(guard_line, total * policy["resumeBasisPoints"] // 10000)
     if free is None or used is None or allocated == 0 or used * 10000 < allocated * policy["swapFreeMinimumUsedBasisPoints"] or used * 10000 < file * policy["swapFreeMinimumUsedBasisPointsOfFile"]:
-        free_depth = 0
+        raw = 0
     elif free * 10000 < file * policy["swapFreeDangerBasisPointsOfFile"]:
-        free_depth = 2
+        raw = 2
     elif free * 10000 < file * policy["swapFreeGuardBasisPointsOfFile"]:
-        free_depth = 1
+        raw = 1
     else:
-        free_depth = 0
+        raw = 0
+    available = host["availableMegabytes"]
+    free_depth = raw if raw == 0 or growth < file or available < guard_line else (1 if available < resume_line else 0)
 
     def depth_of(value, whole, guard_bp, danger_bp):
         if value is None:
@@ -90,7 +94,6 @@ def swap_depth(policy, host):
             return 2
         return 1 if value * 10000 >= whole * guard_bp else 0
 
-    guard_line = min(policy["guardMaximumMegabytes"], max(policy["guardMinimumMegabytes"], total * policy["guardBasisPoints"] // 10000))
     out = host.get("swapOutMegabytesPerSecond")
     live = host["pressure"] != "normal" or (out is not None and out >= policy["swapActiveMegabytesPerSecond"]) or free_depth > 0 or host["availableMegabytes"] < guard_line
     lines = [
@@ -126,14 +129,16 @@ def decide(policy, host, subjects, previous):
         headroom = None
     else:
         growable = max(0, (host.get("swapVolumeFreeMegabytes") or 0) - policy["swapDiskReserveMegabytes"])
-        room = min(swap_free + growable, total * policy["swapRoomMaximumBasisPoints"] // 10000)
+        room = min(swap_free + growable, total * policy["swapRoomMaximumBasisPoints"] // 10000, policy["swapRoomMaximumMegabytes"])
         headroom = avail + room
     depth, source, comp, comp_source = swap_depth(policy, host)
     pressure = {"normal": 0, "warn": 1, "critical": 2}[host["pressure"]]
     cap_limit = total * policy["capMaximumBasisPoints"] // 10000
 
     def cap_of(s):
-        return min(s["capMegabytes"], cap_limit)
+        if s.get("grantMegabytes") is not None:
+            return cap_limit
+        return min(s["capMegabytes"], cap_limit, total * s["capBasisPoints"] // 10000 if s.get("capBasisPoints") is not None else cap_limit)
 
     def over(s):
         return s.get("ceiling") is not None and s["canCancel"] and s["megabytes"] > s["ceiling"]["megabytes"]
@@ -141,19 +146,22 @@ def decide(policy, host, subjects, previous):
     def cap_crossed(s):
         return s["canCancel"] and (over(s) or (s.get("capMegabytes") is not None and s.get("capCritical") and s["megabytes"] > cap_of(s)))
 
-    spare = avail >= resume and (headroom is None or headroom >= head_guard) and depth == 0 and pressure == 0
+    growth = host.get("swapGrowthMegabytesPerMinute")
+    growing = growth is not None and growth >= policy["swapGrowthGuardMegabytesPerMinute"]
+    spare = avail >= resume and (headroom is None or headroom >= head_guard) and depth == 0 and pressure == 0 and not growing
 
     def grant_over(s):
-        return s["canCancel"] and s.get("grantMegabytes") is not None and not spare and excess(s) >= max(policy["grantOverMinimumMegabytes"], s["grantMegabytes"] * policy["grantOverBasisPoints"] // 10000)
+        return s["canCancel"] and not s.get("infrastructure") and s.get("grantMegabytes") is not None and not spare and excess(s) >= max(policy["grantOverMinimumMegabytes"], s["grantMegabytes"] * policy["grantOverBasisPoints"] // 10000)
 
     crossed = [s for s in subjects if cap_crossed(s) or grant_over(s)]
     crossed_ids = set(s["id"] for s in crossed)
     overage = sum((s["megabytes"] - (s["ceiling"]["megabytes"] if over(s) else cap_of(s))) if cap_crossed(s) else excess(s) for s in crossed)
     acute = swap_worked and pressure >= 1 and avail < resume
-    severe = avail < danger or (headroom is not None and headroom < head_danger) or (depth == 2 and avail < guard) or acute
+    severe = avail < danger or (headroom is not None and headroom < head_danger) or (depth == 2 and avail < guard) or acute or pressure == 2
+    roomy = pressure < 2 and avail >= guard and (headroom is None or headroom >= head_danger) and depth < 2
     if severe or pressure == 2 or comp == 2:
         level = "danger"
-    elif avail < guard or (headroom is not None and headroom < head_guard) or pressure >= 1 or comp >= 1 or ((swap_worked or depth >= 1) and avail < resume):
+    elif avail < guard or (headroom is not None and headroom < head_guard) or pressure >= 1 or comp >= 1 or ((swap_worked or growing or depth >= 1) and avail < resume):
         level = "guard"
     else:
         level = "calm"
@@ -185,20 +193,21 @@ def decide(policy, host, subjects, previous):
         elif depth >= 1 and avail < resume and source is not None:
             trigger = source
         else:
-            trigger = "swap"
-    quiet = pressure < 2 and avail >= guard and not (headroom is not None and headroom < head_guard) and not swap_worked
+            trigger = "swap-growth" if growing and not swap_worked else "swap"
+    quiet = pressure < 2 and avail >= guard and not (headroom is not None and headroom < head_guard) and not swap_worked and not growing
     if level == "calm":
         calm_ticks = (previous["calmTicks"] if previous["level"] == "calm" or previous["calmTicks"] > 0 else 0) + 1
     else:
         calm_ticks = previous["calmTicks"] + 1 if quiet and avail >= resume else 0
     quiet_ready = quiet and calm_ticks >= policy["calmTicks"] and avail >= resume
-    held = policy["pressureDeficitMegabytes"] if (acute or (not severe and (pressure >= 1 or comp >= 1))) else 0
+    held = policy["pressureDeficitMegabytes"] if (acute or pressure == 2 or (not severe and (pressure >= 1 or comp >= 1))) else 0
     target = resume if depth >= 1 else guard
     deficit_all = max(target - avail, 0 if headroom is None else head_guard - headroom, held, overage, 1)
 
+    def suspendable(s):
+        return s["canSuspend"] and s["canCancel"] and policy["victimMinimumMegabytes"] <= s["megabytes"] <= policy["suspendFootprintMaximumMegabytes"]
+
     def damped(s):
-        if level == "danger" and severe:
-            return False
         return s.get("suspensions", 0) >= policy["flapMaximumSuspensions"] or (s.get("resumedSeconds") is not None and s["resumedSeconds"] < policy["resumeHoldSeconds"])
 
     actions = []
@@ -231,6 +240,12 @@ def decide(policy, host, subjects, previous):
 
     overdue = sorted([s for s in subjects if s["suspended"] and s["suspendedSeconds"] >= (policy["heavySuspendMaximumSeconds"] if heavy(s) else policy["suspendMaximumSeconds"]) and s["id"] not in acted], key=order_key)
     cancelled = []
+    for s in sorted([x for x in subjects if x.get("unadmitted") is not None and x["canCancel"] and x["id"] not in acted and (x["unadmitted"] == "refused" or level == "danger")], key=lambda x: (x["elapsedSeconds"], -x["megabytes"], x["pid"])):
+        if count("cancel") >= policy["maximumCancelsPerTick"]:
+            break
+        actions.append({"action": "cancel", "id": s["id"], "reason": "unadmitted"})
+        acted.add(s["id"])
+        cancelled.append(s)
     initial_room = avail - guard if quiet and avail >= resume else 0
     used_room = 0
     recovered = quiet_ready or (level == "calm" and calm_ticks >= policy["calmTicks"] and avail >= resume)
@@ -238,7 +253,7 @@ def decide(policy, host, subjects, previous):
     woken = 0
 
     def kills(s):
-        return s["canCancel"] and not s.get("keepsProgress")
+        return s["canCancel"] and not s.get("keepsProgress") and s["megabytes"] >= policy["victimMinimumMegabytes"]
 
     def stuck(s):
         return s["suspended"] and s["suspendedSeconds"] >= policy["suspendHardMaximumSeconds"]
@@ -260,18 +275,20 @@ def decide(policy, host, subjects, previous):
             actions.append({"action": "cancel", "id": s["id"], "reason": "limit"})
             acted.add(s["id"])
             cancelled.append(s)
+    def cured(s):
+        return level != "danger" and pressure == 0 and avail >= s["megabytes"]
     for s in overdue:
         if s["id"] in acted:
             continue
         shortage = page_in(s) > initial_room
         pressure_cancel = level != "calm" and not quiet and (not s.get("capCritical") or severe)
-        if kills(s) and (not sheltered(s) or (level == "danger" and severe)) and (shortage or pressure_cancel) and count("cancel") < policy["maximumCancelsPerTick"]:
+        if kills(s) and not cured(s) and (not sheltered(s) or (level == "danger" and severe)) and (shortage or pressure_cancel) and count("cancel") < policy["maximumCancelsPerTick"]:
             actions.append({"action": "cancel", "id": s["id"], "reason": "overdue"})
             acted.add(s["id"])
             cancelled.append(s)
     for s in (sorted(overdue, key=resume_key) if recovered else overdue):
         cost = page_in(s)
-        if s["id"] not in acted and may_wake(s) and (not quiet or quiet_ready or level == "calm") and (not kills(s) or (level != "calm" and quiet) or (s.get("capCritical") and not severe) or recovered):
+        if s["id"] not in acted and ((cured(s) and settled and woken == 0) or (may_wake(s) and (not quiet or quiet_ready or level == "calm") and (not kills(s) or (level != "calm" and quiet) or (s.get("capCritical") and not severe) or recovered))):
             actions.append({"action": "resume", "id": s["id"], "reason": "overdue"})
             acted.add(s["id"])
             used_room += cost
@@ -286,15 +303,9 @@ def decide(policy, host, subjects, previous):
     if level == "danger" and severe and not quiet:
         deficit = deficit_all
         freed = capped + sum(s["megabytes"] for s in cancelled)
-        def paused(s):
-            return s["suspended"] and s["suspendedSeconds"] >= policy["pauseDeadlineSeconds"]
-
-        pausing_failed = all(paused(s) for s in subjects if s["canSuspend"] and s["canCancel"])
-        def eligible(s):
-            return not s.get("held") and (paused(s) if s["canSuspend"] else pausing_failed)
-        unsheltered_waiting = any(not sheltered(s) and kills(s) and s["id"] not in acted and not eligible(s) for s in subjects)
-        candidates = [s for s in subjects if kills(s) and s["id"] not in acted and eligible(s) and not (sheltered(s) and unsheltered_waiting)]
-        candidates.sort(key=lambda s: (1 if s.get("lastResort") else 0, 1 if sheltered(s) else 0, -excess(s), 1 if heavy(s) else 0, -s["megabytes"], 0 if s["suspended"] else 1) + order_key(s))
+        work_done = all(s.get("infrastructure") or not s["canCancel"] or s["suspended"] or s["id"] in acted for s in subjects)
+        candidates = [s for s in subjects if kills(s) and s["id"] not in acted and not s.get("held") and not (roomy and sheltered(s)) and (not s.get("infrastructure") or work_done)]
+        candidates.sort(key=lambda s: (1 if s.get("lastResort") else 0, 1 if sheltered(s) else 0, -s["megabytes"], 0 if s["suspended"] else 1) + order_key(s))
         for s in candidates:
             if freed >= deficit or count("cancel") == policy["maximumCancelsPerTick"]:
                 break
@@ -302,7 +313,7 @@ def decide(policy, host, subjects, previous):
             acted.add(s["id"])
             freed += s["megabytes"]
 
-    if level in ("guard", "danger") and (not quiet or crossed):
+    if level == "guard" and (not quiet or crossed):
         deficit = deficit_all
         every_running = sorted([s for s in subjects if not s["suspended"] and not (quiet and s.get("capCritical")) and (base != "calm" or s["id"] in crossed_ids)], key=lambda s: (0 if s["id"] in crossed_ids else 1, 1 if s.get("capCritical") else 0, 1 if sheltered(s) else 0) + order_key(s))
         keep = 0 if acute else policy["keepRunning"]
@@ -311,7 +322,7 @@ def decide(policy, host, subjects, previous):
         for s in [r for r in every_running if r["id"] not in acted]:
             if covered >= deficit or count("suspend") == policy["maximumSuspendsPerTick"]:
                 break
-            if s["id"] in kept or not s["canSuspend"] or not s["canCancel"] or damped(s):
+            if s["id"] in kept or not suspendable(s) or damped(s):
                 continue
             actions.append({"action": "suspend", "id": s["id"], "reason": level})
             acted.add(s["id"])
@@ -322,7 +333,7 @@ def decide(policy, host, subjects, previous):
         if waiting:
             actions.append({"action": "resume", "id": waiting[0]["id"], "reason": "calm"})
 
-    if not (avail < guard or swap_busy):
+    if not (avail < guard or swap_busy or pressure == 2):
         actions = [x for x in actions if not (x["action"] == "cancel" and x["reason"] in ("danger", "overdue", "limit"))]
     return {"level": level, "calmTicks": calm_ticks, "swapMilliseconds": swap_ms, "hold": level != "calm", "trigger": trigger, "guardMegabytes": guard, "dangerMegabytes": danger, "resumeMegabytes": resume, "swapRoomMegabytes": room, "headroomMegabytes": headroom, "headroomGuardMegabytes": head_guard, "headroomDangerMegabytes": head_danger, "actions": actions}
 
@@ -435,6 +446,27 @@ def classify(rows, tables, options):
         if kind is not None:
             subjects[row["pid"]] = (row, kind)
 
+    adopters = set()
+    for pid in list(subjects):
+        for link in chain(subjects[pid][0])[1:]:
+            adopters.add(link["pid"])
+    for row in rows:
+        if row["pid"] not in adopters or row["pid"] in subjects:
+            continue
+        if any(fragment in link["command"] for link in chain(row) for fragment in protect):
+            continue
+        if within is not None and within not in [link["pid"] for link in chain(row)[1:]]:
+            continue
+        if matches(never, row["command"]):
+            continue
+        kind = next((k for k in kinds if re.search(k["pattern"], row["command"])), None)
+        if kind is not None and kind.get("adopts"):
+            subjects[row["pid"]] = (row, kind)
+    for pid in list(subjects):
+        row, kind = subjects[pid]
+        if kind.get("standalone") and any(link["pid"] in subjects for link in chain(row)[1:]):
+            del subjects[pid]
+
     kilobytes = {}
     for row in rows:
         for link in chain(row):
@@ -459,6 +491,10 @@ def classify(rows, tables, options):
         })
         if "capMegabytes" in kind:
             result[-1]["capMegabytes"] = kind["capMegabytes"]
+        if "capBasisPoints" in kind:
+            result[-1]["capBasisPoints"] = kind["capBasisPoints"]
+        if "admission" in kind:
+            result[-1]["admission"] = kind["admission"]
         if kind.get("capCritical"):
             result[-1]["capCritical"] = True
         if kind.get("lastResort"):
@@ -533,8 +569,23 @@ def granted(case):
                 stack.extend(children.get(at, []))
         return total // 1024
 
+    def sheltering(pid):
+        seen, at = set(), by_pid[pid]["parent"] if pid in by_pid else None
+        while at is not None and at not in seen:
+            seen.add(at)
+            if at in booked:
+                return booked[at]
+            at = by_pid[at]["parent"] if at in by_pid else None
+        return None
+
+    def carry(subject):
+        if "grantMegabytes" in subject:
+            return subject
+        grant = booked.get(subject["pid"], sheltering(subject["pid"]))
+        return subject if grant is None else dict(subject, grantMegabytes=grant)
+
     present = set(s["pid"] for s in case["subjects"])
-    out = [dict(s, grantMegabytes=booked[s["pid"]]) if s["pid"] in booked and "grantMegabytes" not in s else s for s in case["subjects"]]
+    out = [carry(s) for s in case["subjects"]]
     for pid in sorted(p for p in booked if p not in present):
         row = by_pid[pid]
         ident = "%d.%s" % (pid, hashlib.sha256(row["start"].encode("utf-8")).hexdigest()[:8])
@@ -644,6 +695,51 @@ def swaps(fixture):
     return [parse_swap(case["platform"], case["texts"]) for case in fixture["swaps"]]
 
 
+def swap_growth(case):
+    samples = case["samples"]
+    if len(samples) < 2:
+        return None
+    span = samples[-1]["atMs"] - samples[0]["atMs"]
+    if span < case["windowSeconds"] * 500:
+        return None
+    return max(0, (samples[-1]["used"] - samples[0]["used"]) / (span / 60000))
+
+
+def unadmitted(case):
+    by_pid = {r["pid"]: r for r in case["rows"]}
+    granted_pids = set(g["pid"] for g in case["grants"])
+    waiting_pids = set(w["pid"] for w in case.get("waiting", []))
+    heavy_pids = set(s["pid"] for s in case["subjects"] if s.get("admission") is not None)
+    out = []
+    for subject in case["subjects"]:
+        if subject.get("admission") is None or subject["pid"] in granted_pids or subject["pid"] in waiting_pids or subject.get("grantMegabytes") is not None:
+            continue
+        below, stack, visited = False, [r["pid"] for r in case["rows"] if r["parent"] == subject["pid"]], {subject["pid"]}
+        while stack and len(visited) < 4096:
+            at_pid = stack.pop()
+            if at_pid in visited:
+                continue
+            visited.add(at_pid)
+            if at_pid in granted_pids or at_pid in waiting_pids:
+                below = True
+                break
+            stack.extend(r["pid"] for r in case["rows"] if r["parent"] == at_pid)
+        if below:
+            continue
+        at = by_pid.get(by_pid[subject["pid"]]["parent"]) if subject["pid"] in by_pid else None
+        seen = {subject["pid"]}
+        blocked = False
+        while at is not None and at["pid"] not in seen and at["pid"] > 1 and len(seen) < 256:
+            if at["pid"] in granted_pids or at["pid"] in waiting_pids or at["pid"] in heavy_pids:
+                blocked = True
+                break
+            seen.add(at["pid"])
+            at = by_pid.get(at["parent"])
+        if not blocked:
+            out.append(subject["pid"])
+    return sorted(out)
+
+
 def main():
     mode = sys.argv[1] if len(sys.argv) > 1 else "--check"
     fixture = json.load(open(FIXTURES, encoding="utf-8"))
@@ -675,8 +771,12 @@ def main():
         print(json.dumps(discoveries(fixture), ensure_ascii=False))
     elif mode == "--swap":
         print(json.dumps(swaps(fixture), ensure_ascii=False))
+    elif mode == "--growth":
+        print(json.dumps([swap_growth(c) for c in fixture["growths"]]))
+    elif mode == "--unadmitted":
+        print(json.dumps([unadmitted(c) for c in fixture["unadmitted"]]))
     elif mode in ("--write", "--check"):
-        extras = (("granted", lambda f: [granted(c) for c in f["granted"]]), ("foreign", lambda f: [foreign(c) for c in f["foreign"]]), ("others", lambda f: [others(c["rows"], c["subjects"], c["count"], c.get("prefixes", [])) for c in f["others"]]), ("holds", lambda f: [holds(c) for c in f["holds"]]), ("charges", lambda f: [charge(c) for c in f["charges"]]))
+        extras = (("granted", lambda f: [granted(c) for c in f["granted"]]), ("foreign", lambda f: [foreign(c) for c in f["foreign"]]), ("others", lambda f: [others(c["rows"], c["subjects"], c["count"], c.get("prefixes", [])) for c in f["others"]]), ("holds", lambda f: [holds(c) for c in f["holds"]]), ("charges", lambda f: [charge(c) for c in f["charges"]]), ("growths", lambda f: [swap_growth(c) for c in f["growths"]]), ("unadmitted", lambda f: [unadmitted(c) for c in f["unadmitted"]]))
         for key, produce in (("discoveries", discoveries), ("swaps", swaps)) + extras:
             for case, expect in zip(fixture[key], produce(fixture)):
                 if mode == "--write":
@@ -698,7 +798,7 @@ def main():
                 json.dump(fixture, handle, ensure_ascii=False, indent=1)
                 handle.write("\n")
     else:
-        sys.exit("usage: 🐍️.py --acute|--warning-churn|--paging|--decide|--classify|--discover|--swap|--others|--holds|--charge|--write|--check")
+        sys.exit("usage: 🐍️.py --acute|--warning-churn|--paging|--decide|--classify|--discover|--swap|--others|--holds|--charge|--growth|--unadmitted|--write|--check")
 
 
 if __name__ == "__main__":

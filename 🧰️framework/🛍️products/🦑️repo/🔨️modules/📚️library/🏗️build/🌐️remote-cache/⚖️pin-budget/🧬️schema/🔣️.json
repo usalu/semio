@@ -1,0 +1,38 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/schema/repo/remote-cache/pin-budget.json",
+  "title": "One budget of the cache server's store and the host store: what the server pins is bounded by the bound of its entries",
+  "description": "The server pins the blobs of its live entries in the host store. Every source of a pin (blobs put and not yet pinned, graph entries, live entries, superseded graph blobs, blobs adopted from a predecessor) is counted against ONE ceiling, the blob bound of the entries, in the order of `order`; a blob that does not fit is not pinned and is handed back to the host store; a blob the host store does not hold is pinned only while it is fresh. The bound itself leaves the pins of the server out of what the store holds for others, so the server's own pins never lower the budget they are counted against. / Ein Budget für den Speicher des Cache-Servers und den Host-Speicher: was der Server festhält, ist durch die Grenze seiner Einträge beschränkt.",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "order": ["fresh", "graph", "live", "superseded", "adopted"],
+        "keepAbsent": ["fresh"],
+        "ownHolderPrefix": "remote-cache-live-"
+      }
+    },
+    "PinCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sources", "sizes", "previous"],
+      "properties": {
+        "sources": {"type": "object"},
+        "sizes": {"type": "object"},
+        "ceiling": {"type": ["integer", "null"], "minimum": 0},
+        "previous": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "BoundCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["capBytes", "sharePercent", "needBytes"],
+      "properties": {
+        "capBytes": {"type": "integer", "minimum": 0},
+        "sharePercent": {"type": "integer", "minimum": 0, "maximum": 100},
+        "needBytes": {"type": "integer", "minimum": 0},
+        "room": {"type": "object"},
+        "census": {"type": "object"}
+      }
+    }
+  }
+}

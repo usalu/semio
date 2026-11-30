@@ -4,6 +4,7 @@
  * Rigid solids (no `weights`) become primitives of one mesh per node (mesh id = node id, merged per material) in node-local coordinates. Weighted solids are brought into model space with the rest world matrix of their node, blended uniformly
  * over at most four joints, and gathered in one skin (`skin`) on one mesh (`skinned`) carried by a new identity root node (`skinned`), with inverse bind matrices of the rest pose.
  * With scenes, a solid belongs to the scenes of its node; weighted solids are grouped by that scene set into one mesh and one identity root node per distinct set (`skinned`, or `skinned-<scene>-<scene>` when several sets exist) that joins each of its scenes; all groups share the one skin. With `option.scene` only that scene is tessellated ({@link selectScene}).
+ * A solid with a `shell` also gives a second primitive in the shell material (marked `shell`, range id `<solid>-hull`): the same vertices pushed along their smoothed directions (watertight at creases), wound inward, on the same mesh or skin joints and weights (see `shellOf`).
  * Every primitive lists in `solids` which solid produced which contiguous index range (solid order, covering all indices).
  * @see ../🧬️schema/🟦️.ts */
 import type { Mesh, ModelDocument, Node, Operation, Primitive, PrimitiveSolid, Quality, Scene, Skin, Slug } from "../🧬️schema/🟦️.ts";
@@ -24,7 +25,7 @@ export class ModelInvalidError extends Error {
 
 export { CancelledError, silentOperation };
 
-type Accumulator = { material: Slug; positions: number[]; normals: number[]; joints?: number[]; weights?: number[]; indices: number[]; solids: PrimitiveSolid[] };
+type Accumulator = { material: Slug; shell?: true; positions: number[]; normals: number[]; joints?: number[]; weights?: number[]; indices: number[]; solids: PrimitiveSolid[] };
 
 const append = (acc: Accumulator, id: Slug, g: Geometry, pace: Pace, joints?: number[], weights?: number[]) => {
   pace.tick(g.positions.length + g.indices.length);
@@ -42,9 +43,72 @@ const append = (acc: Accumulator, id: Slug, g: Geometry, pace: Pace, joints?: nu
   }
 };
 
+const WELD = 1e-7;
+
+const norm = (x: number, y: number, z: number): number => Math.sqrt(x * x + y * y + z * z);
+
+/** 📐️ The angle in [0, pi] of the vector pair with cross length `s` and dot `c`, from plain double arithmetic only (an odd polynomial of the smaller-over-larger ratio, error below 1e-5 rad), so the bits are identical on every engine and the weights of {@link smoothedNormals} cost no transcendental call. */
+const cornerAngle = (s: number, c: number): number => {
+  const a = Math.abs(c), hi = s > a ? s : a, lo = s > a ? a : s;
+  if (hi === 0) return 0;
+  const r = lo / hi, q = r * r;
+  const t = r * (0.9998660 + q * (-0.3302995 + q * (0.1801410 + q * (-0.0851330 + q * 0.0208351))));
+  const u = s > a ? Math.PI / 2 - t : t;
+  return c < 0 ? Math.PI - u : u;
+};
+
+/** 🧲️ The smoothed direction of every vertex: the normalised sum of the unit face normals of all triangles that share its position (welded within {@link WELD}), each weighted by its corner angle so a quad split along either diagonal counts the same; a vertex without a usable face keeps its own normal. */
+export function smoothedNormals(g: Geometry): number[] {
+  const P = g.positions, count = P.length / 3;
+  const group = new Uint32Array(count);
+  const groups = new Map<string, number>();
+  for (let i = 0; i < count; i++) {
+    const key = `${Math.round(P[3 * i]! / WELD)},${Math.round(P[3 * i + 1]! / WELD)},${Math.round(P[3 * i + 2]! / WELD)}`;
+    let id = groups.get(key);
+    if (id === undefined) groups.set(key, (id = groups.size));
+    group[i] = id;
+  }
+  const sums = new Float64Array(3 * groups.size);
+  const ids = [0, 0, 0];
+  const e = new Float64Array(9);
+  for (let t = 0; t < g.indices.length; t += 3) {
+    for (let k = 0; k < 3; k++) ids[k] = g.indices[t + k]!;
+    for (let k = 0; k < 3; k++) for (let d = 0; d < 3; d++) e[3 * k + d] = P[3 * ids[(k + 1) % 3]! + d]! - P[3 * ids[k]! + d]!;
+    const cx = e[1]! * -e[8]! - e[2]! * -e[7]!, cy = e[2]! * -e[6]! - e[0]! * -e[8]!, cz = e[0]! * -e[7]! - e[1]! * -e[6]!;
+    const area = norm(cx, cy, cz);
+    if (area < 1e-18) continue;
+    for (let k = 0; k < 3; k++) {
+      const ax = e[3 * k]!, ay = e[3 * k + 1]!, az = e[3 * k + 2]!;
+      const j = (k + 2) % 3, bx = -e[3 * j]!, by = -e[3 * j + 1]!, bz = -e[3 * j + 2]!;
+      const angle = cornerAngle(norm(ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx), ax * bx + ay * by + az * bz);
+      const at = 3 * group[ids[k]!]!, w = angle / area;
+      sums[at] += cx * w;
+      sums[at + 1] += cy * w;
+      sums[at + 2] += cz * w;
+    }
+  }
+  const out = new Array<number>(3 * count);
+  for (let i = 0; i < count; i++) {
+    const at = 3 * group[i]!;
+    const length = norm(sums[at]!, sums[at + 1]!, sums[at + 2]!);
+    for (let d = 0; d < 3; d++) out[3 * i + d] = length > 1e-12 ? sums[at + d]! / length : g.normals[3 * i + d]!;
+  }
+  return out;
+}
+
+/** 🫧️ The outline shell of a geometry: every vertex pushed `offset` along its smoothed direction ({@link smoothedNormals}), so positions shared across a crease stay shared and the hull is watertight wherever the solid is; the normals are reversed and every triangle wound the other way, so the copy faces inward and a viewer that culls back faces draws only its rim behind the solid. */
+export function shellOf(g: Geometry, offset: number): Geometry {
+  const direction = smoothedNormals(g);
+  const positions = g.positions.map((v, i) => v + direction[i]! * offset);
+  const indices: number[] = [];
+  for (let t = 0; t < g.indices.length; t += 3) indices.push(g.indices[t]!, g.indices[t + 2]!, g.indices[t + 1]!);
+  return { positions, normals: g.normals.map((n) => -n), indices };
+}
+
 const primitiveOf = (acc: Accumulator): Primitive => ({
   mode: "triangles",
   material: acc.material,
+  ...(acc.shell ? { shell: true } : {}),
   positions: acc.positions,
   normals: acc.normals,
   ...(acc.joints ? { joints: acc.joints, weights: acc.weights! } : {}),
@@ -103,13 +167,25 @@ export async function tessellate(source: ModelDocument, quality: Quality, operat
       skinned.set(key, perMaterial);
       const acc = perMaterial.get(solid.material) ?? { material: solid.material, positions: [], normals: [], joints: [], weights: [], indices: [], solids: [] };
       perMaterial.set(solid.material, acc);
-      append(acc, solid.id, tessellateSolid(solid, quality, world.get(solid.node)!, operation), pace, joints, weights);
+      const geometry = tessellateSolid(solid, quality, world.get(solid.node)!, operation);
+      append(acc, solid.id, geometry, pace, joints, weights);
+      if (solid.shell !== undefined) {
+        const hull = perMaterial.get(solid.shell.material) ?? { material: solid.shell.material, shell: true as const, positions: [], normals: [], joints: [], weights: [], indices: [], solids: [] };
+        perMaterial.set(solid.shell.material, hull);
+        append(hull, `${solid.id}-hull`, shellOf(geometry, solid.shell.offsetM), pace, joints, weights);
+      }
     } else {
       const perNode = rigid.get(solid.node) ?? new Map<Slug, Accumulator>();
       rigid.set(solid.node, perNode);
       const acc = perNode.get(solid.material) ?? { material: solid.material, positions: [], normals: [], indices: [], solids: [] };
       perNode.set(solid.material, acc);
-      append(acc, solid.id, tessellateSolid(solid, quality, identity4(), operation), pace);
+      const geometry = tessellateSolid(solid, quality, identity4(), operation);
+      append(acc, solid.id, geometry, pace);
+      if (solid.shell !== undefined) {
+        const hull = perNode.get(solid.shell.material) ?? { material: solid.shell.material, shell: true as const, positions: [], normals: [], indices: [], solids: [] };
+        perNode.set(solid.shell.material, hull);
+        append(hull, `${solid.id}-hull`, shellOf(geometry, solid.shell.offsetM), pace);
+      }
     }
   }
   const usedMeshes = new Set(document.meshes.map((m) => m.id));

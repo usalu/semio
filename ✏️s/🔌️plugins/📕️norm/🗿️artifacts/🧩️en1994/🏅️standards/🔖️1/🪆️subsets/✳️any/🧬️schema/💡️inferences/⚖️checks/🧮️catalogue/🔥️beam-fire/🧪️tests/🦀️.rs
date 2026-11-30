@@ -29,10 +29,10 @@ fn slab_field_matches_the_numpy_replica_of_the_scheme() {
     for (k, field) in e.fields.iter().enumerate() {
         close(field.at(47, 0), [604.9405, 775.9448, 865.2680, 925.3858][k], 0.05);
         close(field.at(47, 7), [51.0465, 125.9835, 193.5142, 251.8618][k], 0.05);
-        close(field.row_mean(11), [25.9485, 60.2950, 105.4269, 150.4617][k], 0.05);
+        close(field.row_mean(10), [25.9485, 60.2950, 105.4269, 150.4617][k], 0.05);
         close(field.row_mean(14), [20.6310, 33.6077, 61.6792, 94.5969][k], 0.05);
         close(field.at(0, 0), [159.2500, 321.7296, 452.8111, 555.1054][k], 0.05);
-        close(e.points[k].rebar_c, field.row_mean(11), 1e-9);
+        close(e.points[k].rebar_c, field.row_mean(10), 1e-9);
     }
 }
 

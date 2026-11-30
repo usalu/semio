@@ -65,7 +65,7 @@ test("the texts exist in English and German with the same placeholders, and the 
 
 test("arguments: flags, paths after --, language, and every refusal is data in both languages",()=>{
  const parsed=typecheckArgumentsV1(["--json","--no-importers","--lang=de","a.ts","--","--odd.ts","a.ts"]);
- expect(parsed).toEqual({paths:["a.ts","--odd.ts"],json:true,dryRun:false,noImporters:true,allErrors:false,declarations:false,language:"de"});
+ expect(parsed).toEqual({paths:["a.ts","--odd.ts"],json:true,dryRun:false,noImporters:true,allErrors:false,declarations:false,local:false,language:"de"});
  expect(typecheckArgumentsV1(["--declarations"]).paths).toEqual([]);
  expect(refusal(()=>typecheckArgumentsV1([]))).toBe("usage");
  expect(refusal(()=>typecheckArgumentsV1(["--nope","a.ts"]))).toBe("option.unknown");
@@ -344,7 +344,7 @@ test("AMBIENT LAW programs: no program that `repo typecheck` composes for the pr
  const programFiles=(id:string,project:Readonly<{id:string;tsconfig:string}>,files:readonly string[])=>new Promise<string[]>(finish=>{
   const configuration=join(directory,id+".law.tsconfig.json");
   writeFileSync(configuration,typecheckConfigurationV1(root,project,files,directory));
-  const child=spawn("node",[join(root,policy.compiler.script),"-p",configuration,"--listFilesOnly"],{cwd:root,stdio:["ignore","pipe","pipe"],env:{...process.env,NO_COLOR:"1",NODE_OPTIONS:"--max-old-space-size=4096"}});
+  const child=spawn("node",[join(root,policy.compiler.script),"-p",configuration,"--listFilesOnly"],{cwd:root,stdio:["ignore","pipe","pipe"],env:{...process.env,NO_COLOR:"1",NODE_OPTIONS:"--max-old-space-size="+typecheckHeapMegabytesV1(policy)}});
   let out="",err="";
   child.stdout.on("data",chunk=>{out+=chunk;});
   child.stderr.on("data",chunk=>{err+=chunk;});

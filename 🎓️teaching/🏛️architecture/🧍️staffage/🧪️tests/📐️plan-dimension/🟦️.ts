@@ -22,7 +22,7 @@ beforeAll(async () => {
 function dimensionOf(viewpoint: Viewpoint): { quantity: string; value: number; label: string; spanMm: number } {
   const selector = { kind: "scale", scale: { denominator: DENOMINATOR } } as const;
   const state = evaluate(hob, { kind: "pose", pose: hob.presentation.defaultPose }, selector);
-  const o = defaultDepictionOptions("dark-line", "en", DENOMINATOR, viewpoint);
+  const o = defaultDepictionOptions("realistic", "dark-line", "en", DENOMINATOR, viewpoint);
   const svg = writeSvg(depict(state, { ...o, representation: selector, annotations: { ...o.annotations, legend: false } }));
   const document = new JSDOM(svg, { contentType: "image/svg+xml" }).window.document;
   const line = document.getElementById("dimension-line")!;

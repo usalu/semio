@@ -3167,6 +3167,82 @@
               ]
             },
             {
+              "kind": "poly",
+              "id": "boot-sole-l",
+              "bone": "foot-l",
+              "role": "body",
+              "z": 0.9998,
+              "filled": true,
+              "tone": 0.09,
+              "region": "boots",
+              "material": "leather-boot",
+              "points": [
+                [
+                  0.0788,
+                  -0.04089
+                ],
+                [
+                  0.04576,
+                  -0.06162
+                ],
+                [
+                  0.05108,
+                  -0.07009
+                ],
+                [
+                  0.16966,
+                  0.00434
+                ],
+                [
+                  0.16434,
+                  0.01281
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "w",
+                "z0": 0.084999,
+                "z1": 0.085003
+              }
+            },
+            {
+              "kind": "poly",
+              "id": "boot-heel-l",
+              "bone": "foot-l",
+              "role": "body",
+              "z": 0.9999,
+              "filled": true,
+              "tone": 0.09,
+              "region": "boots",
+              "material": "leather-boot",
+              "points": [
+                [
+                  0.05616,
+                  -0.0669
+                ],
+                [
+                  0.04287,
+                  -0.04573
+                ],
+                [
+                  -0.0215,
+                  -0.08613
+                ],
+                [
+                  -0.00821,
+                  -0.1073
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "w",
+                "z0": 0.084999,
+                "z1": 0.085003
+              }
+            },
+            {
               "id": "boot-toe-l",
               "bone": "toe-l",
               "role": "body",
@@ -3215,6 +3291,46 @@
                 ]
               ],
               "closed": true
+            },
+            {
+              "kind": "poly",
+              "id": "boot-toe-sole-l",
+              "bone": "toe-l",
+              "role": "body",
+              "z": 1.1998,
+              "filled": true,
+              "tone": 0.09,
+              "region": "boots",
+              "material": "leather-boot",
+              "points": [
+                [
+                  0.016,
+                  0.01
+                ],
+                [
+                  -0.012,
+                  0.01
+                ],
+                [
+                  -0.012,
+                  0
+                ],
+                [
+                  0.0585,
+                  0
+                ],
+                [
+                  0.0585,
+                  0.01
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "w",
+                "z0": 0.084999,
+                "z1": 0.085003
+              }
             },
             {
               "id": "boot-shaft-l",
@@ -4558,6 +4674,42 @@
             },
             {
               "kind": "poly",
+              "id": "boot-sole-r",
+              "bone": "foot-r",
+              "role": "body",
+              "z": 2.7998,
+              "filled": true,
+              "tone": 0.13,
+              "region": "boots",
+              "material": "leather-boot",
+              "points": [
+                [
+                  0.16966,
+                  0.00434
+                ],
+                [
+                  0.16434,
+                  0.01281
+                ],
+                [
+                  0.04576,
+                  -0.06162
+                ],
+                [
+                  0.05108,
+                  -0.07009
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "w",
+                "z0": -0.085003,
+                "z1": -0.084999
+              }
+            },
+            {
+              "kind": "poly",
               "id": "boot-heel-r",
               "bone": "foot-r",
               "role": "body",
@@ -4641,6 +4793,42 @@
                 ]
               ],
               "closed": true
+            },
+            {
+              "kind": "poly",
+              "id": "boot-toe-sole-r",
+              "bone": "toe-r",
+              "role": "body",
+              "z": 2.9998,
+              "filled": true,
+              "tone": 0.13,
+              "region": "boots",
+              "material": "leather-boot",
+              "points": [
+                [
+                  -0.012,
+                  0
+                ],
+                [
+                  0.0585,
+                  0
+                ],
+                [
+                  0.0585,
+                  0.01
+                ],
+                [
+                  -0.012,
+                  0.01
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "w",
+                "z0": -0.085003,
+                "z1": -0.084999
+              }
             },
             {
               "id": "boot-shaft-r",
@@ -39493,8 +39681,8 @@
         },
         "decisions": {
           "silhouette": {
-            "en": "Every filled shape is the true orthographic outline of the 1:50 model in the standing pose, per bone. The handler: head with the bob and sunglasses, the short denim jacket, sleeves, both hands relaxed, the left one closed on the grip of the harness handle at hip height, jeans, Chelsea boots, the bag at the right hip. The guide dog on her left: a Labrador of 0.57 m at the withers, standing square, drawn from the labrador-dog drawing of this scale, with the dark girth of the harness behind the elbows and the rigid handle rising from the top of the girth to her hand. In the side elevation the dog is seen beyond the handler, in the front elevation beside her, in the plan to her left; arms, hands and the handle are solids of their side profile and follow every pose. Drawn as the lofts of their body solids, one definition for the three views: boot-l, boot-r, dog-near-hock, hand-r, hand-l-finger-1, hand-l-finger-2, hand-l-finger-1-mid, hand-l-finger-2-mid, hand-l, dog-far-hock. Drawn as the outline of their body solids in the default pose: boot-heel-l (front elevation), boot-sole-l (front elevation), boot-heel-r (front elevation), boot-sole-r (front elevation), boot-heel-r (side elevation).",
-            "de": "Jede gefüllte Form ist der wahre Normalriss des 1:50-Modells in der Standpose, je Knochen. Die führende Person: Kopf mit Bob und Sonnenbrille, die kurze Jeansjacke, Ärmel, beide Hände locker, die linke am Griff des Geschirrbügels in Hüfthöhe, Jeans, Chelsea-Stiefel, die Tasche an der rechten Hüfte. Der Führhund zu ihrer Linken: ein Labrador von 0,57 m Widerristhöhe, im geschlossenen Stand, aus der Labrador-Zeichnung dieses Maßstabs, mit dem dunklen Brustgurt des Geschirrs hinter den Ellbogen und dem starren Bügel, der vom Gurt zu ihrer Hand aufsteigt. In der Seitenansicht liegt der Hund hinter der Person, in der Vorderansicht neben ihr, im Grundriss links von ihr; Arme, Hände und der Bügel sind Körper ihres Seitenprofils und folgen jeder Pose. Als Lofts ihrer Körper gezeichnet, eine Definition für die drei Ansichten: boot-l, boot-r, dog-near-hock, hand-r, hand-l-finger-1, hand-l-finger-2, hand-l-finger-1-mid, hand-l-finger-2-mid, hand-l, dog-far-hock. Als Umriss ihrer Körper in der Grundhaltung gezeichnet: boot-heel-l (Vorderansicht), boot-sole-l (Vorderansicht), boot-heel-r (Vorderansicht), boot-sole-r (Vorderansicht), boot-heel-r (Seitenansicht)."
+            "en": "Every filled shape is the true orthographic outline of the 1:50 model in the standing pose, per bone. The handler: head with the bob and sunglasses, the short denim jacket, sleeves, both hands relaxed, the left one closed on the grip of the harness handle at hip height, jeans, Chelsea boots, the bag at the right hip. The guide dog on her left: a Labrador of 0.57 m at the withers, standing square, drawn from the labrador-dog drawing of this scale, with the dark girth of the harness behind the elbows and the rigid handle rising from the top of the girth to her hand. In the side elevation the dog is seen beyond the handler, in the front elevation beside her, in the plan to her left; arms, hands and the handle are solids of their side profile and follow every pose. Drawn as the lofts of their body solids, one definition for the three views: boot-l, boot-r, dog-near-hock, hand-r, hand-l-finger-1, hand-l-finger-2, hand-l-finger-1-mid, hand-l-finger-2-mid, hand-l, dog-far-hock. Drawn as the outline of their body solids in the default pose: boot-heel-l (front elevation), boot-sole-l (front elevation), boot-heel-r (front elevation), boot-sole-r (front elevation), boot-heel-r (side elevation), boot-heel-l (side elevation), boot-sole-r (side elevation), boot-sole-l (side elevation), boot-toe-sole-r (side elevation), boot-toe-sole-l (side elevation).",
+            "de": "Jede gefüllte Form ist der wahre Normalriss des 1:50-Modells in der Standpose, je Knochen. Die führende Person: Kopf mit Bob und Sonnenbrille, die kurze Jeansjacke, Ärmel, beide Hände locker, die linke am Griff des Geschirrbügels in Hüfthöhe, Jeans, Chelsea-Stiefel, die Tasche an der rechten Hüfte. Der Führhund zu ihrer Linken: ein Labrador von 0,57 m Widerristhöhe, im geschlossenen Stand, aus der Labrador-Zeichnung dieses Maßstabs, mit dem dunklen Brustgurt des Geschirrs hinter den Ellbogen und dem starren Bügel, der vom Gurt zu ihrer Hand aufsteigt. In der Seitenansicht liegt der Hund hinter der Person, in der Vorderansicht neben ihr, im Grundriss links von ihr; Arme, Hände und der Bügel sind Körper ihres Seitenprofils und folgen jeder Pose. Als Lofts ihrer Körper gezeichnet, eine Definition für die drei Ansichten: boot-l, boot-r, dog-near-hock, hand-r, hand-l-finger-1, hand-l-finger-2, hand-l-finger-1-mid, hand-l-finger-2-mid, hand-l, dog-far-hock. Als Umriss ihrer Körper in der Grundhaltung gezeichnet: boot-heel-l (Vorderansicht), boot-sole-l (Vorderansicht), boot-heel-r (Vorderansicht), boot-sole-r (Vorderansicht), boot-heel-r (Seitenansicht), boot-heel-l (Seitenansicht), boot-sole-r (Seitenansicht), boot-sole-l (Seitenansicht), boot-toe-sole-r (Seitenansicht), boot-toe-sole-l (Seitenansicht)."
           },
           "retained": {
             "en": "Handler: lenses and frame, chest pockets, buttons, placket, waistband and yoke lines, mouth line, bag flap and clasp. Dog: toes, eyes, nose leather, ears and tongue as in labrador-dog 1:50. Harness: girth, handle and its padded grip.",

@@ -76,7 +76,7 @@ pub fn create_cad_app() -> semio_plugin::AppDefinition {
             .app_command("rotateSelection", LocalizedLabel::native("Rotate Selection", "Auswahl drehen"), "document", semio_plugin::ActionKind::Mutation)
             .app_command("scaleSelection", LocalizedLabel::native("Scale Selection", "Auswahl skalieren"), "document", semio_plugin::ActionKind::Mutation)
             .app_command("applyTransformation", LocalizedLabel::native("Apply Transformation", "Transformation anwenden"), "document", semio_plugin::ActionKind::Mutation)
-            .mutation("importCadFile", LocalizedLabel::native("Import CAD File", "CAD-Datei importieren"))
+            .action_with(ActionDefinition::bounded_catalog("importCadFile", LocalizedLabel::native("Import CAD File Content", "CAD-Dateiinhalt importieren"), ActionKind::Mutation).in_palette(false))
             .command(CommandDefinition::bounded_catalog("patchCadPlayReference", LocalizedLabel::native("Patch Reference", "Referenz aktualisieren"), "document", ActionKind::Mutation).with_in_palette(false))
             .command(cad_reference_flag_command("setReferenceHidden", "hidden", LocalizedLabel::native("Set Reference Hidden", "Referenz verborgen festlegen"), LocalizedLabel::native("Hidden", "Verborgen")))
             .command(cad_reference_flag_command("setReferenceLocked", "locked", LocalizedLabel::native("Set Reference Locked", "Referenz gesperrt festlegen"), LocalizedLabel::native("Locked", "Gesperrt")))
@@ -102,7 +102,7 @@ pub fn create_cad_app() -> semio_plugin::AppDefinition {
             .shell_action("saveSelected", LocalizedLabel::native("Save Selected", "Auswahl speichern"))
             .app_command("saveInPlay", LocalizedLabel::native("Save In Play", "Im Play speichern"), "transfer", semio_plugin::ActionKind::Shell)
             .shell_action("saveCurrent", LocalizedLabel::native("Save Current", "Aktuelles speichern"))
-            .app_command("loadRawRequest", LocalizedLabel::native("Load Raw Request", "Rohdaten laden"), "transfer", semio_plugin::ActionKind::Shell)
+            .app_command("loadRawRequest", LocalizedLabel::native("Import CAD File", "CAD-Datei importieren"), "transfer", semio_plugin::ActionKind::Shell)
             .action_args("saveCurrent", vec![ActionArgDef::select("format", LocalizedLabel::native("Format", "Format"), vec![
                 ActionArgOption::new("step", LocalizedLabel::native("STEP", "STEP")),
                 ActionArgOption::new("obj", LocalizedLabel::native("OBJ", "OBJ")),
@@ -132,7 +132,8 @@ pub fn create_cad_app() -> semio_plugin::AppDefinition {
             .action_use_when("saveCurrent", vec!["export the model as step".into(), "download this as an obj".into()])
             .action_describe("saveSelected", LocalizedLabel::native("Exports only the selected objects to a downloadable CAD file.", "Exportiert nur die ausgewählten Objekte als herunterladbare CAD-Datei."))
             .action_describe("saveInPlay", LocalizedLabel::native("Writes the current model back into the playground document it was opened from.", "Schreibt das aktuelle Modell in das Playground-Dokument zurück, aus dem es geöffnet wurde."))
-            .action_describe("loadRawRequest", LocalizedLabel::native("Asks the host to open a raw geometry file and load it into the model.", "Fordert den Host auf, eine Rohgeometriedatei zu öffnen und in das Modell zu laden."))
+            .action_describe("loadRawRequest", LocalizedLabel::native("Opens a file chooser for a STEP, OBJ, STL, GLB, DWG or spatial scene file and imports it: a scene replaces the document, a single object is inserted into the addressed window.", "Öffnet eine Dateiauswahl für eine STEP-, OBJ-, STL-, GLB-, DWG- oder Raumszenen-Datei und importiert sie: eine Szene ersetzt das Dokument, ein einzelnes Objekt wird in das adressierte Fenster eingefügt."))
+            .action_use_when("loadRawRequest", vec!["import a cad file".into(), "open a step file".into(), "eine cad-datei importieren".into()])
             .action_describe("patchCadPlayReference", LocalizedLabel::native("Sets one named property of one reference in the model's play definition — its target, placement or parameter.", "Setzt eine benannte Eigenschaft einer Referenz in der Play-Definition des Modells — Ziel, Platzierung oder Parameter."))
             .action_describe("setReferenceHidden", LocalizedLabel::native("Sets one reference overlay hidden or shown, to exactly the value passed; repeating it changes nothing.", "Verbirgt eine Referenzüberlagerung oder zeigt sie, genau nach dem übergebenen Wert; eine Wiederholung ändert nichts."))
             .action_describe("setReferenceLocked", LocalizedLabel::native("Sets one reference overlay locked or unlocked, to exactly the value passed; repeating it changes nothing.", "Sperrt eine Referenzüberlagerung oder entsperrt sie, genau nach dem übergebenen Wert; eine Wiederholung ändert nichts."))

@@ -14,7 +14,7 @@
  * @see ../📤️export/🖼️svg/🟦️.ts — SVG serialisation
  * @see ../🔗️contracts/🟦️.ts — {@link DepictionOptions}, {@link DrawingScene}, {@link ModelScene}
  */
-import type { Language, PlanarViewpoint, Text, Viewpoint } from "../../🧬️schema/🟦️.ts";
+import type { Language, PlanarViewpoint, StyleId, Text, Viewpoint } from "../../🧬️schema/🟦️.ts";
 import { VIEWS, type AxonometricKind, type AxonometricSpec, type DepictionCommon, type DepictionOptions, type TextlessDepiction, type TextualDepiction, type DrawingScene, type EvaluatedState, type FlowField, type EvaluationQuery, type JobControl, type Legend, type ModelLayer, type ModelScene, type Point, type RepresentationResolution, type StructuralResult, type ThermalField, type TransportField, type View } from "../🔗️contracts/🟦️.ts";
 import { LABEL_TEXT_MM, mmPerMetre } from "../📐️units/🟦️.ts";
 import { DEFAULT_PRINT_PROFILE, requireDrawable, resolveRepresentation, resolveSymbol } from "../🖨️representation/🟦️.ts";
@@ -27,6 +27,8 @@ import { type DimensionExtent, dimensionLine, legendBlock, scaleBar, titleBlock 
 import { Canvas, type Ctx, Labels, labelBudget } from "./🧱️canvas/🟦️.ts";
 import { type DiagramKind, diagramPolygons, forceList, forcesView, momentsView, peakOf } from "./🏗️structural-view/🟦️.ts";
 import { type Theme, THEMES, toneColour, tx } from "./🖍️palette/🟦️.ts";
+import { StyleError } from "./🎭️style/🚫️error/🟦️.ts";
+import { drawStyled, styledColours } from "./🎭️style/🟦️.ts";
 import { type AnalyticView, type Prepared, type Shared, type Source, baseStyle, drawShapes, outlineRuns, prepare, selectRoles, sharedOf, sourceOf, themeOf } from "./🧩️shapes/🟦️.ts";
 import { arrowOutline, commandsOf } from "./📐️geometry/🟦️.ts";
 import { ViewMissingError, axonometricCamera, project, projectionOf } from "./🔭️views/🟦️.ts";
@@ -39,6 +41,8 @@ import { type ModelFlow, flowModelLayers } from "./🌊️flow-view/📐️model
 import * as portable from "../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🧮️math/🎯️portable/🟦️.ts";
 
 const GROUND_OVERHANG_M = 0.3;
+
+const ANALYTIC_VIEWS: readonly View[] = ["thermal", "forces", "moments"];
 
 type AxonometricModule = typeof import("./🧊️axonometric/🟦️.ts");
 
@@ -109,9 +113,9 @@ export const AXONOMETRIC_NAMES = {
 } as const satisfies Record<AxonometricKind, ReturnType<typeof tx>>;
 
 /** 🎛️ Sensible options for a view at a scale denominator under the default print profile, drawing the representation authored for that scale; the language has no default and must be named. */
-export function defaultDepictionOptions(view: View, language: Language, denominator = 100, viewpoint: Viewpoint = "elevation", theme?: Theme): DepictionCommon & TextualDepiction {
+export function defaultDepictionOptions(style: StyleId, view: View, language: Language, denominator = 100, viewpoint: Viewpoint = "elevation", theme?: Theme): DepictionCommon & TextualDepiction {
   return {
-    ...commonOptions(view, denominator, viewpoint, theme),
+    ...commonOptions(style, view, denominator, viewpoint, theme),
     language,
     annotations: { dimensions: true, scaleBar: true, legend: true, labels: true, ground: true },
     diagrams: { axial: false, shear: false, moment: true, freeBody: true },
@@ -119,16 +123,17 @@ export function defaultDepictionOptions(view: View, language: Language, denomina
 }
 
 /** 🤐️ Sensible options for a depiction that renders no text, such as a cast of figures: it names no language because it needs none, and only the ground line remains as annotation. */
-export function textlessDepictionOptions(view: View, denominator = 100, viewpoint: Viewpoint = "elevation", theme?: Theme): DepictionCommon & TextlessDepiction {
+export function textlessDepictionOptions(style: StyleId, view: View, denominator = 100, viewpoint: Viewpoint = "elevation", theme?: Theme): DepictionCommon & TextlessDepiction {
   return {
-    ...commonOptions(view, denominator, viewpoint, theme),
+    ...commonOptions(style, view, denominator, viewpoint, theme),
     annotations: { dimensions: false, scaleBar: false, legend: false, labels: false, ground: true },
     diagrams: { axial: false, shear: false, moment: true, freeBody: false },
   };
 }
 
-function commonOptions(view: View, denominator: number, viewpoint: Viewpoint, theme: Theme | undefined): DepictionCommon {
+function commonOptions(style: StyleId, view: View, denominator: number, viewpoint: Viewpoint, theme: Theme | undefined): DepictionCommon {
   return {
+    style,
     view,
     viewpoint,
     scale: { denominator },
@@ -155,7 +160,15 @@ function requireLanguage(options: DepictionOptions): Language {
 /** 🧮️ The analyses the analytic views read; absent ones are solved on demand. */
 export type Analysis = { readonly thermal?: ThermalField; readonly structure?: StructuralResult; readonly transport?: TransportField };
 
+function checkStyle(state: EvaluatedState, options: DepictionOptions): void {
+  const mine: StyleId = state.styled?.style.id ?? "realistic";
+  if (mine !== options.style) throw new StyleError("style-mismatch", options.style, `${mine === "realistic" ? "the realistic asset" : `the style "${mine}"`}`);
+  if (options.style === "realistic") return;
+  if (ANALYTIC_VIEWS.includes(options.view)) throw new StyleError("style-analytic-view", options.style, options.view);
+}
+
 function checkState(state: EvaluatedState, options: DepictionOptions, resolution: Extract<RepresentationResolution, { readonly kind: "authored" | "symbol" }>): void {
+  checkStyle(state, options);
   const mine = state.representation;
   const fail = (): never => {
     throw new Error(`the state of "${state.asset.id}" was evaluated with a different representation than the options ask for; evaluate(asset, query, options.representation)`);
@@ -233,7 +246,7 @@ function* depictSteps(state: EvaluatedState, options: DepictionOptions, analysis
   checkState(state, options, resolution);
   const k = mmPerMetre(options.scale);
   const theme = themeOf(options.view, options.theme);
-  const colours = THEMES[theme];
+  const colours = state.styled === undefined ? THEMES[theme] : styledColours(state.styled, theme);
   const camera = options.viewpoint === "axonometric" ? axonometricCamera(options.axonometric) : undefined;
   const loopS = (options.flow?.length ?? 0) > 0 && options.flowDetail?.loopS === undefined ? flowLoopS(state) : undefined;
   const ctx: Ctx = { state, options: loopS === undefined ? options : { ...options, flowDetail: { ...options.flowDetail, loopS } }, get language(): Language { return requireLanguage(options); }, k, theme, colours, paper: (p: Point) => ({ x: p.x * k, y: -p.y * k }), labels: new Labels(), ...(camera ? { camera } : {}) };
@@ -272,7 +285,8 @@ function* depictSteps(state: EvaluatedState, options: DepictionOptions, analysis
       : options.view === "moments" ? momentsView(ctx, shapes, structure!)
       : null;
 
-    drawShapes(canvas, ctx, shapes, shared, analytic ? analytic.styleOf : baseStyle(options.view, theme, options.scale.denominator <= 100), options.view.endsWith("-line"));
+    if (state.styled === undefined) drawShapes(canvas, ctx, shapes, shared, analytic ? analytic.styleOf : baseStyle(options.view, theme, options.scale.denominator <= 100), options.view.endsWith("-line"));
+    else drawStyled(canvas, ctx, shapes, shared, state.styled, viewpoint);
     analytic?.overlay(canvas);
   }
   if ((options.viewpoint === "elevation" || options.viewpoint === "plan") && metric && options.annotations.labels && options.scale.denominator <= SECTION_MARKER_MAX_DENOMINATOR && resolution.kind === "authored" && resolution.representation.sections !== undefined) drawSectionMarkers(canvas, ctx, resolution.representation.sections, b, options.viewpoint);
@@ -322,7 +336,7 @@ function* depictSteps(state: EvaluatedState, options: DepictionOptions, analysis
     background: options.transparent ? null : colours.background,
     layers: done.layers,
     legends,
-    metadata: { asset: state.asset.id, title: state.asset.title, query: state.query, timeS: state.timeS, view: options.view, viewpoint: options.viewpoint, scale: options.scale, resolution: resolution.kind, omittedValues: omitted, fidelity: resolution.kind === "authored" || resolution.symbol.semantics === "true-extent" ? "physical" : "conventional-symbol", representation: state.representation, profile: options.profile.id, paperUnits: "mm", modelUnits: "m", mmPerMetre: k, origin: { xMm: done.origin.x, yMm: done.origin.y }, ...(camera ? { projection: projectionOf(camera) } : {}) },
+    metadata: { asset: state.asset.id, title: state.asset.title, query: state.query, timeS: state.timeS, view: options.view, viewpoint: options.viewpoint, scale: options.scale, resolution: resolution.kind, omittedValues: omitted, fidelity: resolution.kind === "authored" || resolution.symbol.semantics === "true-extent" ? "physical" : "conventional-symbol", style: options.style, representation: state.representation, profile: options.profile.id, paperUnits: "mm", modelUnits: "m", mmPerMetre: k, origin: { xMm: done.origin.x, yMm: done.origin.y }, ...(camera ? { projection: projectionOf(camera) } : {}) },
   };
 }
 
@@ -404,7 +418,7 @@ function axonometricModelScene(state: EvaluatedState, options: Omit<ModelSceneOp
   const representation = state.representation;
   if (representation.kind !== "scale") throw new ViewMissingError(state.asset.id, "axonometric");
   const result = options.analysis?.structure;
-  const base = defaultDepictionOptions(result ? "forces" : "light-line", "en", representation.requested, "axonometric", "light");
+  const base = defaultDepictionOptions("realistic", result ? "forces" : "light-line", "en", representation.requested, "axonometric", "light");
   const drawing: DepictionOptions = { ...base, ...(options.axonometric ? { axonometric: options.axonometric } : {}), representation: { kind: "scale", scale: { denominator: representation.requested } }, annotations: { ...base.annotations, ground: true } };
   const camera = axonometricCamera(options.axonometric);
   const source = sourceOf(state);

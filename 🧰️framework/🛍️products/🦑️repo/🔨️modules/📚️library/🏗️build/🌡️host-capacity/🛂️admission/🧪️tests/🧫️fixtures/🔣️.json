@@ -1,0 +1,426 @@
+{
+ "version": 1,
+ "ungated": [
+  {
+   "command": "inputs",
+   "reason": "a read of the planned graph through the host service; the service holds the capacity"
+  },
+  {
+   "command": "service",
+   "reason": "the host service is a resident process with its own admission, never a grant of a command"
+  },
+  {
+   "command": "remote-execution",
+   "reason": "serve and workers are resident services; status and cancel are queries"
+  },
+  {
+   "command": "session",
+   "reason": "agent sessions are records of the registry, no work"
+  }
+ ],
+ "rows": [
+  {
+   "name": "cache gc is admitted and never refused by the disk admission",
+   "args": [
+    "cache",
+    "gc",
+    "--reclaim=40GiB"
+   ],
+   "expect": {
+    "operation": "command",
+    "disk": false
+   }
+  },
+  {
+   "name": "cache gc dry run is admitted too",
+   "args": [
+    "cache",
+    "gc",
+    "--dry-run"
+   ],
+   "expect": {
+    "operation": "command",
+    "disk": false
+   }
+  },
+  {
+   "name": "cache verify is admitted without the disk admission",
+   "args": [
+    "cache",
+    "verify"
+   ],
+   "expect": {
+    "operation": "command",
+    "disk": false
+   }
+  },
+  {
+   "name": "cache dedupe is admitted without the disk admission",
+   "args": [
+    "cache",
+    "dedupe"
+   ],
+   "expect": {
+    "operation": "command",
+    "disk": false
+   }
+  },
+  {
+   "name": "cache cas is admitted without the disk admission",
+   "args": [
+    "cache",
+    "cas"
+   ],
+   "expect": {
+    "operation": "command",
+    "disk": false
+   }
+  },
+  {
+   "name": "cache clear is admitted without the disk admission",
+   "args": [
+    "cache",
+    "clear"
+   ],
+   "expect": {
+    "operation": "command",
+    "disk": false
+   }
+  },
+  {
+   "name": "cache status is light",
+   "args": [
+    "cache",
+    "status"
+   ],
+   "expect": null
+  },
+  {
+   "name": "cache alone is light",
+   "args": [
+    "cache"
+   ],
+   "expect": null
+  },
+  {
+   "name": "cache with an unknown subcommand is light",
+   "args": [
+    "cache",
+    "bogus"
+   ],
+   "expect": null
+  },
+  {
+   "name": "preflight is admitted without the disk admission",
+   "args": [
+    "preflight"
+   ],
+   "expect": {
+    "operation": "command",
+    "disk": false
+   }
+  },
+  {
+   "name": "reset is admitted without the disk admission",
+   "args": [
+    "reset"
+   ],
+   "expect": {
+    "operation": "command",
+    "disk": false
+   }
+  },
+  {
+   "name": "tools setup is admitted with the disk admission",
+   "args": [
+    "tools",
+    "setup",
+    "all"
+   ],
+   "expect": {
+    "operation": "command",
+    "disk": true
+   }
+  },
+  {
+   "name": "tools exec is admitted with the disk admission",
+   "args": [
+    "tools",
+    "exec",
+    "bun",
+    "--",
+    "test"
+   ],
+   "expect": {
+    "operation": "command",
+    "disk": true
+   }
+  },
+  {
+   "name": "tools list is light",
+   "args": [
+    "tools",
+    "list"
+   ],
+   "expect": null
+  },
+  {
+   "name": "tools verify is light",
+   "args": [
+    "tools",
+    "verify"
+   ],
+   "expect": null
+  },
+  {
+   "name": "remote-cache gc is admitted",
+   "args": [
+    "remote-cache",
+    "gc"
+   ],
+   "expect": {
+    "operation": "command",
+    "disk": false
+   }
+  },
+  {
+   "name": "remote-cache rotate is admitted",
+   "args": [
+    "remote-cache",
+    "rotate"
+   ],
+   "expect": {
+    "operation": "command",
+    "disk": false
+   }
+  },
+  {
+   "name": "remote-cache serve stays a service",
+   "args": [
+    "remote-cache",
+    "serve"
+   ],
+   "expect": null
+  },
+  {
+   "name": "remote-cache status is light",
+   "args": [
+    "remote-cache",
+    "status"
+   ],
+   "expect": null
+  },
+  {
+   "name": "incremental prepare is admitted",
+   "args": [
+    "incremental",
+    "prepare"
+   ],
+   "expect": {
+    "operation": "command",
+    "disk": true
+   }
+  },
+  {
+   "name": "incremental run is admitted",
+   "args": [
+    "incremental",
+    "run"
+   ],
+   "expect": {
+    "operation": "command",
+    "disk": true
+   }
+  },
+  {
+   "name": "concurrency run is admitted",
+   "args": [
+    "concurrency",
+    "run"
+   ],
+   "expect": {
+    "operation": "command",
+    "disk": true
+   }
+  },
+  {
+   "name": "conformance run is admitted",
+   "args": [
+    "conformance",
+    "run"
+   ],
+   "expect": {
+    "operation": "command",
+    "disk": true
+   }
+  },
+  {
+   "name": "units run is admitted",
+   "args": [
+    "units",
+    "run"
+   ],
+   "expect": {
+    "operation": "command",
+    "disk": true
+   }
+  },
+  {
+   "name": "units emit is admitted",
+   "args": [
+    "units",
+    "emit"
+   ],
+   "expect": {
+    "operation": "command",
+    "disk": true
+   }
+  },
+  {
+   "name": "units exec is admitted",
+   "args": [
+    "units",
+    "exec"
+   ],
+   "expect": {
+    "operation": "command",
+    "disk": true
+   }
+  },
+  {
+   "name": "bench run is admitted",
+   "args": [
+    "bench",
+    "run"
+   ],
+   "expect": {
+    "operation": "command",
+    "disk": true
+   }
+  },
+  {
+   "name": "bench acceptance is admitted",
+   "args": [
+    "bench",
+    "acceptance"
+   ],
+   "expect": {
+    "operation": "command",
+    "disk": true
+   }
+  },
+  {
+   "name": "bench latency is admitted",
+   "args": [
+    "bench",
+    "latency"
+   ],
+   "expect": {
+    "operation": "command",
+    "disk": true
+   }
+  },
+  {
+   "name": "incremental list is light",
+   "args": [
+    "incremental",
+    "list"
+   ],
+   "expect": null
+  },
+  {
+   "name": "incremental plan is light",
+   "args": [
+    "incremental",
+    "plan"
+   ],
+   "expect": null
+  },
+  {
+   "name": "incremental discard is light",
+   "args": [
+    "incremental",
+    "discard"
+   ],
+   "expect": null
+  },
+  {
+   "name": "concurrency list is light",
+   "args": [
+    "concurrency",
+    "list"
+   ],
+   "expect": null
+  },
+  {
+   "name": "conformance plan is light",
+   "args": [
+    "conformance",
+    "plan"
+   ],
+   "expect": null
+  },
+  {
+   "name": "units plan is light",
+   "args": [
+    "units",
+    "plan"
+   ],
+   "expect": null
+  },
+  {
+   "name": "bench list is light",
+   "args": [
+    "bench",
+    "list"
+   ],
+   "expect": null
+  },
+  {
+   "name": "bench compare is light",
+   "args": [
+    "bench",
+    "compare"
+   ],
+   "expect": null
+  },
+  {
+   "name": "a command the policy names itself is left to the policy",
+   "args": [
+    "run",
+    "x:y"
+   ],
+   "expect": null
+  },
+  {
+   "name": "dependencies is left to the policy",
+   "args": [
+    "dependencies",
+    "sync"
+   ],
+   "expect": null
+  },
+  {
+   "name": "service host is light",
+   "args": [
+    "service",
+    "host",
+    "status"
+   ],
+   "expect": null
+  },
+  {
+   "name": "session is light",
+   "args": [
+    "session",
+    "status"
+   ],
+   "expect": null
+  },
+  {
+   "name": "no arguments is light",
+   "args": [],
+   "expect": null
+  }
+ ]
+}

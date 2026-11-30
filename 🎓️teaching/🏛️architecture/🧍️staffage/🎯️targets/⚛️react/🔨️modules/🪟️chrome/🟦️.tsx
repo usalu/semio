@@ -152,12 +152,12 @@ const FIELD = "min-w-0 flex-1 gap-double px-double py-single";
 const FIELD_LABEL = cn(LABEL_TEXT, "shrink-0");
 
 /** 🔽️ A native select with a visible label: one cell of a row, the label inside the cell. */
-export function SelectField<T extends string>(props: { readonly label: string; readonly value: T; readonly options: readonly { readonly value: T; readonly label: string }[]; readonly onChange: (value: T) => void; readonly className?: string; readonly disabled?: boolean }): ReactElement {
+export function SelectField<T extends string>(props: { readonly label: string; readonly value: T; readonly options: readonly { readonly value: T; readonly label: string; readonly disabled?: boolean }[]; readonly onChange: (value: T) => void; readonly className?: string; readonly disabled?: boolean }): ReactElement {
   return (
     <SharedBorderRowField data-staffage-select="" label={<span className={FIELD_LABEL}>{props.label}</span>} className={cn(FIELD, props.className)}>
       <select aria-label={props.label} value={props.value} disabled={props.disabled} onChange={(event) => props.onChange(event.target.value as T)} className="min-w-0 bg-transparent text-xs text-foreground">
         {props.options.map((option) => (
-          <option key={option.value} value={option.value}>
+          <option key={option.value} value={option.value} disabled={option.disabled}>
             {option.label}
           </option>
         ))}

@@ -100,7 +100,7 @@ fn the_mounted_actions_tree_keeps_fixed_rows_clips_the_terminal_row_and_scrolls_
     let scroll_delta = fixture["scrollDeltaPx"].as_f64().expect("scroll delta") as f32;
     let mut shell = dense_actions_shell();
     SessionCtx::of(&mut shell).sync_dock_tabs();
-    shell.dock.toggle_window_pane_chip("pane-top", WindowPaneChip::Actions, &shell.surfaces, &mut shell.docs, &mut shell.windows);
+    shell.dock.toggle_window_pane_chip("pane-top", WindowPaneChip::Actions, &shell.surfaces, &mut shell.docs, &mut shell.windows, false);
     let windows = vec!["pane-top".to_string(), "pane-perspective".to_string()];
     let mut faults = Vec::new();
     WindowActionsCtx::of(&mut shell).refresh_window_action_panes(&windows, &mut faults).expect("dense Actions pane documents publish");

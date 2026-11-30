@@ -1,0 +1,32 @@
+{
+  "$schema": "../../../🧬️schema/🎭️style/🔣️.json",
+  "version": "semio.staffage-style/v1",
+  "style": {
+    "id": "goofy",
+    "title": {"en": "Goofy", "de": "Goofy"},
+    "summary": {"en": "Rubber-hose cartoon, pure joy: one thick round brush contour without inner hierarchy, flat saturated primaries and a single shadow tone; heads and tops are big (people one third head), limbs are ink noodles ending in cream mitten gloves and bulbous shoes, every form is a round blob and nothing has a sharp corner.", "de": "Gummischlauch-Cartoon, pure Freude: eine dicke runde Pinselkontur ohne Binnenhierarchie, flächige gesättigte Grundfarben und ein einziger Schattenton; Köpfe und Kronen sind groß (Menschen ein Drittel Kopf), Glieder sind Tuschenudeln mit cremefarbenen Fäustlingen und Knubbelschuhen, jede Form ist ein runder Klecks und nichts hat eine scharfe Ecke."},
+    "rendition": "file",
+    "envelope": {"tolerance": 0.25},
+    "pens": {
+      "50": {"body": 0.2, "detail": 0.2, "texture": 0.2, "glazing": 0.2, "ground": 0.2}
+    },
+    "hatches": [],
+    "swatches": {
+      "cherry": {"title": {"en": "Cherry red", "de": "Kirschrot"}, "light": "#e5002d", "dark": "#d61f47", "treated": true},
+      "sunflower": {"title": {"en": "Sunflower yellow", "de": "Sonnenblumengelb"}, "light": "#ffc81e", "dark": "#e0a500", "treated": true},
+      "sky": {"title": {"en": "Sky blue", "de": "Himmelblau"}, "light": "#2fa8f0", "dark": "#1f8fd6", "treated": true},
+      "grass": {"title": {"en": "Grass green", "de": "Grasgrün"}, "light": "#3fbf4a", "dark": "#2fa23c", "treated": true},
+      "cream": {"title": {"en": "Off-white cream", "de": "Cremeweiß"}, "light": "#fff6e0", "dark": "#c7b48c", "treated": true},
+      "ink": {"title": {"en": "Ink", "de": "Tusche"}, "light": "#1b1622", "dark": "#fff6e0", "treated": true},
+      "shade": {"title": {"en": "Cocoa shadow", "de": "Kakaoschatten"}, "light": "#8c6a55", "dark": "#7d5f4c", "treated": true}
+    },
+    "ink": {"light": "#1b1622", "dark": "#fff6e0"},
+    "paper": {"light": "#fffdf5", "dark": "#17131f"},
+    "paint": {
+      "fill": {"kind": "flat"},
+      "outline": {"factor": 2.5, "cap": "round", "join": "round", "texture": "brush"},
+      "light": {"azimuthDeg": 135}
+    },
+    "look": {"shading": "unlit", "roughness": 1, "metallic": 0, "outline": {"widthMm": 0.5}}
+  }
+}

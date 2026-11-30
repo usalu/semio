@@ -1,6 +1,6 @@
 {
   "historyShape": "Document",
-  "maximumHeaderCopyBytes": 32768,
+  "maximumHeaderCopyBytes": 1048576,
   "phases": [
     "InitialPack",
     "AwaitEnvelope",

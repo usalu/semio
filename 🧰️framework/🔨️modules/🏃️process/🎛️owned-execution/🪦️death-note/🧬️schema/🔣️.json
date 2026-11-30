@@ -24,7 +24,8 @@
           "-1073741801": "STATUS_NO_MEMORY",
           "-1073741818": "STATUS_IN_PAGE_ERROR"
         },
-        "windowsDumpDirectory": "CrashDumps"
+        "windowsDumpDirectory": "CrashDumps",
+        "stopRequestWindowMilliseconds": 180000
       }
     },
     "Texts": {
@@ -33,13 +34,15 @@
           "died": "{label}: process {pid} died from {signal} (status {status}) and nobody here stopped it. Its last stderr: {tail}. {report}",
           "silent": "it wrote no output (the runtime ended without a panic message)",
           "report": "Crash report: {path} ({exception}).",
-          "noReport": "No crash report found for this pid."
+          "noReport": "No crash report found for this pid.",
+          "diedSent": "{label}: process {pid} was ended with {signal} (status {status}) by {sender}. Its last stderr: {tail}. {report}"
         },
         "de": {
           "died": "{label}: Prozess {pid} starb an {signal} (Status {status}) und niemand hier hat ihn beendet. Seine letzte Fehlerausgabe: {tail}. {report}",
           "silent": "er schrieb keine Ausgabe (die Laufzeit endete ohne Panikmeldung)",
           "report": "Absturzbericht: {path} ({exception}).",
-          "noReport": "Kein Absturzbericht für diese pid gefunden."
+          "noReport": "Kein Absturzbericht für diese pid gefunden.",
+          "diedSent": "{label}: Prozess {pid} wurde mit {signal} (Status {status}) beendet von {sender}. Seine letzte Fehlerausgabe: {tail}. {report}"
         }
       }
     }

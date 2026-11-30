@@ -1,14 +1,18 @@
 package tickets
 
 import (
+	sha256 "crypto/sha256"
+	hex "encoding/hex"
 	json "encoding/json"
 	errors "errors"
 	fmt "fmt"
 	fs "io/fs"
 	os "os"
 	filepath "path/filepath"
+	runtime "runtime"
 	sort "sort"
 	strings "strings"
+	syscall "syscall"
 	time "time"
 
 	codebase "github.com/usalu/semio/repo/codebase"
@@ -69,14 +73,63 @@ type PurgePlan struct {
 // 🔎️TrackedFiles answers which files below a repository-relative folder the git index tracks.
 type TrackedFiles func(root, folder string) (map[string]bool, error)
 
-// 🧭️PurgeOptions is the whole input of a purge; without Apply nothing on disk changes.
+// 🧭️PurgeOptions is the whole input of a purge; without Apply nothing on disk changes. Closing is the close of the ticket itself (`ticket_close`, the only path that removes the generated output of a closed ticket): its owner declares that nobody writes there any more, so the recent-write window does not apply, while a registered live writer still keeps the folder.
 type PurgeOptions struct {
 	Root       string
 	TicketsDir string
 	Selection  PurgeSelection
 	Apply      bool
+	Closing    bool
 	Now        time.Time
 	Tracked    TrackedFiles
+	Writers    func(root, ticketDir string) []int
+}
+
+// ✍️LiveTicketWriters returns the pids of the live writers a ticket has registered: the TypeScript drivers record `<pid>-<startMs>.json` below `.cache/f/ticket-writers/<key>`, the key being the first 24 hex digits of the SHA-256 of the repository-relative slash path of the ticket folder. A pid that exists counts as live whatever its start time (a reused pid only keeps the folder a little longer; the drivers' reader reclaims by exact identity); a damaged or oversize record counts as none.
+func LiveTicketWriters(root, ticketDir string) []int {
+	relative, err := filepath.Rel(root, ticketDir)
+	if err != nil {
+		return nil
+	}
+	sum := sha256.Sum256([]byte(filepath.ToSlash(relative)))
+	folder := filepath.Join(root, ".cache", "f", "ticket-writers", hex.EncodeToString(sum[:])[:24])
+	entries, err := os.ReadDir(folder)
+	if err != nil {
+		return nil
+	}
+	var live []int
+	for _, entry := range entries {
+		data, err := os.ReadFile(filepath.Join(folder, entry.Name()))
+		if err != nil || len(data) > 4096 {
+			continue
+		}
+		var record struct {
+			Version int `json:"version"`
+			PID     int `json:"pid"`
+		}
+		if json.Unmarshal(data, &record) != nil || record.Version != 1 || record.PID <= 0 {
+			continue
+		}
+		if processExists(record.PID) {
+			live = append(live, record.PID)
+		}
+	}
+	sort.Ints(live)
+	return live
+}
+
+// 🔎️processExists reports whether a process with the pid exists (a process of another user counts).
+func processExists(pid int) bool {
+	process, err := os.FindProcess(pid)
+	if err != nil {
+		return false
+	}
+	if runtime.GOOS == "windows" {
+		_ = process.Release()
+		return true
+	}
+	err = process.Signal(syscall.Signal(0))
+	return err == nil || errors.Is(err, syscall.EPERM)
 }
 
 // 🌿️GitTrackedFiles lists the index entries below folder with a read-only git query that cannot climb above root.
@@ -218,7 +271,7 @@ func planGeneratedOutput(options PurgeOptions, ticketDir, generated string) (rem
 	if err != nil {
 		return nil, "", snapshot, err
 	}
-	if snapshot.files > 0 && options.Now.Sub(snapshot.newest) < LiveWriterWindow {
+	if !options.Closing && snapshot.files > 0 && options.Now.Sub(snapshot.newest) < LiveWriterWindow {
 		return nil, "live-writer", snapshot, nil
 	}
 	everything := options.Selection == PurgeGenerated
@@ -302,6 +355,9 @@ func PurgeTicketGeneratedOutput(options PurgeOptions, ticketDirs []string) (Purg
 	if options.Now.IsZero() {
 		options.Now = time.Now()
 	}
+	if options.Writers == nil {
+		options.Writers = LiveTicketWriters
+	}
 	options.Root, options.TicketsDir = resolvedPath(options.Root), resolvedPath(options.TicketsDir)
 	plan := PurgePlan{Removals: []PurgeRemoval{}, Skips: []PurgeSkip{}}
 	var failures []error
@@ -320,6 +376,10 @@ func PurgeTicketGeneratedOutput(options PurgeOptions, ticketDirs []string) (Purg
 		}
 		info, err := os.Lstat(generated)
 		if os.IsNotExist(err) {
+			continue
+		}
+		if options.Apply && len(options.Writers(options.Root, ticketDir)) > 0 {
+			skip("writers-live")
 			continue
 		}
 		if err != nil {
@@ -560,8 +620,8 @@ func FinishTicket(ticket *model.Ticket, summary string, files []string, noManage
 		}
 		return err
 	}
-	if _, err := PurgeTicketGeneratedOutput(PurgeOptions{Root: workspace.GetRootDir(), TicketsDir: GetTicketsDir(), Selection: PurgeOversized, Apply: true}, []string{ticket.FolderPath}); err != nil {
-		workspace.WriteWarningf("Failed to purge oversized ticket generated output: %v", err)
+	if _, err := PurgeTicketGeneratedOutput(PurgeOptions{Root: workspace.GetRootDir(), TicketsDir: GetTicketsDir(), Selection: PurgeGenerated, Apply: true, Closing: true}, []string{ticket.FolderPath}); err != nil {
+		workspace.WriteWarningf("Failed to purge ticket generated output: %v", err)
 	}
 	ticketID := model.FormatTicketRelPath(ticket.Year, ticket.Month, ticket.Day, ticket.Slug)
 	fileList := files

@@ -13,9 +13,15 @@ export function assessCoverage(features, verdicts) {
   });
 }
 
-/** 🗺️ Checks the live descriptor action roster against the declared inventory. */
-export function auditInventory(actions, features) {
-  const expected = new Set(actions);
+/** 📜 Lists the sorted verb ids an app declares: its actions, its commands, its window kinds' actions and every mode's commands. */
+export function verbRoster(app) {
+  const verbs = [...(app.actions ?? []), ...(app.commands ?? []), ...(app.windowKinds ?? []).flatMap(window => window.actions ?? []), ...(app.modes ?? []).flatMap(mode => mode.commands ?? [])];
+  return [...new Set(verbs.map(verb => verb.id))].sort();
+}
+
+/** 🗺️ Checks the live descriptor verb roster (actions and commands) against the declared inventory. */
+export function auditInventory(verbs, features) {
+  const expected = new Set(verbs);
   const declared = new Set(features.filter(feature => feature.action).map(feature => feature.id));
   const missing = [...expected].filter(id => !declared.has(id)).sort();
   const stale = [...declared].filter(id => !expected.has(id)).sort();

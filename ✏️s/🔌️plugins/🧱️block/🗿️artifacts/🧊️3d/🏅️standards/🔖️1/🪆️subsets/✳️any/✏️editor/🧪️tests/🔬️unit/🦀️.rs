@@ -632,7 +632,7 @@ async fn world_window_measures_collect_all_five_options() {
 }
 //#endregion 🔖️WindowMeasures
 
-semio_plugin::history_edit_acceptance_law!("block", crate::Block3dPlayApp, || semio_plugin::App { definition: crate::create_block3d_app(), examples: Vec::new() }, "../../🏅️standards/🔖️1/🪆️subsets/✳️any");
+semio_plugin::history_edit_acceptance_law!("block", crate::Block3dPlayApp, || semio_plugin::App { definition: crate::create_block3d_app(), examples: Vec::new() }, "../..");
 
 /// 🗃️ An example switch and a JSON edit answer a whole-document `LoadDocument` effect, never mutation rows: no diff, no history row.
 #[test]

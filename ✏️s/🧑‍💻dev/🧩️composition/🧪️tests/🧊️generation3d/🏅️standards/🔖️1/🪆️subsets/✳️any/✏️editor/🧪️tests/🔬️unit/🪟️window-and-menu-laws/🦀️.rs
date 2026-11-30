@@ -14,7 +14,7 @@ async fn declared_actions_bridge_to_commands() {
 #[test]
 fn node_graph_viewport_decodes_an_absent_viewport_as_identity_and_refuses_a_malformed_one() {
     let _serial = crate::editor_domain::editor_laws::serial_execution::lock();
-    let decode = |args: semio_framework_value::DslValue| <Generation3dPlayApp as ArtifactEditor>::command_from_action("nodeGraphViewport", Some((args).clone()), None);
+    let decode = |args: semio_framework_value::DslValue| <Generation3dPlayApp as ArtifactEditor>::command_from_action("nodeGraphViewport", &mut Some((args).clone()), &mut None);
     let identity = semio_os_kernel::Viewport2d::default();
     assert_eq!(decode(semio_framework_value::DslValue::Object(Vec::new())).expect("an argless invocation bridges"), Generation3dCommand::NodeGraphViewport(node_graph_viewport::NodeGraphViewport { viewport: identity }));
     let authored = semio_os_kernel::Viewport2d { x: 12.0, y: -8.0, zoom: 2.0 };
@@ -81,7 +81,7 @@ async fn refresh_pending_effects_starts_the_preview_eval_run() {
     let mut app = app().await;
     context::dispatch(&mut app, Generation3dCommand::SetActiveExample(set_active_example::SetActiveExample { example_id: semio_s_artifact_procedural_3d_model::PROCEDURAL_EXAMPLE_SPHERE_TORUS.into() })).await;
     let (_, preview_view) = context::preview_views("procedural-preview-test", "procedural-preview-test-other");
-    let effects = app.pending_effects(Some(&preview_view)).await;
+    let effects = context::pending_effects(&mut app, Some(&preview_view)).await;
     assert!(effects.iter().any(|effect| matches!(effect, Effect::DispatchAction { action, args: Some(args), .. } if action == semio_framework_tool_run::TOOL_RUN_START_ACTION_ID && args.get("toolId").and_then(semio_framework_value::DslValue::as_str) == Some(semio_s_artifact_procedural_3d_preview_eval::PREVIEW_EVAL_TOOL_ID))), "a refresh over a never-evaluated preview starts the previewEval run: {effects:?}");
     let receipt = context::drive_preview_run(&mut app, &preview_view, &effects).await;
     assert_eq!(receipt.state.as_deref(), Some("finalized"), "the read-only run settles and finalizes itself: {receipt:?}");
@@ -99,13 +99,13 @@ async fn a_replacing_preview_run_start_retires_the_previous_runs_last_snapshot_a
     context::dispatch(&mut app, Generation3dCommand::SetActiveExample(set_active_example::SetActiveExample { example_id: semio_s_artifact_procedural_3d_model::PROCEDURAL_EXAMPLE_SPHERE_TORUS.into() })).await;
     let (_, preview_view) = context::preview_views("procedural-preview-test", "procedural-preview-test-other");
     for round in 0..4 {
-        let effects = app.pending_effects(Some(&preview_view)).await;
+        let effects = context::pending_effects(&mut app, Some(&preview_view)).await;
         let receipt = context::drive_preview_run(&mut app, &preview_view, &effects).await;
         assert_eq!(receipt.state.as_deref(), Some("finalized"), "round {round}: the read-only run settles and finalizes itself: {receipt:?}");
         context::dispatch(&mut app, Generation3dCommand::AddWidget(add_widget::AddWidget { neuron_kind: None, format: None, action: None, kind: "inputNote".into(), x: None, y: None })).await;
         context::settle(&mut app).await;
     }
-    let effects = app.pending_effects(Some(&preview_view)).await;
+    let effects = context::pending_effects(&mut app, Some(&preview_view)).await;
     let receipt = context::drive_preview_run(&mut app, &preview_view, &effects).await;
     assert_eq!(receipt.state.as_deref(), Some("finalized"), "the last replacing run finalizes with every earlier run's snapshots retired: {receipt:?}");
     semio_plugin::artifact_app_laws::close_registered_fixture_app(&mut app.0, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, app.1.cx()).expect("original caller paid app close");

@@ -87,6 +87,64 @@ pub struct PluginBuilder<State, PA: PluginApp = semio_plugin_reactor_app::NoPlug
     _state: PhantomData<State>,
 }
 
+/// 🧳️ The plugin-independent half of one typed editor or viewer registration: the stamped definition, its examples, the document schema, the codec table and the app-schema provider. It names no plugin app enum, so the crate that owns the app compiles it once and the plugin crate only adds its factory through [`PluginBuilder::registered`].
+pub struct AppRegistration {
+    definition: semio_framework::AppDefinition,
+    examples: Vec<semio_plugin_app_builder::ExampleSource>,
+    document_schema: &'static str,
+    codec: semio_plugin_decl_surface::ArtifactCodecTableV1,
+    app_schema: fn() -> Option<::semio_framework_schema_registry::AppSchemaDescriptor>,
+    writable: bool,
+}
+
+/// ✏️ Registers the typed editor `E`: examples are `E::examples()`, the artefact's own catalogue; `io.artifact_schema` is stamped only when the app left it empty; the document store attaches both Read and Write (contract §2.3 clause 4).
+pub fn editor_registration<E: semio_plugin_decl_surface::ArtifactEditor>(mut def: semio_framework::AppDefinition) -> AppRegistration {
+    fn app_schema<E: semio_plugin_decl_surface::ArtifactEditor>() -> Option<::semio_framework_schema_registry::AppSchemaDescriptor> {
+        E::app_schema()
+    }
+    if def.io.artifact_schema.is_empty() {
+        def.io.artifact_schema = E::DOCUMENT_SCHEMA.to_string();
+    }
+    if let Some(codec) = E::natural_file_codec() {
+        semio_plugin_decl_app::mount_natural_file_commands(&mut def, codec);
+    }
+    semio_plugin_decl_registry::declarations::stamp_fault_notices::<semio_plugin_decl_surface::EditorApp<E>>(&mut def);
+    semio_plugin_decl_registry::declarations::stamp_app_contracts::<semio_plugin_decl_surface::EditorApp<E>>(&mut def);
+    AppRegistration { definition: def, examples: E::examples(), document_schema: E::DOCUMENT_SCHEMA, codec: semio_plugin_decl_surface::artifact_codec_table::<semio_plugin_decl_surface::EditorApp<E>>(), app_schema: app_schema::<E>, writable: true }
+}
+
+/// 👁️ Registers the typed viewer `V`: `io.artifact_schema` is stamped only when the app left it empty; the document store attaches Read only (contract §2.3 clause 4).
+pub fn viewer_registration<V: semio_plugin_decl_surface::ArtifactViewer>(mut def: semio_framework::AppDefinition) -> AppRegistration {
+    fn app_schema<V: semio_plugin_decl_surface::ArtifactViewer>() -> Option<::semio_framework_schema_registry::AppSchemaDescriptor> {
+        V::app_schema()
+    }
+    if def.io.artifact_schema.is_empty() {
+        def.io.artifact_schema = V::DOCUMENT_SCHEMA.to_string();
+    }
+    semio_plugin_decl_registry::declarations::stamp_fault_notices::<semio_plugin_decl_surface::ViewerApp<V>>(&mut def);
+    semio_plugin_decl_registry::declarations::stamp_app_contracts::<semio_plugin_decl_surface::ViewerApp<V>>(&mut def);
+    AppRegistration { definition: def, examples: Vec::new(), document_schema: V::DOCUMENT_SCHEMA, codec: semio_plugin_decl_surface::artifact_codec_table::<semio_plugin_decl_surface::ViewerApp<V>>(), app_schema: app_schema::<V>, writable: false }
+}
+
+/// 🏭️ A closed app type that builds its own instances: the app crate implements it with [`editor_instance`] or [`viewer_instance`], so the instance runtime of that app is compiled in the app crate.
+pub trait AppCreate: Sized {
+    fn create(def: &semio_framework::AppDefinition, actor: protocol::ActorId, mounted_policy: semio_plugin_mounted_owner::MountedOwnerPolicyV1, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<Self, semio_framework::Fault>;
+}
+
+/// ✏️ Builds the instance of the typed editor `E` as the closed app `A`.
+///
+/// 🚫️async: E4 fn-pointer slot — see `document_app`'s `factory` doc.
+pub fn editor_instance<E: semio_plugin_decl_surface::ArtifactEditor, A: PluginApp + From<semio_plugin_instance_app::VcsArtifactApp<semio_plugin_decl_surface::EditorApp<E>, E::Members>>>(def: &semio_framework::AppDefinition, actor: protocol::ActorId, mounted_policy: semio_plugin_mounted_owner::MountedOwnerPolicyV1, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<A, semio_framework::Fault> {
+    ::semio_framework_async::poll::resolve_ready(semio_plugin_instance_app::VcsArtifactApp::<semio_plugin_decl_surface::EditorApp<E>, E::Members>::with_registry(semio_plugin_decl_surface::EditorApp::<E>::default(), semio_plugin_window_kits::AppActionRegistry::from_definition(def), actor, mounted_policy, identity)).map(A::from)
+}
+
+/// 👁️ Builds the instance of the typed viewer `V` as the closed app `A`.
+///
+/// 🚫️async: E4 fn-pointer slot — see `document_app`'s `factory` doc.
+pub fn viewer_instance<V: semio_plugin_decl_surface::ArtifactViewer, A: PluginApp + From<semio_plugin_instance_app::VcsArtifactApp<semio_plugin_decl_surface::ViewerApp<V>, V::Members>>>(def: &semio_framework::AppDefinition, actor: protocol::ActorId, mounted_policy: semio_plugin_mounted_owner::MountedOwnerPolicyV1, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<A, semio_framework::Fault> {
+    ::semio_framework_async::poll::resolve_ready(semio_plugin_instance_app::VcsArtifactApp::<semio_plugin_decl_surface::ViewerApp<V>, V::Members>::with_registry(semio_plugin_decl_surface::ViewerApp::<V>::default(), semio_plugin_window_kits::AppActionRegistry::from_definition(def), actor, mounted_policy, identity)).map(A::from)
+}
+
 impl<PA: PluginApp> PluginBuilder<NeedsLabel, PA> {
     /// 🪪 Starts a plugin builder from a stable plugin id.
     pub fn new(plugin_id: impl Into<String>) -> Self {
@@ -435,31 +493,12 @@ impl<PA: PluginApp> PluginBuilder<Ready, PA> {
     /// empty, so an app that already set a different `io.artifact_schema` keeps its own choice.
     ///
     /// 🔒️ Contract §2.3 clause 4 — a viewer's document store attaches Read only, never Write.
-    pub fn viewer<V>(mut self, mut def: semio_framework::AppDefinition) -> Self
+    pub fn viewer<V>(self, def: semio_framework::AppDefinition) -> Self
     where
         V: semio_plugin_decl_surface::ArtifactViewer,
         PA: From<semio_plugin_instance_app::VcsArtifactApp<semio_plugin_decl_surface::ViewerApp<V>, V::Members>>,
     {
-        use semio_framework::kernel::{ArtifactKind, Rights, Scope};
-        fn app_schema<V: semio_plugin_decl_surface::ArtifactViewer>() -> Option<::semio_framework_schema_registry::AppSchemaDescriptor> {
-            V::app_schema()
-        }
-        fn factory<V, PA>(def: &semio_framework::AppDefinition, actor: protocol::ActorId, mounted_policy: semio_plugin_mounted_owner::MountedOwnerPolicyV1, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<PA, semio_framework::Fault>
-        where
-            V: semio_plugin_decl_surface::ArtifactViewer,
-            PA: PluginApp + From<semio_plugin_instance_app::VcsArtifactApp<semio_plugin_decl_surface::ViewerApp<V>, V::Members>>,
-        {
-            ::semio_framework_async::poll::resolve_ready(semio_plugin_instance_app::VcsArtifactApp::<semio_plugin_decl_surface::ViewerApp<V>, V::Members>::with_registry(semio_plugin_decl_surface::ViewerApp::<V>::default(), semio_plugin_window_kits::AppActionRegistry::from_definition(def), actor, mounted_policy, identity)).map(PA::from)
-        }
-        if def.io.artifact_schema.is_empty() {
-            def.io.artifact_schema = V::DOCUMENT_SCHEMA.to_string();
-        }
-        semio_plugin_decl_registry::declarations::stamp_fault_notices::<semio_plugin_decl_surface::ViewerApp<V>>(&mut def);
-        semio_plugin_decl_registry::declarations::stamp_app_contracts::<semio_plugin_decl_surface::ViewerApp<V>>(&mut def);
-        let app = App { definition: def.clone(), examples: Vec::new() };
-        self.app_defs.push((app, semio_plugin_decl_registry::plugin_program::AppFactory { definition: def.into(),registration:None,original_factory:None, create: Some(factory::<V, PA>), document_schema: V::DOCUMENT_SCHEMA, codec: semio_plugin_decl_surface::artifact_codec_table::<semio_plugin_decl_surface::ViewerApp<V>>() }));
-        self.app_schema_descriptors.push(app_schema::<V>);
-        self.capability(CapabilityRequirement { artifact: ArtifactKind::Document, rights: Rights::Read, scope: Scope::App })
+        self.push_app(viewer_registration::<V>(def), viewer_instance::<V, PA>)
     }
 
     /// 🗂️ Opt-in: registers `V`'s owner-mutation roster with `contributor.list-artifact-mutations`
@@ -495,41 +534,25 @@ impl<PA: PluginApp> PluginBuilder<Ready, PA> {
     where
         PA: From<semio_plugin_instance_app::VcsArtifactApp<semio_plugin_decl_surface::EditorApp<E>, E::Members>>,
     {
-        self.editor_app::<E>(def, E::examples())
+        self.push_app(editor_registration::<E>(def), editor_instance::<E, PA>)
     }
 
-    /// 🚫️async: E4 fn-pointer slot
-    ///
-    /// 🚫️async: E4 fn-pointer slot — see `document_app`'s `factory` doc.
-    ///
-    /// 🎯️ C8.2 — schema-first: `io.artifact_schema` names the schema this surface opens without
-    /// relying on the `artifact_kinds[0].schema` convention. Stamped only when the app left it
-    /// empty, so an app that already set a different `io.artifact_schema` keeps its own choice.
-    ///
-    /// 🔒️ Contract §2.3 clause 4 — an editor's document store attaches both Read and Write.
-    fn editor_app<E: semio_plugin_decl_surface::ArtifactEditor>(mut self, mut def: semio_framework::AppDefinition, examples: Vec<semio_plugin_app_builder::ExampleSource>) -> Self
-    where
-        PA: From<semio_plugin_instance_app::VcsArtifactApp<semio_plugin_decl_surface::EditorApp<E>, E::Members>>,
-    {
+    /// 🧳️ Registers one typed app from its plugin-independent [`AppRegistration`] and the closed app type `A` that builds its instances ([`AppCreate`]). Only this call names the plugin's app enum, so the crate that owns the app compiles the registration and the instance runtime once and the plugin crate stays free of both.
+    pub fn registered<A: AppCreate + Into<PA>>(self, registration: AppRegistration) -> Self {
+        fn create<A: AppCreate + Into<PA>, PA>(def: &semio_framework::AppDefinition, actor: protocol::ActorId, mounted_policy: semio_plugin_mounted_owner::MountedOwnerPolicyV1, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<PA, semio_framework::Fault> {
+            A::create(def, actor, mounted_policy, identity).map(Into::into)
+        }
+        self.push_app(registration, create::<A, PA>)
+    }
+
+    /// 🚫️async: E4 fn-pointer slot — `create` is a bare, non-capturing fn pointer (see `document_app`'s `factory` doc).
+    fn push_app(mut self, registration: AppRegistration, create: for<'a, 'b> fn(&semio_framework::AppDefinition, protocol::ActorId, semio_plugin_mounted_owner::MountedOwnerPolicyV1, &'a mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'b>) -> Result<PA, semio_framework::Fault>) -> Self {
         use semio_framework::kernel::{ArtifactKind, Rights, Scope};
-        fn app_schema<E: semio_plugin_decl_surface::ArtifactEditor>() -> Option<::semio_framework_schema_registry::AppSchemaDescriptor> {
-            E::app_schema()
-        }
-        fn factory<E: semio_plugin_decl_surface::ArtifactEditor, PA: PluginApp + From<semio_plugin_instance_app::VcsArtifactApp<semio_plugin_decl_surface::EditorApp<E>, E::Members>>>(def: &semio_framework::AppDefinition, actor: protocol::ActorId, mounted_policy: semio_plugin_mounted_owner::MountedOwnerPolicyV1, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<PA, semio_framework::Fault> {
-            ::semio_framework_async::poll::resolve_ready(semio_plugin_instance_app::VcsArtifactApp::<semio_plugin_decl_surface::EditorApp<E>, E::Members>::with_registry(semio_plugin_decl_surface::EditorApp::<E>::default(), semio_plugin_window_kits::AppActionRegistry::from_definition(def), actor, mounted_policy, identity)).map(PA::from)
-        }
-        if def.io.artifact_schema.is_empty() {
-            def.io.artifact_schema = E::DOCUMENT_SCHEMA.to_string();
-        }
-        if let Some(codec) = E::natural_file_codec() {
-            semio_plugin_decl_app::mount_natural_file_commands(&mut def, codec);
-        }
-        semio_plugin_decl_registry::declarations::stamp_fault_notices::<semio_plugin_decl_surface::EditorApp<E>>(&mut def);
-        semio_plugin_decl_registry::declarations::stamp_app_contracts::<semio_plugin_decl_surface::EditorApp<E>>(&mut def);
-        let app = App { definition: def.clone(), examples };
-        self.app_defs.push((app, semio_plugin_decl_registry::plugin_program::AppFactory { definition: def.into(),registration:None,original_factory:None, create: Some(factory::<E, PA>), document_schema: E::DOCUMENT_SCHEMA, codec: semio_plugin_decl_surface::artifact_codec_table::<semio_plugin_decl_surface::EditorApp<E>>() }));
-        self.app_schema_descriptors.push(app_schema::<E>);
-        self.capability(CapabilityRequirement { artifact: ArtifactKind::Document, rights: Rights::Read, scope: Scope::App }).capability(CapabilityRequirement { artifact: ArtifactKind::Document, rights: Rights::Write, scope: Scope::App })
+        let AppRegistration { definition, examples, document_schema, codec, app_schema, writable } = registration;
+        self.app_defs.push((App { definition: definition.clone(), examples }, semio_plugin_decl_registry::plugin_program::AppFactory { definition: definition.into(), registration: None, original_factory: None, create: Some(create), document_schema, codec }));
+        self.app_schema_descriptors.push(app_schema);
+        let builder = self.capability(CapabilityRequirement { artifact: ArtifactKind::Document, rights: Rights::Read, scope: Scope::App });
+        if writable { builder.capability(CapabilityRequirement { artifact: ArtifactKind::Document, rights: Rights::Write, scope: Scope::App }) } else { builder }
     }
 
     /// 🗂️ Opt-in: registers `E`'s owner-mutation roster — see `viewer_mutation_roster`.

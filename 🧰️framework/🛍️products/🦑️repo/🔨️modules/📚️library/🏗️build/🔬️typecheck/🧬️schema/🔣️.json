@@ -149,8 +149,16 @@
         "errors": {"type": "integer", "minimum": 0},
         "elsewhere": {"type": "integer", "minimum": 0},
         "drift": {"type": "array", "items": {"$ref": "#/definitions/Drift"}},
-        "diagnostics": {"type": "array", "items": {"$ref": "#/definitions/Diagnostic"}}
+        "diagnostics": {"type": "array", "items": {"$ref": "#/definitions/Diagnostic"}},
+        "ran": {"$ref": "#/definitions/Ran"}
       }
+    },
+    "Ran": {
+      "description": "Where the run happened: on a fleet worker (its name and the seconds), or here with the reason (a routing reason or what the fleet answered). The same shape as the Ran definition of the fleet-run schema.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["where", "reason", "detail"],
+      "properties": {"where": {"enum": ["fleet", "local"]}, "worker": {"type": "string"}, "seconds": {"type": "number", "minimum": 0}, "reason": {"type": "string"}, "detail": {"type": "string"}}
     }
   }
 }

@@ -260,6 +260,24 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
       const fixture = await affineFixture(source);
       const ops = await semioAffineOps(fixture);
       try { expect(await affineDisagreements(fixture, ops)).toEqual([]); } finally { await ops.close?.(); }
+    }, 30_000);
+
+    it("a retained session closes in time slices, not with one timer round trip per close step", async () => {
+      const { SemioGeometrySession } = await import("@semio-tech/s-spatial-kernel-semio-session-ts");
+      const session = new SemioGeometrySession();
+      const { handle } = await session.invoke<{ readonly handle: string }>("box", { width: 2, depth: 3, height: 4 });
+      await session.invoke("tessellate", { shape: handle, tolerance: 0.1 });
+      const realSetTimeout = globalThis.setTimeout;
+      let timers = 0;
+      globalThis.setTimeout = ((...args: Parameters<typeof setTimeout>) => { timers += 1; return realSetTimeout(...args); }) as typeof setTimeout;
+      let steps = 0;
+      try {
+        await session.close({ maximumItems: 1, onProgress: () => { steps += 1; } });
+      } finally {
+        globalThis.setTimeout = realSetTimeout;
+      }
+      expect(steps).toBeGreaterThan(100);
+      expect(timers).toBeLessThan(steps / 10);
     });
 
     it("every brep_invoke call the kernel makes is a declared verb with its declared arguments", async () => {

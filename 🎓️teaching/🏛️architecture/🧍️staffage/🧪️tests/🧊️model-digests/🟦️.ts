@@ -17,7 +17,7 @@ import { scaledFigure } from "../🧰️support/🧊️volumes/🟦️.ts";
 const vectors = fixture<Digests>("🧊️model-digests");
 const asset = scaledFigure();
 const poses = asset.poses.filter((p) => p.key !== true).map((p) => p.id);
-const fbxCases = asset.clips.flatMap((clip) => authoredScales(asset.volumes).flatMap((scale) => DIGEST_VIEWS.map((view) => [fbxName(asset.id, clip.id, scale, view), clip, scale, view] as const)));
+const fbxCases = asset.clips.flatMap((clip) => authoredScales(asset.volumes).flatMap((scale) => DIGEST_VIEWS.map((view) => [fbxName(asset.id, clip.id, scale, view, "realistic"), clip, scale, view] as const)));
 
 describe("🧊️ GLB and FBX structure digests of the four-scale sample figure", () => {
   it("covers every pose, and every clip at every authored scale and checked view", () => {
@@ -26,7 +26,7 @@ describe("🧊️ GLB and FBX structure digests of the four-scale sample figure"
   });
 
   it.each(poses)("pose %s: the GLB reproduces its digest and passes the Khronos validator, three's GLTFLoader and glTF-Transform with a scene per scale and mode", async (pose) => {
-    const bytes = await writeGlb(asset, { pose });
+    const bytes = await writeGlb(asset, { style: "realistic", pose });
     expect(glbDigestOf(bytes)).toEqual(vectors.glb[pose]);
     const report = await checkGlb(bytes, `${pose}.glb`, pose, expectedScenes(asset));
     expect(report.findings).toEqual([]);
@@ -35,7 +35,7 @@ describe("🧊️ GLB and FBX structure digests of the four-scale sample figure"
   });
 
   it.each(fbxCases)("%s: the FBX reproduces its digest and loads in three's FBXLoader and in assimp with every rig bone", async (name, clip, scale, view) => {
-    const result = await writeFbxDetailed(asset, { clip: clip.id, scale, view });
+    const result = await writeFbxDetailed(asset, { style: "realistic", clip: clip.id, scale, view });
     expect(fbxDigestOf(result)).toEqual(vectors.fbx[name]);
     const report = await checkFbx(result.bytes, name, { clip: clip.id, durationS: clip.durationS, fps: clip.fps, bones: asset.rig.bones.map((b) => b.id) });
     expect(report.findings).toEqual([]);

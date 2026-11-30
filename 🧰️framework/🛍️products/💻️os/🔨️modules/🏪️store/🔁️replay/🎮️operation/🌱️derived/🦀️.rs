@@ -133,8 +133,8 @@ impl<P:Send+Sync+'static,M:Send+Sync+'static> ArtifactDerivedOperation<P,M>{
     }
     fn step_task(&mut self,generation:u64,revision:[u8;32],body:usize,grant:RetainedCloneGrant,receiving:&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>,deadline:&mut dyn FnMut()->bool)->Result<RetainedCloneStep,semio_framework_value::OriginalRetirementFailure>{
         self.last_work=0;let idle=RetainedCloneProgress::default();
-        if self.terminal_is_empty(){return Ok(RetainedCloneStep::Complete(idle))}if deadline(){return Ok(RetainedCloneStep::Progress(idle));}
-        let demand=self.demands(generation,revision,body,u64::MAX)?;if !funded(grant,demand){return Ok(RetainedCloneStep::Progress(idle));}
+        if self.terminal_is_empty(){return Ok(RetainedCloneStep::Complete(idle))}if deadline(){crate::native::trace_idle("task.deadline",&"-",None,&grant);return Ok(RetainedCloneStep::Progress(idle));}
+        let demand=self.demands(generation,revision,body,u64::MAX)?;if !funded(grant,demand){crate::native::trace_idle("task.unfunded",&"-",Some(&demand),&grant);return Ok(RetainedCloneStep::Progress(idle));}
         let result=self.task.as_mut().unwrap().step(generation,revision,body,ArtifactStoreOneItemGrant{maximum_items:grant.maximum_items,maximum_copy_bytes:grant.maximum_copy_bytes,maximum_capacity_bytes:grant.maximum_capacity_bytes,maximum_release_bytes:grant.maximum_release_bytes,maximum_depth:grant.maximum_depth},receiving,deadline);self.last_work=self.task.as_ref().unwrap().last_turn_work();let step=result?;
         self.ready=matches!(step,ArtifactReplayPreparationStep::Prepared(_));let progress=step.progress();
         self.record(progress);if !progress.fits(grant){return Err((refusal("derived operation exceeded its independently admitted grant")).into());}

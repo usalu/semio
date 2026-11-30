@@ -140,6 +140,10 @@ export function validateModel(document: ModelDocument, operation: Operation = si
     const p = `/solids/${i}`;
     if (!nodeIds.has(s.node)) error("unknown-node", `${p}/node`);
     if (!materialIds.has(s.material)) error("unknown-material", `${p}/material`);
+    if (s.shell !== undefined) {
+      if (!materialIds.has(s.shell.material)) error("unknown-material", `${p}/shell/material`);
+      positive(s.shell.offsetM, `${p}/shell/offsetM`);
+    }
     if (s.weights) {
       if (s.weights.length === 0 || s.weights.length > 4 || !(s.weights.reduce((a, w) => a + (w.weight > 0 ? w.weight : 0), 0) > 0)) error("bad-weights", `${p}/weights`);
       s.weights.forEach((w, k) => { if (!nodeIds.has(w.node)) error("unknown-node", `${p}/weights/${k}/node`); });

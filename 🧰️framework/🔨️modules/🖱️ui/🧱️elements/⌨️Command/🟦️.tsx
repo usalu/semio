@@ -283,13 +283,20 @@ const CommandInput = React.forwardRef<HTMLInputElement, CommandInputProps>(funct
   const [uncontrolledValue, setUncontrolledValue] = React.useState(defaultValue);
   const resolvedValue = controlled ? value : uncontrolledValue;
   React.useEffect(() => context.setSearch(resolvedValue), [context.setSearch, resolvedValue]);
+  const inputRef = React.useRef<HTMLInputElement | null>(null);
+  React.useEffect(() => inputRef.current?.select(), []);
+  const setRefs = React.useCallback((node: HTMLInputElement | null) => {
+    inputRef.current = node;
+    if (typeof ref === "function") ref(node);
+    else if (ref) ref.current = node;
+  }, [ref]);
   return (
     <div data-slot="command-input-wrapper" className={cn("flex h-medium items-center gap-single px-tiny", borderNormalBottomClass)}>
       <SearchIcon className="size-small shrink-0 opacity-50" />
       <input
         {...uiFormControlBrowserDefaultProps}
         {...props}
-        ref={ref}
+        ref={setRefs}
         data-slot="command-input"
         role="combobox"
         aria-autocomplete="list"

@@ -47,6 +47,10 @@ serde = { version = "1.0.219", features = ["derive"] }
 semio-framework-diagnostic = { path = "../../../../../../../../🔨️modules/⚠️diagnostic/📦️packages/🦀️rust" }
 
 [[test]]
+name = "commit-policy"
+path = "../../../📨️diagnostics/🧪️commit-policy/🦀️.rs"
+
+[[test]]
 name = "operation-wire-target"
 path = "../../📥️lifted/🧵️operation-wire/🎯️target/🦀️.rs"
 

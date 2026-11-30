@@ -109,10 +109,20 @@
     },
     {
       "name": "test",
+      "operation": "test-file",
+      "kind": "execute",
+      "priority": "background",
+      "summary": { "en": "Select the tests the named files affect and run them file by file on the fleet, each under the runner its declaration names, without reading the project graph (one verdict per file with its worker and seconds, then a table).", "de": "Wählt die Tests, die die genannten Dateien betreffen, und führt sie Datei für Datei auf der Flotte aus, jede unter dem Runner, den ihre Deklaration nennt, ohne den Projektgraphen zu lesen (ein Urteil je Datei mit Worker und Sekunden, dann eine Tabelle)." },
+      "bind": { "--json": true, "--affected": true },
+      "positional": [{ "name": "files", "argv": true, "description": { "en": "Changed or test files as an array of paths, relative to the checkout or absolute; the tests they affect run, a test file runs itself.", "de": "Geänderte oder Testdateien als Array von Pfaden, relativ zum Checkout oder absolut; die Tests, die sie betreffen, laufen, eine Testdatei läuft selbst." } }],
+      "environment": ["test_level"]
+    },
+    {
+      "name": "test_target",
       "operation": "run",
       "kind": "execute",
       "priority": "background",
-      "summary": { "en": "Run the test task of one project (the same as run with <project>:test).", "de": "Führt die Test-Task eines Projekts aus (dasselbe wie run mit <Projekt>:test)." },
+      "summary": { "en": "Run the whole test task of one project (the same as run with <project>:test): the explicit whole-target route for CI; agents use test.", "de": "Führt die ganze Test-Task eines Projekts aus (dasselbe wie run mit <Projekt>:test): die ausdrückliche Gesamtroute für CI; Agenten nutzen test." },
       "positional": [{ "name": "project", "suffix": ":test", "pattern": "^[^\\s:-][^\\s:]*$", "description": { "en": "Project name, for example @semio-tech/repo-client.", "de": "Projektname, zum Beispiel @semio-tech/repo-client." } }],
       "environment": ["test_level"]
     },
@@ -235,6 +245,10 @@
     { "operation": "remote-execution", "subcommand": "status", "kind": "query", "flags": [] },
     { "operation": "doctor", "kind": "query", "flags": ["--only", "--strict", "--json"], "bind": { "--json": true } },
     {
+      "operation": "doctor", "name": "doctor_repair", "kind": "maintain", "flags": ["--dry-run", "--json"], "bind": { "--repair": true, "--json": true },
+      "summary": { "en": "Verify every cache record of the machine, quarantine the corrupt ones (a corrupt record is a miss, never a build failure), run the safe repairs and report in English and German; dry_run only counts.", "de": "Prüft jeden Cache-Eintrag des Rechners, verschiebt die beschädigten in Quarantäne (ein beschädigter Eintrag ist ein Fehltreffer, nie ein Build-Fehler), führt die sicheren Reparaturen aus und berichtet auf Englisch und Deutsch; dry_run zählt nur." }
+    },
+    {
       "operation": "service", "subcommand": "host", "kind": "query", "flags": [],
       "summary": { "en": "Show the host graph service status.", "de": "Zeigt den Status des Graph-Dienstes dieses Rechners." },
       "positional": [{ "name": "action", "enum": ["status"], "description": { "en": "Read the current service status.", "de": "Liest den aktuellen Dienststatus." } }]
@@ -272,6 +286,10 @@
     { "operation": "session", "subcommand": "status", "kind": "query", "flags": ["--json"], "bind": { "--json": true }, "positional": [{ "name": "id", "optional": true, "pattern": "^[a-z][a-z0-9]{0,11}$", "description": { "en": "Agent session identifier (default: the session of this call).", "de": "Kennung der Agent-Sitzung (Standard: die Sitzung dieses Aufrufs)." } }] },
     { "operation": "session", "subcommand": "list", "kind": "query", "flags": ["--all", "--json"], "bind": { "--json": true } },
     { "operation": "session", "subcommand": "close", "kind": "maintain", "flags": ["--dead", "--force", "--json"], "bind": { "--json": true }, "positional": [{ "name": "id", "optional": true, "pattern": "^[a-z][a-z0-9]{0,11}$", "description": { "en": "Agent session identifier to close; leave empty together with dead=true.", "de": "Kennung der zu schließenden Agent-Sitzung; zusammen mit dead=true leer lassen." } }] },
+    { "operation": "claim", "subcommand": "add", "kind": "maintain", "flags": ["--note", "--json"], "bind": { "--json": true }, "positional": [{ "name": "files", "argv": true, "description": { "en": "Files or folders to claim as an array of paths, relative to the checkout or absolute; a folder with a trailing slash claims everything below it.", "de": "Zu beanspruchende Dateien oder Ordner als Array von Pfaden, relativ zum Checkout oder absolut; ein Ordner mit abschließendem Schrägstrich beansprucht alles darunter." } }] },
+    { "operation": "claim", "subcommand": "release", "kind": "maintain", "flags": ["--fixed", "--json"], "bind": { "--json": true }, "positional": [{ "name": "files", "argv": true, "description": { "en": "Files or folders to free as an array of paths, exactly as they were claimed.", "de": "Freizugebende Dateien oder Ordner als Array von Pfaden, genau so, wie sie beansprucht wurden." } }] },
+    { "operation": "claim", "subcommand": "list", "kind": "query", "flags": ["--json"], "bind": { "--json": true } },
+    { "operation": "claim", "subcommand": "who", "kind": "query", "flags": ["--json"], "bind": { "--json": true }, "positional": [{ "name": "files", "argv": true, "description": { "en": "Files or folders to ask about as an array of paths, relative to the checkout or absolute.", "de": "Abzufragende Dateien oder Ordner als Array von Pfaden, relativ zum Checkout oder absolut." } }] },
     { "operation": "scheduler", "subcommand": "status", "kind": "query", "flags": ["--json"], "bind": { "--json": true } },
     { "operation": "scheduler", "subcommand": "cancel", "kind": "maintain", "positional": [{ "name": "ticket", "pattern": "^[^\\s-][^\\s]*$", "description": { "en": "Ticket of the queued or running job to cancel, as scheduler status prints it.", "de": "Ticket des wartenden oder laufenden Auftrags, der abgebrochen wird, wie scheduler status es ausgibt." } }] },
     { "operation": "scheduler", "subcommand": "run", "kind": "execute", "flags": ["--key", "--priority", "--depth", "--peak-mb", "--lane", "--class"], "positional": [{ "name": "command", "argv": true, "description": { "en": "Command and arguments as an array, run without a shell once the fair global queue admits it.", "de": "Befehl und Argumente als Array, ohne Shell ausgeführt, sobald die faire globale Warteschlange ihn zulässt." } }], "annotations": { "destructiveHint": true, "idempotentHint": false, "openWorldHint": true } }
@@ -294,6 +312,8 @@
     { "operation": "units", "subcommand": "exec", "reason": { "en": "The action of generated Nx targets and Bazel rules, not an operation of its own.", "de": "Die Aktion generierter Nx-Targets und Bazel-Regeln, keine eigene Operation." } },
     { "operation": "cache", "subcommand": "cas", "reason": { "en": "Cache adoption and collection operate on the machine store through the native cache commands.", "de": "Übernahme und Bereinigung des Maschinenspeichers erfolgen über die nativen Cache-Befehle." } },
     { "operation": "fleet", "subcommand": "hostname", "reason": { "en": "Renames this machine through sudo after a confirmation read from the terminal; a human decision.", "de": "Benennt diese Maschine über sudo nach einer vom Terminal gelesenen Bestätigung um; eine menschliche Entscheidung." } },
-    { "operation": "remote-cache", "subcommand": "rotate", "reason": { "en": "Rotates this machine’s fleet signing keys through the native administration command.", "de": "Wechselt die Flotten-Signaturschlüssel dieses Rechners über den nativen Verwaltungsbefehl." } }
+    { "operation": "remote-cache", "subcommand": "rotate", "reason": { "en": "Rotates this machine’s fleet signing keys through the native administration command.", "de": "Wechselt die Flotten-Signaturschlüssel dieses Rechners über den nativen Verwaltungsbefehl." } },
+    { "operation": "limits", "reason": { "en": "Checks source files against the line limit and compile units against the memory ceiling; not yet exposed as a tool.", "de": "Prüft Quelldateien gegen die Zeilengrenze und Kompilationseinheiten gegen die Speicher-Obergrenze; noch nicht als Werkzeug bereitgestellt." } },
+    { "operation": "fleet", "subcommand": "broken", "reason": { "en": "Sweeps the workspace for broken units and with --watch keeps sweeping until cancelled; the board is read with fleet status.", "de": "Durchsucht den Arbeitsbaum nach defekten Einheiten und sucht mit --watch bis zum Abbruch weiter; die Tafel liest man mit fleet status." } }
   ]
 }

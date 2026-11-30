@@ -16,7 +16,7 @@ impl BoundedJob for MountedBoundedJob {
     /// ceiling, never one per unit.
     fn step(&mut self, _original: &mut IoRunControl<'_, '_>, _snapshot: &mut SqliteSnapshotControl<'_>, cx: &mut StepContext<'_>) -> Result<JobStep, semio_framework_job::OriginalTurnFailure> {
         let step = (|| {
-            let Ok(mut shell) = self.shell.try_borrow_mut() else { eprintln!("[DEBUG] job {} shell busy", self.identity.job); return Ok(JobStep::Running(None)); };
+            let Ok(mut shell) = self.shell.try_borrow_mut() else { return Ok(JobStep::Running(None)); };
             let Some(state) = shell.as_mut() else { return Ok(JobStep::Failed(b"fem2d.session-owner-missing".to_vec())); };
             if state.identity != self.identity { return Ok(JobStep::Failed(b"fem2d.session-aba".to_vec())); }
             let Some(started) = semio_framework_job::default_now_us() else { return state.step(cx); };
@@ -27,7 +27,6 @@ impl BoundedJob for MountedBoundedJob {
                 step = state.step(cx)?;
                 if !matches!(step, JobStep::Running(None)) { break; }
             }
-            if matches!(step, JobStep::Running(None)) && state.cancel.is_cancelled_now() { eprintln!("[DEBUG] job {} cancelled still running stage={:?}", self.identity.job, state.stage); }
             Ok::<_, semio_framework_job::OriginalTurnFailure>(step)
         })()?;
         match &step { JobStep::Done(_) => record_terminal(self.identity, semio_framework_value_registry::fixed_request_owners::RequestTerminalKind::Validated), JobStep::Failed(_) => record_terminal(self.identity, semio_framework_value_registry::fixed_request_owners::RequestTerminalKind::Faulted), _ => {} }

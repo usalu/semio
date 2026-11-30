@@ -675,6 +675,19 @@ pub fn logical_key_to_dispatch_string(key: &winit::keyboard::Key) -> String {
     }
 }
 
+/// 🍎️ Chord key of one native key event: with Alt held the layout key WITHOUT modifiers (macOS Option+V
+/// yields `√` as its logical key, which no `mod+alt+v` chord could ever match), otherwise the logical key.
+#[cfg(not(target_arch = "wasm32"))]
+// 🚫️async: U1 run-to-completion frame transaction — see ticket 26/08/20 📌️important.md
+pub fn key_event_dispatch_string(event: &winit::event::KeyEvent, alt: bool) -> String {
+    use winit::platform::modifier_supplement::KeyEventExtModifierSupplement;
+    if alt {
+        logical_key_to_dispatch_string(&event.key_without_modifiers())
+    } else {
+        logical_key_to_dispatch_string(&event.logical_key)
+    }
+}
+
 #[cfg(not(target_arch = "wasm32"))]
 // 🚫️async: U1 run-to-completion frame transaction — see ticket 26/08/20 📌️important.md
 fn named_key_label(named: winit::keyboard::NamedKey) -> &'static str {

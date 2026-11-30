@@ -22,6 +22,7 @@ use semio_framework::kernel::UiDirtyScope;
 #[cfg(not(target_arch = "wasm32"))]
 use semio_framework_async::Lane;
 use semio_os_config::opening_config::UiChromeLayout as OsUiChromeLayout;
+use semio_os_config::opening_config::mutations::{operation_reveal_delay_bounds, operation_reveal_delay_description, operation_reveal_delay_label, resolve_operation_reveal_delay};
 #[cfg(not(target_arch = "wasm32"))]
 use semio_os_kernel::os_directory::client::{CanonicalDirectoryEventPageV1, DirectoryEventPageAckV1};
 #[cfg(target_arch = "wasm32")]
@@ -39,7 +40,7 @@ use ui_contract::{SurfaceId, UI_DOCUMENT_LEASE_ALIASES, UI_DOCUMENT_LEASE_SLOTS,
 use semio_ui_declaration::layout::ActionDescriptor;
 use semio_ui_wgpu_input::PointerModifiers;
 use semio_ui_theme::Theme;
-use semio_ui_declaration::ui::{UiButtonNode, UiControlNode, UiNode, UiPresence, UiTreeItemNode, UiTreeNode, UiTreeSectionNode};
+use semio_ui_declaration::ui::{UiButtonNode, UiControlNode, UiInputNode, UiNode, UiPresence, UiTreeItemNode, UiTreeNode, UiTreeSectionNode};
 
 #[path = "../../../🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📄️docs/🧬️component/🦀️.rs"]
 mod staged_docs__component;

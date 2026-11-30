@@ -29,7 +29,7 @@ for(const [name,over] of cases)test(`${name}: the row on disk is a Grant, its me
   await sleep(policy.wait.heartbeatMilliseconds*8);
   const value=read(row);
   expect(isHostCapacityV1("Grant",value),JSON.stringify(value)).toBe(true);
-  for(const key of ["peakMegabytes","observations","deviationMegabytes"])expect(value).not.toHaveProperty(key);
+  for(const key of ["peakMegabytes","observations","deviationMegabytes","riseMegabytes"])expect(value).not.toHaveProperty(key);
   const format=read(join(directory,"grants",`${handle.id}.format`));
   expect(isHostCapacityV1("GrantFormat",format)).toBe(true);
   expect(format.format).toBe(1);

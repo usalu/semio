@@ -44,6 +44,9 @@ mod theme_token_tests;
 #[path = "../../../../🧪️tests/🌳️document-tree-reconcile/🦀️.rs"]
 mod document_tree_tests;
 
+#[path = "../../../../🧪️tests/⏳️operation-reveal-grace/🦀️.rs"]
+mod operation_reveal_grace_tests;
+
 #[path = "../../../../🧪️tests/🧪️conformance-corpus/🦀️.rs"]
 mod conformance_corpus_tests;
 

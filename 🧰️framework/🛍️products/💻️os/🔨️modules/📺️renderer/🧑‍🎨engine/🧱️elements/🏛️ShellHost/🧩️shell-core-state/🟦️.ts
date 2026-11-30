@@ -59,7 +59,7 @@ import {
   useUiDevice,
   useShellScope
 } from "@semio-tech/ui-react";
-import { readUiPreferences, resolveUiPreferences, subscribeUiPreferences } from "../../🎚️UiPreferences/🟦️.ts";
+import { readUiPreferences, resolveUiPreferences, subscribeUiPreferences, useOperationRevealDelayV1 } from "../../🎚️UiPreferences/🟦️.ts";
 import { type TreeWindowContextValue } from "../../🗣️Interpreter/🪟️tree-windows/🟦️.ts";
 import { LocalDocumentOwnerRegistryV1, type LocalDocumentOwnerV1 } from "../../🗣️Interpreter/🧭️local-document-owner/🟦️.ts";
 import { StagedActionHost } from "../📝️staging/session.ts";
@@ -430,6 +430,8 @@ export function useShellCoreState({
   /** 🗂️ The user's saved layouts per app id: the projection of their `setNamedLayout` preference events, so a layout saved
    * on one device appears on every device the preference lane reaches. */
   const [uiNamedLayouts, setUiNamedLayouts] = useState(() => readUiPreferences(scope.storage).namedLayouts);
+  const operationRevealDelayBounds = hostPorts?.operationRevealDelay;
+  const operationRevealDelay = useOperationRevealDelayV1(scope.storage, operationRevealDelayBounds);
   /** ✍️ The one preference commit ({@link commitUiPreference}), for callbacks built before it is declared. */
   const commitUiPreferenceRef = useRef<(mutation: UiPreferencesConfigMutation) => void>(() => {});
   useEffect(
@@ -687,7 +689,7 @@ export function useShellCoreState({
     measuredDevice, mobile, locks, defaults, ephemeral, shellState, dispatch, localInteraction, localSourceRevisions, stagedActions, openSecretPrompts, localSourceOwnerRef, localSourceRefreshRef, historyStore,
     historyOrderRef, historyOrderByProgramRef, exampleOptionsRef, committedExamplesByProgramRef, exampleBeforePickByProgramRef, focusedExampleProgramRef, localHistoryOrderRef,
     loadedPlugins, pluginStatusById, pluginSupervisorById, session, error, sessionFault, instanceFault, localPrograms,
-    uiAppearance, uiLayout, uiDriverId, uiCustomDrivers, uiDriverDraft, uiLocale, uiTerminology, uiThemeId,
+    uiAppearance, uiLayout, uiDriverId, uiCustomDrivers, uiDriverDraft, uiLocale, uiTerminology, uiThemeId, operationRevealDelay, operationRevealDelayBounds,
     uiCustomThemes, uiThemeDraft, uiKeybindingOverrides, applyHistoryPatch, leftoverInspectionEpoch,
     leftoverInspectionIdsRef, leftoverReplaceRefreshBodiesV1, forceReloadLiveUiStoresV1, applyLeftoverInteractionView,
     refreshHistorySnapshot, hostPlugin, hostApp, landingApp, landingAppId, hostAppId, hostControllerId,

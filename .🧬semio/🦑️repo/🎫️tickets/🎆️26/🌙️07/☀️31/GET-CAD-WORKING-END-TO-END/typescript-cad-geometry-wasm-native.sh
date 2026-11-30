@@ -7,7 +7,7 @@ root=/Users/ueli/Documents/semio
 tgt=${CAD_WASM_SESSION_TARGET:-/Users/ueli/t/cad-wasm-session}
 tools=/Users/ueli/t/cad-wasm-tools
 cd "$root"
-CARGO_TARGET_DIR=$tgt CARGO_BUILD_BUILD_DIR=$tgt/b SEMIO_BUILD_MODE=prototype cargo build -j ${CAD_WASM_JOBS:-1} --config "$(dirname "$0")/native-profile.toml" --config "$root/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧵️plain-cargo/⚙️.toml" --profile prototype --target wasm32-unknown-unknown --manifest-path "✏️s/🧑‍💻dev/📐️cad/📦️packages/🦀️rust/Cargo.toml" --lib
+CARGO_TARGET_DIR=$tgt CARGO_BUILD_BUILD_DIR=$tgt/b SEMIO_BUILD_MODE=prototype sh "$(dirname "$0")/admit.sh" 5120 2 cargo build -j ${CAD_WASM_JOBS:-1} --config "$(dirname "$0")/native-profile.toml" --config "$root/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧵️plain-cargo/⚙️.toml" --profile prototype --target wasm32-unknown-unknown --manifest-path "✏️s/🧑‍💻dev/📐️cad/📦️packages/🦀️rust/Cargo.toml" --lib
 out="$root/✏️s/🧑‍💻dev/📐️cad/📦️packages/🦀️rust/🕸️bindings"
 mkdir -p "$out"
 "$tools/bin/wasm-bindgen" --target web --out-dir "$out" --out-name cad_geometry "$tgt/wasm32-unknown-unknown/prototype/semio_s_dev_cad.wasm"

@@ -143,6 +143,7 @@ fn stress_blocks(input: &SceneInput, wall: &MasonryWall, pose: &WallPose, prof: 
 }
 
 pub(crate) fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
+    let overlaid = overlaid(input.document);
     for wall in &input.document.walls {
         if !out.wants(&wall.id) {
             continue;
@@ -152,6 +153,9 @@ pub(crate) fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
             continue;
         }
         flanges(wall, pose, out);
+        if !overlaid.contains(wall.id.as_str()) {
+            continue;
+        }
         let Some(prof) = profile::governing(input.document, wall) else { continue };
         strip(input, wall, pose, &prof, out);
         cracked(input, wall, pose, &prof, out);

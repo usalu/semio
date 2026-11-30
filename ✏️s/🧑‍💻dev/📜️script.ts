@@ -100,12 +100,16 @@ class McpClientEndToEndScript extends BundleScript {
 }
 class StdioFormatClaimsScript extends BundleScript {
   async run(args: string[]): Promise<void> {
-    if (args.length > 1 || (args[0] !== undefined && args[0] !== "check")) throw new Error("stdio-format-claims accepts check");
+    if (args.length > 1 || (args[0] !== undefined && args[0] !== "check" && args[0] !== "preview")) throw new Error("stdio-format-claims accepts check or preview");
     const { STDIO_FORMAT_CLAIMS_PATH, stdioFormatClaimsTextV1 } = await import("../🔌️plugins/🗄️stdio/📇️registry/🧬️contract/🧭️format-claims/📜️generate.ts");
     const { mkdirSync, readFileSync, writeFileSync, existsSync } = await import("node:fs");
     const { dirname } = await import("node:path");
     const target = resolve(this.repoRoot, STDIO_FORMAT_CLAIMS_PATH);
     const text = stdioFormatClaimsTextV1(this.repoRoot);
+    if (args[0] === "preview") {
+      console.log(`[s-dev] stdio format claims preview: ${STDIO_FORMAT_CLAIMS_PATH} (${Buffer.byteLength(text)} bytes)`);
+      return;
+    }
     if (args[0] === "check") {
       if (!existsSync(target) || readFileSync(target, "utf8") !== text) throw new Error(`stdio-format-claims is stale: run the generate-stdio-format-claims target (${STDIO_FORMAT_CLAIMS_PATH})`);
       console.log("[s-dev] stdio format claims are current");

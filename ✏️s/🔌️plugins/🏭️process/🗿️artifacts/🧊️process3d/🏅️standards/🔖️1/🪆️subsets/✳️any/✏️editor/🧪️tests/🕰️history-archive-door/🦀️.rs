@@ -101,4 +101,47 @@ fn import_document_of_an_archive_with_history_settles_with_identical_history() {
     let again = export(&mut target);
     assert_eq!((again.parent_pack, again.parent_spr), reference, "the imported document re-exports the identical history");
 }
+/// 📤️ LAW: a document carrying checkpoints, an alternative, edits, undo/redo and a revert exports as a framework archive that a fresh editor restores with the identical history — the export never refuses for want of ownership budget.
+#[test]
+fn a_document_with_checkpoints_alternatives_edits_and_reverts_exports_and_restores_identically() {
+    let mut source = context::app_with_registry();
+    history_document(&mut source);
+    action(&mut source, "undo", None);
+    action(&mut source, "redo", None);
+    export(&mut source);
+    action(&mut source, "revertToCommand", Some(&DslValue::from(&serde_json::json!({ "entrySeq": 2 }))));
+    add_cut(&mut source);
+    action(&mut source, "commitCheckpoint", Some(&DslValue::from(&serde_json::json!({ "message": "after the revert" }))));
+    let expected = source.snapshot().expect("source snapshot");
+    let archive = export(&mut source);
+    let reference = (archive.parent_pack.clone(), archive.parent_spr.clone());
+    let mut target = context::unseeded_app_with_registry();
+    let status = settle_archive(&mut target.0, &mut target.1, 83, archive);
+    assert_eq!(status.state, protocol::DocumentArchiveLoadState::Ready, "{}", String::from_utf8_lossy(&status.fault));
+    assert_eq!(target.snapshot().expect("target snapshot").step_payloads, expected.step_payloads);
+    let again = export(&mut target);
+    assert_eq!((again.parent_pack, again.parent_spr), reference, "the restored document re-exports the identical history");
+}
+fn after_history(verb: &str, args: Option<serde_json::Value>) {
+    let mut app = context::app_with_registry();
+    history_document(&mut app);
+    action(&mut app, verb, args.map(|value| DslValue::from(&value)).as_ref());
+    export(&mut app);
+}
+
+/// ↩️ LAW: every framework history verb answers over a document that already carries checkpoints, an alternative and edits.
+#[test]
+fn undo_answers_over_a_document_carrying_history() {
+    after_history("undo", None);
+}
+
+#[test]
+fn redo_answers_over_a_document_carrying_history() {
+    after_history("redo", None);
+}
+
+#[test]
+fn revert_to_command_answers_over_a_document_carrying_history() {
+    after_history("revertToCommand", Some(serde_json::json!({ "entrySeq": 2 })));
+}
 //#endregion 🕰️HistoryArchiveDoor

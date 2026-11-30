@@ -63,3 +63,4 @@ fn store_diagnostic_stage_applies_final_neutral_bound_before_actual_context_publ
         let mut original=semio_os_spr::command::EditMessageLedgerRetirement::new(vec![durable]);while !original.terminal_is_empty(){original.close_step(grant).unwrap();}let mut report=semio_os_spr::command::EditMessageLedgerRetirement::new(report);while !report.terminal_is_empty(){report.close_step(grant).unwrap();}stage.begin_close();while !stage.terminal_is_empty(){stage.close_step(grant).unwrap();}let(_,heap)=observe_heap_allocations_on_this_thread(||drop(stage));assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));
     }
 }
+

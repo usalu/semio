@@ -20,3 +20,6 @@
 9. Route heavy units to larger fleet machines; 15.8 GB is below what these links need in parallel.
 
 Items 1-3 are repo-owned work; none has been started. Numbers are from this machine only.
+
+## Measured later (15:21): hashed symbol names
+72% of object bytes were mangled names (mean 541 characters). `-C symbol-mangling-version=hashed -Z unstable-options` in our runners: largest rlib 305.6 -> 116.1 MB, 5D closure 13.85 -> 5.46 GB, 1255 crates from scratch in about 34 minutes. Link peak under this flag: not yet measured. Repo-wide use (`.cargo/config.toml`, all targets) would rebuild every machine once; backtraces show hashes instead of names.

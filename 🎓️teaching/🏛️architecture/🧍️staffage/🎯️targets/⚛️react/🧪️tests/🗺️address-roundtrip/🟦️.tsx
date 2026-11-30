@@ -75,12 +75,12 @@ describe("viewer state", () => {
 
 describe("compare and playground", () => {
   it("round-trips four compare panes", () => {
-    const compare = { panes: [{ asset: "a-one", view: "dark-line" as const, viewpoint: "elevation" as const, selection: null }, { asset: "a-one", view: "thermal" as const, viewpoint: "front" as const, selection: { kind: "pose" as const, pose: "stand" } }, { asset: "b-two", view: "forces" as const, viewpoint: "elevation" as const, selection: { kind: "clip" as const, clip: "walk" } }, { asset: "c-three", view: "moments" as const, viewpoint: "plan" as const, selection: null }], scale: 200, timeS: 0.5 };
+    const compare = { panes: [{ asset: "a-one", view: "dark-line" as const, style: "realistic" as const, viewpoint: "elevation" as const, selection: null }, { asset: "a-one", view: "thermal" as const, style: "realistic" as const, viewpoint: "front" as const, selection: { kind: "pose" as const, pose: "stand" } }, { asset: "b-two", view: "forces" as const, style: "realistic" as const, viewpoint: "elevation" as const, selection: { kind: "clip" as const, clip: "walk" } }, { asset: "c-three", view: "moments" as const, style: "realistic" as const, viewpoint: "plan" as const, selection: null }], scale: 200, timeS: 0.5 };
     expect(compareFromParams(new URLSearchParams(compareToParams(compare).toString()))).toEqual(compare);
   });
 
   it("round-trips a playground layout and clamps positions to the ground", () => {
-    const playground = { scale: 50, view: "light-solid" as const, viewpoint: "front" as const, camera: "axonometric" as const, background: "dark" as const, lengthM: 30, depthM: 8, timelineS: 12, placements: [{ id: "url-0", asset: "park-bench", xM: 3.25, zM: 0, yawDeg: 0, pick: null, offsetS: 0, mirrored: false, startS: 0, durationS: null, speed: 1, loop: true, holdS: null }, { id: "url-1", asset: "walking-commuter", xM: 12, zM: 1.5, yawDeg: 30, pick: { kind: "clip" as const, clip: "walk" }, offsetS: 0.4, mirrored: true, startS: 1.5, durationS: 6, speed: 0.5, loop: false, holdS: 0.25 }] };
+    const playground = { scale: 50, view: "light-solid" as const, viewpoint: "front" as const, camera: "axonometric" as const, style: "realistic" as const, background: "dark" as const, lengthM: 30, depthM: 8, timelineS: 12, placements: [{ id: "url-0", asset: "park-bench", xM: 3.25, zM: 0, yawDeg: 0, pick: null, offsetS: 0, mirrored: false, startS: 0, durationS: null, speed: 1, loop: true, holdS: null }, { id: "url-1", asset: "walking-commuter", xM: 12, zM: 1.5, yawDeg: 30, pick: { kind: "clip" as const, clip: "walk" }, offsetS: 0.4, mirrored: true, startS: 1.5, durationS: 6, speed: 0.5, loop: false, holdS: 0.25 }] };
     expect(playgroundFromParams(new URLSearchParams(playgroundToParams(playground).toString()))).toEqual(playground);
     expect(playgroundFromParams(new URLSearchParams("len=10&p=park-bench~99"))?.placements[0]?.xM).toBe(10);
     expect(playgroundFromParams(new URLSearchParams())).toBeNull();

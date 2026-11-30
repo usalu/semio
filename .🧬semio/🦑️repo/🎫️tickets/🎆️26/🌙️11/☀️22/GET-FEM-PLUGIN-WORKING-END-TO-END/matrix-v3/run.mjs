@@ -61,7 +61,7 @@ try {
       fresh = false; firstRun = false;
       const mark = x.mark(); x.freeLayout = false;
       try { res = await withTimeout(c.run(x), c.timeout ?? 120000); }
-      catch (e) { res = { pass: false, observed: `${String(e.message ?? e).split("\n")[0].slice(0, 300)}` }; if (/timeout after/.test(res.observed)) x.needsReload = true; }
+      catch (e) { res = { pass: false, observed: (process.env.MATRIX_STACK ? String(e.stack).split("\n").filter(l => /matrix-v3/.test(l)).slice(0, 4).map(l => l.replace(/^.*matrix-v3./, "")).join(" <- ") + " | " : "") + String(e.message ?? e).split("\n").map(l => l.trim()).filter((l, i) => i === 0 || /locator\(|intercepts|not visible|not enabled|not stable|outside of the viewport/.test(l)).slice(0, 5).join(" || ").slice(0, 700) }; if (/timeout after/.test(res.observed)) x.needsReload = true; }
       if (c.after) await withTimeout(c.after(x), 60000).catch(() => {});
       const con = x.consoleSince(mark);
       if (res.pass === true && con.fatal > 0) { res.pass = false; res.observed += ` | CONSOLE FATAL: ${con.fatalFirst.join(" || ")}`; }

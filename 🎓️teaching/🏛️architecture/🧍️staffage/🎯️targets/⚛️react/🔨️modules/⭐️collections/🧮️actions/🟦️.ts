@@ -33,7 +33,7 @@ export function placeAllEvents(assets: readonly Asset[], playground: Playground,
 /** ⚖️ The comparison address query of the first four assets in one view; null when fewer than two are given. */
 export function compareFirstFour(assets: readonly Slug[]): URLSearchParams | null {
   if (assets.length < 2) return null;
-  const state: CompareState = { panes: assets.slice(0, 4).map((asset) => ({ asset, view: "dark-line", viewpoint: "elevation", selection: null })), scale: 100, timeS: null };
+  const state: CompareState = { panes: assets.slice(0, 4).map((asset) => ({ asset, view: "dark-line", style: "realistic", viewpoint: "elevation", selection: null })), scale: 100, timeS: null };
   return compareToParams(state);
 }
 

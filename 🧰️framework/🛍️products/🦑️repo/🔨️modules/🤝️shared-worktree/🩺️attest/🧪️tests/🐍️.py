@@ -211,8 +211,11 @@ def judge(case):
     def undecided(origin):
         others=[other for other in pointed if other!=origin]
         if not others: return False
-        mine=attestations[origin]["checkpoints"].get("view") is not None and any(attestations[other]["checkpoints"].get("view") is not None for other in others)
-        return not ("manifest" in known[origin] and "git" in known[origin] and (not mine or "view" in known[origin]))
+        return not ("manifest" in known[origin] and "git" in known[origin])
+    view_only={origin for origin,names in diverged.items() if names==["view.digest"]}
+    view_notes=[{"originId":item["originId"],"kind":"view","detail":item["value"] if item["value"] is not None else "-"} for item in differing if item["originId"] in view_only]
+    for origin in view_only: del diverged[origin]
+    differing=[item for item in differing if item["originId"] not in view_only]
     for origin in origins:
         row=rows[origin]
         if origin in diverged:
@@ -227,6 +230,7 @@ def judge(case):
             attestation=attestations.get(origin)
             if attestation is not None and "checkpoints" not in attestation and attestation["sync"] and origin not in retired:
                 warnings.append({"originId":origin,"kind":"no-checkpoints","detail":attestation["code"][:12]})
+    warnings+=view_notes
     for origin in sorted(set(case.get("registered",[]))):
         if origin not in heads and origin not in attestations and origin not in retired:
             warnings.append({"originId":origin,"kind":"never-attested","detail":"fleet-auth.json"})

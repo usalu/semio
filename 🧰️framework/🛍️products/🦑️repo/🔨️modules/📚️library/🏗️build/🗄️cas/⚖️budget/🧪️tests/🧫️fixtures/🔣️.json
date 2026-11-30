@@ -1,0 +1,50 @@
+{
+ "policy":{"hardFloorShare":0.5,"censusMaximumMilliseconds":21600000,"usageMaximumMilliseconds":900000,"evictWaitMilliseconds":2000,"marginBasisPoints":500,"retirement":{"intervalMilliseconds":600000,"cooldownMilliseconds":60000,"tickMilliseconds":15000,"highWatermarkBasisPoints":9000}},
+ "admit":[
+  {"name":"fits inside cap and reserve","input":{"freeBytes":200,"reserveBytes":100,"usedBytes":50,"capBytes":120,"incomingBytes":10,"evictableBytes":0}},
+  {"name":"the incident: free just below the reserve, garbage covers it","input":{"freeBytes":99,"reserveBytes":100,"usedBytes":48,"capBytes":47,"incomingBytes":1,"evictableBytes":38}},
+  {"name":"over the cap only, garbage covers it","input":{"freeBytes":300,"reserveBytes":100,"usedBytes":118,"capBytes":120,"incomingBytes":10,"evictableBytes":8}},
+  {"name":"over the cap, garbage too small","input":{"freeBytes":300,"reserveBytes":100,"usedBytes":118,"capBytes":120,"incomingBytes":10,"evictableBytes":7}},
+  {"name":"hard floor: free after the write below half the reserve","input":{"freeBytes":60,"reserveBytes":100,"usedBytes":10,"capBytes":500,"incomingBytes":11,"evictableBytes":1000}},
+  {"name":"exactly at the hard floor is admitted while evicting","input":{"freeBytes":60,"reserveBytes":100,"usedBytes":10,"capBytes":500,"incomingBytes":10,"evictableBytes":1000}},
+  {"name":"reserve shortfall larger than cap shortfall","input":{"freeBytes":90,"reserveBytes":100,"usedBytes":10,"capBytes":500,"incomingBytes":20,"evictableBytes":30}},
+  {"name":"nothing collectable","input":{"freeBytes":95,"reserveBytes":100,"usedBytes":10,"capBytes":500,"incomingBytes":1,"evictableBytes":0}}
+ ],
+ "evictable":[
+  {"name":"no census","census":null,"nowMs":1000000,"sweptAtMs":null},
+  {"name":"fresh census","census":{"atMs":900000,"unreferenced":30,"expired":5},"nowMs":1000000,"sweptAtMs":null},
+  {"name":"census older than six hours","census":{"atMs":0,"unreferenced":30,"expired":5},"nowMs":21600001,"sweptAtMs":null},
+  {"name":"exactly six hours old","census":{"atMs":0,"unreferenced":30,"expired":5},"nowMs":21600000,"sweptAtMs":null},
+  {"name":"a sweep after the census already took them","census":{"atMs":900000,"unreferenced":30,"expired":5},"nowMs":1000000,"sweptAtMs":950000},
+  {"name":"a sweep before the census","census":{"atMs":900000,"unreferenced":30,"expired":5},"nowMs":1000000,"sweptAtMs":800000},
+  {"name":"census from the future","census":{"atMs":2000000,"unreferenced":30,"expired":5},"nowMs":1000000,"sweptAtMs":null}
+ ],
+ "stale":[
+  {"name":"never measured","atMs":null,"nowMs":1000000},
+  {"name":"fresh","atMs":950000,"nowMs":1000000},
+  {"name":"exactly at the maximum","atMs":100000,"nowMs":1000000},
+  {"name":"one millisecond over","atMs":99999,"nowMs":1000000},
+  {"name":"from the future","atMs":2000000,"nowMs":1000000}
+ ],
+ "margin":[
+  {"name":"well inside","input":{"usedBytes":50,"capBytes":100,"freeBytes":500,"reserveBytes":100}},
+  {"name":"exactly at the margin","input":{"usedBytes":95,"capBytes":100,"freeBytes":500,"reserveBytes":100}},
+  {"name":"one under the margin","input":{"usedBytes":94,"capBytes":100,"freeBytes":500,"reserveBytes":100}},
+  {"name":"over the cap","input":{"usedBytes":101,"capBytes":100,"freeBytes":500,"reserveBytes":100}},
+  {"name":"free within the margin above the reserve","input":{"usedBytes":10,"capBytes":100,"freeBytes":104,"reserveBytes":100}},
+  {"name":"free exactly margin above the reserve","input":{"usedBytes":10,"capBytes":100,"freeBytes":105,"reserveBytes":100}},
+  {"name":"free below the reserve","input":{"usedBytes":10,"capBytes":100,"freeBytes":99,"reserveBytes":100}}
+ ],
+ "due":[
+  {"name":"never ran","input":{"nowMs":1000000,"lastRunMs":null,"running":false,"usedBytes":10,"capBytes":100,"freeBytes":900,"reserveBytes":100}},
+  {"name":"ran five minutes ago","input":{"nowMs":1000000,"lastRunMs":700000,"running":false,"usedBytes":10,"capBytes":100,"freeBytes":900,"reserveBytes":100}},
+  {"name":"interval over","input":{"nowMs":1000000,"lastRunMs":400000,"running":false,"usedBytes":10,"capBytes":100,"freeBytes":900,"reserveBytes":100}},
+  {"name":"running blocks everything","input":{"nowMs":1000000,"lastRunMs":null,"running":true,"usedBytes":99,"capBytes":100,"freeBytes":1,"reserveBytes":100}},
+  {"name":"high watermark inside the cooldown","input":{"nowMs":1000000,"lastRunMs":950000,"running":false,"usedBytes":95,"capBytes":100,"freeBytes":900,"reserveBytes":100}},
+  {"name":"high watermark after the cooldown","input":{"nowMs":1000000,"lastRunMs":900000,"running":false,"usedBytes":90,"capBytes":100,"freeBytes":900,"reserveBytes":100}},
+  {"name":"just under the high watermark","input":{"nowMs":1000000,"lastRunMs":900000,"running":false,"usedBytes":89,"capBytes":100,"freeBytes":900,"reserveBytes":100}},
+  {"name":"partition near its reserve","input":{"nowMs":1000000,"lastRunMs":900000,"running":false,"usedBytes":10,"capBytes":100,"freeBytes":104,"reserveBytes":100}},
+  {"name":"unknown size and free space wait for the schedule","input":{"nowMs":1000000,"lastRunMs":900000,"running":false,"usedBytes":null,"capBytes":100,"freeBytes":null,"reserveBytes":100}},
+  {"name":"unknown size, interval over","input":{"nowMs":1000000,"lastRunMs":300000,"running":false,"usedBytes":null,"capBytes":100,"freeBytes":null,"reserveBytes":100}}
+ ]
+}

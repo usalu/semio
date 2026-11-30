@@ -1,0 +1,66 @@
+{
+  "$schema": "../../../../../🧬️schema/🎭️style/🔣️.json",
+  "version": "semio.staffage-style/v1",
+  "rendition": {
+    "asset": "street-lamp",
+    "style": "goofy",
+    "provenance": {"author": "Semio staffage content (goofy)", "method": "handcrafted", "created": "2026-11-29", "notes": {"en": "Drawn by hand as a cartoon gooseneck lamp on the street lamp's own bones: a cherry gumdrop foot, a fat sky-blue pole that tapers upwards and bends over like a hose, a cherry bell and a sunflower bulb that hangs out of it.", "de": "Von Hand als Cartoon-Schwanenhalslampe auf den Knochen der Straßenleuchte gezeichnet: ein kirschroter Gummibonbon-Fuß, ein dicker himmelblauer Mast, der sich nach oben verjüngt und wie ein Schlauch umbiegt, eine kirschrote Glocke und eine sonnengelbe Birne, die daraus hervorhängt."}},
+    "representations": {
+      "50": {
+        "status": "authored",
+        "denominator": 50,
+        "validRange": {"minDenominator": 20, "maxDenominator": 75},
+        "geometry": {
+          "elevation": [
+            {"id": "pole", "bone": "pole", "role": "body", "z": 1, "filled": true, "tone": 0.7, "swatch": "sky", "kind": "capsule", "x0": 0.33, "y0": 0.0, "x1": 5.18, "y1": 0.0, "r0": 0.13, "r1": 0.08},
+            {"id": "base", "bone": "foundation", "role": "body", "z": 2, "filled": true, "tone": 0.45, "swatch": "cherry", "kind": "path", "d": "M-0.243 0.03 C-0.2587 0.058 -0.2429 0.1482 -0.232 0.2 C-0.2211 0.2518 -0.1975 0.358 -0.165 0.4 C-0.1325 0.442 -0.0462 0.5 0.0 0.5 C0.0462 0.5 0.1325 0.442 0.165 0.4 C0.1975 0.358 0.2211 0.2518 0.232 0.2 C0.2429 0.1482 0.2587 0.058 0.243 0.03 C0.2273 0.002 0.1708 0.0042 0.12 0.0 C0.0692 -0.0042 -0.0692 -0.0042 -0.12 0.0 C-0.1708 0.0042 -0.2273 0.002 -0.243 0.03 Z"},
+            {"id": "collar", "bone": "pole", "role": "body", "z": 3, "filled": true, "tone": 0.85, "swatch": "sunflower", "kind": "capsule", "x0": 0.52, "y0": 0.11, "x1": 0.52, "y1": -0.11, "r0": 0.06, "r1": 0.06},
+            {"id": "bulb", "bone": "head", "role": "body", "z": 4, "filled": true, "tone": 0.85, "swatch": "sunflower", "kind": "ellipse", "cx": 0.18, "cy": -0.44, "rx": 0.19, "ry": 0.17},
+            {"id": "bell", "bone": "head", "role": "body", "z": 5, "filled": true, "tone": 0.45, "swatch": "cherry", "kind": "path", "d": "M0.18 0.13 C0.2233 0.13 0.275 0.1283 0.31 0.1 C0.345 0.0717 0.365 0.0167 0.39 -0.04 C0.415 -0.0967 0.4492 -0.1867 0.46 -0.24 C0.4708 -0.2933 0.5017 -0.3333 0.455 -0.36 C0.4083 -0.3867 0.2717 -0.4 0.18 -0.4 C0.0883 -0.4 -0.0483 -0.3867 -0.095 -0.36 C-0.1417 -0.3333 -0.1108 -0.2933 -0.1 -0.24 C-0.0892 -0.1867 -0.055 -0.0967 -0.03 -0.04 C-0.005 0.0167 0.015 0.0717 0.05 0.1 C0.085 0.1283 0.1367 0.13 0.18 0.13 Z"},
+            {"id": "neck", "bone": "arm", "role": "body", "z": 6, "filled": true, "tone": 0.7, "swatch": "sky", "kind": "path", "d": "M-0.078 -0.6 C-0.0998 -0.551 -0.0931 -0.341 -0.078 -0.25 C-0.0629 -0.159 -0.0285 -0.0109 0.03 0.05 C0.0885 0.1109 0.2462 0.1654 0.34 0.185 C0.4338 0.2046 0.6174 0.19 0.7 0.19 C0.7826 0.19 0.8922 0.1955 0.93 0.185 C0.9678 0.1745 0.97 0.1346 0.97 0.115 C0.97 0.0954 0.9678 0.0555 0.93 0.045 C0.8922 0.0345 0.7784 0.0407 0.7 0.04 C0.6216 0.0393 0.4456 0.0498 0.37 0.04 C0.2944 0.0302 0.2009 0.0148 0.16 -0.03 C0.1191 -0.0748 0.0895 -0.2002 0.078 -0.28 C0.0665 -0.3598 0.0998 -0.5552 0.078 -0.6 C0.0562 -0.6448 -0.0562 -0.649 -0.078 -0.6 Z"}
+          ],
+          "front": [
+            {"id": "pole", "bone": "pole", "role": "body", "z": 1, "filled": true, "tone": 0.7, "swatch": "sky", "kind": "capsule", "x0": 0.0, "y0": 0.45, "x1": 0.0, "y1": 5.3, "r0": 0.13, "r1": 0.08},
+            {"id": "base", "bone": "foundation", "role": "body", "z": 2, "filled": true, "tone": 0.45, "swatch": "cherry", "kind": "path", "d": "M-0.243 0.03 C-0.2587 0.058 -0.2429 0.1482 -0.232 0.2 C-0.2211 0.2518 -0.1975 0.358 -0.165 0.4 C-0.1325 0.442 -0.0462 0.5 0.0 0.5 C0.0462 0.5 0.1325 0.442 0.165 0.4 C0.1975 0.358 0.2211 0.2518 0.232 0.2 C0.2429 0.1482 0.2587 0.058 0.243 0.03 C0.2273 0.002 0.1708 0.0042 0.12 0.0 C0.0692 -0.0042 -0.0692 -0.0042 -0.12 0.0 C-0.1708 0.0042 -0.2273 0.002 -0.243 0.03 Z"},
+            {"id": "collar", "bone": "pole", "role": "body", "z": 3, "filled": true, "tone": 0.85, "swatch": "sunflower", "kind": "capsule", "x0": -0.11, "y0": 0.64, "x1": 0.11, "y1": 0.64, "r0": 0.06, "r1": 0.06},
+            {"id": "neck", "bone": "arm", "role": "body", "z": 4, "filled": true, "tone": 0.7, "swatch": "sky", "kind": "capsule", "x0": 0.0, "y0": 5.2, "x1": 0.0, "y1": 5.915, "r0": 0.078, "r1": 0.078},
+            {"id": "bulb", "bone": "head", "role": "body", "z": 5, "filled": true, "tone": 0.85, "swatch": "sunflower", "kind": "ellipse", "cx": 0.0, "cy": 5.36, "rx": 0.19, "ry": 0.17},
+            {"id": "bell", "bone": "head", "role": "body", "z": 6, "filled": true, "tone": 0.45, "swatch": "cherry", "kind": "path", "d": "M0.0 5.93 C0.0433 5.93 0.095 5.9283 0.13 5.9 C0.165 5.8717 0.185 5.8167 0.21 5.76 C0.235 5.7033 0.2692 5.6133 0.28 5.56 C0.2908 5.5067 0.3217 5.4667 0.275 5.44 C0.2283 5.4133 0.0917 5.4 0.0 5.4 C-0.0917 5.4 -0.2283 5.4133 -0.275 5.44 C-0.3217 5.4667 -0.2908 5.5067 -0.28 5.56 C-0.2692 5.6133 -0.235 5.7033 -0.21 5.76 C-0.185 5.8167 -0.165 5.8717 -0.13 5.9 C-0.095 5.9283 -0.0433 5.93 0.0 5.93 Z"}
+          ],
+          "plan": [
+            {"id": "base", "bone": "foundation", "role": "body", "z": 1, "filled": true, "tone": 0.45, "swatch": "cherry", "kind": "ellipse", "cx": 0.0, "cy": 0.0, "rx": 0.245, "ry": 0.245},
+            {"id": "pole", "bone": "pole", "role": "body", "z": 2, "filled": true, "tone": 0.7, "swatch": "sky", "kind": "ellipse", "cx": 0.0, "cy": 0.0, "rx": 0.13, "ry": 0.13},
+            {"id": "bell", "bone": "head", "role": "body", "z": 3, "filled": true, "tone": 0.45, "swatch": "cherry", "kind": "ellipse", "cx": 0.9, "cy": 0.0, "rx": 0.3, "ry": 0.3},
+            {"id": "neck", "bone": "arm", "role": "body", "z": 4, "filled": true, "tone": 0.7, "swatch": "sky", "kind": "capsule", "x0": 0.0, "y0": 0.0, "x1": 0.9, "y1": 0.0, "r0": 0.078, "r1": 0.078}
+          ]
+        },
+        "decisions": {
+          "essence": {"en": "A drinking straw with a bell on its end and a glowing ball in the bell.", "de": "Ein Trinkhalm mit einer Glocke am Ende und einer leuchtenden Kugel in der Glocke."},
+          "proportions": {"en": "Height 6 m, outreach 1.225 m and the 0.5 m foot are the realistic ones; the pole is 0.26 m thick at the foot and 0.16 m at the top instead of 0.17 to 0.08 m, the head is a 0.6 m bell with a 0.38 m bulb instead of a flat 0.5 m luminaire.", "de": "Höhe 6 m, Ausladung 1,225 m und der 0,5-m-Fuß sind die realistischen; der Mast ist am Fuß 0,26 m und oben 0,16 m dick statt 0,17 bis 0,08 m, der Kopf ist eine 0,6-m-Glocke mit 0,38-m-Birne statt einer flachen 0,5-m-Leuchte."},
+          "simplified": {"en": "Plinth, base plate and shroud became one gumdrop; arm and strut became the bend of the pole; the luminaire is a bell and a ball.", "de": "Sockel, Fußplatte und Manschette wurden ein Gummibonbon; Ausleger und Strebe wurden die Biegung des Mastes; die Leuchte ist eine Glocke und eine Kugel."},
+          "omitted": {"en": "Anchor bolts, door, clamp, cooling fins, the glass cover and the concrete stipple.", "de": "Ankerbolzen, Masttür, Klemme, Kühlrippen, die Glasabdeckung und die Betonpunktierung."}
+        }
+      }
+    },
+    "volumes": {
+      "50": {
+        "status": "authored",
+        "denominator": 50,
+        "body": [
+          {"id": "base", "kind": "revolve", "bone": "foundation", "material": "concrete", "role": "body", "tone": 0.45, "swatch": "cherry", "profile": [[0, 0], [0, 0.2], [0.012, 0.232], [0.04, 0.244], [0.1, 0.245], [0.2, 0.232], [0.3, 0.205], [0.4, 0.165], [0.46, 0.115], [0.49, 0.06], [0.5, 0]], "axis": [0.0, 1.0, 0.0], "origin": [0.0, 0.0, 0.0]},
+          {"id": "pole", "kind": "capsule", "bone": "pole", "material": "galv-steel", "role": "body", "tone": 0.7, "swatch": "sky", "p0": [0.33, 0, 0], "p1": [5.18, 0, 0], "r0": 0.13, "r1": 0.08},
+          {"id": "collar", "kind": "ellipsoid", "bone": "pole", "material": "galv-steel", "role": "detail", "tone": 0.85, "swatch": "sunflower", "radii": [0.06, 0.172, 0.172], "transform": {"translation": [0.52, 0, 0]}},
+          {"id": "neck", "kind": "loft", "bone": "arm", "material": "galv-steel", "role": "body", "tone": 0.7, "swatch": "sky", "sections": [{"at": [0.0, -0.64, 0.0], "rx": 0.078, "ry": 0.078, "rotation": [0.0, 0.707107, 0.707107, 0.0]}, {"at": [0.0, -0.3, 0.0], "rx": 0.078, "ry": 0.078, "rotation": [0.015545, 0.706936, 0.706936, 0.015545]}, {"at": [0.022, -0.14, 0.0], "rx": 0.078, "ry": 0.078, "rotation": [0.100463, 0.699934, 0.699934, 0.100463]}, {"at": [0.085, -0.01, 0.0], "rx": 0.078, "ry": 0.078, "rotation": [0.230234, 0.668575, 0.668575, 0.230234]}, {"at": [0.19, 0.075, 0.0], "rx": 0.078, "ry": 0.078, "rotation": [0.376968, 0.598243, 0.598243, 0.376968]}, {"at": [0.34, 0.112, 0.0], "rx": 0.078, "ry": 0.078, "rotation": [0.475105, 0.523713, 0.523713, 0.475105]}, {"at": [0.6, 0.115, 0.0], "rx": 0.078, "ry": 0.078, "rotation": [0.498659, 0.501337, 0.501337, 0.498659]}, {"at": [0.9, 0.115, 0.0], "rx": 0.078, "ry": 0.078, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [0.95, 0.115, 0.0], "rx": 0.062400000000000004, "ry": 0.062400000000000004, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [0.975, 0.115, 0.0], "rx": 0.031200000000000002, "ry": 0.031200000000000002, "rotation": [0.5, 0.5, 0.5, 0.5]}], "capStart": true, "capEnd": true},
+          {"id": "bell", "kind": "revolve", "bone": "head", "material": "aluminium-anodised", "role": "body", "tone": 0.45, "swatch": "cherry", "profile": [[0.13, 0], [0.122, 0.07], [0.1, 0.13], [0.03, 0.185], [-0.04, 0.21], [-0.14, 0.248], [-0.24, 0.278], [-0.31, 0.29], [-0.36, 0.28], [-0.385, 0.25], [-0.392, 0.2], [-0.392, 0]], "axis": [0.0, 1.0, 0.0], "origin": [0.18, 0.0, 0.0]},
+          {"id": "bulb", "kind": "ellipsoid", "bone": "head", "material": "polycarbonate", "role": "body", "tone": 0.85, "swatch": "sunflower", "radii": [0.19, 0.17, 0.19], "transform": {"translation": [0.18, -0.44, 0.0]}}
+        ],
+        "decisions": {
+          "essence": {"en": "A drinking straw with a bell on its end and a glowing ball in the bell.", "de": "Ein Trinkhalm mit einer Glocke am Ende und einer leuchtenden Kugel in der Glocke."},
+          "proportions": {"en": "Height 6 m and the 0.5 m foot are the realistic ones; the pole is 0.26 m thick at the foot and 0.16 m at the top, the bell 0.58 m across and 0.52 m high with a 0.38 m bulb hanging out of it.", "de": "Höhe 6 m und der 0,5-m-Fuß sind die realistischen; der Mast ist am Fuß 0,26 m und oben 0,16 m dick, die Glocke 0,58 m breit und 0,52 m hoch mit einer 0,38-m-Birne, die heraushängt."},
+          "simplified": {"en": "The foot is one turned gumdrop, the pole a tapered capsule with a bead for a collar, arm and strut one hose that bends over on the arm bone, the luminaire a turned bell and a ball on the head bone.", "de": "Der Fuß ist ein gedrehter Gummibonbon, der Mast eine konische Kapsel mit einer Perle als Manschette, Ausleger und Strebe ein Schlauch, der am Auslegerknochen umbiegt, die Leuchte eine gedrehte Glocke und eine Kugel am Kopfknochen."},
+          "omitted": {"en": "Anchor bolts, door, clamp, cooling fins and the glass cover.", "de": "Ankerbolzen, Masttür, Klemme, Kühlrippen und die Glasabdeckung."}
+        }
+      }
+    }
+  }
+}

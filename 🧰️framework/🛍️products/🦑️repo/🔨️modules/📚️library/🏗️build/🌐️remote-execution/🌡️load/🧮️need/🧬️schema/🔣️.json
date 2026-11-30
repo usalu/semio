@@ -1,0 +1,57 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio:remote-execution/need-admission",
+  "title": "Admission of a remote action by its declared need",
+  "definitions": {
+    "Class": {"description": "The class of a gate action whose need is declared by its requester in the control property `property`: the typecheck gate or one test file of a land gate. Every other action (a compile unit declares its own learned peak) keeps the ledger admission of the host capacity decision and is never judged by this rule.", "enum": ["typecheck", "test-file", "cargo"]},
+    "Verdict": {"description": "admit: the physical room covers the need; yield: it covers it once background work is paused (planned; the pause port is not wired, so a worker and the placement treat it as a memory refusal); refuse: it does not (reason and numbers named).", "enum": ["admit", "yield", "refuse"]},
+    "Reason": {"description": "Why an action is refused: memory (the room above the floor is short), pressure-warn (raised pressure, no margin), pressure-critical, swap-activity (swap grows now), warden (the warden holds: a hard trigger, danger for a large action, or the available memory after the action below its guard line).", "enum": ["memory", "pressure-warn", "pressure-critical", "swap-activity", "warden"]},
+    "Policy": {
+      "const": {
+        "version": 1,
+        "classes": {
+          "typecheck": {"megabytes": 3600, "measuredMegabytes": 3171, "lowerBound": true, "source": "H146 on g1-m10: the runner stopped the library typecheck at 3072 MB, a worker held 3268 MB; the typecheck file-budget row is 3600 MB"},
+          "test-file": {"megabytes": 2304, "measuredMegabytes": 2516, "lowerBound": false, "source": "vitest files held 1418, 2516 and 3187 MB on g1-m03 and g1-m16 at 11/29 14:50 (a run still growing); the listed file budgets run 900 to 4600 MB with a median of 1400; 2304 is the host capacity rebuild minimum"},
+          "cargo": {
+           "megabytes": 6144,
+           "measuredMegabytes": 0,
+           "lowerBound": true,
+           "source": "H304: a Rust gate group runs up to jobsMaximum compile units at the per-unit ceiling of 1536 MB (rust-change policy gate.memory, cap 6144 MB); a group declares jobs x 1536 MB itself and this class is the cap for an undeclared one; no measured peak yet"
+          }
+        },
+        "property": "semio-need-class",
+        "momentaryRefusals": ["memory", "pressure-warn", "pressure-critical", "swap-activity", "swap", "load"],
+        "dangerSmallMaximumMegabytes": 2304,
+        "warnMaximumMegabytes": 1024,
+        "warnMarginMegabytes": 1024,
+        "swapActiveBasisPointsPerSecond": 10,
+        "wardenHardTriggers": ["available", "headroom", "critical", "pressure", "swap", "swap-activity"],
+        "yield": {"shareBasisPoints": 5000, "measured": false, "kinds": ["stage", "slice-worker", "pool-child", "local-unit"]},
+        "declared": {"minimumMegabytes": 512, "maximumMegabytes": 8192, "source": "an action declares its own need (a test file: its row of the file budget table, 900 to 4600 MB, median 1400) between these bounds; outside them, or without one, the class megabytes apply"},
+        "charge": {"startingBasisPoints": 6000, "measured": false, "source": "the scheduler charges a gate it just placed this share of its need until its first heartbeat reports the usage (the median test file holds 1400 of the 2304 MB class, 61 percent), then the part of the need it has not grown into; the worker still judges every action by the memory physically free, so a charge that is too low costs one momentary refusal, never an overcommit"}
+      }
+    },
+    "Texts": {
+      "const": {
+        "en": {
+          "admit": "{class} needs {need} MB, {room} MB are free above the floor of {floor} MB: {usable} MB stay free",
+          "yield": "{class} needs {need} MB, {room} MB are free above the floor of {floor} MB: pausing {paused} MB of background work frees enough",
+          "memory": "{class} needs {need} MB, only {room} MB are free above the floor of {floor} MB ({available} MB available, {paused} MB of background work could pause)",
+          "pressure-warn": "memory pressure is {pressure}: {class} needs {need} MB and would leave {usable} MB free, under the margin of {margin} MB",
+          "pressure-critical": "memory pressure is critical: no action starts",
+          "swap-activity": "the machine swaps out {swap} MB per second: no action starts",
+          "warden": "the memory warden holds at level {level} ({trigger}): {class} needs {need} MB, {available} MB are available, its guard line is {guard} MB"
+        },
+        "de": {
+          "admit": "{class} braucht {need} MB, {room} MB sind über der Reserve von {floor} MB frei: {usable} MB bleiben frei",
+          "yield": "{class} braucht {need} MB, {room} MB sind über der Reserve von {floor} MB frei: {paused} MB pausierte Hintergrundarbeit genügen",
+          "memory": "{class} braucht {need} MB, nur {room} MB sind über der Reserve von {floor} MB frei ({available} MB verfügbar, {paused} MB Hintergrundarbeit könnten pausieren)",
+          "pressure-warn": "der Speicherdruck ist {pressure}: {class} braucht {need} MB und ließe {usable} MB frei, unter dem Abstand von {margin} MB",
+          "pressure-critical": "der Speicherdruck ist kritisch: keine Aktion startet",
+          "swap-activity": "der Rechner lagert {swap} MB pro Sekunde aus: keine Aktion startet",
+          "warden": "der Speicherwächter hält auf Stufe {level} ({trigger}): {class} braucht {need} MB, {available} MB sind verfügbar, seine Wächterlinie liegt bei {guard} MB"
+        }
+      }
+    }
+  }
+}

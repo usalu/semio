@@ -22,6 +22,7 @@ test("the policy and the verdict are closed by the schema and the corpus by its 
  for(const item of corpus.cases)expect(definition(unitCeilingVerdictV1(policy,item.observations)),item.id+JSON.stringify(definition.errors)).toBe(true);
  expect(definition({...unitCeilingVerdictV1(policy,[]),extra:1})).toBe(false);
  expect(policy.workerClass).toBe("16g");
+ expect(["report","fail"]).toContain(policy.enforcement);
  expect(policy.classes["16g"]).toEqual({hostMegabytes:16384,libraryMegabytes:1536,finalMegabytes:4096,finalBackend:"serial"});
  expect(policy.classes["16g"].libraryMegabytes).toBeLessThan(policy.classes["16g"].finalMegabytes);
  expect(new Set(policy.carving.map(entry=>`${entry.crate}|${entry.target}`)).size).toBe(policy.carving.length);
@@ -76,6 +77,8 @@ test("the runtime ceiling of every corpus command line equals the independent Py
  expect(by("listed-hub-space-component-final-declared-budget")).toEqual({unit:"semio_hub_space_component|wasm32-wasip2",kind:"final",megabytes:5300,listed:true,measuredMegabytes:5055});
  expect(by("listed-hub-aggregate-above-previous-budget-still-library")).toMatchObject({kind:"library",megabytes:9450,listed:true});
  expect(by("listed-hub-office-aggregate-dual-crate-type-is-final")).toMatchObject({kind:"final",megabytes:8400,listed:true});
+ expect(by("listed-hub-flow-component-final-declared-budget"),"the flow component final link peaks above the 4096 MB final ceiling and is carved").toEqual({unit:"semio_hub_flow_component|wasm32-wasip2",kind:"final",megabytes:5600,listed:true,measuredMegabytes:5105});
+ expect(by("listed-hub-procedural-component-final-declared-budget"),"the procedural component final link peaks at 4553 MB, above the 4096 MB final ceiling, and is carved instead of cancelled under danger pressure").toEqual({unit:"semio_hub_procedural_component|wasm32-wasip2",kind:"final",megabytes:4800,listed:true,measuredMegabytes:4553});
  expect(by("listed-hub-stdio-component-final-declared-budget")).toEqual({unit:"semio_hub_stdio_component|wasm32-wasip2",kind:"final",megabytes:9820,listed:true,measuredMegabytes:9306});
  expect(by("listed-hub-stdio-office-component-final-declared-budget")).toEqual({unit:"semio_hub_stdio_office_component|wasm32-wasip2",kind:"final",megabytes:4470,listed:true,measuredMegabytes:4231});
  expect(by("listed-fem-2d-model-just-above-library-ceiling")).toEqual({unit:"semio_s_artifact_fem_2d_model|wasm32-wasip2",kind:"library",megabytes:1640,listed:true,measuredMegabytes:1549});

@@ -14,14 +14,14 @@ const reopen = (file: string): Report => JSON.parse(python(`${STAFFAGE_ROOT}/�
 describe("🗜️ PNG sequence ZIP", () => {
   it("is a valid stored ZIP with manifest.json and every frame", async () => {
     await withScratch(async (out) => {
-      const [file] = await runExport(parseArguments(["--asset", "walking-commuter", "--clip", "walk-cycle", "--view", "dark-line", "--viewpoint", "plan", "--scale", "100", "--fps", "12", "--format", "png-sequence", "--out", out, "--lang", "en", "--px-per-mm", "2"]), oracleToolPort);
+      const [file] = await runExport(parseArguments(["--style", "realistic", "--asset", "walking-commuter", "--clip", "walk-cycle", "--view", "dark-line", "--viewpoint", "plan", "--scale", "100", "--fps", "12", "--format", "png-sequence", "--out", out, "--lang", "en", "--px-per-mm", "2"]), oracleToolPort);
       const report = reopen(file!);
       expect(report.bad).toBeNull();
       expect(report.stored).toBe(true);
       expect(report.names).toEqual(["manifest.json", ...Array.from({ length: 14 }, (_, index) => frameName(index))]);
       expect(new Set(report.signatures)).toEqual(new Set(["89504e470d0a1a0a"]));
       expect(report.manifest).toMatchObject({ fps: 12, frameCount: 14, asset: "walking-commuter", view: "dark-line", viewpoint: "plan", scale: { denominator: 100 } });
-      expect(file!).toContain("-dark-line-plan-1to100"); 
+      expect(file!).toContain("-dark-line-realistic-plan-1to100"); 
       report.manifest.frames.forEach((frame, index) => { expect(frame.timeS).toBe(index / 12); expect(frame.file).toBe(frameName(index)); });
     });
   });

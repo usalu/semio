@@ -1,0 +1,62 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "version": 1,
+        "description": "The early memory check of a build: before the first compiler of a Cargo command starts, the units of its dependency closure that history says exceed the compile-memory budget of their kind (`unitCeiling` of the admission policy) are listed with the way the build will carry each of them, so that no one learns of an over-limit unit from a warden cancellation hours into the build. Peaks come from three sources and the highest of a unit wins: the build telemetry of this machine (`units-<platform>-<architecture>.jsonl`, `peakRssBytes` of the unit keys of the requested build mode), the compiler alarms the host wardens published (`lastAlarms` of `memory.json`, this machine and the fleet store, reason `ceiling`, not older than `maximumAlarmAgeMilliseconds`) and the measurements of the carving list. A unit above its budget is planned by the law of grant growth of the admission broker: `constrained-threads` (a library that this machine can hold: one front-end thread, `-Z threads=1`), `serial-backend` (a linked final that this machine can hold: one front-end thread and the serial back end), `beyond-host` (more than this machine can ever hold, a larger machine of the fleet does: queued for it), `unbuildable` (no machine of the fleet holds it: it must be carved first). `waits` is set while the free memory of this machine is short now. A failure of the check never fails the build: it prints `unavailable` and the build goes on.",
+        "maximumRows": 20,
+        "maximumAlarmAgeMilliseconds": 604800000,
+        "maximumTelemetryBytes": 67108864,
+        "maximumLockBytes": 16777216,
+        "alarmReason": "ceiling",
+        "plans": [
+          "constrained-threads",
+          "serial-backend",
+          "beyond-host",
+          "unbuildable"
+        ],
+        "texts": {
+          "en": {
+            "header": "[memory-preflight] {count} unit(s) of this build are known to exceed their memory budget (this machine: {total} MB, holdable {holdable} MB):",
+            "constrained-threads": "  {unit}: peak {peak} MB (budget {budget} MB, {source}): compiled with one front-end thread (-Z threads=1).",
+            "serial-backend": "  {unit}: peak {peak} MB (budget {budget} MB, {source}): linked final, compiled with one front-end thread and the serial back end.",
+            "beyond-host": "  {unit}: peak {peak} MB (budget {budget} MB, {source}): more than this machine can ever hold; queued for a larger machine of the fleet ({origin}, {largest} MB).",
+            "unbuildable": "  {unit}: peak {peak} MB (budget {budget} MB, {source}): no machine of the fleet can hold it (largest {largest} MB at {origin}); carve it along the domain taxonomy before building.",
+            "waits": "  Free memory is short now: units wait for room instead of failing.",
+            "more": "  ... and {more} more unit(s).",
+            "unavailable": "[memory-preflight] unavailable ({reason}); the build goes on without the early memory check."
+          },
+          "de": {
+            "header": "[Speicher-Vorabprüfung] {count} Einheit(en) dieses Builds überschreiten bekanntermaßen ihr Speicherbudget (dieser Rechner: {total} MB, tragbar {holdable} MB):",
+            "constrained-threads": "  {unit}: Spitze {peak} MB (Budget {budget} MB, {source}): wird mit einem Front-End-Thread übersetzt (-Z threads=1).",
+            "serial-backend": "  {unit}: Spitze {peak} MB (Budget {budget} MB, {source}): gelinkte Endeinheit, wird mit einem Front-End-Thread und dem seriellen Back-End übersetzt.",
+            "beyond-host": "  {unit}: Spitze {peak} MB (Budget {budget} MB, {source}): mehr, als dieser Rechner je tragen kann; wird für einen größeren Rechner der Flotte eingereiht ({origin}, {largest} MB).",
+            "unbuildable": "  {unit}: Spitze {peak} MB (Budget {budget} MB, {source}): kein Rechner der Flotte kann sie tragen (größter {largest} MB bei {origin}); vor dem Bauen entlang der Domänen-Taxonomie schneiden.",
+            "waits": "  Freier Speicher ist jetzt knapp: Einheiten warten auf Platz, statt zu scheitern.",
+            "more": "  ... und {more} weitere Einheit(en).",
+            "unavailable": "[Speicher-Vorabprüfung] nicht verfügbar ({reason}); der Build läuft ohne die frühe Speicherprüfung weiter."
+          }
+        }
+      }
+    },
+    "Row": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["unit", "kind", "peakMegabytes", "budgetMegabytes", "source", "listed", "plan", "waits", "holdableMegabytes"],
+      "properties": {
+        "unit": { "type": "string", "pattern": "^[^|\\s]+\\|[^|\\s]+$" },
+        "kind": { "enum": ["library", "final"] },
+        "peakMegabytes": { "type": "integer", "minimum": 1 },
+        "budgetMegabytes": { "type": "integer", "minimum": 1 },
+        "source": { "enum": ["telemetry", "warden", "carving"] },
+        "listed": { "type": "boolean" },
+        "plan": { "enum": ["constrained-threads", "serial-backend", "beyond-host", "unbuildable"] },
+        "waits": { "type": "boolean" },
+        "holdableMegabytes": { "type": "integer", "minimum": 0 },
+        "largestMegabytes": { "type": "integer", "minimum": 0 },
+        "largestOrigin": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

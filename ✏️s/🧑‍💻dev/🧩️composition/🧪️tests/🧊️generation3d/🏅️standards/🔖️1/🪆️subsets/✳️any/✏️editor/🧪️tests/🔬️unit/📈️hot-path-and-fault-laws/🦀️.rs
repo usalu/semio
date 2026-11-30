@@ -33,7 +33,7 @@ async fn measure_hex_column_boot(app: &mut context::Generation3dAppFixture, view
     semio_os_flow::reset_flow_eval_step_ledger();
     let mut budget = BootBudget { turns: 0, turns_to_first_mesh: None, worst_turn_us: 0, total_turn_us: 0, round_trips: 0, ledger: semio_os_flow::FlowEvalPublicationLedger::default(), steps: semio_os_flow::FlowEvalStepLedger::default(), meshes: 0 };
     let action_meta = semio_plugin::ActionMeta { view_state: Some(std::sync::Arc::new(view.clone())), ..semio_plugin::artifact_app_laws::meta("local") };
-    let mut owed = app.pending_effects(Some(view)).await;
+    let mut owed = context::pending_effects(app, Some(view)).await;
     for _ in 0..100_000 {
         if app.has_pending_typed_operations() {
             owed.extend(context::settle(app).await.effects);
@@ -45,7 +45,7 @@ async fn measure_hex_column_boot(app: &mut context::Generation3dAppFixture, view
             _ => None,
         }).collect();
         if dispatches.is_empty() && answered == 0 && !app.has_pending_typed_operations() {
-            owed.extend(app.pending_effects(Some(view)).await);
+            owed.extend(context::pending_effects(app, Some(view)).await);
             if owed.is_empty() {
                 break;
             }
@@ -208,7 +208,7 @@ async fn every_emitted_action_is_declared_on_its_window_kind() {
         crate::publication_authority::seed_law_generations(&mut snapshot.generation);
         for (kind_id, body_key, _) in &windows {
             let session = FlowEvalSession::new();
-            let tree = generation3d_render_body(body_key, &snapshot, &config, None, &view_state, &PreviewInteractionMarks::default(), &session, None).expect("render");
+            let tree = generation3d_render_body(body_key, &snapshot, &config, None, &view_state, &PreviewInteractionMarks::default(), &session, None, &mut None).expect("render");
             context::retire_flow_eval_session(session);
             let projection = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(tree).expect("render json");
             emitted.get_mut(kind_id).expect("window bucket").extend(semio_plugin::ui_action_laws::emitted_action_ids(&projection));

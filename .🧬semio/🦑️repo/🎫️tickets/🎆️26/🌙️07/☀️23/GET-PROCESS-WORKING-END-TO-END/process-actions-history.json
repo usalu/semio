@@ -8,7 +8,7 @@
  },
  {
   "name": "H0 demo loaded: 4 steps at 0.1740 m3",
-  "js": "(async()=>{const h=window.__h;await h.actions();const s=await h.stepsNow(s=>s.n===4,150000,'demo steps');h.ok(Math.abs(s.vol-0.174)<1e-3,'initial '+h.json(s));window.__hid=(id)=>document.getElementById('panel:framework.panel.history/framework.history.'+id);window.__checkin=()=>{const e=window.__hid('checkin');return e?e.innerText.trim():null};window.__cmds=()=>[...document.querySelectorAll('[data-slot=tree-item-row]')].filter(e=>/framework\\.history\\.entry\\./.test(e.id||'')).map(e=>e.innerText.split('\\n')[0].trim());window.__alts=()=>[...document.querySelectorAll('[data-slot=tree-item-row]')].filter(e=>/framework\\.history\\.alternative\\./.test(e.id||'')).map(e=>({id:e.id.replace(/^.*framework\\.history\\.alternative\\./,''),text:e.innerText.replace(/\\n/g,' | ')}));window.__insp=async()=>{await h.panel('Inspection');const t=h.text();const i=t.indexOf('Chat');return t.slice(i,i+220).replace(/\\n/g,'|')};window.__selrows=()=>[...document.querySelectorAll('[data-slot=tree-item-row][aria-selected=true]')].filter(e=>!/^action\\.|framework\\.history/.test(e.id||'')).map(e=>e.innerText.split('\\n')[0].trim());window.__txt=()=>[...document.querySelectorAll('input[type=text]')];window.__fillLast=(v)=>{const ins=window.__txt();const el=ins[ins.length-1];if(!el)throw new Error('ASSERT no text input');h.setInput(el,v)};window.__nstep=async(n,ms,what)=>h.stepsNow(s=>s.n===n,ms,what);window.__v0=s.vol;return h.json(s)})()",
+  "js": "(async()=>{const h=window.__h;await h.actions();const s=await h.stepsNow(s=>s.n===4,150000,'demo steps');h.ok(Math.abs(s.vol-0.174)<1e-3,'initial '+h.json(s));window.__hid=(id)=>document.getElementById('panel:framework.panel.history/framework.history.'+id);window.__checkin=()=>{const e=window.__hid('checkin');return e?e.innerText.trim():null};window.__cmds=()=>[...document.querySelectorAll('[data-slot=tree-item-row]')].filter(e=>/framework\\.history\\.entry\\./.test(e.id||'')).map(e=>e.innerText.split('\\n')[0].trim());window.__alts=()=>[...document.querySelectorAll('[data-slot=tree-item-row]')].filter(e=>/framework\\.history\\.alternative\\./.test(e.id||'')).map(e=>({id:e.id.replace(/^.*framework\\.history\\.alternative\\./,''),text:e.innerText.replace(/\\n/g,' | ')}));window.__insp=async()=>{await h.panel('Inspection');const t=h.text();const i=t.indexOf('Chat');return t.slice(i,i+220).replace(/\\n/g,'|')};window.__selrows=()=>[...document.querySelectorAll('[data-slot=tree-item-row][aria-selected=true]')].filter(e=>!/^action\\.|framework\\.history/.test(e.id||'')).map(e=>e.innerText.split('\\n')[0].trim());window.__txt=()=>[...document.querySelectorAll('input[type=text]')];window.__fillLast=(v)=>{const ins=window.__txt();const el=ins[ins.length-1];if(!el)throw new Error('ASSERT no text input');h.setInput(el,v)};window.__switch=async(id)=>{await h.panel('History');const row=[...document.querySelectorAll('[data-slot=tree-item-row]')].find(e=>(e.id||'').endsWith('framework.history.alternative.'+id));h.ok(row,'alternative row '+id);const b=[...row.querySelectorAll('button[data-slot=action]')].find(x=>/Switch/.test(x.innerText));h.ok(b,'alternative offers Switch: '+row.innerText);b.click();await h.wait(500)};window.__nstep=async(n,ms,what)=>h.stepsNow(s=>s.n===n,ms,what);window.__v0=s.vol;return h.json(s)})()",
   "settleMs": 300,
   "timeoutMs": 170000
  },
@@ -50,13 +50,13 @@
  },
  {
   "name": "H7 Switch Alternative to the main line shows its 6 steps and marks it current",
-  "js": "(async()=>{const h=window.__h;await h.form('Switch Alternative…');window.__fillLast(window.__trunk);await h.wait(400);await h.exec();const s=await window.__nstep(6,90000,'main line has 6 steps');await h.panel('History');const a=await h.until(()=>{const x=window.__alts();const t=x.find(y=>y.id===window.__trunk);return t&&/Current/.test(t.text)?x:null},60000,'main line current');return h.json([s,a])})()",
+  "js": "(async()=>{const h=window.__h;await window.__switch(window.__trunk);const s=await window.__nstep(6,90000,'main line has 6 steps');await h.panel('History');const a=await h.until(()=>{const x=window.__alts();const t=x.find(y=>y.id===window.__trunk);return t&&/Current/.test(t.text)?x:null},60000,'main line current');return h.json([s,a])})()",
   "settleMs": 300,
   "timeoutMs": 170000
  },
  {
   "name": "H8 Switch Alternative back to the alternative restores its 7 steps and marks it current",
-  "js": "(async()=>{const h=window.__h;await h.form('Switch Alternative…');window.__fillLast(window.__alt);await h.wait(400);await h.exec();const s=await window.__nstep(7,90000,'alternative has 7 steps');await h.panel('History');const a=await h.until(()=>{const x=window.__alts();const t=x.find(y=>y.id===window.__alt);return t&&/Current/.test(t.text)?x:null},60000,'alternative current');return h.json([s,a])})()",
+  "js": "(async()=>{const h=window.__h;await window.__switch(window.__alt);const s=await window.__nstep(7,90000,'alternative has 7 steps');await h.panel('History');const a=await h.until(()=>{const x=window.__alts();const t=x.find(y=>y.id===window.__alt);return t&&/Current/.test(t.text)?x:null},60000,'alternative current');return h.json([s,a])})()",
   "settleMs": 300,
   "timeoutMs": 170000
  },
@@ -74,7 +74,7 @@
   "name": "S3 click the viewport",
   "js": "(async()=>{const h=window.__h;await h.actions();return 'v'})()",
   "settleMs": 2500,
-  "pointer": "(async()=>{const c=document.querySelector('canvas');const r=c.getBoundingClientRect();return JSON.stringify([r.x+r.width/2,r.y+r.height/2])})()"
+  "pointer": "(async()=>{const c=document.querySelector('.semio-world-3d-host canvas')||document.querySelector('canvas');const r=c.getBoundingClientRect();const cx=r.x+r.width/2,cy=r.y+r.height/2;const pts=[];for(let d=0;d<=Math.max(r.width,r.height)/2;d+=20)for(let k=0;k<16;k++){const a=k*Math.PI/8;pts.push([cx+d*Math.cos(a),cy+d*Math.sin(a)])}const p=pts.find(([x,y])=>x>r.x&&x<r.right&&y>r.y&&y<r.bottom&&document.elementFromPoint(x,y)===c);if(!p)throw new Error('no free canvas point');return JSON.stringify(p)})()"
  },
  {
   "name": "S4 the viewport pick selects the stock in the Inspection",
@@ -95,7 +95,7 @@
   "name": "S7 click the viewport at face granularity",
   "js": "(async()=>{const h=window.__h;return 'v'})()",
   "settleMs": 2500,
-  "pointer": "(async()=>{const c=document.querySelector('canvas');const r=c.getBoundingClientRect();return JSON.stringify([r.x+r.width/2,r.y+r.height/2])})()"
+  "pointer": "(async()=>{const c=document.querySelector('.semio-world-3d-host canvas')||document.querySelector('canvas');const r=c.getBoundingClientRect();const cx=r.x+r.width/2,cy=r.y+r.height/2;const pts=[];for(let d=0;d<=Math.max(r.width,r.height)/2;d+=20)for(let k=0;k<16;k++){const a=k*Math.PI/8;pts.push([cx+d*Math.cos(a),cy+d*Math.sin(a)])}const p=pts.find(([x,y])=>x>r.x&&x<r.right&&y>r.y&&y<r.bottom&&document.elementFromPoint(x,y)===c);if(!p)throw new Error('no free canvas point');return JSON.stringify(p)})()"
  },
  {
   "name": "S8 face granularity pick selects the stock",
@@ -116,7 +116,7 @@
   "name": "S11 the picked stock is still selectable after the mode change",
   "js": "(async()=>{const h=window.__h;return 'v'})()",
   "settleMs": 2500,
-  "pointer": "(async()=>{const c=document.querySelector('canvas');const r=c.getBoundingClientRect();return JSON.stringify([r.x+r.width/2,r.y+r.height/2])})()"
+  "pointer": "(async()=>{const c=document.querySelector('.semio-world-3d-host canvas')||document.querySelector('canvas');const r=c.getBoundingClientRect();const cx=r.x+r.width/2,cy=r.y+r.height/2;const pts=[];for(let d=0;d<=Math.max(r.width,r.height)/2;d+=20)for(let k=0;k<16;k++){const a=k*Math.PI/8;pts.push([cx+d*Math.cos(a),cy+d*Math.sin(a)])}const p=pts.find(([x,y])=>x>r.x&&x<r.right&&y>r.y&&y<r.bottom&&document.elementFromPoint(x,y)===c);if(!p)throw new Error('no free canvas point');return JSON.stringify(p)})()"
  },
  {
   "name": "S12 pick after mode change selects the stock",

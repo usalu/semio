@@ -8,8 +8,8 @@ import { join } from "node:path";
 import { repoToolPort, type ToolPort } from "../../🔨️modules/📤️export/🔌️tools/🟦️.ts";
 import { parsePpm, STAFFAGE_ROOT, tool, type Ppm } from "./🧰️.ts";
 
-/** 📚️ The locked dependency groups of `🐍️oracles/pyproject.toml`: geometry (shapely, numpy, scipy, svgelements), documents (PyMuPDF, pikepdf, pypdfium2, lxml, ezdxf, reportlab, pillow), media (PyAV, imageio-ffmpeg) and dwg (ezdwg, a DWG reader that shares no code with the writer; CPython 3.10 or newer). */
-export type OracleSet = "geometry" | "documents" | "media" | "dwg";
+/** 📚️ The locked dependency groups of `🐍️oracles/pyproject.toml`: geometry (shapely, numpy, scipy, svgelements), documents (PyMuPDF, pikepdf, pypdfium2, lxml, ezdxf, reportlab, pillow), media (PyAV, imageio-ffmpeg) dwg (ezdwg, a DWG reader that shares no code with the writer; CPython 3.10 or newer) and schema (jsonschema, a JSON Schema validator that shares no code with ajv). */
+export type OracleSet = "geometry" | "documents" | "media" | "dwg" | "schema";
 
 /** 🗄️ The per-machine cache root of the repo (where its provisioned runtimes live): `~/Library/Caches/semio` on macOS, `%LOCALAPPDATA%\semio\Cache` on Windows, `$XDG_CACHE_HOME/semio` or `~/.cache/semio` elsewhere. Never inside the worktree. */
 const machineCache = (): string => (process.platform === "darwin" ? join(homedir(), "Library", "Caches", "semio") : process.platform === "win32" ? join(process.env.LOCALAPPDATA ?? join(homedir(), "AppData", "Local"), "semio", "Cache") : join(process.env.XDG_CACHE_HOME ?? join(homedir(), ".cache"), "semio"));

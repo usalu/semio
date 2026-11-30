@@ -105,13 +105,11 @@ pub mod standards {
                 pub mod io {
                     #[path = "."]
                     pub mod binary {
-                        #[path = "../../../../../🚪️io/💾️binary/🔺️diff/🦀️.rs"]
-                        pub mod diff;
+                        pub use semio_s_artifact_architect_program_inferences::standards::v1::subsets::any::io::binary::diff;
                     }
                     #[path = "."]
                     pub mod text {
-                        #[path = "../../../../../🚪️io/📝️text/🔺️diff/🦀️.rs"]
-                        pub mod diff;
+                        pub use semio_s_artifact_architect_program_inferences::standards::v1::subsets::any::io::text::diff;
                     }
                 }
             }

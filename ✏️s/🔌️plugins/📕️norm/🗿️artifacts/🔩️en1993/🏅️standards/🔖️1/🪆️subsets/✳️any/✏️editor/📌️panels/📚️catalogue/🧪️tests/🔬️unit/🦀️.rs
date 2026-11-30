@@ -1,4 +1,5 @@
 use crate::panels::catalogue::*;
+use semio_plugin::FRAMEWORK_PANEL_TAB_CATALOGUE_ID;
 use semio_s_plugin_norm_app_surface::CatalogueCell;
 use crate::unit_tests::context;
 use semio_s_artifact_norm_en1993_checks::{check_full_steel_structure, AnnexParams};

@@ -2,6 +2,7 @@ import { readNativeCatalogV1 } from "../📥️runtime/🟦️.ts";
 import neutralPublication from "../📣️publication/🔣️.json" with { type: "json" };
 import {parseCatalogPublicationV1,publicationIncludesPackageV1,publicationPackageRootsV1,type CatalogPublicationV1} from "../📣️publication/🟦️.ts";
 import type { ScriptInvocation } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import { CATALOG_RECEIPT_FILE, recordingCatalogViewV1, writeCatalogReceiptV1 } from "../🧾️catalog-receipt/🟦️.ts";
 import { defaultPlaygroundVariant } from "../🎮️playground/⭐️default/🟦️.ts";
 import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, readSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
@@ -375,9 +376,11 @@ export class GenerateScript extends BundleScript {
   constructor(root:string,repoRoot:string,invocation:ScriptInvocation,readonly publication:CatalogPublicationV1=parseCatalogPublicationV1(neutralPublication)){super(root,repoRoot,invocation);}
   run(_segments: string[]): void {
     const repoRoot = this.repoRoot;
-    const { files, entries, diagnostics, playgrounds, frameworkPackages } = renderCatalogFiles(repoRoot, undefined, "exclude", this.publication);
+    const recording = recordingCatalogViewV1(registryCatalogInputView(repoRoot, TAXONOMY), repoRoot);
+    const { files, entries, diagnostics, playgrounds, frameworkPackages } = renderCatalogFiles(repoRoot, recording.view, "exclude", this.publication);
     const outDir = join(repoRoot, this.publication.outputRoot);
     publishCatalogFilesV1(outDir,files);
+    writeCatalogReceiptV1(repoRoot, outDir, recording.observations());
     console.log(`plugin registry catalog refreshed (${entries.length} plugin crates, ${playgrounds.length} playgrounds, ${frameworkPackages.length} framework packages) -> ${outDir}`);
     if (diagnostics.length) {
       console.warn(`plugin registry withheld ${diagnostics.length} plugin(s) until re-described (see 🤖️generated/${REGISTRY_DIAGNOSTICS_FILE}):`);
@@ -532,6 +535,15 @@ export function publishCatalogFilesV1(outDir:string,files:Readonly<Record<string
     for (const path of actual.directories.sort((left, right) => right.split("/").length - left.split("/").length)) if (!expectedDirectories.has(path)) rmSync(join(outDir, path), { recursive: true, force: true });
     for (const path of expected.directories) mkdirSync(join(outDir, path), { recursive: true });
     for (const [name, content] of Object.entries(files)) { mkdirSync(dirname(join(outDir, name)), { recursive: true }); writeFileSync(join(outDir, name), content); }
+}
+
+/** 🔁️ Whether the catalog published at `outDir` is byte-identical to `files`: the same file set and the same content of every file, so a catalog generated before a manifest edit is stale by content and never by timestamp. */
+export function catalogFilesCurrentV1(outDir:string,files:Readonly<Record<string,string>>):boolean{
+    if(!existsSync(outDir))return false;
+    const expected=catalogOutputShape(files).files,actual=catalogOutputInventory(outDir).files.filter(path=>path!==CATALOG_RECEIPT_FILE);
+    if(expected.length!==actual.length||expected.some(path=>!actual.includes(path)))return false;
+    for(const [name,content] of Object.entries(files)){try{if(readFileSync(join(outDir,name),"utf8")!==content)return false;}catch{return false;}}
+    return true;
 }
 
 /** 🦀️ Publishes the schema-owned native receiver document from the caller's admitted inventory. */

@@ -699,6 +699,9 @@
     {
       "id": "walking-commuter",
       "category": "humans",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Walking Commuter",
         "de": "Pendler zu Fuß"
@@ -754,6 +757,9 @@
     {
       "id": "seated-office-worker",
       "category": "humans",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Seated Office Worker",
         "de": "Büroarbeitende Person im Sitzen"
@@ -807,6 +813,9 @@
     {
       "id": "sleeping-person",
       "category": "humans",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Sleeping Person",
         "de": "Schlafende Person"
@@ -858,6 +867,9 @@
     {
       "id": "seated-reader",
       "category": "humans",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Seated Reader",
         "de": "Sitzende lesende Person"
@@ -913,6 +925,9 @@
     {
       "id": "running-child",
       "category": "humans",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Running Child",
         "de": "Rennendes Kind"
@@ -970,6 +985,9 @@
     {
       "id": "wheelchair-user",
       "category": "humans",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Wheelchair User",
         "de": "Rollstuhlnutzende Person"
@@ -1025,6 +1043,9 @@
     {
       "id": "elderly-with-cane",
       "category": "humans",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Elderly Person with Cane",
         "de": "Ältere Person mit Gehstock"
@@ -1078,6 +1099,9 @@
     {
       "id": "cyclist",
       "category": "humans",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Cyclist",
         "de": "Radfahrende Person"
@@ -1131,6 +1155,9 @@
     {
       "id": "worker-carrying-box",
       "category": "humans",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Worker Carrying Box",
         "de": "Arbeitende Person mit Kiste"
@@ -1185,6 +1212,9 @@
     {
       "id": "parent-with-stroller",
       "category": "humans",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Parent with Stroller",
         "de": "Elternteil mit Kinderwagen"
@@ -1238,6 +1268,9 @@
     {
       "id": "jogger",
       "category": "humans",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Jogger",
         "de": "Joggende Person"
@@ -1294,6 +1327,9 @@
     {
       "id": "person-with-umbrella",
       "category": "humans",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Person with Umbrella",
         "de": "Person mit Regenschirm"
@@ -1345,6 +1381,9 @@
     {
       "id": "leaning-person",
       "category": "humans",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Leaning Person",
         "de": "Angelehnte Person"
@@ -1398,6 +1437,9 @@
     {
       "id": "tour-guide",
       "category": "humans",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Tour Guide",
         "de": "Stadtführende Person"
@@ -1450,6 +1492,9 @@
     {
       "id": "labrador-dog",
       "category": "animals",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Labrador Dog",
         "de": "Labrador"
@@ -1503,6 +1548,14 @@
     {
       "id": "domestic-cat",
       "category": "animals",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
       "title": {
         "en": "Domestic Cat",
         "de": "Hauskatze"
@@ -1557,6 +1610,9 @@
     {
       "id": "horse",
       "category": "animals",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Horse",
         "de": "Pferd"
@@ -1608,6 +1664,9 @@
     {
       "id": "pigeon",
       "category": "animals",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Rock Pigeon",
         "de": "Felsentaube"
@@ -1664,6 +1723,9 @@
     {
       "id": "roe-deer",
       "category": "animals",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Roe Deer",
         "de": "Reh"
@@ -1718,6 +1780,9 @@
     {
       "id": "dairy-cow",
       "category": "animals",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Dairy Cow",
         "de": "Milchkuh"
@@ -1772,6 +1837,9 @@
     {
       "id": "park-bench",
       "category": "furniture",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Park Bench",
         "de": "Parkbank"
@@ -1822,6 +1890,14 @@
     {
       "id": "cafe-chair",
       "category": "furniture",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
       "title": {
         "en": "Café Chair",
         "de": "Café-Stuhl"
@@ -1873,6 +1949,9 @@
     {
       "id": "office-swivel-chair",
       "category": "furniture",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Office Swivel Chair",
         "de": "Bürodrehstuhl"
@@ -1926,6 +2005,9 @@
     {
       "id": "height-adjustable-desk",
       "category": "furniture",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Height-adjustable Desk",
         "de": "Höhenverstellbarer Schreibtisch"
@@ -1977,6 +2059,14 @@
     {
       "id": "street-lamp",
       "category": "objects",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
       "title": {
         "en": "Street Lamp",
         "de": "Straßenleuchte"
@@ -2030,6 +2120,9 @@
     {
       "id": "market-parasol",
       "category": "objects",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Market Parasol",
         "de": "Marktschirm"
@@ -2080,6 +2173,9 @@
     {
       "id": "waste-bin",
       "category": "objects",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Waste Bin",
         "de": "Abfallbehälter"
@@ -2130,6 +2226,9 @@
     {
       "id": "playground-swing",
       "category": "objects",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Playground Swing",
         "de": "Spielplatzschaukel"
@@ -2180,6 +2279,14 @@
     {
       "id": "city-car",
       "category": "vehicles",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
       "title": {
         "en": "City Car",
         "de": "Stadtauto"
@@ -2233,6 +2340,9 @@
     {
       "id": "vintage-car-1929",
       "category": "vehicles",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Vintage Saloon 1929",
         "de": "Salonwagen von 1929"
@@ -2284,6 +2394,9 @@
     {
       "id": "city-bus",
       "category": "vehicles",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "City Bus",
         "de": "Stadtbus"
@@ -2337,6 +2450,9 @@
     {
       "id": "excavator",
       "category": "machinery",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Excavator",
         "de": "Bagger"
@@ -2389,6 +2505,9 @@
     {
       "id": "tower-crane",
       "category": "machinery",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Tower Crane",
         "de": "Turmdrehkran"
@@ -2443,6 +2562,9 @@
     {
       "id": "forklift",
       "category": "machinery",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Forklift",
         "de": "Gabelstapler"
@@ -2494,6 +2616,9 @@
     {
       "id": "cargo-bike",
       "category": "vehicles",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Cargo Bike",
         "de": "Lastenrad"
@@ -2545,6 +2670,9 @@
     {
       "id": "cantilever-balcony",
       "category": "components",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Cantilever Balcony",
         "de": "Kragbalkon"
@@ -2596,6 +2724,9 @@
     {
       "id": "glulam-beam",
       "category": "components",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Glulam Beam",
         "de": "Brettschichtholzbalken"
@@ -2646,6 +2777,9 @@
     {
       "id": "steel-column",
       "category": "components",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Steel Column",
         "de": "Stahlstütze"
@@ -2698,6 +2832,9 @@
     {
       "id": "stair-flight",
       "category": "components",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Stair Flight",
         "de": "Treppenlauf"
@@ -2750,6 +2887,9 @@
     {
       "id": "sliding-door",
       "category": "components",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Sliding Door",
         "de": "Schiebetür"
@@ -2803,6 +2943,9 @@
     {
       "id": "tilt-window",
       "category": "components",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Tilt Window",
         "de": "Kippfenster"
@@ -2857,6 +3000,9 @@
     {
       "id": "solid-brick-wall-1960",
       "category": "components",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Solid Brick Wall 1960",
         "de": "Vollziegelwand 1960"
@@ -2907,6 +3053,9 @@
     {
       "id": "etics-brick-wall-12",
       "category": "components",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Brick Wall with 12 cm ETICS",
         "de": "Ziegelwand mit 12 cm WDVS"
@@ -2957,6 +3106,9 @@
     {
       "id": "etics-brick-wall-30",
       "category": "components",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Brick Wall with 30 cm ETICS",
         "de": "Ziegelwand mit 30 cm WDVS"
@@ -3007,6 +3159,9 @@
     {
       "id": "glass-balustrade",
       "category": "components",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Glass Balustrade",
         "de": "Glasgeländer"
@@ -3060,6 +3215,9 @@
     {
       "id": "tied-canopy",
       "category": "components",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Tied Canopy",
         "de": "Abgespanntes Vordach"
@@ -3110,6 +3268,9 @@
     {
       "id": "child-on-kick-scooter",
       "category": "humans",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Child on Kick Scooter",
         "de": "Kind auf Tretroller"
@@ -3161,6 +3322,9 @@
     {
       "id": "courier-with-hand-truck",
       "category": "humans",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Courier with Hand Truck",
         "de": "Kurier mit Sackkarre"
@@ -3213,6 +3377,9 @@
     {
       "id": "kneeling-gardener",
       "category": "humans",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Kneeling Gardener",
         "de": "Kniende Gärtnerin"
@@ -3266,6 +3433,9 @@
     {
       "id": "parent-carrying-toddler",
       "category": "humans",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Parent Carrying a Toddler",
         "de": "Elternteil trägt ein Kleinkind"
@@ -3317,6 +3487,9 @@
     {
       "id": "person-on-crutches",
       "category": "humans",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Person on Forearm Crutches",
         "de": "Person an Unterarmgehstützen"
@@ -3368,6 +3541,9 @@
     {
       "id": "person-with-rollator",
       "category": "humans",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Person with Rollator",
         "de": "Person mit Rollator"
@@ -3420,6 +3596,9 @@
     {
       "id": "person-with-white-cane",
       "category": "humans",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Person with White Cane",
         "de": "Person mit Blindenlangstock"
@@ -3472,6 +3651,9 @@
     {
       "id": "pregnant-person",
       "category": "humans",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Pregnant Person",
         "de": "Schwangere Person"
@@ -3524,6 +3706,9 @@
     {
       "id": "runner-with-blade-prosthesis",
       "category": "humans",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Runner with Blade Prosthesis",
         "de": "Läufer mit Prothesenfeder"
@@ -3578,6 +3763,9 @@
     {
       "id": "seated-guitarist",
       "category": "humans",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Seated Guitarist",
         "de": "Sitzender Gitarrist"
@@ -3630,6 +3818,9 @@
     {
       "id": "skateboarder",
       "category": "humans",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Skateboarder",
         "de": "Skateboardfahrende Person"
@@ -3683,6 +3874,9 @@
     {
       "id": "person-cooking",
       "category": "humans",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Person Cooking",
         "de": "Kochende Person"
@@ -3734,6 +3928,14 @@
     {
       "id": "standing-adult",
       "category": "humans",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
       "title": {
         "en": "Standing Adult",
         "de": "Stehende erwachsene Person"
@@ -3787,6 +3989,9 @@
     {
       "id": "standing-phone-user",
       "category": "humans",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Standing Phone User",
         "de": "Stehende Smartphone-Nutzerin"
@@ -3838,6 +4043,9 @@
     {
       "id": "barista",
       "category": "humans",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Barista",
         "de": "Barista"
@@ -3890,6 +4098,9 @@
     {
       "id": "basketball-player",
       "category": "humans",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Basketball Player",
         "de": "Basketballspielende Person"
@@ -3944,6 +4155,9 @@
     {
       "id": "construction-worker-with-shovel",
       "category": "humans",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Construction Worker with Shovel",
         "de": "Bauarbeitende Person mit Schaufel"
@@ -3996,6 +4210,9 @@
     {
       "id": "dancer",
       "category": "humans",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Dancer",
         "de": "Tänzer"
@@ -4052,6 +4269,9 @@
     {
       "id": "doctor-with-clipboard",
       "category": "humans",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Doctor with Clipboard",
         "de": "Arzt mit Klemmbrett"
@@ -4106,6 +4326,9 @@
     {
       "id": "e-scooter-rider",
       "category": "humans",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "E-Scooter Rider",
         "de": "Person auf E-Scooter"
@@ -4159,6 +4382,9 @@
     {
       "id": "elderly-person-knitting",
       "category": "humans",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Elderly Person Knitting",
         "de": "Strickende ältere Person"
@@ -4216,6 +4442,9 @@
     {
       "id": "hiker-with-trekking-poles",
       "category": "humans",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Hiker with Trekking Poles",
         "de": "Wanderer mit Trekkingstöcken"
@@ -4267,6 +4496,9 @@
     {
       "id": "mobility-scooter-user",
       "category": "humans",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Mobility Scooter User",
         "de": "Person auf einem Elektromobil"
@@ -4323,6 +4555,9 @@
     {
       "id": "nurse-walking",
       "category": "humans",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Nurse Walking",
         "de": "Gehende Pflegekraft"
@@ -4376,6 +4611,9 @@
     {
       "id": "office-worker-carrying-laptop",
       "category": "humans",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Office Worker Carrying a Laptop",
         "de": "Büroangestellte Person mit Laptop unter dem Arm"
@@ -4429,6 +4667,9 @@
     {
       "id": "painter-at-easel",
       "category": "humans",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Painter at an Easel",
         "de": "Malender an der Staffelei"
@@ -4480,6 +4721,9 @@
     {
       "id": "parent-with-child-on-shoulders",
       "category": "humans",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Parent with a Child on the Shoulders",
         "de": "Elternteil mit Kind auf den Schultern"
@@ -4531,6 +4775,9 @@
     {
       "id": "patient-with-iv-pole",
       "category": "humans",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Patient with IV Pole",
         "de": "Patient mit Infusionsständer"
@@ -4584,6 +4831,9 @@
     {
       "id": "person-carrying-ladder",
       "category": "humans",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Person Carrying Ladder",
         "de": "Person mit geschulterter Leiter"
@@ -4635,6 +4885,9 @@
     {
       "id": "person-carrying-shopping-bags",
       "category": "humans",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Person Carrying Shopping Bags",
         "de": "Person mit Einkaufstaschen"
@@ -4688,6 +4941,9 @@
     {
       "id": "person-checking-watch",
       "category": "humans",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Person Checking a Watch",
         "de": "Person schaut auf die Uhr"
@@ -4741,6 +4997,9 @@
     {
       "id": "person-drinking-coffee",
       "category": "humans",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Person Drinking Coffee",
         "de": "Kaffee trinkende Person"
@@ -4793,6 +5052,9 @@
     {
       "id": "person-eating-standing",
       "category": "humans",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Person Eating Standing",
         "de": "Stehend essende Person"
@@ -4844,6 +5106,9 @@
     {
       "id": "person-hanging-laundry",
       "category": "humans",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Person Hanging Laundry",
         "de": "Person beim Wäscheaufhängen"
@@ -4895,6 +5160,9 @@
     {
       "id": "person-pushing-bicycle",
       "category": "humans",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Person Pushing a Bicycle",
         "de": "Person schiebt Fahrrad"
@@ -4947,6 +5215,9 @@
     {
       "id": "person-queuing",
       "category": "humans",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Person Queuing",
         "de": "Person in der Warteschlange"
@@ -5000,6 +5271,9 @@
     {
       "id": "person-signing",
       "category": "humans",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Person Signing",
         "de": "Gebärdende Person"
@@ -5053,6 +5327,9 @@
     {
       "id": "person-stretching",
       "category": "humans",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Person Stretching",
         "de": "Person beim Dehnen"
@@ -5105,6 +5382,9 @@
     {
       "id": "person-sweeping",
       "category": "humans",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Person Sweeping",
         "de": "Kehrende Person"
@@ -5158,6 +5438,9 @@
     {
       "id": "person-taking-selfie",
       "category": "humans",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Person Taking a Selfie",
         "de": "Person beim Selfie"
@@ -5211,6 +5494,9 @@
     {
       "id": "person-in-rain-poncho",
       "category": "humans",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Person in Rain Poncho",
         "de": "Person im Regenponcho"
@@ -5265,6 +5551,9 @@
     {
       "id": "person-in-winter-coat",
       "category": "humans",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Person in Winter Coat",
         "de": "Person im Wintermantel"
@@ -5321,6 +5610,9 @@
     {
       "id": "person-with-arm-sling",
       "category": "humans",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Person with Arm Sling",
         "de": "Person mit Armschlinge"
@@ -5376,6 +5668,9 @@
     {
       "id": "person-with-guide-dog",
       "category": "humans",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Person with Guide Dog",
         "de": "Person mit Führhund"
@@ -5427,6 +5722,9 @@
     {
       "id": "photographer-with-camera",
       "category": "humans",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Photographer with Camera",
         "de": "Fotografierende Person mit Kamera"
@@ -5480,6 +5778,9 @@
     {
       "id": "picnicker-sitting-on-ground",
       "category": "humans",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Picnicker Sitting on the Ground",
         "de": "Picknickende Person auf dem Boden"
@@ -5531,6 +5832,9 @@
     {
       "id": "postal-carrier",
       "category": "humans",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Postal Carrier",
         "de": "Postzustellende Person"
@@ -5587,6 +5891,9 @@
     {
       "id": "presenter-at-flipchart",
       "category": "humans",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Presenter at Flipchart",
         "de": "Vortragende Person am Flipchart"
@@ -5639,6 +5946,9 @@
     {
       "id": "schoolchild-with-backpack",
       "category": "humans",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Schoolchild with Backpack",
         "de": "Schulkind mit Rucksack"
@@ -5694,6 +6004,9 @@
     {
       "id": "standing-desk-worker",
       "category": "humans",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Standing Desk Worker",
         "de": "Person am Stehpult"
@@ -5745,6 +6058,9 @@
     {
       "id": "standing-violinist",
       "category": "humans",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Standing Violinist",
         "de": "Stehende Geigerin"
@@ -5797,6 +6113,9 @@
     {
       "id": "sunbather-on-towel",
       "category": "humans",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Sunbather on Towel",
         "de": "Sonnenbadende Person auf Strandtuch"
@@ -5848,6 +6167,9 @@
     {
       "id": "surveyor-with-total-station",
       "category": "humans",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Surveyor with Total Station",
         "de": "Vermessende Person mit Tachymeter"
@@ -5899,6 +6221,9 @@
     {
       "id": "teenager-with-headphones",
       "category": "humans",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Teenager with Headphones",
         "de": "Jugendliche Person mit Kopfhörern"
@@ -5951,6 +6276,9 @@
     {
       "id": "tennis-player",
       "category": "humans",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Tennis Player",
         "de": "Tennisspielende Person"
@@ -6006,6 +6334,9 @@
     {
       "id": "traveller-with-rolling-suitcase",
       "category": "humans",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Traveller with Rolling Suitcase",
         "de": "Reisende Person mit Rollkoffer"
@@ -6059,6 +6390,9 @@
     {
       "id": "waiter-with-tray",
       "category": "humans",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Waiter with Tray",
         "de": "Servicekraft mit Tablett"
@@ -6112,6 +6446,9 @@
     {
       "id": "walking-toddler",
       "category": "humans",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Walking Toddler",
         "de": "Laufendes Kleinkind"
@@ -6167,6 +6504,9 @@
     {
       "id": "waving-person",
       "category": "humans",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Waving Person",
         "de": "Winkende Person"
@@ -6220,6 +6560,9 @@
     {
       "id": "worker-with-jackhammer",
       "category": "humans",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Worker with Jackhammer",
         "de": "Arbeitende Person mit Abbruchhammer"
@@ -6273,6 +6616,9 @@
     {
       "id": "worker-with-pallet-jack",
       "category": "humans",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Worker with Pallet Jack",
         "de": "Lagerarbeiter mit Hubwagen"
@@ -6324,6 +6670,9 @@
     {
       "id": "goat",
       "category": "animals",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Goat (Horned Doe)",
         "de": "Ziege (gehörnte Geiß)"
@@ -6375,6 +6724,9 @@
     {
       "id": "hedgehog",
       "category": "animals",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "European Hedgehog",
         "de": "Westeuropäischer Igel"
@@ -6426,6 +6778,9 @@
     {
       "id": "herring-gull",
       "category": "animals",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Herring Gull",
         "de": "Silbermöwe"
@@ -6477,6 +6832,9 @@
     {
       "id": "mallard-duck",
       "category": "animals",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Mallard Drake",
         "de": "Stockerpel"
@@ -6531,6 +6889,9 @@
     {
       "id": "pig",
       "category": "animals",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Domestic Pig (Finishing Pig)",
         "de": "Hausschwein (Mastschwein)"
@@ -6582,6 +6943,9 @@
     {
       "id": "red-fox",
       "category": "animals",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Red Fox",
         "de": "Rotfuchs"
@@ -6633,6 +6997,9 @@
     {
       "id": "red-squirrel",
       "category": "animals",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Red Squirrel",
         "de": "Eichhörnchen"
@@ -6685,6 +7052,9 @@
     {
       "id": "sheep",
       "category": "animals",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Sheep (Ewe in Full Fleece)",
         "de": "Schaf (Mutterschaf im vollen Vlies)"
@@ -6737,6 +7107,9 @@
     {
       "id": "agave",
       "category": "vegetation",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Agave",
         "de": "Agave"
@@ -6792,6 +7165,14 @@
     {
       "id": "apple-tree",
       "category": "vegetation",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
       "title": {
         "en": "Apple Tree, Orchard Standard",
         "de": "Apfelbaum, Hochstamm"
@@ -6848,6 +7229,9 @@
     {
       "id": "atlas-cedar",
       "category": "vegetation",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Atlas Cedar",
         "de": "Atlaszeder"
@@ -6903,6 +7287,9 @@
     {
       "id": "bamboo-clump",
       "category": "vegetation",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Bamboo Clump",
         "de": "Bambushorst"
@@ -6958,6 +7345,9 @@
     {
       "id": "hydrangea",
       "category": "vegetation",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Bigleaf Hydrangea, Mophead",
         "de": "Bauernhortensie, Ballhortensie"
@@ -7013,6 +7403,9 @@
     {
       "id": "black-alder",
       "category": "vegetation",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Black Alder",
         "de": "Schwarz-Erle"
@@ -7069,6 +7462,9 @@
     {
       "id": "black-locust",
       "category": "vegetation",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Black Locust",
         "de": "Robinie"
@@ -7125,6 +7521,9 @@
     {
       "id": "boxwood-ball",
       "category": "vegetation",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Boxwood Ball",
         "de": "Buchskugel"
@@ -7180,6 +7579,9 @@
     {
       "id": "cherry-laurel",
       "category": "vegetation",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Cherry Laurel",
         "de": "Kirschlorbeer"
@@ -7235,6 +7637,9 @@
     {
       "id": "common-ash",
       "category": "vegetation",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Common Ash",
         "de": "Gemeine Esche"
@@ -7293,6 +7698,9 @@
     {
       "id": "hawthorn",
       "category": "vegetation",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Common Hawthorn",
         "de": "Eingriffeliger Weißdorn"
@@ -7350,6 +7758,9 @@
     {
       "id": "common-lilac",
       "category": "vegetation",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Common Lilac, Multi-Stem",
         "de": "Gewöhnlicher Flieder, mehrstämmig"
@@ -7405,6 +7816,9 @@
     {
       "id": "common-reed",
       "category": "vegetation",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Common Reed",
         "de": "Schilfrohr"
@@ -7460,6 +7874,9 @@
     {
       "id": "crab-apple",
       "category": "vegetation",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Crab Apple, Wild, with Fruit",
         "de": "Holzapfel, wild, mit Früchten"
@@ -7516,6 +7933,9 @@
     {
       "id": "date-palm",
       "category": "vegetation",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Date Palm",
         "de": "Dattelpalme"
@@ -7570,6 +7990,9 @@
     {
       "id": "dawn-redwood",
       "category": "vegetation",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Dawn Redwood",
         "de": "Urweltmammutbaum"
@@ -7625,6 +8048,9 @@
     {
       "id": "lavender-bush",
       "category": "vegetation",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "English Lavender",
         "de": "Echter Lavendel"
@@ -7680,6 +8106,9 @@
     {
       "id": "english-oak",
       "category": "vegetation",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "English Oak",
         "de": "Stieleiche"
@@ -7735,6 +8164,9 @@
     {
       "id": "english-yew",
       "category": "vegetation",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "English Yew",
         "de": "Gemeine Eibe"
@@ -7790,6 +8222,9 @@
     {
       "id": "european-beech",
       "category": "vegetation",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "European Beech",
         "de": "Rotbuche"
@@ -7848,6 +8283,9 @@
     {
       "id": "european-larch",
       "category": "vegetation",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "European Larch",
         "de": "Europäische Lärche"
@@ -7903,6 +8341,9 @@
     {
       "id": "fiddle-leaf-fig",
       "category": "vegetation",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Fiddle-Leaf Fig in a Pot",
         "de": "Geigenfeige im Topf"
@@ -7958,6 +8399,9 @@
     {
       "id": "field-maple",
       "category": "vegetation",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Field Maple",
         "de": "Feldahorn"
@@ -8015,6 +8459,9 @@
     {
       "id": "fig-tree",
       "category": "vegetation",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Fig Tree, Multi-Stem",
         "de": "Feigenbaum, mehrstämmig"
@@ -8071,6 +8518,9 @@
     {
       "id": "ginkgo",
       "category": "vegetation",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Ginkgo, Street Tree",
         "de": "Ginkgo, Straßenbaum"
@@ -8127,6 +8577,9 @@
     {
       "id": "grapevine-row",
       "category": "vegetation",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Grapevine Row",
         "de": "Rebzeile"
@@ -8182,6 +8635,9 @@
     {
       "id": "hornbeam-hedge",
       "category": "vegetation",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Hornbeam Hedge",
         "de": "Hainbuchenhecke"
@@ -8237,6 +8693,9 @@
     {
       "id": "horse-chestnut",
       "category": "vegetation",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Horse Chestnut",
         "de": "Rosskastanie"
@@ -8296,6 +8755,9 @@
     {
       "id": "hosta-clump",
       "category": "vegetation",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Hosta Clump",
         "de": "Funkienhorst"
@@ -8350,6 +8812,9 @@
     {
       "id": "italian-cypress",
       "category": "vegetation",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Italian Cypress",
         "de": "Säulenzypresse"
@@ -8405,6 +8870,9 @@
     {
       "id": "ivy-on-trellis",
       "category": "vegetation",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Ivy on Trellis",
         "de": "Efeu am Spalier"
@@ -8460,6 +8928,9 @@
     {
       "id": "japanese-cherry",
       "category": "vegetation",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Japanese Cherry 'Kanzan', in Bloom",
         "de": "Japanische Blütenkirsche 'Kanzan', in Blüte"
@@ -8516,6 +8987,9 @@
     {
       "id": "banana-plant",
       "category": "vegetation",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Japanese Fibre Banana",
         "de": "Japanische Faserbanane"
@@ -8571,6 +9045,9 @@
     {
       "id": "japanese-maple",
       "category": "vegetation",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Japanese Maple, Multi-Stem",
         "de": "Fächerahorn, mehrstämmig"
@@ -8628,6 +9105,9 @@
     {
       "id": "lombardy-poplar",
       "category": "vegetation",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Lombardy Poplar",
         "de": "Pyramidenpappel"
@@ -8682,6 +9162,9 @@
     {
       "id": "london-plane-pollarded",
       "category": "vegetation",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "London Plane, Pollarded",
         "de": "Platane, gekappt (Kopfbaum)"
@@ -8739,6 +9222,9 @@
     {
       "id": "maize-row",
       "category": "vegetation",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Maize Row",
         "de": "Maisreihe"
@@ -8794,6 +9280,9 @@
     {
       "id": "miscanthus-grass",
       "category": "vegetation",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Miscanthus Grass",
         "de": "Chinaschilf"
@@ -8849,6 +9338,9 @@
     {
       "id": "multi-stem-birch",
       "category": "vegetation",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Multi-stem Birch",
         "de": "Mehrstämmige Birke"
@@ -8904,6 +9396,9 @@
     {
       "id": "norway-maple",
       "category": "vegetation",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Norway Maple",
         "de": "Spitzahorn"
@@ -8961,6 +9456,9 @@
     {
       "id": "norway-spruce",
       "category": "vegetation",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Norway Spruce",
         "de": "Gemeine Fichte"
@@ -9016,6 +9514,9 @@
     {
       "id": "olive-tree",
       "category": "vegetation",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Olive Tree, Old and Gnarled",
         "de": "Ölbaum, alt und knorrig"
@@ -9072,6 +9573,9 @@
     {
       "id": "pampas-grass",
       "category": "vegetation",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Pampas Grass",
         "de": "Pampasgras"
@@ -9127,6 +9631,9 @@
     {
       "id": "potted-monstera",
       "category": "vegetation",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Potted Monstera",
         "de": "Monstera im Topf"
@@ -9182,6 +9689,9 @@
     {
       "id": "prickly-pear",
       "category": "vegetation",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Prickly Pear",
         "de": "Feigenkaktus"
@@ -9238,6 +9748,9 @@
     {
       "id": "privet-hedge",
       "category": "vegetation",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Privet Hedge",
         "de": "Ligusterhecke"
@@ -9293,6 +9806,9 @@
     {
       "id": "red-oak",
       "category": "vegetation",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Red Oak",
         "de": "Roteiche"
@@ -9349,6 +9865,9 @@
     {
       "id": "rhododendron",
       "category": "vegetation",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Rhododendron, Evergreen Dome",
         "de": "Rhododendron, immergrüne Kuppel"
@@ -9404,6 +9923,9 @@
     {
       "id": "rosemary-bush",
       "category": "vegetation",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Rosemary",
         "de": "Rosmarin"
@@ -9459,6 +9981,9 @@
     {
       "id": "rowan",
       "category": "vegetation",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Rowan, Mountain Ash",
         "de": "Eberesche, Vogelbeere"
@@ -9515,6 +10040,9 @@
     {
       "id": "saguaro-cactus",
       "category": "vegetation",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Saguaro Cactus",
         "de": "Saguaro-Kaktus"
@@ -9571,6 +10099,9 @@
     {
       "id": "saucer-magnolia",
       "category": "vegetation",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Saucer Magnolia, Multi-Stem, in Bloom",
         "de": "Tulpen-Magnolie, mehrstämmig, in Blüte"
@@ -9627,6 +10158,9 @@
     {
       "id": "scots-pine",
       "category": "vegetation",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Scots Pine",
         "de": "Waldkiefer"
@@ -9682,6 +10216,9 @@
     {
       "id": "shrub-rose",
       "category": "vegetation",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Shrub Rose",
         "de": "Strauchrose"
@@ -9737,6 +10274,9 @@
     {
       "id": "small-leaved-lime",
       "category": "vegetation",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Small-Leaved Lime",
         "de": "Winterlinde"
@@ -9795,6 +10335,9 @@
     {
       "id": "snake-plant",
       "category": "vegetation",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Snake Plant in a Pot",
         "de": "Bogenhanf im Topf"
@@ -9851,6 +10394,9 @@
     {
       "id": "tree-fern",
       "category": "vegetation",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Soft Tree Fern",
         "de": "Tasmanischer Baumfarn"
@@ -9906,6 +10452,9 @@
     {
       "id": "stone-pine",
       "category": "vegetation",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Stone Pine, Umbrella Crown",
         "de": "Pinie, Schirmkrone"
@@ -9961,6 +10510,9 @@
     {
       "id": "sunflower",
       "category": "vegetation",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Sunflower",
         "de": "Sonnenblume"
@@ -10018,6 +10570,9 @@
     {
       "id": "sweetgum",
       "category": "vegetation",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Sweetgum",
         "de": "Amberbaum"
@@ -10075,6 +10630,9 @@
     {
       "id": "sycamore-maple",
       "category": "vegetation",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Sycamore Maple",
         "de": "Bergahorn"
@@ -10132,6 +10690,9 @@
     {
       "id": "honey-locust",
       "category": "vegetation",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Thornless Honey Locust",
         "de": "Dornenlose Gleditschie"
@@ -10188,6 +10749,9 @@
     {
       "id": "tulip-tree",
       "category": "vegetation",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Tulip Tree",
         "de": "Tulpenbaum"
@@ -10244,6 +10808,9 @@
     {
       "id": "weeping-willow",
       "category": "vegetation",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Weeping Willow",
         "de": "Trauerweide"
@@ -10298,6 +10865,9 @@
     {
       "id": "windmill-palm",
       "category": "vegetation",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Windmill Palm",
         "de": "Chinesische Hanfpalme"
@@ -10353,6 +10923,9 @@
     {
       "id": "wisteria-pergola",
       "category": "vegetation",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Wisteria on Pergola",
         "de": "Glyzinie an der Pergola"
@@ -10408,6 +10981,9 @@
     {
       "id": "yucca",
       "category": "vegetation",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Yucca",
         "de": "Palmlilie"
@@ -10464,6 +11040,9 @@
     {
       "id": "bar-stool",
       "category": "furniture",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Bar stool with footrest ring",
         "de": "Barhocker mit Fußring"
@@ -10518,6 +11097,9 @@
     {
       "id": "bookshelf",
       "category": "furniture",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Bookshelf with adjustable shelves",
         "de": "Bücherregal mit verstellbaren Böden"
@@ -10571,6 +11153,9 @@
     {
       "id": "dining-table",
       "category": "furniture",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Dining table with extension leaf",
         "de": "Esstisch mit Einlegeplatte"
@@ -10625,6 +11210,9 @@
     {
       "id": "folding-deck-chair",
       "category": "furniture",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Folding deck chair with canvas sling",
         "de": "Klapp-Liegestuhl mit Segeltuch"
@@ -10679,6 +11267,9 @@
     {
       "id": "picnic-table",
       "category": "furniture",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Picnic table with fold-down benches",
         "de": "Picknicktisch mit Klappbänken"
@@ -10733,6 +11324,9 @@
     {
       "id": "single-bed",
       "category": "furniture",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Single bed with slatted base",
         "de": "Einzelbett mit Lattenrost"
@@ -10787,6 +11381,9 @@
     {
       "id": "three-seat-sofa",
       "category": "furniture",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Three-seat sofa",
         "de": "Dreisitzer-Sofa"
@@ -10842,6 +11439,9 @@
     {
       "id": "bicycle-stand",
       "category": "objects",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Bicycle Stand (Sheffield Hoop)",
         "de": "Fahrradbügel (Sheffield-Bügel)"
@@ -10896,6 +11496,9 @@
     {
       "id": "charcoal-grill",
       "category": "objects",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Charcoal Kettle Grill",
         "de": "Holzkohle-Kugelgrill"
@@ -10950,6 +11553,9 @@
     {
       "id": "drinking-fountain",
       "category": "objects",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Cast Drinking Fountain",
         "de": "Guss-Trinkbrunnen"
@@ -11001,6 +11607,9 @@
     {
       "id": "patio-heater",
       "category": "objects",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Propane Patio Heater",
         "de": "Gas-Heizpilz (Propan)"
@@ -11055,6 +11664,9 @@
     {
       "id": "laptop",
       "category": "appliances",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Laptop Computer",
         "de": "Laptop"
@@ -11106,6 +11718,9 @@
     {
       "id": "desktop-monitor",
       "category": "appliances",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Desktop Monitor with Stand",
         "de": "Desktop-Monitor mit Standfuß"
@@ -11157,6 +11772,9 @@
     {
       "id": "tower-server",
       "category": "appliances",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Office Tower Server",
         "de": "Büro-Tower-Server"
@@ -11210,6 +11828,9 @@
     {
       "id": "pendant-lamp",
       "category": "appliances",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Pendant Lamp with Incandescent Bulb",
         "de": "Pendelleuchte mit Glühlampe"
@@ -11263,6 +11884,9 @@
     {
       "id": "retractable-bollard",
       "category": "objects",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Retractable Bollard (Section)",
         "de": "Versenkbarer Poller (Schnitt)"
@@ -11317,6 +11941,9 @@
     {
       "id": "shopping-trolley",
       "category": "objects",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Shopping Trolley",
         "de": "Einkaufswagen"
@@ -11367,6 +11994,9 @@
     {
       "id": "stepladder",
       "category": "objects",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Aluminium Stepladder",
         "de": "Aluminium-Stehleiter"
@@ -11419,6 +12049,9 @@
     {
       "id": "city-bicycle",
       "category": "vehicles",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Dutch City Bicycle",
         "de": "Holland-Stadtrad"
@@ -11472,6 +12105,9 @@
     {
       "id": "delivery-van",
       "category": "vehicles",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Delivery Van",
         "de": "Lieferwagen"
@@ -11527,6 +12163,9 @@
     {
       "id": "electric-kick-scooter",
       "category": "vehicles",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Electric Kick Scooter",
         "de": "Elektro-Tretroller"
@@ -11580,6 +12219,9 @@
     {
       "id": "motor-scooter",
       "category": "vehicles",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Motor Scooter 125",
         "de": "Motorroller 125"
@@ -11635,6 +12277,9 @@
     {
       "id": "tram",
       "category": "vehicles",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Low-Floor Tram Section",
         "de": "Niederflur-Straßenbahnabschnitt"
@@ -11690,6 +12335,9 @@
     {
       "id": "concrete-mixer-truck",
       "category": "machinery",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Concrete mixer truck, 9 m3",
         "de": "Fahrmischer, 9 m3"
@@ -11742,6 +12390,9 @@
     {
       "id": "diesel-generator",
       "category": "machinery",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Silenced container diesel generator, 400 kVA",
         "de": "Schallgedämmtes Container-Dieselaggregat, 400 kVA"
@@ -11794,6 +12445,9 @@
     {
       "id": "heat-pump-outdoor-unit",
       "category": "machinery",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Air-source heat pump outdoor unit, 12 kW",
         "de": "Luft-Wasser-Wärmepumpe Außengerät, 12 kW"
@@ -11849,6 +12503,9 @@
     {
       "id": "scissor-lift",
       "category": "machinery",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Electric scissor lift, 5.8 m platform height",
         "de": "Elektro-Scherenarbeitsbühne, 5,8 m Plattformhöhe"
@@ -11902,6 +12559,9 @@
     {
       "id": "wheel-loader",
       "category": "machinery",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Articulated wheel loader, 20 t",
         "de": "Knickgelenkter Radlader, 20 t"
@@ -11956,6 +12616,9 @@
     {
       "id": "curtain-wall-bay",
       "category": "components",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Curtain Wall Bay",
         "de": "Pfosten-Riegel-Fassadenfeld"
@@ -12010,6 +12673,9 @@
     {
       "id": "external-venetian-blind",
       "category": "components",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "External Venetian Blind",
         "de": "Außenjalousie"
@@ -12063,6 +12729,9 @@
     {
       "id": "masonry-wall-with-lintel",
       "category": "components",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Masonry Wall with Precast Lintel",
         "de": "Mauerwerkswand mit Betonfertigsturz"
@@ -12115,6 +12784,9 @@
     {
       "id": "panel-radiator",
       "category": "components",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Panel Radiator Type 22",
         "de": "Plattenheizkörper Typ 22"
@@ -12168,6 +12840,9 @@
     {
       "id": "sectional-garage-door",
       "category": "components",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Sectional Garage Door",
         "de": "Sektionaltor"
@@ -12220,6 +12895,9 @@
     {
       "id": "spiral-stair",
       "category": "components",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Steel Spiral Stair",
         "de": "Stahl-Wendeltreppe"
@@ -12274,6 +12952,9 @@
     {
       "id": "wheelchair-ramp",
       "category": "components",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Wheelchair Ramp 1:12 with Landings",
         "de": "Rollstuhlrampe 1:12 mit Podesten"
@@ -12326,6 +13007,9 @@
     {
       "id": "used-cast-iron-sectional-boiler",
       "category": "components",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Cast-Iron Sectional Boiler",
         "de": "Gebrauchter Guss-Gliederkessel"
@@ -12378,6 +13062,9 @@
     {
       "id": "used-district-heating-substation",
       "category": "components",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used District Heating Substation",
         "de": "Gebrauchte Fernwärme-Übergabestation"
@@ -12430,6 +13117,9 @@
     {
       "id": "used-air-water-heat-pump-monobloc",
       "category": "components",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Air-to-Water Monobloc Heat Pump",
         "de": "Gebrauchte Luft-Wasser-Monoblock-Wärmepumpe"
@@ -12483,6 +13173,9 @@
     {
       "id": "used-forced-draught-oil-burner",
       "category": "components",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Forced-Draught Oil Burner",
         "de": "Gebrauchter Öl-Gebläsebrenner"
@@ -12535,6 +13228,9 @@
     {
       "id": "used-steel-oil-storage-tanks",
       "category": "components",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Steel Oil Storage Tank Battery",
         "de": "Gebrauchte Stahl-Heizöltankbatterie"
@@ -12587,6 +13283,9 @@
     {
       "id": "used-brine-water-heat-pump",
       "category": "components",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Brine-to-Water Heat Pump",
         "de": "Gebrauchte Sole-Wasser-Wärmepumpe"
@@ -12639,6 +13338,9 @@
     {
       "id": "used-radiant-ceiling-strip",
       "category": "components",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Radiant Ceiling Heating Strip",
         "de": "Gebrauchte Deckenstrahlplatte"
@@ -12691,6 +13393,9 @@
     {
       "id": "reclaimed-oak-beam",
       "category": "components",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Reclaimed Oak Beam",
         "de": "Gebrauchter Eichenbalken"
@@ -12742,6 +13447,9 @@
     {
       "id": "reclaimed-steel-column",
       "category": "components",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Reclaimed Steel Column with Base Plate",
         "de": "Gebrauchte Stahlstütze mit Fußplatte"
@@ -12794,6 +13502,9 @@
     {
       "id": "reclaimed-glulam-girder",
       "category": "components",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Reclaimed Glulam Girder",
         "de": "Gebrauchter Brettschichtholzträger"
@@ -12846,6 +13557,9 @@
     {
       "id": "reclaimed-precast-stair",
       "category": "components",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Reclaimed Precast Stair Flight",
         "de": "Gebrauchter Betonfertigteil-Treppenlauf"
@@ -12899,6 +13613,9 @@
     {
       "id": "reclaimed-steel-i-beam",
       "category": "components",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Reclaimed Steel I-Beam",
         "de": "Gebrauchter Stahlträger"
@@ -12950,6 +13667,9 @@
     {
       "id": "reclaimed-granite-kerbs",
       "category": "components",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Reclaimed Granite Kerbs",
         "de": "Gebrauchte Granitbordsteine"
@@ -13001,6 +13721,9 @@
     {
       "id": "reclaimed-paving-slab-pallet",
       "category": "components",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Reclaimed Paving Slab Pallet",
         "de": "Palette gebrauchter Gehwegplatten"
@@ -13052,6 +13775,9 @@
     {
       "id": "reclaimed-concrete-wall-panel",
       "category": "components",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Reclaimed Concrete Wall Panel",
         "de": "Gebrauchte Betonwandplatte"
@@ -13105,6 +13831,9 @@
     {
       "id": "used-pellet-boiler",
       "category": "components",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Wood Pellet Boiler",
         "de": "Gebrauchter Pelletkessel"
@@ -13157,6 +13886,9 @@
     {
       "id": "used-wall-hung-gas-boiler",
       "category": "components",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Wall-Hung Gas Condensing Boiler",
         "de": "Gebrauchtes Gas-Brennwert-Wandgerät"
@@ -13209,6 +13941,9 @@
     {
       "id": "used-trench-convector",
       "category": "components",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Trench Convector",
         "de": "Gebrauchter Unterflurkonvektor"
@@ -13261,6 +13996,9 @@
     {
       "id": "reclaimed-parquet-crate",
       "category": "components",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Reclaimed Parquet Crate",
         "de": "Gebrauchtes Parkett in der Kiste"
@@ -13312,6 +14050,9 @@
     {
       "id": "used-dry-rotor-inline-pump",
       "category": "components",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Dry-Rotor Inline Pump",
         "de": "Gebrauchte Trockenläufer-Inlinepumpe"
@@ -13364,6 +14105,9 @@
     {
       "id": "reclaimed-cast-iron-column",
       "category": "components",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Reclaimed Cast-Iron Column",
         "de": "Gebrauchte Gusseisenstütze"
@@ -13416,6 +14160,9 @@
     {
       "id": "reclaimed-sandstone-window-surround",
       "category": "components",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Reclaimed Sandstone Window Surround",
         "de": "Gebrauchtes Sandsteingewände"
@@ -13466,6 +14213,9 @@
     {
       "id": "used-underfloor-heating-manifold",
       "category": "components",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Underfloor Heating Manifold",
         "de": "Gebrauchter Fußbodenheizungsverteiler"
@@ -13518,6 +14268,9 @@
     {
       "id": "used-towel-radiator",
       "category": "components",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Tubular Towel Radiator",
         "de": "Gebrauchter Badheizkörper"
@@ -13571,6 +14324,9 @@
     {
       "id": "used-buffer-storage-tank",
       "category": "components",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Heating Buffer Tank",
         "de": "Gebrauchter Heizungspufferspeicher"
@@ -13623,6 +14379,9 @@
     {
       "id": "used-panel-radiator-pallet",
       "category": "components",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Panel Radiator Pallet",
         "de": "Palette gebrauchter Plattenheizkörper"
@@ -13675,6 +14434,9 @@
     {
       "id": "reclaimed-rafter-bundle",
       "category": "components",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Reclaimed Rafter Bundle",
         "de": "Gebrauchtes Sparrenbündel"
@@ -13727,6 +14489,9 @@
     {
       "id": "used-expansion-vessels",
       "category": "components",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Diaphragm Expansion Vessels",
         "de": "Gebrauchte Membran-Ausdehnungsgefäße"
@@ -13778,6 +14543,9 @@
     {
       "id": "reclaimed-steel-stair",
       "category": "components",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Reclaimed Steel Stair Flight",
         "de": "Gebrauchter Stahltreppenlauf"
@@ -13830,6 +14598,9 @@
     {
       "id": "reclaimed-timber-roof-truss",
       "category": "components",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Reclaimed Timber Roof Truss",
         "de": "Gebrauchter Holz-Dachbinder"
@@ -13883,6 +14654,9 @@
     {
       "id": "used-insulated-copper-coils",
       "category": "components",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Insulated Copper Pipe Coils",
         "de": "Gebrauchte isolierte Kupferrohrringe"
@@ -13934,6 +14708,9 @@
     {
       "id": "used-steel-pipe-rack",
       "category": "components",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Threaded Steel Pipe Rack",
         "de": "Gebrauchte Gewinderohre im Rohrgestell"
@@ -13987,6 +14764,9 @@
     {
       "id": "reclaimed-lattice-girder",
       "category": "components",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Reclaimed Riveted Lattice Girder",
         "de": "Gebrauchter genieteter Fachwerkträger"
@@ -14038,6 +14818,9 @@
     {
       "id": "reclaimed-cobblestone-bag",
       "category": "components",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Reclaimed Cobblestones in a Big Bag",
         "de": "Gebrauchtes Kleinpflaster im Big Bag"
@@ -14088,6 +14871,9 @@
     {
       "id": "reclaimed-trapezoidal-sheet-stack",
       "category": "components",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Reclaimed Trapezoidal Sheet Stack",
         "de": "Gebrauchter Trapezblechstapel"
@@ -14140,6 +14926,9 @@
     {
       "id": "reclaimed-stone-steps",
       "category": "components",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Reclaimed Stone Block Steps",
         "de": "Gebrauchte Blockstufen"
@@ -14191,6 +14980,9 @@
     {
       "id": "reclaimed-brick-pallet",
       "category": "components",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Reclaimed Brick Pallet",
         "de": "Palette gebrauchter Ziegel"
@@ -14242,6 +15034,9 @@
     {
       "id": "reclaimed-floorboard-stack",
       "category": "components",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Reclaimed Floorboard Stack",
         "de": "Gebrauchter Dielenstapel"
@@ -14293,6 +15088,9 @@
     {
       "id": "reclaimed-hollow-core-slab",
       "category": "components",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Reclaimed Hollow-Core Slab",
         "de": "Gebrauchte Spannbeton-Hohlplatte"
@@ -14345,6 +15143,9 @@
     {
       "id": "reclaimed-roof-tile-pallet",
       "category": "components",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Reclaimed Roof Tile Pallet",
         "de": "Palette gebrauchter Dachziegel"
@@ -14396,6 +15197,9 @@
     {
       "id": "split-ac-indoor-unit",
       "category": "appliances",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Split Air Conditioner Indoor Unit",
         "de": "Split-Klimagerät Innenteil"
@@ -14447,6 +15251,9 @@
     {
       "id": "toaster",
       "category": "appliances",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Two-Slice Toaster",
         "de": "Zweischeiben-Toaster"
@@ -14498,6 +15305,9 @@
     {
       "id": "vacuum-cleaner",
       "category": "appliances",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Canister Vacuum Cleaner",
         "de": "Bodenstaubsauger"
@@ -14549,6 +15359,9 @@
     {
       "id": "electric-fan-heater",
       "category": "appliances",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Electric Fan Heater",
         "de": "Elektrischer Heizlüfter"
@@ -14601,6 +15414,9 @@
     {
       "id": "operating-table",
       "category": "furniture",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Operating Table with Surgical Light",
         "de": "Operationstisch mit Operationsleuchte"
@@ -14652,6 +15468,9 @@
     {
       "id": "used-coffee-table",
       "category": "furniture",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Coffee Table",
         "de": "Gebrauchter Couchtisch"
@@ -14704,6 +15523,9 @@
     {
       "id": "used-recliner-chair",
       "category": "furniture",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Recliner Chair",
         "de": "Gebrauchter Fernsehsessel"
@@ -14756,6 +15578,9 @@
     {
       "id": "used-writing-desk",
       "category": "furniture",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Writing Desk",
         "de": "Gebrauchter Schreibtisch"
@@ -14807,6 +15632,9 @@
     {
       "id": "used-hinged-wardrobe",
       "category": "furniture",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Hinged-Door Wardrobe",
         "de": "Gebrauchter Drehtürenkleiderschrank"
@@ -14858,6 +15686,9 @@
     {
       "id": "used-extendable-dining-table",
       "category": "furniture",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Extendable Dining Table",
         "de": "Gebrauchter Ausziehtisch"
@@ -14912,6 +15743,9 @@
     {
       "id": "used-high-chair",
       "category": "furniture",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Child High Chair",
         "de": "Gebrauchter Kinderhochstuhl"
@@ -14966,6 +15800,9 @@
     {
       "id": "used-chest-of-drawers",
       "category": "furniture",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Chest of Drawers",
         "de": "Gebrauchte Kommode"
@@ -15017,6 +15854,9 @@
     {
       "id": "used-wingback-armchair",
       "category": "furniture",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Wingback Armchair",
         "de": "Gebrauchter Ohrensessel"
@@ -15069,6 +15909,9 @@
     {
       "id": "used-chess-table",
       "category": "furniture",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Park Chess Table",
         "de": "Gebrauchter Parkschachtisch"
@@ -15119,6 +15962,9 @@
     {
       "id": "used-bedside-table",
       "category": "furniture",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Bedside Table",
         "de": "Gebrauchter Nachttisch"
@@ -15173,6 +16019,9 @@
     {
       "id": "used-tree-surround-bench",
       "category": "furniture",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Tree Surround Bench",
         "de": "Gebrauchte Baumrundbank"
@@ -15224,6 +16073,9 @@
     {
       "id": "used-corner-sofa",
       "category": "furniture",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Corner Sofa",
         "de": "Gebrauchtes Ecksofa"
@@ -15275,6 +16127,9 @@
     {
       "id": "used-bunk-bed",
       "category": "furniture",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Children's Bunk Bed",
         "de": "Gebrauchtes Etagenbett"
@@ -15326,6 +16181,9 @@
     {
       "id": "used-tv-sideboard",
       "category": "furniture",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used TV Sideboard",
         "de": "Gebrauchtes TV-Lowboard"
@@ -15378,6 +16236,9 @@
     {
       "id": "used-backrest-park-bench",
       "category": "furniture",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Backrest Park Bench",
         "de": "Gebrauchte Parkbank mit Lehne"
@@ -15429,6 +16290,9 @@
     {
       "id": "used-concrete-bench-block",
       "category": "furniture",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Concrete Seating Block",
         "de": "Gebrauchter Betonsitzblock"
@@ -15481,6 +16345,9 @@
     {
       "id": "used-park-armchair",
       "category": "furniture",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Movable Park Armchair",
         "de": "Gebrauchter Parkstuhl"
@@ -15532,6 +16399,9 @@
     {
       "id": "used-sun-lounger-bench",
       "category": "furniture",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Park Sun Lounger",
         "de": "Gebrauchte Parkliege"
@@ -15583,6 +16453,9 @@
     {
       "id": "used-beer-garden-set",
       "category": "furniture",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Beer Garden Set",
         "de": "Gebrauchte Bierzeltgarnitur"
@@ -15635,6 +16508,9 @@
     {
       "id": "used-wall-unit",
       "category": "furniture",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Living Room Wall Unit",
         "de": "Gebrauchte Schrankwand"
@@ -15690,6 +16566,9 @@
     {
       "id": "used-double-bed",
       "category": "furniture",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Double Bed with Mattress",
         "de": "Gebrauchtes Doppelbett mit Matratze"
@@ -15741,6 +16620,9 @@
     {
       "id": "used-baby-cot",
       "category": "furniture",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Baby Cot",
         "de": "Gebrauchtes Kinderbett"
@@ -15792,6 +16674,9 @@
     {
       "id": "used-bentwood-dining-chairs",
       "category": "furniture",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Bentwood Dining Chairs",
         "de": "Gebrauchte Bugholzstühle"
@@ -15842,6 +16727,9 @@
     {
       "id": "used-shoe-cabinet",
       "category": "furniture",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Hallway Shoe Cabinet",
         "de": "Gebrauchter Schuhschrank"
@@ -15896,6 +16784,9 @@
     {
       "id": "used-coat-stand",
       "category": "furniture",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Coat Stand",
         "de": "Gebrauchter Garderobenständer"
@@ -15948,6 +16839,9 @@
     {
       "id": "used-kitchen-base-cabinet",
       "category": "furniture",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Kitchen Base Cabinet with Worktop",
         "de": "Gebrauchter Küchenunterschrank mit Arbeitsplatte"
@@ -15999,6 +16893,9 @@
     {
       "id": "used-folding-bookcase-ladder",
       "category": "furniture",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Ladder Shelf",
         "de": "Gebrauchtes Leiterregal"
@@ -16051,6 +16948,9 @@
     {
       "id": "chalkboard",
       "category": "objects",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Wall-Mounted Classroom Chalkboard",
         "de": "Wandtafel für den Klassenraum"
@@ -16101,6 +17001,9 @@
     {
       "id": "kitchen-extractor-hood",
       "category": "appliances",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Kitchen Chimney Extractor Hood",
         "de": "Küchen-Kaminhaube"
@@ -16154,6 +17057,9 @@
     {
       "id": "mvhr-unit",
       "category": "appliances",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Wall-Mounted Heat-Recovery Ventilation Unit",
         "de": "Wandmontiertes Lüftungsgerät mit Wärmerückgewinnung"
@@ -16206,6 +17112,9 @@
     {
       "id": "duct-fan",
       "category": "appliances",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Wall-Mounted Axial Extract Fan",
         "de": "Axial-Wandventilator zur Abluft"
@@ -16257,6 +17166,9 @@
     {
       "id": "decentralised-hrv-fan",
       "category": "appliances",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Decentralised Reversing Fan with Ceramic Heat Store",
         "de": "Dezentraler Pendellüfter mit Keramik-Wärmespeicher"
@@ -16308,6 +17220,9 @@
     {
       "id": "oil-pumpjack",
       "category": "machinery",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Conventional Oil Pumpjack with Nodding Beam",
         "de": "Klassische Erdölpumpe mit nickendem Balancier"
@@ -16358,6 +17273,9 @@
     {
       "id": "room-thermostat",
       "category": "appliances",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Wall-Mounted Room Thermostat with Dial",
         "de": "Raumthermostat mit Drehknopf für die Wand"
@@ -16408,6 +17326,9 @@
     {
       "id": "thermostatic-radiator-valve",
       "category": "appliances",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Thermostatic Radiator Valve with Setting Knob",
         "de": "Thermostat-Heizkörperventil mit Einstellknopf"
@@ -16458,6 +17379,9 @@
     {
       "id": "tealight",
       "category": "objects",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Tealight Candle",
         "de": "Teelicht"
@@ -16509,6 +17433,9 @@
     {
       "id": "shower-head",
       "category": "appliances",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Wall-Mounted Hand Shower on Riser Rail",
         "de": "Handbrause an Brausestange"
@@ -16560,6 +17487,9 @@
     {
       "id": "gas-hob",
       "category": "appliances",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Domino Gas Hob",
         "de": "Domino-Gaskochfeld"
@@ -16611,6 +17541,9 @@
     {
       "id": "cooking-pot",
       "category": "objects",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Stock Pot with Boiling Water",
         "de": "Kochtopf mit kochendem Wasser"
@@ -16662,6 +17595,9 @@
     {
       "id": "electric-kettle",
       "category": "appliances",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Electric Jug Kettle",
         "de": "Elektrischer Wasserkocher"
@@ -16714,6 +17650,9 @@
     {
       "id": "scroll-compressor",
       "category": "machinery",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Hermetic Scroll Compressor",
         "de": "Hermetischer Scrollverdichter"
@@ -16765,6 +17704,9 @@
     {
       "id": "expansion-valve",
       "category": "machinery",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Thermostatic Expansion Valve",
         "de": "Thermostatisches Expansionsventil"
@@ -16815,6 +17757,9 @@
     {
       "id": "finned-heat-exchanger",
       "category": "machinery",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Finned Tube Coil",
         "de": "Lamellenrohr-Register"
@@ -16865,6 +17810,9 @@
     {
       "id": "sorption-wheel",
       "category": "machinery",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Desiccant Sorption Wheel",
         "de": "Sorptionsrad"
@@ -16916,6 +17864,9 @@
     {
       "id": "plate-heat-exchanger",
       "category": "machinery",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Cross-Flow Plate Heat Exchanger",
         "de": "Kreuzstrom-Plattenwärmeübertrager"
@@ -16967,6 +17918,9 @@
     {
       "id": "solar-thermal-collector",
       "category": "machinery",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Flat-Plate Solar Thermal Collector",
         "de": "Flachkollektor (Solarthermie)"
@@ -17019,6 +17973,9 @@
     {
       "id": "evaporative-humidifier",
       "category": "machinery",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Evaporative Cooling Humidifier",
         "de": "Verdunstungsbefeuchter"
@@ -17070,6 +18027,9 @@
     {
       "id": "gas-meter",
       "category": "appliances",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Bellows Gas Meter with Counter and Test Dial",
         "de": "Balgengaszähler mit Zählwerk und Prüfrad"
@@ -17120,6 +18080,9 @@
     {
       "id": "electricity-meter",
       "category": "appliances",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Electromechanical Electricity Meter with Rotor Disc",
         "de": "Elektromechanischer Stromzähler mit Läuferscheibe"
@@ -17170,6 +18133,9 @@
     {
       "id": "ceiling-diffuser",
       "category": "appliances",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Four-Way Square Ceiling Diffuser",
         "de": "Quadratischer Vierwege-Deckenauslass"
@@ -17221,6 +18187,9 @@
     {
       "id": "storage-crate-stack",
       "category": "objects",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Stack of Plastic Storage Crates",
         "de": "Stapel aus Kunststoff-Lagerkisten"
@@ -17271,6 +18240,9 @@
     {
       "id": "used-litter-bin-post",
       "category": "objects",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Post-Mounted Litter Bin",
         "de": "Gebrauchter Pfostenabfallbehälter"
@@ -17321,6 +18293,9 @@
     {
       "id": "used-djembe-and-cajon",
       "category": "objects",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Djembe and Cajón",
         "de": "Gebrauchte Djembe und Cajón"
@@ -17371,6 +18346,9 @@
     {
       "id": "used-concrete-table-tennis",
       "category": "objects",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Concrete Table Tennis Table",
         "de": "Gebrauchte Beton-Tischtennisplatte"
@@ -17425,6 +18403,9 @@
     {
       "id": "used-playground-roundabout",
       "category": "objects",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Playground Roundabout",
         "de": "Gebrauchtes Karussell"
@@ -17475,6 +18456,9 @@
     {
       "id": "used-double-swing",
       "category": "objects",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Double Swing Frame",
         "de": "Gebrauchte Doppelschaukel"
@@ -17525,6 +18509,9 @@
     {
       "id": "used-violin",
       "category": "objects",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Violin with Case",
         "de": "Gebrauchte Geige mit Koffer"
@@ -17577,6 +18564,9 @@
     {
       "id": "used-dog-waste-station",
       "category": "objects",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Dog Waste Bag Station",
         "de": "Gebrauchte Hundekotbeutelstation"
@@ -17628,6 +18618,9 @@
     {
       "id": "used-recycling-bin-cluster",
       "category": "objects",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Park Recycling Bin Cluster",
         "de": "Gebrauchte Wertstoffsammelstation"
@@ -17678,6 +18671,9 @@
     {
       "id": "used-park-lantern",
       "category": "objects",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Park Post-Top Lantern",
         "de": "Gebrauchte Parkleuchte"
@@ -17731,6 +18727,9 @@
     {
       "id": "used-bollard-light",
       "category": "objects",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Path Bollard Light",
         "de": "Gebrauchte Pollerleuchte"
@@ -17785,6 +18784,9 @@
     {
       "id": "used-slide-tower",
       "category": "objects",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Slide Tower",
         "de": "Gebrauchter Rutschenturm"
@@ -17835,6 +18837,9 @@
     {
       "id": "used-seesaw",
       "category": "objects",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Seesaw",
         "de": "Gebrauchte Wippe"
@@ -17886,6 +18891,9 @@
     {
       "id": "used-spring-rocker",
       "category": "objects",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Spring Rocker",
         "de": "Gebrauchtes Federwipptier"
@@ -17937,6 +18945,9 @@
     {
       "id": "used-sandpit-digger",
       "category": "objects",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Sandpit with Play Digger",
         "de": "Gebrauchter Sandkasten mit Sandbagger"
@@ -17987,6 +18998,9 @@
     {
       "id": "used-outdoor-fitness-station",
       "category": "objects",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Outdoor Fitness Station",
         "de": "Gebrauchtes Outdoor-Fitnessgerät"
@@ -18037,6 +19051,9 @@
     {
       "id": "used-wayfinding-signpost",
       "category": "objects",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Wayfinding Signpost",
         "de": "Gebrauchter Wegweiser"
@@ -18087,6 +19104,9 @@
     {
       "id": "used-basketball-hoop",
       "category": "objects",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Basketball Hoop",
         "de": "Gebrauchter Basketballkorb"
@@ -18138,6 +19158,9 @@
     {
       "id": "used-moving-boxes",
       "category": "objects",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Moving Box Stack",
         "de": "Gebrauchter Umzugskartonstapel"
@@ -18192,6 +19215,9 @@
     {
       "id": "used-viola",
       "category": "objects",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Viola",
         "de": "Gebrauchte Bratsche"
@@ -18243,6 +19269,9 @@
     {
       "id": "used-steel-string-acoustic-guitar",
       "category": "objects",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Steel-String Acoustic Guitar",
         "de": "Gebrauchte Westerngitarre"
@@ -18295,6 +19324,9 @@
     {
       "id": "used-football-goal",
       "category": "objects",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Mini Football Goal",
         "de": "Gebrauchtes Bolzplatztor"
@@ -18348,6 +19380,9 @@
     {
       "id": "used-pump-drinking-fountain",
       "category": "objects",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Hand Pump Fountain",
         "de": "Gebrauchte Schwengelpumpe"
@@ -18398,6 +19433,9 @@
     {
       "id": "used-wc-pan-cistern",
       "category": "objects",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used WC Pan with Cistern",
         "de": "Gebrauchtes Stand-WC mit Spülkasten"
@@ -18452,6 +19490,9 @@
     {
       "id": "used-marching-snare-and-bass-drum",
       "category": "objects",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Marching Drums",
         "de": "Gebrauchte Marschtrommeln"
@@ -18503,6 +19544,9 @@
     {
       "id": "used-bathtub",
       "category": "objects",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Enamelled Steel Bathtub",
         "de": "Gebrauchte Stahlemaille-Badewanne"
@@ -18557,6 +19601,9 @@
     {
       "id": "used-water-play-table",
       "category": "objects",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Water Play Table",
         "de": "Gebrauchter Wasserspieltisch"
@@ -18608,6 +19655,9 @@
     {
       "id": "used-concert-harp",
       "category": "objects",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Pedal Harp",
         "de": "Gebrauchte Konzertharfe"
@@ -18660,6 +19710,9 @@
     {
       "id": "used-park-noticeboard",
       "category": "objects",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Park Notice Board",
         "de": "Gebrauchter Schaukasten"
@@ -18711,6 +19764,9 @@
     {
       "id": "used-washbasin-vanity",
       "category": "objects",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Washbasin with Vanity Unit",
         "de": "Gebrauchter Waschtisch mit Unterschrank"
@@ -18768,6 +19824,9 @@
     {
       "id": "used-classical-guitar",
       "category": "objects",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Classical Guitar",
         "de": "Gebrauchte Konzertgitarre"
@@ -18818,6 +19877,9 @@
     {
       "id": "used-double-bass",
       "category": "objects",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Double Bass",
         "de": "Gebrauchter Kontrabass"
@@ -18869,6 +19931,9 @@
     {
       "id": "used-baby-grand-piano",
       "category": "objects",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Baby Grand Piano",
         "de": "Gebrauchter Stutzflügel"
@@ -18922,6 +19987,9 @@
     {
       "id": "used-bubbler-stone-fountain",
       "category": "objects",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Park Bubbler Fountain",
         "de": "Gebrauchter Sprudelstein"
@@ -18974,6 +20042,9 @@
     {
       "id": "used-climbing-net-pyramid",
       "category": "objects",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Rope Climbing Pyramid",
         "de": "Gebrauchte Kletternetzpyramide"
@@ -19024,6 +20095,9 @@
     {
       "id": "used-upright-piano",
       "category": "objects",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Upright Piano",
         "de": "Gebrauchtes Klavier"
@@ -19076,6 +20150,9 @@
     {
       "id": "used-trumpet",
       "category": "objects",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Trumpet with Case",
         "de": "Gebrauchte Trompete mit Koffer"
@@ -19128,6 +20205,9 @@
     {
       "id": "used-accordion",
       "category": "objects",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Piano Accordion",
         "de": "Gebrauchtes Akkordeon"
@@ -19179,6 +20259,9 @@
     {
       "id": "used-cello",
       "category": "objects",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Cello with Hard Case",
         "de": "Gebrauchtes Cello mit Hartschalenkoffer"
@@ -19230,6 +20313,9 @@
     {
       "id": "used-harmonium",
       "category": "objects",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Harmonium",
         "de": "Gebrauchtes Harmonium"
@@ -19283,6 +20369,9 @@
     {
       "id": "used-timpani-pair",
       "category": "objects",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Timpani Pair",
         "de": "Gebrauchtes Paukenpaar"
@@ -19334,6 +20423,9 @@
     {
       "id": "used-xylophone",
       "category": "objects",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Xylophone",
         "de": "Gebrauchtes Xylophon"
@@ -19385,6 +20477,9 @@
     {
       "id": "used-drum-kit",
       "category": "objects",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Five-Piece Drum Kit",
         "de": "Gebrauchtes Schlagzeug"
@@ -19435,6 +20530,9 @@
     {
       "id": "used-bicycle-shelter",
       "category": "objects",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Bicycle Shelter",
         "de": "Gebrauchter Fahrradunterstand"
@@ -19487,6 +20585,9 @@
     {
       "id": "server-rack",
       "category": "appliances",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Server Rack, 42U",
         "de": "Serverschrank, 42 HE"
@@ -19540,6 +20641,9 @@
     {
       "id": "circulation-pump",
       "category": "appliances",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Heating Circulation Pump",
         "de": "Heizungs-Umwälzpumpe"
@@ -19592,6 +20696,9 @@
     {
       "id": "gas-boiler",
       "category": "appliances",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Wall-Hung Condensing Gas Boiler",
         "de": "Wandhängender Gas-Brennwertkessel"
@@ -19644,6 +20751,9 @@
     {
       "id": "hot-water-cylinder",
       "category": "appliances",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Hot-Water Storage Cylinder, 200 L",
         "de": "Warmwasser-Standspeicher, 200 l"
@@ -19695,6 +20805,9 @@
     {
       "id": "used-crt-television",
       "category": "appliances",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used CRT Television",
         "de": "Gebrauchter Röhrenfernseher"
@@ -19748,6 +20861,9 @@
     {
       "id": "used-washing-machine",
       "category": "appliances",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Washing Machine",
         "de": "Gebrauchte Waschmaschine"
@@ -19800,6 +20916,9 @@
     {
       "id": "used-electronic-organ",
       "category": "appliances",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Home Organ",
         "de": "Gebrauchte Heimorgel"
@@ -19853,6 +20972,9 @@
     {
       "id": "used-stage-piano",
       "category": "appliances",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Stage Piano with Stand",
         "de": "Gebrauchtes Stagepiano mit Ständer"
@@ -19905,6 +21027,9 @@
     {
       "id": "used-electronic-drum-kit",
       "category": "appliances",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Electronic Drum Kit",
         "de": "Gebrauchtes E-Drum-Set"
@@ -19957,6 +21082,9 @@
     {
       "id": "used-microwave-oven",
       "category": "appliances",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Microwave Oven",
         "de": "Gebrauchte Mikrowelle"
@@ -20009,6 +21137,9 @@
     {
       "id": "used-tumble-dryer",
       "category": "appliances",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Heat-Pump Tumble Dryer",
         "de": "Gebrauchter Wärmepumpentrockner"
@@ -20064,6 +21195,9 @@
     {
       "id": "used-oil-filled-radiator",
       "category": "appliances",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Oil-Filled Radiator",
         "de": "Gebrauchter Ölradiator"
@@ -20116,6 +21250,9 @@
     {
       "id": "used-electric-bass-and-cabinet",
       "category": "appliances",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Electric Bass with Amp Stack",
         "de": "Gebrauchter E-Bass mit Verstärker"
@@ -20167,6 +21304,9 @@
     {
       "id": "used-electric-guitar-and-combo",
       "category": "appliances",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Electric Guitar with Combo Amp",
         "de": "Gebrauchte E-Gitarre mit Combo-Verstärker"
@@ -20220,6 +21360,9 @@
     {
       "id": "used-sewing-machine",
       "category": "appliances",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Sewing Machine",
         "de": "Gebrauchte Nähmaschine"
@@ -20272,6 +21415,9 @@
     {
       "id": "used-floor-lamp",
       "category": "appliances",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Floor Lamp",
         "de": "Gebrauchte Stehleuchte"
@@ -20326,6 +21472,9 @@
     {
       "id": "used-dishwasher",
       "category": "appliances",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Dishwasher",
         "de": "Gebrauchter Geschirrspüler"
@@ -20381,6 +21530,9 @@
     {
       "id": "used-fridge-freezer",
       "category": "appliances",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Fridge-Freezer",
         "de": "Gebrauchte Kühl-Gefrier-Kombination"
@@ -20434,6 +21586,9 @@
     {
       "id": "used-electric-cooker",
       "category": "appliances",
+      "styles": [
+        "realistic"
+      ],
       "title": {
         "en": "Used Electric Cooker with Oven",
         "de": "Gebrauchter Elektroherd mit Backofen"

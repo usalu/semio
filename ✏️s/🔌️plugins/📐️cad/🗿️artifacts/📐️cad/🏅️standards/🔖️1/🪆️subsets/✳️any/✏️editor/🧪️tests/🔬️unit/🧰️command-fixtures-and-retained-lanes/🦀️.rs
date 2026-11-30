@@ -4,70 +4,6 @@ use super::*;
 use semio_framework_test_fixtures::fixture_path;
 
 //#region 🔖️Fixtures
-/// ⚖️ One value per `app_commands!` row (plus a `None`-everywhere twin for every row with
-/// `Option` fields) — the closed set the wire laws below iterate. Captured from the
-/// pre-consolidation `CadCommand` enum, ticket
-/// `26/08/05/CAD-PLUGIN-MIGRATION-TO-CRATE-AND-TAXONOMY-CONSOLIDATION`.
-pub(crate) fn every_command() -> Vec<CadCommand> {
-    vec![
-        CadCommand::AddObject(add_object::AddObject { typology: Some("spatial.shape.primitive.box".into()) }),
-        CadCommand::AddObject(add_object::AddObject { typology: None }),
-        CadCommand::PatchObject(patch_object::PatchObject { object_id: "object-1".into(), field: "origin.x".into(), value: Some("1.5".into()), delta: Some(2.5) }),
-        CadCommand::PatchObject(patch_object::PatchObject { object_id: "object-1".into(), field: "origin.x".into(), value: None, delta: None }),
-        CadCommand::PatchSelection(patch_selection::PatchSelection { object_ids: vec!["object-1".into(), "object-2".into()], field: "label".into(), value: Some("Renamed".into()), delta: Some(0.25) }),
-        CadCommand::PatchSelection(patch_selection::PatchSelection { object_ids: Vec::new(), field: "label".into(), value: None, delta: None }),
-        CadCommand::DeleteObject(delete_object::DeleteObject { object_id: "object-1".into() }),
-        CadCommand::DuplicateObject(duplicate_object::DuplicateObject { object_id: "object-1".into() }),
-        CadCommand::AddNode(add_node::AddNode { kind: "solid".into() }),
-        CadCommand::RenameNode(rename_node::RenameNode { node_id: "node-1".into(), value: "Renamed".into() }),
-        CadCommand::TranslateSelection(translate_selection::TranslateSelection { object_ids: vec!["object-1".into()], dx: 1.0, dy: -2.0, dz: 3.5 }),
-        CadCommand::RotateSelection(rotate_selection::RotateSelection { object_ids: vec!["object-1".into()], ax: 0.0, ay: 0.0, az: 1.0, angle: 1.57 }),
-        CadCommand::ScaleSelection(scale_selection::ScaleSelection { object_ids: vec!["object-1".into()], sx: 2.0, sy: 2.0, sz: 2.0 }),
-        CadCommand::ApplyTransformation(apply_transformation::ApplyTransformation { qid: "spatial.shape.from_geometry".into() }),
-        CadCommand::ImportCadFile(import_cad_file::ImportCadFile { name: "triangle.obj".into(), payload: "data:model/obj;base64,AAAA".into() }),
-        CadCommand::PatchCadPlayReference(patch_cad_play_reference::PatchCadPlayReference { model_definition_id: "spatial.shape".into(), reference_id: "ref-1".into(), field: "widthWorld".into(), value: Some("8".into()), delta: Some(0.5) }),
-        CadCommand::PatchCadPlayReference(patch_cad_play_reference::PatchCadPlayReference { model_definition_id: "spatial.shape".into(), reference_id: "ref-1".into(), field: "hidden".into(), value: None, delta: None }),
-        CadCommand::SetReferenceHidden(set_reference_hidden::SetReferenceHidden { model_definition_id: "spatial.shape".into(), reference_id: "ref-1".into(), hidden: true }),
-        CadCommand::SetReferenceLocked(set_reference_locked::SetReferenceLocked { model_definition_id: "spatial.shape".into(), reference_id: "ref-1".into(), locked: false }),
-        CadCommand::EngagementSubmit(engagement_submit::EngagementSubmit { pane: Some("shape".into()) }),
-        CadCommand::EngagementSubmit(engagement_submit::EngagementSubmit { pane: None }),
-        CadCommand::SetActiveExample(set_active_example::SetActiveExample { example_id: "hexagonal-cut-concrete-forest-left".into() }),
-        CadCommand::WorldPointerDown(world_pointer_down::WorldPointerDown { pane: Some("shape".into()), surface_id: Some("cad.play.scene3d/shape".into()), x: Some(1.0), y: Some(2.0), z: Some(3.0) }),
-        CadCommand::WorldPointerDown(world_pointer_down::WorldPointerDown { pane: None, surface_id: None, x: None, y: None, z: None }),
-        CadCommand::SetCamera(set_camera::SetCamera { pane: Some("cad.play.scene3d/building".into()), camera: CadCamera::default() }),
-        CadCommand::SetCamera(set_camera::SetCamera { pane: None, camera: CadCamera { position: [1.0, 2.0, 3.0], target: [4.0, 5.0, 6.0], zoom: 2.0, fov: 60.0, ..CadCamera::default() } }),
-        CadCommand::SetProjection(set_projection::SetProjection { pane: Some("cad.play.scene3d/shape".into()), field: Some("orthographicView".into()), value_str: Some("top".into()), value_num: Some(12.5), param: Some("fov".into()) }),
-        CadCommand::SetProjection(set_projection::SetProjection { pane: None, field: None, value_str: None, value_num: None, param: None }),
-        CadCommand::SetProjectionParam(set_projection_param::SetProjectionParam { pane: Some("cad.play.scene3d/shape".into()), field: Some("fov".into()), value_str: Some("x".into()), value_num: Some(45.0), param: Some("fov".into()) }),
-        CadCommand::SetProjectionParam(set_projection_param::SetProjectionParam { pane: None, field: None, value_str: None, value_num: None, param: None }),
-        CadCommand::SetDislocateOption(set_dislocate_option::SetDislocateOption { pane: Some("building".into()), option: "rotate".into(), pressed: Some(false) }),
-        CadCommand::SetDislocateOption(set_dislocate_option::SetDislocateOption { pane: None, option: "move".into(), pressed: None }),
-        CadCommand::SetNodeSelection(set_node_selection::SetNodeSelection { node_ids: vec!["node-1".into(), "node-2".into()] }),
-        CadCommand::SetReferenceSelection(set_reference_selection::SetReferenceSelection { pane: Some("shape".into()), model_definition_id: Some("spatial.shape".into()), reference_id: Some("ref-1".into()) }),
-        CadCommand::SetReferenceSelection(set_reference_selection::SetReferenceSelection { pane: None, model_definition_id: None, reference_id: None }),
-        CadCommand::ReferenceHover(reference_hover::ReferenceHover { reference_id: Some("ref-1".into()) }),
-        CadCommand::ReferenceHover(reference_hover::ReferenceHover { reference_id: None }),
-        CadCommand::EngagementInput(engagement_input::EngagementInput { value: "SetHeight2.5".into(), pane: Some("shape".into()) }),
-        CadCommand::EngagementInput(engagement_input::EngagementInput { value: String::new(), pane: None }),
-        CadCommand::EngagementPossibleSelect(engagement_possible_select::EngagementPossibleSelect { pane: Some("shape".into()), possible_id: "primitive.box".into() }),
-        CadCommand::EngagementPossibleSelect(engagement_possible_select::EngagementPossibleSelect { pane: None, possible_id: "primitive.box".into() }),
-        CadCommand::EngagementRepeatLast(engagement_repeat_last::EngagementRepeatLast { pane: Some("shape".into()) }),
-        CadCommand::EngagementRepeatLast(engagement_repeat_last::EngagementRepeatLast { pane: None }),
-        CadCommand::EngagementAbort(engagement_abort::EngagementAbort {}),
-        CadCommand::WorldPointerMove(world_pointer_move::WorldPointerMove { x: Some(3.0), y: Some(4.0), z: Some(0.0) }),
-        CadCommand::WorldPointerMove(world_pointer_move::WorldPointerMove { x: None, y: None, z: None }),
-        CadCommand::ToggleSun(toggle_sun::ToggleSun { pane: None }),
-        CadCommand::SetSunAzimuth(set_sun_azimuth::SetSunAzimuth { pane: None, value: 45.0 }),
-        CadCommand::SetSunElevation(set_sun_elevation::SetSunElevation { pane: None, value: 35.0 }),
-        CadCommand::SetSunIntensity(set_sun_intensity::SetSunIntensity { pane: None, value: 0.85 }),
-        CadCommand::SetContributions(set_contributions::SetContributions { json: "[]".into() }),
-        CadCommand::SaveSelected(save_selected::SaveSelected {}),
-        CadCommand::SaveInPlay(save_in_play::SaveInPlay {}),
-        CadCommand::SaveCurrent(save_current::SaveCurrent { format: Some("step".into()) }),
-        CadCommand::SaveCurrent(save_current::SaveCurrent { format: None }),
-        CadCommand::LoadRawRequest(load_raw_request::LoadRawRequest {}),
-    ]
-}
 
 /// 🧪️ The shell's example picker reaches the production bridge and produces the typed command
 /// that replaces the CAD document instead of falling through to the framework-only action path.
@@ -95,9 +31,9 @@ async fn every_example_load_is_admitted_and_settles_through_the_host_document_ar
     const INSTANCE: u32 = 7;
     for (archive_id, example_id) in [(91_u64, CAD_EXAMPLE_FOREST_LEFT), (92, semio_s_artifact_cad_cad_examples::ID), (93, "")] {
         let mut scope = semio_plugin::artifact_app_laws::OriginalFixtureScope::admit();
-        let mut app = semio_plugin::artifact_app_laws::new_app_with_registry_and_members::<EditorApp<CadPlayApp>, semio_s_artifact_stdio_semio::SemioMembers>(cad_app_manifest_for_tests, semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity()).await;
+        let mut app = new_registered_app(semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity()).await;
         app.bind_instance_id(INSTANCE).await;
-        semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app, &CadCommand::SetActiveExample(set_active_example::SetActiveExample { example_id: example_id.into() }), &semio_plugin::ActionMeta { expected_document_revision:None, actor: "fixture".into(), instance_id: INSTANCE, view_state: None }, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), scope.cx()).await.expect("setActiveExample is admitted");
+        dispatch_original_fixture_command(&mut app, &CadCommand::SetActiveExample(set_active_example::SetActiveExample { example_id: example_id.into() }), &semio_plugin::ActionMeta { expected_document_revision:None, actor: "fixture".into(), instance_id: INSTANCE, view_state: None }, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), scope.cx()).await.expect("setActiveExample is admitted");
         let mut loaded = None;
         let mut terminal = false;
         for _ in 0..100_000 {
@@ -124,8 +60,8 @@ async fn every_example_load_is_admitted_and_settles_through_the_host_document_ar
         assert!(terminal, "{example_id:?}: the retained operation reaches its terminal page");
         let (parent_pack, parent_spr) = loaded.expect("an example publishes one whole-document load");
         let expected = <CadSnapshot as pack::snapshot::ArtifactPack>::decode_pack(&parent_pack).expect("the load carries a CAD document");
-        semio_plugin::artifact_app_laws::admit_document_archive_load(&mut app, archive_id, protocol::DocumentArchivePack { parent_pack, parent_spr, members: Vec::new() }, scope.cx()).expect("archive admission");
-        semio_plugin::artifact_app_laws::settle_document_archive_load(&mut app, archive_id, &mut semio_plugin::artifact_app_laws::fixture_identity(), scope.cx()).await.unwrap_or_else(|fault| panic!("{example_id:?}: archive load must settle Ready: {fault:?}"));
+        admit_document_archive_load(&mut app, archive_id, protocol::DocumentArchivePack { parent_pack, parent_spr, members: Vec::new() }, scope.cx()).expect("archive admission");
+        settle_document_archive_load(&mut app, archive_id, &mut semio_plugin::artifact_app_laws::fixture_identity(), scope.cx()).await.unwrap_or_else(|fault| panic!("{example_id:?}: archive load must settle Ready: {fault:?}"));
         let live = app.snapshot().expect("loaded snapshot");
         assert_eq!(live, expected, "{example_id:?} became the live document");
         for pane in CadPaneId::all() {
@@ -136,7 +72,7 @@ async fn every_example_load_is_admitted_and_settles_through_the_host_document_ar
             assert_eq!(objects, semio_s_artifact_cad_cad_model::snapshot::cad_scene_pane_objects(&genesis, pane), "{example_id:?}: the loaded {pane:?} pane's child holds its genesis objects exactly");
             assert_eq!(objects.is_empty(), example_id.is_empty(), "{example_id:?}: only the empty document loads empty panes ({pane:?})");
         }
-        semio_plugin::artifact_app_laws::close_registered_fixture_app(&mut app, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, scope.cx()).expect("original caller paid app close");
+        close_registered_fixture_app(&mut app, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, scope.cx()).expect("original caller paid app close");
     }
 }
 
@@ -163,7 +99,7 @@ fn retained_command_factories_keep_event_sourced_publication_contracts() {
 
 #[semio_framework_async_macros::async_test]
 async fn retained_cad_presence_close_empty_lanes_have_exact_owners() {
-    let fixture: Value = semio_framework_pack_json::parse(std::fs::read_to_string(fixture_path!("../../🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/👥️presence/🧪️tests/🧫️fixtures/♻️retirement/🔣️.json")).expect("../../🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/👥️presence/🧪️tests/🧫️fixtures/♻️retirement/🔣️.json").leak(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let fixture: Value = semio_framework_pack_json::parse(std::fs::read_to_string(fixture_path!("../../../../../../../🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/👥️presence/🧪️tests/🧫️fixtures/♻️retirement/🔣️.json")).expect("../../🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/👥️presence/🧪️tests/🧫️fixtures/♻️retirement/🔣️.json").leak(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
     let maximum_items = fixture["grant"]["maximumItems"].as_u64().unwrap() as usize;
     let maximum_bytes = fixture["grant"]["maximumBytes"].as_u64().unwrap() as usize;
     let envelope = store::os_store::document_materialize::create_document_envelope::<NoDraft, NoDraftMutation>("draft.empty", "cad-draft-close", NoDraft::default(), None, &::semio_os_kernel::os_vcs::io::binary::genesis::ArtifactPackGenesisProducer);
@@ -200,7 +136,7 @@ async fn retained_cad_presence_close_empty_lanes_have_exact_owners() {
 
 #[semio_framework_async_macros::async_test]
 async fn retained_factory_proofs_activate_the_real_cad_manifest_and_close_under_the_production_grant() {
-    let fixture: Value = semio_framework_pack_json::parse(std::fs::read_to_string(fixture_path!("../../🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🗄️retained-jobs/🔣️.json")).expect("../../🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🗄️retained-jobs/🔣️.json").leak(), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("CAD activation fixture");
+    let fixture: Value = semio_framework_pack_json::parse(std::fs::read_to_string(fixture_path!("../../../../../../../🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🗄️retained-jobs/🔣️.json")).expect("../../🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🗄️retained-jobs/🔣️.json").leak(), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("CAD activation fixture");
     let activation = &fixture["activation"];
     let controller = activation["controller"].as_str().expect("controller");
     let bus = semio_framework::ActionBus::new();
@@ -212,7 +148,7 @@ async fn retained_factory_proofs_activate_the_real_cad_manifest_and_close_under_
     let registry = AppActionRegistry::from_definition(&definition);
     let mut scope = semio_plugin::artifact_app_laws::OriginalFixtureScope::admit();
     let mut app = semio_plugin::VcsArtifactApp::<EditorApp<CadPlayApp>, semio_s_artifact_stdio_semio::SemioMembers>::with_registry_on_bus(EditorApp::<CadPlayApp>::default(), registry, bus.clone(), semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity()).await.expect("the reference snapshot births");
-    semio_plugin::artifact_app_laws::settle_store_constructor(&mut app, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT);
+    settle_store_constructor(&mut app, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT);
     assert_eq!(app.app_id().await, controller);
     assert_eq!(<CadPlayApp as ArtifactEditor>::bounded_first_step_tool_proofs().len(), activation["proofRows"].as_u64().expect("proof rows") as usize);
     let mut admitted = std::collections::BTreeSet::new();
@@ -223,7 +159,7 @@ async fn retained_factory_proofs_activate_the_real_cad_manifest_and_close_under_
         assert!(admitted.insert(*tool_id));
     }
     assert!(admitted.contains(activation["injectedTool"].as_str().expect("injected tool")));
-    semio_plugin::artifact_app_laws::close_registered_fixture_app(&mut app, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, scope.cx()).expect("original caller paid app close");
+    close_registered_fixture_app(&mut app, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, scope.cx()).expect("original caller paid app close");
     assert!(app.close_terminal_is_empty(), "the real mounted CAD owner must reach its empty terminal shell");
 }
 
@@ -283,13 +219,15 @@ fn retained_artifact_store_preparation_is_bounded_exact_and_reversible() {
 
 #[test]
 fn retained_route_fixture_matches_the_exact_owner_manifest_and_laws() {
-    let fixture: Value = semio_framework_pack_json::parse(std::fs::read_to_string(fixture_path!("../../🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🗄️retained-jobs/🔣️.json")).expect("../../🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🗄️retained-jobs/🔣️.json").leak(), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("CAD retained route fixture");
+    let fixture: Value = semio_framework_pack_json::parse(std::fs::read_to_string(fixture_path!("../../../../../../../🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🗄️retained-jobs/🔣️.json")).expect("../../🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🗄️retained-jobs/🔣️.json").leak(), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("CAD retained route fixture");
     let routes = fixture.get("routes").and_then(Value::as_array).expect("route array");
     let route_ids = routes.iter().map(|route| route.get("id").and_then(Value::as_str).expect("route id")).collect::<std::collections::BTreeSet<_>>();
     let command_ids = every_command().iter().map(CadCommand::command_id).collect::<std::collections::BTreeSet<_>>();
     assert_eq!(routes.len(), command_ids.len());
     assert_eq!(route_ids, command_ids);
     assert_eq!(fixture.get("admittedRoutes"), Some(&Value::Array(CAD_RETAINED_TOOL_IDS.iter().map(|id| Value::from(*id)).collect())));
+    assert_eq!(fixture.get("childEditRoutes"), Some(&Value::Array(semio_s_artifact_cad_cad_editor::testing::CAD_RETAINED_CHILD_EDIT_TOOL_IDS.iter().map(|id| Value::from(*id)).collect())));
+    assert_eq!(fixture.get("ownChildRoutes"), Some(&json!(["addObject", "importCadFile"])));
     assert_eq!(fixture.pointer("/limits/closePageBytes").and_then(Value::as_u64), Some(semio_framework_job_payload::JOB_PAYLOAD_PAGE_BYTES as u64));
     assert_eq!(fixture.get("laws"), Some(&json!(["ownerLocal", "progress", "cancel", "freshness", "ackBeforeClose", "incrementalClose", "terminalEmpty"])));
     assert!(routes.iter().all(|route| {
@@ -338,7 +276,7 @@ fn retained_route_fixture_matches_the_exact_owner_manifest_and_laws() {
 /// `setActiveExample`: chrome that declares an action no command row backs.
 #[semio_framework_async_macros::async_test]
 async fn every_rendered_action_bridges_through_the_framework_harness() {
-    semio_plugin::artifact_app_laws::assert_declared_actions_bridge_to_commands::<EditorApp<CadPlayApp>>(cad_app_manifest_for_tests).await;
+    assert_declared_actions_bridge_to_commands().await;
 }
 
 /// ⚖️ Text and binary are two projections of the same command, and every printed line starts with
@@ -353,5 +291,52 @@ async fn every_command_round_trips_text_and_binary_under_its_own_wire_keyword() 
         let decoded = <CadCommand as protocol::OpText>::parse_op(&printed).expect("re-parse");
         assert_eq!(decoded, command, "printed line must re-parse to the same command: {printed:?}");
     }
+}
+
+/// 🪆️ LAW: every route that publishes on the Child lane runs a work that qualifies its existing children: the one child-edit work, `addObject`'s own work or the import work.
+#[test]
+fn every_child_lane_route_runs_a_qualifying_work() {
+    let mut child_lane: Vec<&str> = CAD_RETAINED_PUBLICATION_CONTRACTS.iter().filter(|contract| contract.lanes.contains(&ArtifactToolPublicationLane::Child)).map(|contract| contract.tool_id).collect();
+    child_lane.sort_unstable();
+    let mut qualified: Vec<&str> = semio_s_artifact_cad_cad_editor::testing::CAD_RETAINED_CHILD_EDIT_TOOL_IDS.iter().copied().chain(["addObject", "importCadFile"]).collect();
+    qualified.sort_unstable();
+    assert_eq!(child_lane, qualified);
+}
+
+/// 📣️ LAW: the typed child-edit refusals carry their pane and fill both notice languages.
+#[test]
+fn child_edit_refusals_are_typed_and_fill_in_both_languages() {
+    use semio_s_artifact_cad_cad_editor::testing::{cad_child_edit_fault, CAD_CHILD_EDIT_AUTHORITY_REFUSED, CAD_CHILD_EDIT_CHILD_STALE, CAD_CHILD_EDIT_PANE_UNCOMPOSED};
+    let notices = <CadPlayApp as ArtifactEditor>::fault_notices();
+    let table = semio_framework::fault_notice_definitions(notices);
+    assert!(semio_framework::validate_fault_notices(&table).is_empty());
+    for code in [CAD_CHILD_EDIT_PANE_UNCOMPOSED, CAD_CHILD_EDIT_CHILD_STALE, CAD_CHILD_EDIT_AUTHORITY_REFUSED] {
+        for pane in CadPaneId::all() {
+            let fault = cad_child_edit_fault(code, pane);
+            assert_eq!(fault.code.0, code);
+            for locale in [semio_ui_locale::Locale::En, semio_ui_locale::Locale::De] {
+                let shown = semio_framework::fault_notice_text(&table, &fault.code.0, fault.params.as_deref(), semio_ui_locale::Terminology::Native, locale).unwrap_or_else(|| panic!("{code} fills in {locale:?}"));
+                assert!(!shown.contains('{') && !shown.contains('}'), "{code} leaves no unfilled placeholder in {locale:?}: {shown}");
+                assert!(shown.contains(pane.model_definition_id()), "{code} names its pane in {locale:?}: {shown}");
+            }
+        }
+    }
+}
+
+/// 🪆️ LAW: ONE command over objects of two panes qualifies and publishes both touched children through the retained child lane.
+#[semio_framework_async_macros::async_test]
+async fn translate_across_two_panes_qualifies_every_touched_child() {
+    let mut app = new_app().await;
+    dispatch_original_fixture_command(&mut app.0, &CadCommand::AddObject(add_object::AddObject { typology: Some("spatial.shape.primitive.box".into()) }), &window_meta("cad-window-building", building::WINDOW_KIND_ID), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("add dispatch");
+    settle(&mut app).await;
+    let shape = pane_objects(&app, CadPaneId::Shape).await.first().expect("the demo document holds shape objects").clone();
+    let building = pane_objects(&app, CadPaneId::Building).await.last().expect("the building pane holds the added object").clone();
+    dispatch_original_fixture_command(&mut app.0, &CadCommand::TranslateSelection(translate_selection::TranslateSelection { object_ids: vec![shape.id.clone(), building.id.clone()], dx: 1.0, dy: 2.0, dz: 3.0 }), &meta("local"), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("translate dispatch");
+    settle(&mut app).await;
+    for (pane, before) in [(CadPaneId::Shape, shape), (CadPaneId::Building, building)] {
+        let after = pane_objects(&app, pane).await.into_iter().find(|object| object.id == before.id).expect("the object survives the move");
+        assert_eq!(after.origin, [before.origin[0] + 1.0, before.origin[1] + 2.0, before.origin[2] + 3.0], "{pane:?} child carries the new origin");
+    }
+    close(&mut app);
 }
 //#endregion 🔖️Fixtures

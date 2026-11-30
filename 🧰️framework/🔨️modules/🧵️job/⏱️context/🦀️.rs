@@ -183,6 +183,11 @@ impl JobPayloadStep for StepContext<'_> {
 }
 
 
+/// 🩺️ The gate that last returned a funded turn without progress, with the budget that turn saw; read only by the silent-turn diagnostic.
+#[derive(Clone,Copy)]
+struct SilentGateRecord{gate:&'static str,fuel:u64,now_us:Option<u64>,deadline_us:u64,grant:RetainedCloneGrant,step_sequence:Option<u64>}
+thread_local!{static SILENT_GATE:std::cell::Cell<Option<SilentGateRecord>>=const{std::cell::Cell::new(None)};}
+
 impl<'a> StepContext<'a> {
     /// 🎟️ Borrows the Source return budget this context holds, if any.
     #[doc(hidden)]
@@ -557,6 +562,18 @@ impl<'a> StepContext<'a> {
     pub fn deadline_us(&self) -> u64 {
         self.deadline_us
     }
+
+    /// 🩺️ Names the gate that returns this funded turn without progress, with its fuel, last clock reading (never a fresh read), deadline, retained grant and the session step sequence when known. The first gate noted since [`Self::clear_silent_gate`] wins, so the innermost gate of a chain is the one reported.
+    pub fn note_silent_gate(&self,gate:&'static str,step_sequence:Option<u64>){SILENT_GATE.with(|slot|if slot.get().is_none(){slot.set(Some(SilentGateRecord{gate,fuel:self.fuel_remaining(),now_us:self.latest_us(),deadline_us:self.deadline_us,grant:self.retained_grant(),step_sequence}))})}
+
+    /// 🧹️ Forgets the last noted silent gate; a driver calls it before each attempt so a later silent turn reports its own gate.
+    pub fn clear_silent_gate(){SILENT_GATE.with(|slot|slot.set(None))}
+
+    /// 📋️ The last noted silent gate as one `gate=… fuel=… now_us=… deadline_us=… grant=… step_seq=…` text, or `gate=none` when no gate was noted.
+    pub fn silent_gate_text()->String{SILENT_GATE.with(|slot|match slot.get(){Some(record)=>format!("gate={} fuel={} now_us={:?} deadline_us={} grant={:?} step_seq={:?}",record.gate,record.fuel,record.now_us,record.deadline_us,record.grant,record.step_sequence),None=>String::from("gate=none")})}
+
+    /// 🧮️ The Source return stock and escrow table summary of this turn's return budget, for the silent-turn diagnostic.
+    pub fn silent_gate_claims(&self)->String{match self.return_budget.as_ref(){Some(budget)=>{let budget=budget.get();format!("{} table[{}]",budget.debug_summary(),budget.table().map_or_else(||String::from("absent"),|table|table.debug_summary()))},None=>String::from("no return budget")}}
 
     pub fn deadline_exceeded(&self) -> bool {
         self.now_us().is_none_or(|now_us| now_us >= self.deadline_us)

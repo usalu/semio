@@ -7,7 +7,7 @@ fn stroke_gesture(object_id: &str, u: f32) -> LowpolyPaintGesture {
         authoring_seed: "seed".into(),
         base_revision: "00".into(),
         transaction: protocol::TransactionRef { id: "tx-0000000000000001".into(), tool: "s.lowpoly.lowpoly@1/*#editor#paint".into() },
-        leaf: LowpolyMutation::ApplyPaintStroke(semio_s_artifact_lowpoly_lowpoly_mut_paint::apply_paint_stroke::ApplyPaintStroke { object_id: object_id.into(), layer_index: 0, eraser: false, color: [200.0 / 255.0, 30.0 / 255.0, 30.0 / 255.0], radius: 4.0, hardness: 1.0, opacity: 1.0, points: vec![[u, 0.5]] }),
+        leaf: LowpolyPaintGesture::leaf_value(&LowpolyMutation::ApplyPaintStroke(semio_s_artifact_lowpoly_lowpoly_mut_paint::apply_paint_stroke::ApplyPaintStroke { object_id: object_id.into(), layer_index: 0, eraser: false, color: [200.0 / 255.0, 30.0 / 255.0, 30.0 / 255.0], radius: 4.0, hardness: 1.0, opacity: 1.0, points: vec![[u, 0.5]] })),
     }
 }
 
@@ -22,13 +22,13 @@ fn transient_pack_and_scratch_round_trip_exactly() {
     assert_eq!(scratch.transient_snapshot(), transient, "the scratch republishes the gesture it rehydrated");
 }
 
-/// 🪟️ Paint gestures are keyed by their owning window: clearing one leaves the other, and the mesh root stays shared.
+/// 🪟️ Paint gestures are keyed by their owning window: clearing one leaves the other, and the mesh root stays untouched.
 #[test]
-fn paint_gestures_are_keyed_by_window_and_share_the_mesh_root() {
+fn paint_gestures_are_keyed_by_window_and_keep_the_mesh_root() {
     let transient = LowpolyTransient::with_test_workspace_bytes(LOWPOLY_PAINT_TEXTURE_SIZE * LOWPOLY_PAINT_TEXTURE_SIZE * 4);
     let both = transient.with_paint("lowpoly-main", Some(stroke_gesture("obj-1", 0.25))).with_paint("lowpoly-uv", Some(stroke_gesture("obj-1", 0.75)));
     let uv_only = both.with_paint("lowpoly-main", None);
-    assert!(Arc::ptr_eq(&transient.state.mesh_workspace, &uv_only.state.mesh_workspace), "a paint gesture never copies the mesh root");
+    assert_eq!(transient.mesh_workspace, uv_only.mesh_workspace, "a paint gesture never touches the mesh root");
     assert!(uv_only.paint("lowpoly-main").is_none());
     assert_eq!(uv_only.paint("lowpoly-uv"), both.paint("lowpoly-uv"));
 }

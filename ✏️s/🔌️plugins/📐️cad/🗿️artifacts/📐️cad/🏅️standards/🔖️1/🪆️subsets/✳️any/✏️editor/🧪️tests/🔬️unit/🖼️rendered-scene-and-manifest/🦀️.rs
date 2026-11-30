@@ -103,6 +103,7 @@ async fn manifest_stitches_every_taxonomy_node_with_its_pre_migration_shape() {
 /// selection through the sanctioned `InteractionWrite` lane so the inspection panel can show it.
 #[semio_framework_async_macros::async_test]
 async fn reference_pick_selects_the_reference_and_clears_the_cad_domain() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let scene = forest_play_scene();
     let selected = forest_working_scene().building_objects[0].id.clone();
     let history = empty_history();
@@ -198,7 +199,7 @@ async fn window_engagements_registered_for_all_four_panes() {
 async fn the_artifact_panel_is_only_the_artifact_tree() {
     let mut app = new_app().await;
     let view = ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
-    let json = semio_plugin::artifact_app_laws::render_registered_fixture_app(&mut app.0, "cad.play.artifact", &view, app.1.cx()).await.expect("the artifact body renders");
+    let json = render_registered_fixture_app(&mut app.0, "cad.play.artifact", &view, app.1.cx()).await.expect("the artifact body renders");
     close(&mut app);
     assert!(json.contains("\"type\":\"tree\""), "{json}");
 }

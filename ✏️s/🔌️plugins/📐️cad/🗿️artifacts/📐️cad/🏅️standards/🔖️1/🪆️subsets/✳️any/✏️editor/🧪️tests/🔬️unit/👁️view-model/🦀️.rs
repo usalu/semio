@@ -41,6 +41,41 @@ async fn live_cad_selection_reaches_the_world_scene_and_arms_the_gumball() {
     assert!(idle.contains("\"gumballActive\":false"), "no dislocate utility, no gumball even with a selection");
 }
 
+/// 🧹️ Every object command runs under a view that arms Dislocate in its window (a non-empty ordered window map in the dispatch's view clone), on its success and its refusal path: the ordered-map Drop guard would panic on any unretired root.
+#[semio_framework_async_macros::async_test]
+async fn every_object_command_retires_the_dispatch_view_when_a_utility_is_armed() {
+    let scene = default_document();
+    let target = "object-a".to_string();
+    let commands = [
+        ("addObject", json!({})),
+        ("addObject", json!({ "typology": "spatial.shape.primitive.box" })),
+        ("patchObject", json!({ "objectId": target, "field": "visible", "value": "false" })),
+        ("patchObject", json!({ "objectId": "", "field": "visible" })),
+        ("patchSelection", json!({ "objectIds": [target], "field": "origin.x", "delta": 1.0 })),
+        ("patchSelection", json!({ "objectIds": [], "field": "visible", "value": "false" })),
+        ("deleteObject", json!({ "objectId": target })),
+        ("deleteObject", json!({ "objectId": "object-absent" })),
+        ("duplicateObject", json!({ "objectId": target })),
+        ("duplicateObject", json!({ "objectId": "object-absent" })),
+        ("translateSelection", json!({ "objectIds": [target], "dx": 1.0, "dy": 0.0, "dz": 0.0 })),
+        ("rotateSelection", json!({ "objectIds": [target], "ax": 0.0, "ay": 0.0, "az": 1.0, "angle": 15.0 })),
+        ("scaleSelection", json!({ "objectIds": [target], "sx": 1.5, "sy": 1.5, "sz": 1.5 })),
+    ];
+    for (action, args) in commands {
+        let _ = drive_in_armed_window(&scene, action, Some(args), "building-right", building::WINDOW_KIND_ID);
+    }
+}
+
+/// 🧲️ The gumball's wire (`ids`, `mode`, `phase`, `dx`…) addresses the dragged objects: the host's `ids` reach the typed command.
+#[semio_framework_async_macros::async_test]
+async fn gumball_wire_ids_address_the_translated_objects() {
+    let command = command_from_action("translateSelection", Some(&json!({ "mode": "instance", "ids": ["object-a"], "dx": 1.0, "dy": 0.0, "dz": 0.0, "phase": "stream" })));
+    let CadCommand::TranslateSelection(translate) = command else { panic!("translateSelection decodes to its command") };
+    assert_eq!(translate.object_ids, vec!["object-a".to_string()]);
+    let scene = default_document();
+    let _ = drive_in_armed_window(&scene, "translateSelection", Some(json!({ "mode": "instance", "ids": ["object-a"], "dx": 1.0, "dy": 0.0, "dz": 0.0, "phase": "stream" })), "building-right", building::WINDOW_KIND_ID);
+}
+
 /// 🎥️ Camera edits target the host-authenticated exact window and never app or document state.
 #[semio_framework_async_macros::async_test]
 async fn set_camera_writes_config_not_mutations() {

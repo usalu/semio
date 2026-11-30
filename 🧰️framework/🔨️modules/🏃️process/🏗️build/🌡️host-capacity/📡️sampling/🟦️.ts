@@ -1,4 +1,5 @@
 import {execFile,spawnSync} from "node:child_process";
+import {linkSignalsV1} from "../../../🧭️routing/📥️invocation/🏃️process/🪠️linked-signal/🟦️.ts";
 import {readFileSync} from "node:fs";
 import {readdir,readFile} from "node:fs/promises";
 import {cpus,freemem,loadavg,platform as osPlatform,totalmem} from "node:os";
@@ -127,9 +128,9 @@ function busyLoadV1():number|null{
 }
 
 /** ⏱️ Bounds an optional probe to a few seconds on top of the caller's cancellation, so a stalled `hdiutil` can never hold the admission loop. */
-function boundedSignalV1(signal?:AbortSignal):AbortSignal{
+function boundedSignalV1(signal?:AbortSignal):Readonly<{signal:AbortSignal;release:()=>void}>{
  const bound=AbortSignal.timeout(OPTIONAL_PROBE_MILLISECONDS);
- return signal===undefined?bound:AbortSignal.any([signal,bound]);
+ return signal===undefined?Object.freeze({signal:bound,release:()=>{}}):linkSignalsV1([signal,bound]);
 }
 
 /** 📐️ Turns the native Windows machine facts into counters: available is what is free of physical memory and of the commit, whichever is less (a full commit refuses allocations although memory is free); the page file occupancy, the swap traffic, the compressor and the open file table are not asked of Windows, so those stay unknown, and an unknown never raises the pressure of the host. */
@@ -151,7 +152,7 @@ function noticeOnceV1(key:string,message:"treeUnobserved"|"footprintFallback"|"c
 /** 🌍️ Reads the raw counters of the probed platform; the open file table and the attached images are optional facts that fall back to `null` instead of failing the sample. */
 export async function readHostCountersV1(probe:HostProbeV1):Promise<HostCountersV1>{
  if(probe.platform==="darwin"){
-  const optional=(command:string,args:readonly string[]):Promise<string|null>=>probe.run(command,args,boundedSignalV1(probe.signal)).catch(()=>null);
+  const optional=(command:string,args:readonly string[]):Promise<string|null>=>{const bounded=boundedSignalV1(probe.signal);return probe.run(command,args,bounded.signal).catch(()=>null).finally(bounded.release);};
   const[vmStat,swap,level,files,images]=await Promise.all([probe.run("vm_stat",[],probe.signal),probe.run("sysctl",["-n","vm.swapusage"],probe.signal),probe.run("sysctl",["-n","kern.memorystatus_vm_pressure_level"],probe.signal),optional("sysctl",["kern.num_files","kern.maxfiles"]),optional("/usr/bin/hdiutil",["info"])]);
   return parseDarwinCountersV1(vmStat,swap,level,files??"",images);
  }
@@ -237,11 +238,12 @@ export function parseProcessTableV1(text:string):readonly Readonly<{pid:number;p
  return rows;
 }
 
-type HostProcessTreeScopeV1=Readonly<{attached:readonly number[];excluded:ReadonlySet<number>}>;
+type HostProcessTreeScopeV1=Readonly<{attached:readonly number[];excluded:ReadonlySet<number>;alone?:boolean}>;
 
-/** 🌿️ Visits the owner and attached process trees once, stopping at separately priced subtrees. Returns an empty list when the owner has exited. */
+/** 🌿️ Visits the owner and attached process trees once, stopping at separately priced subtrees; with `alone` only the owner itself, none of its descendants. Returns an empty list when the owner has exited. */
 export function treePidsV1(rows:readonly Readonly<{pid:number;parent:number}>[],root:number,scope?:HostProcessTreeScopeV1):readonly number[]{
  const live=new Set(rows.map(row=>row.pid));if(!live.has(root))return[];
+ if(scope?.alone===true)return[root];
  const children=new Map<number,number[]>();for(const row of rows){const list=children.get(row.parent)??[];list.push(row.pid);children.set(row.parent,list);}
  const seen=new Set<number>(),order:number[]=[],pending=[...scope?.attached??[],root];
  for(let pid=pending.pop();pid!==undefined;pid=pending.pop()){

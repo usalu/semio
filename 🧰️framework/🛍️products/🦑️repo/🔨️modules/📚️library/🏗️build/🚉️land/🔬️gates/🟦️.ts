@@ -2,8 +2,11 @@ import {spawn} from "node:child_process";
 import {constants,copyFileSync,cpSync,existsSync,lstatSync,mkdirSync,readFileSync,readdirSync,realpathSync,rmSync,statSync,symlinkSync,unlinkSync,writeFileSync} from "node:fs";
 import {dirname,isAbsolute,join,normalize,relative,resolve} from "node:path";
 import {readTypecheckPolicyV1,resolveTypecheckPathsV1,renderTypecheckResultV1,runTypecheckV1,typecheckCacheDirectoryV1,typecheckImportersV1,type TypecheckPolicyV1} from "../../🔬️typecheck/🟦️.ts";
+import {readTestFilePolicyV1,readTestFileTablesV1} from "../../🔬️test-file/🟦️.ts";
+import {selectAffectedTestsV1} from "../../🔬️test-file/🎯️affected/🟦️.ts";
 import {MACHINE_STATE_PROTOCOL_V1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {readLandPolicyV1,type LandChangesetV1,type LandPolicyV1} from "../🟦️.ts";
+import {landCopyInputsV1} from "../📥️inputs/🟦️.ts";
 import {landTextV1,refuseLandV1,type LandLanguageV1,type LandTextKeyV1} from "../📖️texts/🟦️.ts";
 import type {LandRemoteOutcomeV1,LandRemotePortV1} from "../🛰️remote/🟦️.ts";
 import type {LandRecheckScopeV1} from "../🔁️recheck/🟦️.ts";
@@ -35,6 +38,7 @@ export type LandGatePortsV1=Readonly<{
  bench?:(request:Readonly<{root:string;signal?:AbortSignal}>)=>Promise<Readonly<{passed:boolean;lines:readonly string[]}>>;
  remote?:LandRemotePortV1;
  remove?:(path:string)=>void;sleep?:(milliseconds:number,signal?:AbortSignal)=>Promise<void>;
+ affected?:(request:Readonly<{overlay:string;paths:readonly string[]}>)=>Promise<readonly string[]>;
  deferred?:string[];notice?:(line:string)=>void;now?:()=>number;signal?:AbortSignal;environment?:NodeJS.ProcessEnv;
 }>;
 
@@ -137,11 +141,12 @@ export async function landRemoveOverlayV1(overlay:string,ports:LandGatePortsV1={
 /** 🗂️ The folder of the scratch overlay of one lane below the short overlay base: stable per checkout and lane so the compiler's incremental state survives between runs. */
 export const landOverlayRootV1=(overlayBase:string,lane:string):string=>join(overlayBase,lane.replace(/[^A-Za-z0-9._-]+/gu,"-").replace(/^[^A-Za-z0-9]+/u,"")||"lane");
 
-/** 🔗️ Binds the dependencies of an overlay to the overlay itself: `node_modules` becomes a real folder (an unmanaged namespace, which the launcher accepts for any root, where a link to the managed generation names only the live checkout as its Source) whose entries are the links of the live generation, except the workspace packages, which point to their folder inside the overlay, so a module imported by package name is the overlay's copy and never the live one; a link already at `node_modules` (a cloned one, or one a dependency install made) is replaced and never followed, because a write through it would rewrite the links of the generation the live checkout shares. */
-export function landBindDependenciesV1(root:string,overlay:string,limits:LandPolicyV1=readLandPolicyV1()):void{
- const realRoot=realpathSync(root),source=realpathSync(join(root,"node_modules")),target=join(overlay,"node_modules"),inside=(path:string):string|undefined=>{
-  for(const name of limits.overlay.roots){const folder=join(realRoot,name),offset=relative(folder,path);if(offset===""||(!offset.startsWith("..")&&!isAbsolute(offset))){const mapped=join(overlay,name,offset);if(existsSync(mapped))return mapped;}}
-  return undefined;
+/** 🔗️ Binds the dependencies of an overlay (or of one folder of it, `folder`, which holds its own `node_modules` generation) to the overlay itself: `node_modules` becomes a real folder (an unmanaged namespace, which the launcher accepts for any root, where a link to the managed generation names only the live checkout as its Source) whose entries are the links of the live generation, except the workspace packages, which point to their folder inside the overlay, so a module imported by package name is the overlay's copy and never the live one (a workspace package of any cloned top folder, not only of the declared roots, because the generations of `✏️s` and `🌎️hub` link packages of all three); a link already at `node_modules` (a cloned one, or one a dependency install made) is replaced and never followed, because a write through it would rewrite the links of the generation the live checkout shares. */
+export function landBindDependenciesV1(root:string,overlay:string,limits:LandPolicyV1=readLandPolicyV1(),folder:string=""):void{
+ const realRoot=realpathSync(root),source=realpathSync(join(root,folder,"node_modules")),target=join(overlay,folder,"node_modules"),inside=(path:string):string|undefined=>{
+  const offset=relative(realRoot,path),name=offset.split(/[\\/]/u)[0]!;
+  if(offset===""||offset.startsWith("..")||isAbsolute(offset)||name==="node_modules"||(limits.overlay.mirrors as Record<string,number>)[name]!==undefined)return undefined;
+  const mapped=join(overlay,offset);return existsSync(mapped)?mapped:undefined;
  },bind=(from:string,to:string):void=>{
   const real=realpathSync(from);symlinkSync(inside(real)??real,to,"junction");
  };
@@ -185,7 +190,12 @@ export function landManifestFoldersV1(root:string,overlay:string,limits:LandPoli
  }
 }
 
-/** 🔗️ Links what an overlay (or a source snapshot) shares with the live tree: the root files it lacks, the dependency folder bound to the overlay, the mirrored cache folders, the heavy members of the Rust roots and the other declared links; whatever already exists is kept, so the call is repeatable. */
+/** 🔗️ Binds the `node_modules` of every top folder of an overlay that still links the generation of the live checkout (a cloned `🌎️hub`, a rust root) to the overlay, so a package of the overlay that imports a workspace package by name reaches the overlay's copy: a resolver reports real paths, and a path of the live checkout is outside the overlay, which the Cargo preparation custody refuses. */
+export function landBindNestedDependenciesV1(root:string,overlay:string,limits:LandPolicyV1=readLandPolicyV1()):void{
+ for(const entry of readdirSync(overlay,{withFileTypes:true}))if(entry.isDirectory()&&entry.name!=="node_modules"&&lstatSync(join(overlay,entry.name,"node_modules"),{throwIfNoEntry:false})?.isSymbolicLink()&&existsSync(join(root,entry.name,"node_modules")))landBindDependenciesV1(root,overlay,limits,entry.name);
+}
+
+/** 🔗️ Links what an overlay (or a source snapshot) shares with the live tree: the root files it lacks, the dependency folder bound to the overlay, the mirrored cache folders, the heavy members of the Rust roots, the other declared links and the declared inputs; whatever already exists is kept, so the call is repeatable. */
 export async function landLinkWorkspaceV1(root:string,overlay:string,clone:(source:string,target:string,signal?:AbortSignal)=>Promise<void>=landCloneTreeV1,signal?:AbortSignal,limits:LandPolicyV1=readLandPolicyV1()):Promise<void>{
  const rootFiles=limits.overlay.rootFiles.includes("*")?readdirSync(root,{withFileTypes:true}).filter(entry=>entry.isFile()).map(entry=>entry.name):limits.overlay.rootFiles;
  for(const name of rootFiles)if(existsSync(join(root,name))&&!existsSync(join(overlay,name)))copyFileSync(join(root,name),join(overlay,name),constants.COPYFILE_FICLONE);
@@ -196,7 +206,9 @@ export async function landLinkWorkspaceV1(root:string,overlay:string,clone:(sour
   else symlinkSync(realpathSync(join(root,name)),join(overlay,name),"junction");
  }
  landManifestFoldersV1(root,overlay,limits);
+ await landCopyInputsV1(root,overlay,limits.overlay.inputs,clone,signal);
  for(const name of limits.overlay.rustRoots)if(existsSync(join(overlay,name))&&existsSync(join(root,name)))for(const child of limits.overlay.heavyMembers)if(existsSync(join(root,name,child))&&!existsSync(join(overlay,name,child)))symlinkSync(join(realpathSync(join(root,name)),child),join(overlay,name,child),"junction");
+ landBindNestedDependenciesV1(root,overlay,limits);
 }
 
 /** 🧱️ Builds the scratch overlay of the live tree (a Rust root that is not staged is a real folder: its small members are cloned, its heavy members linked, because the source capture refuses a symbolic link inside it): the clone of the declared roots (and the top folder of every staged path), the root files, the dependency links, then the staged writes and deletes. The live tree is only read. */
@@ -267,6 +279,9 @@ export function landDeclaredTestsV1(overlay:string,changeset:LandChangesetV1):re
  }
  return Object.freeze([...tests].sort());
 }
+
+/** 🎯️ The test files the changed paths of a changeset affect, selected through the import graph and the suite tables of the overlay (the same selection as `repo test-file --affected`): a leaf module selects its importing tests, a widely imported module the declared suite that owns it. */
+export const landAffectedTestsV1:NonNullable<LandGatePortsV1["affected"]>=request=>selectAffectedTestsV1(request.overlay,request.paths,readTestFileTablesV1(request.overlay),readTestFilePolicyV1()).then(selection=>selection.tests);
 
 /** ⚙️ The default type check: `repo typecheck` of the checked scripts and their importers in the overlay. */
 export const landTypecheckV1:NonNullable<LandGatePortsV1["typecheck"]>=async(overlay,paths,language,signal)=>{
@@ -405,7 +420,13 @@ export async function landRunGatesV1(input:Readonly<{root:string;overlay:string;
  };
  const state=join(realpathSync(input.root),".cache"),scripts=landCheckedScriptsV1(input.overlay,input.changeset,input.cacheDirectory,limits),crates=landTouchedCratesV1(input.overlay,input.changeset,limits),lawReasons=landSuiteLawReasonsV1(input.changeset.entries,limits.gates.suiteLaw),law=lawReasons.length>0;
  const limitPaths=input.changeset.entries.filter(entry=>entry.op==="write").map(entry=>entry.path);
- const declared=landDeclaredTestsV1(input.overlay,input.changeset),chosen=declared.slice(0,limits.gates.maximumTests),wanted=(key:string,file?:string):boolean=>input.scope===undefined||input.scope.stale.has(file===undefined?key:"test:"+file);
+ const declared=landDeclaredTestsV1(input.overlay,input.changeset);
+ let affected:readonly string[]=[];
+ if(limits.gates.affected)try{
+  affected=(await (ports.affected??landAffectedTestsV1)({overlay:input.overlay,paths:input.changeset.entries.map(entry=>entry.path)})).filter(file=>!declared.includes(file));
+  if(affected.length)notice(text("tests.affected",{count:affected.length}));
+ }catch(error){notice(text("tests.affected-refused",{reason:String((error as Error).message??error).split("\n",1)[0]!.slice(0,limits.limits.diagnosticCharacters)}));}
+ const all=[...declared,...affected],chosen=all.slice(0,limits.gates.maximumTests),wanted=(key:string,file?:string):boolean=>input.scope===undefined||input.scope.stale.has(file===undefined?key:"test:"+file);
  const typecheckGate={kind:"typecheck" as const,paths:scripts},lawGate={kind:"tests" as const,paths:limits.gates.suiteLaw.tests},testsGate={kind:"tests" as const,paths:chosen.filter(file=>wanted("tests",file))};
  const pendingTypecheck=scripts.length&&wanted("typecheck")?fleet(typecheckGate):Promise.resolve(undefined),pendingLaw=law&&wanted("suite-law")?fleet(lawGate):Promise.resolve(undefined),pendingTests=testsGate.paths.length?fleet(testsGate):Promise.resolve(undefined);
  const debugRoots=input.changeset.entries.some(entry=>entry.op==="write"&&limits.areas.some(rule=>entry.path.startsWith(rule.prefix+"/")));
@@ -421,7 +442,7 @@ export async function landRunGatesV1(input:Readonly<{root:string;overlay:string;
  await timed("rust",crates.length?undefined:"skip.rust",()=>(ports.rust??landRustV1)({root:input.root,overlay:input.overlay,changeset:input.changeset,language,crates,notice,...ports.environment?{environment:ports.environment}:{},signal:ports.signal}));
  if(law&&wanted("suite-law"))notice(text("law.selected",{reasons:lawReasons.map(reason=>text(LAW_REASON_KEYS[reason])).join(", ")}));
  await timed("suite-law",law?undefined:"skip.law",async()=>judge(await viaFleet("suite-law",lawGate,pendingLaw,()=>(ports.tests??landTestsV1)({overlay:input.overlay,state,files:limits.gates.suiteLaw.tests,signal:ports.signal}))));
- if(declared.length>chosen.length)notice(text("tests.truncated",{count:declared.length,maximum:limits.gates.maximumTests}));
+ if(all.length>chosen.length)notice(text("tests.truncated",{count:all.length,maximum:limits.gates.maximumTests}));
  await timed("tests",chosen.length?undefined:"skip.tests",async()=>judge(await viaFleet("tests",testsGate,pendingTests,()=>(ports.tests??landTestsV1)({overlay:input.overlay,state,files:testsGate.paths,signal:ports.signal}))));
  await timed("bench",input.bench?undefined:"skip.bench",()=>(ports.bench??landBenchV1)({root:input.root,signal:ports.signal}));
  return Object.freeze(rows);

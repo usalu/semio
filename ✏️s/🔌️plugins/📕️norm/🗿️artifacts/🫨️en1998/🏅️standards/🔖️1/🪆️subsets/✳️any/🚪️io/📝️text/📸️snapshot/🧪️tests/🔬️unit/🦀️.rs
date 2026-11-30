@@ -5,7 +5,7 @@ use semio_s_artifact_norm_en1998_model::En1998Snapshot;
 async fn default_snapshot_has_nested_site_and_building() {
     let doc = En1998Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De);
     assert_eq!(doc.annex, semio_s_plugin_norm_compliance::AnnexChoice::De);
-    assert_eq!(doc.site.importance_class, "II");
+    assert_eq!(doc.site.importance_class, semio_s_artifact_norm_en1998_model::ImportanceClass::Ii);
     assert!(!doc.buildings.is_empty());
     assert!(!doc.buildings[0].systems.is_empty());
 }

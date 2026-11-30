@@ -1,4 +1,6 @@
+import {mkdirSync,readFileSync,readdirSync,rmSync,writeFileSync} from "node:fs";
 import {readFile,readdir,stat} from "node:fs/promises";
+import {tmpdir} from "node:os";
 import {homedir} from "node:os";
 import {join} from "node:path";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
@@ -8,7 +10,7 @@ const policy=schema.definitions.Policy.const,texts=schema.definitions.Texts.cons
 /** 📄️ The crash report the operating system wrote for a pid. */
 export type DeathReportV1=Readonly<{path:string;exception:string}>;
 /** 🪦️ What is known about a child that died from a signal. */
-export type DeathFactsV1=Readonly<{label:string;pid:number|undefined;signal:string|null;status:number|null;stderrTail:string;lines?:number;report?:DeathReportV1}>;
+export type DeathFactsV1=Readonly<{label:string;pid:number|undefined;signal:string|null;status:number|null;stderrTail:string;lines?:number;report?:DeathReportV1;sender?:string}>;
 
 const fill=(text:string,values:Readonly<Record<string,string|number>>):string=>text.replace(/\{(\w+)\}/gu,(_all,name:string)=>String(values[name]??""));
 
@@ -17,7 +19,7 @@ export function ownedDeathNoteV1(facts:DeathFactsV1):string{
  const lines=(facts.stderrTail.split("\n").map(line=>line.trim()).filter(Boolean)).slice(-(facts.lines??policy.tailLines));
  return (["en","de"] as const).map(language=>{
   const text=texts[language];
-  return fill(text.died,{label:facts.label,pid:facts.pid??"?",signal:facts.signal??"none",status:facts.status??"none",tail:lines.length?lines.join(" | "):text.silent,report:facts.report===undefined?text.noReport:fill(text.report,facts.report)});
+  return fill(facts.sender===undefined?text.died:text.diedSent,{sender:facts.sender??"",label:facts.label,pid:facts.pid??"?",signal:facts.signal??"none",status:facts.status??"none",tail:lines.length?lines.join(" | "):text.silent,report:facts.report===undefined?text.noReport:fill(text.report,facts.report)});
  }).join("\n");
 }
 
@@ -56,4 +58,29 @@ export async function findCrashReportV1(pid:number,options:Readonly<{directory?:
   if(now()>=until)return undefined;
   await new Promise(resolve=>setTimeout(resolve,poll));
  }
+}
+
+
+/** 📝️ Where the requests to stop a service are noted before the signal is sent, so the death of the stopped process can name who asked. */
+export function stopRequestDirectoryV1(base:string=tmpdir(),uid:number|undefined=process.getuid?.()):string{return join(base,"semio-repo",String(uid??"user"),"stop-requests");}
+
+/** 📝️ Notes that this process is about to stop services (`reason`, for example `repo service host stop`), with its pid, parent and command line; best effort, old notes are removed. */
+export function recordStopRequestV1(reason:string,directory:string=stopRequestDirectoryV1(),now:number=Date.now()):void{
+ try{
+  mkdirSync(directory,{recursive:true,mode:0o700});
+  for(const name of readdirSync(directory)){const at=Number(name.split("-")[0]);if(Number.isFinite(at)&&now-at>policy.stopRequestWindowMilliseconds*10)rmSync(join(directory,name),{force:true});}
+  writeFileSync(join(directory,now+"-"+process.pid+".json"),JSON.stringify({version:1,at:now,pid:process.pid,ppid:process.ppid,reason,command:process.argv.join(" ").slice(0,300)}));
+ }catch{}
+}
+
+/** 🔎️ The newest request to stop services noted within the window before `now` (a death that follows a `repo service host stop` was asked for by it), as one sentence fragment naming the reason, pid and time; undefined when none. */
+export function stopRequestSenderV1(directory:string=stopRequestDirectoryV1(),now:number=Date.now()):string|undefined{
+ try{
+  let newest:{at:number;pid:number;reason:string}|undefined;
+  for(const name of readdirSync(directory)){
+   const row=JSON.parse(readFileSync(join(directory,name),"utf8")) as {at:number;pid:number;reason:string};
+   if(now-row.at>=0&&now-row.at<=policy.stopRequestWindowMilliseconds&&(newest===undefined||row.at>newest.at))newest=row;
+  }
+  return newest===undefined?undefined:newest.reason+" (pid "+newest.pid+", "+Math.round((now-newest.at)/1000)+" s earlier)";
+ }catch{return undefined;}
 }

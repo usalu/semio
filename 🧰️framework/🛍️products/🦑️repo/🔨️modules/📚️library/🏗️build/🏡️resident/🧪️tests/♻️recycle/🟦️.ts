@@ -3,7 +3,7 @@
  * @see ../../../🧠️memory/♻️recycle/🧬️schema/🔣️.json */
 import {expect,test} from "bun:test";
 import {createSlicePoolV1} from "../../🏗️composition/🌐️host/👷️slice-pool/🟨️.mjs";
-import {SLICE_RECYCLE_POLICY_V1,sliceRecycleCarriedV1} from "../../../🧠️memory/♻️recycle/🟨️.mjs";
+import {SLICE_RECYCLE_POLICY_V1,sliceRecycleCarriedV1,sliceRecycleHeapMegabytesV1} from "../../../🧠️memory/♻️recycle/🟨️.mjs";
 import {HOST_POLICY_V1} from "../../📨️protocol/🎚️policy/🟨️.mjs";
 import table from "../../🧬️schema/🔣️.json";
 
@@ -29,7 +29,7 @@ const state=(recycles:number)=>({recycles,round:recycles,passes:recycles,owners:
 
 test("a worker that recycles is replaced by a fresh one that carries the counters, the load finishes with the graph and no restart is counted",async()=>{
  const{pool,workers,decisions,start,next}=harness(),run=start("recycled");
- const first=await next(1);expect(first.env[SLICE_RECYCLE_POLICY_V1.heapEnvironment]).toBe(String(SLICE_RECYCLE_POLICY_V1.heapMegabytes));expect(sliceRecycleCarriedV1(first.env).recycles).toBe(0);
+ const first=await next(1);expect(first.env[SLICE_RECYCLE_POLICY_V1.heapEnvironment]).toBe(String(sliceRecycleHeapMegabytesV1(16384)));expect(sliceRecycleCarriedV1(first.env).recycles).toBe(0);expect(first.env[SLICE_RECYCLE_POLICY_V1.heapEnvironment],"a 16 GB host recycles at a tenth of its memory").toBe("1638");
  first.emit("message",{type:"recycle",state:state(1)});
  const second=await next(2);expect(sliceRecycleCarriedV1(second.env)).toEqual(state(1));expect(second.data).toEqual(first.data);
  second.emit("message",{type:"done",graph:{ok:1}});

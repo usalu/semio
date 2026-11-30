@@ -115,7 +115,6 @@ fn runtime_live_cleanup_pump_one<PA: PluginApp + 'static>(cell: &std::sync::Arc<
         pump.pending_status = status;
         cell.maintenance_starved.store(runtime_maintenance_reading(job.contended, job.progress) == RuntimeMaintenanceReading::Starved, Ordering::SeqCst);
         if matches!(status, RuntimeMaintenanceStatus::Fault(_)) {
-            eprintln!("[DEBUG] live-cleanup stall fault progress={:?} stage={} credit_us={credit_us}", job.progress, semio_plugin_reactor_app::LAST_MAINTENANCE_STAGE.load(Ordering::Relaxed));
             cell.maintenance_stall_credit_spent_us.store(credit_us, Ordering::SeqCst);
         }
         #[cfg(any(test, feature = "artifact-app-testing"))]

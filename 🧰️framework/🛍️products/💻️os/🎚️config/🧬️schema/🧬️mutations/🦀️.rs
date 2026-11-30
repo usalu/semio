@@ -22,8 +22,8 @@ pub enum OpeningConfigMutation {
 
 //#region 🔖️UiPreferences
 pub use super::ui_preferences::{
-    set_appearance, set_custom_driver, set_custom_theme, set_driver, set_keybinding_override, set_layout, set_locale, set_named_layout, set_terminology, set_theme, SetNamedLayout, SetAppearance, SetCustomDriver, SetCustomTheme, SetDriver, SetKeybindingOverride, SetLayout, SetLocale,
-    SetTerminology, SetTheme,
+    set_appearance, set_custom_driver, set_custom_theme, set_driver, set_keybinding_override, set_layout, set_locale, set_named_layout, set_operation_reveal_delay, set_terminology, set_theme, SetNamedLayout, SetAppearance, SetCustomDriver, SetCustomTheme, SetDriver, SetKeybindingOverride, SetLayout, SetLocale,
+    SetOperationRevealDelay, SetTerminology, SetTheme, operation_reveal_delay_bounds, operation_reveal_delay_description, operation_reveal_delay_label, resolve_operation_reveal_delay, OperationRevealDelayBounds,
 };
 
 /// 🎨️ Typed, invertible OS UI-preferences mutation vocabulary.
@@ -37,6 +37,7 @@ pub enum UiPreferencesConfigMutation {
     SetCustomDriver(SetCustomDriver),
     SetLocale(SetLocale),
     SetTerminology(SetTerminology),
+    SetOperationRevealDelay(SetOperationRevealDelay),
     SetTheme(SetTheme),
     SetCustomTheme(SetCustomTheme),
     SetKeybindingOverride(SetKeybindingOverride),

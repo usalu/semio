@@ -113,8 +113,8 @@ async function details(browser: Browser, language: "en" | "de") {
     const title = language === "en" ? "Details Title" : "Detailtitel";
     const before = await pane.titleValue(language);
     await pane.press("setSnapshotValue");
-    for (const [key, entry] of Object.entries({ path: "/info/title", value: title })) await pane.page.locator(`[id$="action.setSnapshotValue.arg.${key}.input"]`).first().fill(entry);
-    await clickUncovered(pane.page, '[id$="action.setSnapshotValue.execute"]');
+    for (const [key, entry] of Object.entries({ path: "/info/title", value: title })) await (await pane.field("setSnapshotValue", key)).fill(entry);
+    await pane.submit("setSnapshotValue");
     let shown = "";
     for (const deadline = Date.now() + 20_000; !shown.includes(title) && Date.now() < deadline; await pane.page.waitForTimeout(500)) shown = await pane.titleValue(language);
     await pane.shot(`${language}-details-1-title`);
@@ -123,9 +123,9 @@ async function details(browser: Browser, language: "en" | "de") {
     const inFile = titleInFile(pdfText(saved.bytes), title);
     verdicts.push({ step: `${language}: the Details pane sets the title of an untitled document`, pass: before === "" && shown.includes(title) && layer && inFile, evidence: { before, shown, layer, inFile, bytes: saved.bytes.byteLength, alerts: await pane.alerts(), faults: pane.faults.slice(0, 8) } });
     await pane.press("setSnapshotValue");
-    if (await pane.page.locator('[id$="action.setSnapshotValue.arg.path.input"]').count() === 0) await pane.press("setSnapshotValue");
-    for (const [key, entry] of Object.entries({ path: "/info/nonexistent", value: "x" })) await pane.page.locator(`[id$="action.setSnapshotValue.arg.${key}.input"]`).first().fill(entry);
-    await clickUncovered(pane.page, '[id$="action.setSnapshotValue.execute"]');
+    if (await (await pane.field("setSnapshotValue", "path")).count() === 0) await pane.press("setSnapshotValue");
+    for (const [key, entry] of Object.entries({ path: "/info/nonexistent", value: "x" })) await (await pane.field("setSnapshotValue", key)).fill(entry);
+    await pane.submit("setSnapshotValue");
     const refused = await pane.noticeWithCode("stdio.pdf.unknown-field", labels[language].unknownField);
     await pane.shot(`${language}-details-2-refused`);
     verdicts.push({ step: `${language}: a refused Details-pane value shows the localized unknown-field notice as an announced alert`, pass: refused !== null && refused.role === "alert" && refused.live === "assertive", evidence: { refused, alerts: await pane.alerts(), notices: await pane.notices() } });

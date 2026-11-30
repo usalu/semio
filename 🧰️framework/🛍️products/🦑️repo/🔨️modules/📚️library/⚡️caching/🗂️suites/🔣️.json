@@ -1565,7 +1565,8 @@
         "🧪️tests/🚪️artifact-rust-check/🟦️.ts",
         "🧪️tests/📐️phases/🟦️.ts",
         "🧪️tests/📚️library-search-path/🟦️.ts",
-        "🧪️tests/🕸️wasm-bindgen-locks/🟦️.ts"
+        "🧪️tests/🕸️wasm-bindgen-locks/🟦️.ts",
+        "🧪️tests/🎮️playground-engines/🧪️tests/🟦️.ts"
       ],
       "platforms": [
         "darwin",

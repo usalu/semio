@@ -445,6 +445,7 @@ impl<A: ArtifactApp> ClosingOwner for PeerRosterPublication<A> {
         Ok(if demand == RetirementDemand::default() && !self.fault.terminal_is_empty() { RetirementDemand { copy_bytes: size_of::<Option<Fault>>(), depth: 1, ..Default::default() } } else { demand })
     }
     fn closing_step(&mut self, cx:&mut semio_framework_job::StepContext<'_>, grant: RetainedCloneGrant) -> Result<PluginLifecycleStep,PluginLifecycleFailure> {
+        if self.decode_parked() { return self.abandon_decode(cx, grant).map_err(Into::into); }
         let demand = self.closing_demands(grant.maximum_copy_bytes)?;
         match semio_plugin_ownership::bounded_ownership::original_lifecycle_effect_step(cx, grant, demand, |_, effect| { let step = self.close_step(effect)?; Ok((step, self.terminal_is_empty())) })? {
             PluginLifecycleStep::Complete(_) if !self.fault.terminal_is_empty() => {

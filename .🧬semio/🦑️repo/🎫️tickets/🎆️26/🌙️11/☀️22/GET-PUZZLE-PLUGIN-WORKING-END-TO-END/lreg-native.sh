@@ -7,7 +7,7 @@ export CARGO_HOME="$root/.cache/b/r/m/cargo/home" ZIG_GLOBAL_CACHE_DIR="$output/
 export LREG_BASE="${LREG_BASE:-$output/lreg-native${LREG_DIM:+-$LREG_DIM}}"
 export RUSTC="$toolchain/rustc" RUSTC_WRAPPER="" CARGO_BUILD_BUILD_DIR="$LREG_BASE/b" CARGO_TARGET_DIR="$LREG_BASE/t"
 export RUST_MIN_STACK=134217728
-export CARGO_PROFILE_TEST_DEBUG=0 CARGO_INCREMENTAL=0 RUSTFLAGS="-Z threads=1"
+export CARGO_PROFILE_TEST_DEBUG=0 CARGO_INCREMENTAL=0 RUSTFLAGS="-Z threads=1 -C symbol-mangling-version=hashed -Z unstable-options"
 cd "$1"; shift
 resolution=(--offline --locked)
 if [[ ${SEMIO_NATIVE_REFRESH_LOCK:-0} == 1 ]]; then resolution=(--offline); fi

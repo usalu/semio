@@ -3,7 +3,7 @@ import {createSuiteRemoteV1} from "../../🌐️remote/🗂️suite/🟦️.ts";
 import type {TestFileRemoteInputV1,TestFileRemoteOutcomeV1,TestFileRemoteV1} from "../../🌐️remote/🟦️.ts";
 import type {TestFileResultV1,TestFileRouteV1} from "../../🟦️.ts";
 
-const route=(patch:Partial<TestFileRouteV1>={}):TestFileRouteV1=>({file:"f/🟦️.ts",mode:"suite",table:"t",suite:"s",owner:"o",typecheck:"none",budgetMs:300000,python:false,launcher:null,runsOnHost:true,...patch});
+const route=(patch:Partial<TestFileRouteV1>={}):TestFileRouteV1=>({file:"f/🟦️.ts",mode:"suite",runner:"bun-test",environment:"node",table:"t",suite:"s",owner:"o",typecheck:"none",budgetMs:300000,python:false,launcher:null,runsOnHost:true,...patch});
 const result=(status:"passed"|"failed",suite="s"):TestFileResultV1=>({version:1,status,seconds:1,files:[{file:"f/🟦️.ts",mode:"suite",table:"t",suite,status,seconds:1}]} as unknown as TestFileResultV1);
 
 /** 🧪️ A fake remote port that records every ask and answers `outcome`. */

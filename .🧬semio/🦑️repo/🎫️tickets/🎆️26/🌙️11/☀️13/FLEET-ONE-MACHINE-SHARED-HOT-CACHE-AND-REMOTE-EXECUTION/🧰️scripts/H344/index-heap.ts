@@ -1,0 +1,13 @@
+import {readFileSync} from "node:fs";
+import {brotliDecompressSync} from "node:zlib";
+import {heapStats} from "bun:jsc";
+import {unpackFactIndexV1,openRawFactIndexV1} from "/Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/🟨️.mjs";
+const mode=process.argv[2]??"unpack";
+const bytes=readFileSync("/Users/ueli/Documents/semio/.cache/b/g/m/generations/x/74dd47601a9bea82252618f7309ea7dc00b4e32372581c8d51c716a9c3e8243e.facts.br");
+const snap=()=>{Bun.gc(true);Bun.gc(true);const s=heapStats();return{total:s.heapSize+s.extraMemorySize,heap:s.heapSize,extra:s.extraMemorySize,objects:s.objectCount,strings:s.objectTypeCounts.string??0,arrays:s.objectTypeCounts.Array??0,obj:s.objectTypeCounts.Object??0};};
+const before=snap();
+let held:any;const t=Date.now();
+if(mode==="unpack")held=unpackFactIndexV1(bytes,2**31);
+else held=openRawFactIndexV1(brotliDecompressSync(bytes,{maxOutputLength:2**31}),2**31,"x");
+const ms=Date.now()-t,after=snap();
+console.log(JSON.stringify({mode,ms,decompressedMB:undefined,deltaMB:+((after.total-before.total)/1048576).toFixed(1),heapMB:+((after.heap-before.heap)/1048576).toFixed(1),extraMB:+((after.extra-before.extra)/1048576).toFixed(1),objects:after.objects-before.objects,strings:after.strings-before.strings,arrays:after.arrays-before.arrays,obj:after.obj-before.obj,keys:Object.keys(held).slice(0,12)}));

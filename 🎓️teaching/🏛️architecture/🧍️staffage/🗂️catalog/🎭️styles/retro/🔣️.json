@@ -1,0 +1,142 @@
+{
+  "$schema": "../../../🧬️schema/🎭️style/🔣️.json",
+  "version": "semio.staffage-style/v1",
+  "style": {
+    "id": "retro",
+    "title": {
+      "en": "Retro",
+      "de": "Retro"
+    },
+    "summary": {
+      "en": "Mid-century print illustration of the 1950s and 60s: flat spot colours in mustard, teal and burnt orange on cream paper, a brown-black key plate printed slightly out of register, halftone dots on the shadow side, and atomic-age geometry with tapered legs, triangular torsos, boomerang and kidney shapes, lollipop trees and finned cars.",
+      "de": "Druckillustration der 1950er- und 60er-Jahre: flächige Schmuckfarben in Senfgelb, Petrol und Gebranntorange auf cremefarbenem Papier, eine braunschwarze Konturplatte mit leichtem Passerversatz, Rasterpunkte auf der Schattenseite und die Geometrie des Atomzeitalters mit konischen Beinen, dreieckigen Oberkörpern, Bumerang- und Nierenformen, Lollibäumen und Autos mit Heckflossen."
+    },
+    "rendition": "file",
+    "envelope": {
+      "tolerance": 0.1
+    },
+    "pens": {
+      "50": {
+        "body": 0.28,
+        "detail": 0.2,
+        "texture": 0.13,
+        "glazing": 0.13,
+        "ground": 0.4
+      }
+    },
+    "hatches": [
+      {
+        "id": "shade",
+        "title": {
+          "en": "Halftone shade",
+          "de": "Rasterschatten"
+        },
+        "pattern": "dots",
+        "angleDeg": 45,
+        "spacingMm": 0.45,
+        "penMm": 0.16
+      },
+      {
+        "id": "rule",
+        "title": {
+          "en": "Ruled tint",
+          "de": "Linienraster"
+        },
+        "pattern": "lines",
+        "angleDeg": 0,
+        "spacingMm": 0.7,
+        "penMm": 0.18
+      }
+    ],
+    "swatches": {
+      "cream": {
+        "title": {
+          "en": "Cream",
+          "de": "Creme"
+        },
+        "light": "#f3e3b8",
+        "dark": "#efe0b9",
+        "treated": false
+      },
+      "mustard": {
+        "title": {
+          "en": "Mustard",
+          "de": "Senfgelb"
+        },
+        "light": "#dba21c",
+        "dark": "#e6b033",
+        "treated": true
+      },
+      "mustard-flat": {
+        "title": {
+          "en": "Mustard, solid",
+          "de": "Senfgelb, Vollton"
+        },
+        "light": "#dba21c",
+        "dark": "#e6b033",
+        "treated": false
+      },
+      "teal": {
+        "title": {
+          "en": "Teal",
+          "de": "Petrol"
+        },
+        "light": "#1c8582",
+        "dark": "#2e9f9a",
+        "treated": true
+      },
+      "burnt-orange": {
+        "title": {
+          "en": "Burnt orange",
+          "de": "Gebranntorange"
+        },
+        "light": "#cb5422",
+        "dark": "#dd6a36",
+        "treated": true
+      },
+      "brown-black": {
+        "title": {
+          "en": "Brown-black",
+          "de": "Braunschwarz"
+        },
+        "light": "#2d1e15",
+        "dark": "#7a6250",
+        "treated": false
+      }
+    },
+    "ink": {
+      "light": "#2d1e15",
+      "dark": "#f3e3b8"
+    },
+    "paper": {
+      "light": "#fbf4e2",
+      "dark": "#211710"
+    },
+    "paint": {
+      "fill": {
+        "kind": "halftone",
+        "spacingMm": 0.4,
+        "angleDeg": 45,
+        "misregisterMm": 0.22
+      },
+      "outline": {
+        "factor": 1,
+        "cap": "round",
+        "join": "round",
+        "texture": "uniform",
+        "roles": [
+          "detail"
+        ],
+        "lineRoles": [
+          "body",
+          "detail",
+          "glazing"
+        ]
+      },
+      "light": {
+        "azimuthDeg": 135
+      }
+    },
+    "look": {"shading": "unlit", "roughness": 1, "metallic": 0}
+  }
+}

@@ -7,7 +7,8 @@
  *
  * @see ../../🧬️schema/🟦️.ts — the authored data
  */
-import type { Alternative, Anchor, Asset, AuthoredRepresentation, Environment, Language, PlanarViewpoint, PrintProfile, ScaleDenominator, Shape, ShapeRole, Slug, SymbolRepresentation, Text, UnavailableCause, Viewpoint } from "../../🧬️schema/🟦️.ts";
+import type { Alternative, Anchor, Asset, AuthoredRepresentation, Environment, Language, PlanarViewpoint, PrintProfile, ScaleDenominator, Shape, ShapeRole, Slug, StyleId, SymbolRepresentation, Text, UnavailableCause, Viewpoint } from "../../🧬️schema/🟦️.ts";
+import type { FileStyle, Rendition } from "../../🧬️schema/🎭️style/🟦️.ts";
 
 //#region 🧮️Evaluation
 /** 🎯️ What to evaluate: a static pose (at `timeS` on its own timeline, default 0, so respiration and transport still evolve), a clip
@@ -72,8 +73,12 @@ export type ThermalInputs = {
  * history), phase name, volumetric flow (m³/s, positive = exhaling), lung volume above functional residual capacity (L) and the pattern. */
 export type RespirationState = { readonly pattern: Slug; readonly cycles: number; readonly phase: "inhale" | "pause-after-inhale" | "exhale" | "pause-after-exhale"; readonly flowM3S: number; readonly volumeL: number; readonly rateBpm: number; readonly tidalVolumeL: number };
 
-/** 🧍️ The single evaluated state every view, analysis and export derives from. Deterministic in (asset, query). */
+/** 🎭️ A style a state is drawn in besides the realistic asset: the registry entry (pens, hatches, palette, paint) and the rendition of the asset whose shapes replace the authored geometry of the same preset denominator on the same rig. */
+export type Styling = { readonly style: FileStyle; readonly rendition: Rendition };
+
+/** 🧍️ The single evaluated state every view, analysis and export derives from. Deterministic in (asset, query, styling). `styled` is absent for the realistic style. */
 export type EvaluatedState = {
+  readonly styled?: Styling;
   readonly asset: Asset;
   readonly query: EvaluationQuery;
   readonly timeS: number;
@@ -358,6 +363,8 @@ export type AxonometricSpec = { readonly kind: "isometric" } | { readonly kind: 
 
 /** 🧱️ The depiction options that do not depend on whether text is rendered. `axonometric` chooses the camera of the `axonometric` viewpoint (default isometric); `shading` how the solid views of that viewpoint paint faces: `banded` (default) darkens a face of the tone colour in four bands by its angle to a fixed light, `flat` paints every face with the tone colour of its solid, as the planar views do. The analytic and line views are never shaded. */
 export type DepictionCommon = {
+  /** 🎭️ The style the state is drawn in, never defaulted: `realistic` is the asset itself, every other style needs a state evaluated with its {@link Styling}; the analytic views are realistic only. */
+  readonly style: StyleId;
   readonly view: View;
   readonly viewpoint: Viewpoint;
   readonly axonometric?: AxonometricSpec;
@@ -390,7 +397,7 @@ export type DepictionCommon = {
 export type PathCommand = { readonly op: "M" | "L"; readonly x: number; readonly y: number } | { readonly op: "C"; readonly x1: number; readonly y1: number; readonly x2: number; readonly y2: number; readonly x: number; readonly y: number } | { readonly op: "Z" };
 
 /** 🖌️ A stroke: sRGB `#rrggbb`, width in paper millimetres, optional dash pattern in millimetres. */
-export type Stroke = { readonly color: string; readonly widthMm: number; readonly dashMm?: readonly number[]; readonly opacity?: number; readonly cap?: "butt" | "round"; readonly join?: "miter" | "round" };
+export type Stroke = { readonly color: string; readonly widthMm: number; readonly dashMm?: readonly number[]; readonly opacity?: number; readonly cap?: "butt" | "round" | "square"; readonly join?: "miter" | "round" | "bevel" };
 
 /** 🪣️ A fill: sRGB colour, opacity, or a hatch pattern id for colour-independent reading. */
 export type Fill = { readonly color: string; readonly opacity?: number; readonly pattern?: "compression" | "tension" | "hot" | "cold" | "vapour" };
@@ -425,7 +432,7 @@ export type DrawingScene = {
   readonly background: string | null;
   readonly layers: readonly DrawingLayer[];
   readonly legends: readonly Legend[];
-  readonly metadata: { readonly asset: Slug; readonly title: Text; readonly query: EvaluationQuery; readonly timeS: number; readonly view: View; readonly viewpoint: Viewpoint; readonly scale: DrawingScale; readonly resolution: RepresentationResolution["kind"]; readonly fidelity: Fidelity; readonly omittedValues: number; readonly representation: EvaluatedState["representation"]; readonly profile: Slug; readonly paperUnits: "mm"; readonly modelUnits: "m"; readonly mmPerMetre: number; readonly origin: { readonly xMm: number; readonly yMm: number }; readonly projection?: AxonometricProjection };
+  readonly metadata: { readonly asset: Slug; readonly title: Text; readonly query: EvaluationQuery; readonly timeS: number; readonly view: View; readonly viewpoint: Viewpoint; readonly scale: DrawingScale; readonly resolution: RepresentationResolution["kind"]; readonly fidelity: Fidelity; readonly style: StyleId; readonly omittedValues: number; readonly representation: EvaluatedState["representation"]; readonly profile: Slug; readonly paperUnits: "mm"; readonly modelUnits: "m"; readonly mmPerMetre: number; readonly origin: { readonly xMm: number; readonly yMm: number }; readonly projection?: AxonometricProjection };
 };
 
 /** 🔄️ What the axonometric view of a scene is to scale: the kind and angles of the camera and, per world axis (ahead x, up y, left z), the paper length of one metre along that axis divided by `mmPerMetre` (1 = true to scale, ½ = foreshortened to half). Lengths along a world axis are read with that factor; no other direction is to scale. */

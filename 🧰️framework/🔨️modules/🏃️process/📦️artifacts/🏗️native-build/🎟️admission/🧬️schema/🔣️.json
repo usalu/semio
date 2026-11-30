@@ -78,8 +78,9 @@
           "runningSilenceMilliseconds": 1200000
         },
         "unitCeiling": {
-          "description": "The compile-memory budget per worker class: the most one compile unit may hold at its peak so that it fits the smallest worker (a 16 GB Mac that runs several agents). A library unit (everything but a `cdylib`) stays within `libraryMegabytes`; only a final `cdylib` link unit may use the higher `finalMegabytes`, and it must use the serial back end. `workerClass` names the class the fleet is carved for. `carving` is the closed list of units known to exceed their budget, each with its measured peak and the reduction it waits for; the list may only shrink. Every carving entry declares `budgetMegabytes`, the budget the host warden enforces at runtime for that unit (at least its measured peak, at most 10 percent above it): a unit on the list is cancelled while it runs once its resident footprint exceeds it; an unlisted unit is cancelled above the budget of its kind. `families` is the closed list of homogeneous generated shard families (a regular expression over the whole crate name plus a target) whose per-shard peaks vary from run to run: its `measuredMegabytes` is the class measurement, the largest peak observed over any shard of the family (the `source` names the log lines), and its `budgetMegabytes` the budget every shard of the family may reach (at least the class measurement, at most 10 percent above it). A unit with its own carving entry uses that entry, else the family it matches.",
+          "description": "The compile-memory budget per worker class: the most one compile unit may hold at its peak so that it fits the smallest worker (a 16 GB Mac that runs several agents). A library unit (everything but a `cdylib`) stays within `libraryMegabytes`; only a final `cdylib` link unit may use the higher `finalMegabytes`, and it must use the serial back end. `workerClass` names the class the fleet is carved for. `carving` is the closed list of units known to exceed their budget, each with its measured peak and the reduction it waits for; the list may only shrink. Every carving entry declares `budgetMegabytes`, the budget the host warden enforces at runtime for that unit (at least its measured peak, at most 10 percent above it): a unit on the list is cancelled while it runs once its resident footprint exceeds it; an unlisted unit is cancelled above the budget of its kind, and an unlisted unit that completes above it fails the build (the unit-cache wrapper exits 1 and caches nothing, the native build pass throws after the unit completes): with `enforcement` set to `fail` a new unit over the budget is refused, never only reported; it stays `report` until every unit over the budget is listed with a peak measured at one compiler thread (the bound runner), then it is flipped. `families` is the closed list of homogeneous generated shard families (a regular expression over the whole crate name plus a target) whose per-shard peaks vary from run to run: its `measuredMegabytes` is the class measurement, the largest peak observed over any shard of the family (the `source` names the log lines), and its `budgetMegabytes` the budget every shard of the family may reach (at least the class measurement, at most 10 percent above it). A unit with its own carving entry uses that entry, else the family it matches.",
           "workerClass": "16g",
+          "enforcement": "report",
           "classes": {
             "16g": {
               "hostMegabytes": 16384,
@@ -120,6 +121,13 @@
             {
               "crate": "semio_hub_puzzle_component",
               "target": "wasm32-wasip2",
+              "measuredMegabytes": 6148,
+              "budgetMegabytes": 6500,
+              "action": "thin-lto-closure"
+            },
+            {
+              "crate": "semio_hub_puzzle_component",
+              "target": "wasm32-unknown-unknown",
               "measuredMegabytes": 6148,
               "budgetMegabytes": 6500,
               "action": "thin-lto-closure"
@@ -302,8 +310,15 @@
             {
               "crate": "semio_hub_flow_component",
               "target": "wasm32-wasip2",
-              "measuredMegabytes": 4147,
-              "budgetMegabytes": 4400,
+              "measuredMegabytes": 5105,
+              "budgetMegabytes": 5600,
+              "action": "serial-backend"
+            },
+            {
+              "crate": "semio_hub_procedural_component",
+              "target": "wasm32-wasip2",
+              "measuredMegabytes": 4553,
+              "budgetMegabytes": 4800,
               "action": "serial-backend"
             },
             {
@@ -484,16 +499,79 @@
             {
               "crate": "semio_s_artifact_sourcing_curation_history_inputs",
               "target": "host",
-              "measuredMegabytes": 1549,
-              "budgetMegabytes": 1704,
+              "measuredMegabytes": 1818,
+              "budgetMegabytes": 2000,
               "action": "split-families"
             },
             {
               "crate": "semio_s_artifact_sourcing_curation_history_conflicts",
               "target": "host",
-              "measuredMegabytes": 1713,
-              "budgetMegabytes": 1885,
+              "measuredMegabytes": 2023,
+              "budgetMegabytes": 2226,
               "action": "split-families"
+            },
+            {
+              "crate": "editor_commands",
+              "target": "host",
+              "measuredMegabytes": 6003,
+              "budgetMegabytes": 6604,
+              "action": "split-tests"
+            },
+            {
+              "crate": "semio_s_artifact_sourcing_curation_history_close",
+              "target": "host",
+              "measuredMegabytes": 2300,
+              "budgetMegabytes": 2530,
+              "action": "split-tests"
+            },
+            {
+              "crate": "semio_s_artifact_sourcing_curation_history_edits",
+              "target": "host",
+              "measuredMegabytes": 1710,
+              "budgetMegabytes": 1881,
+              "action": "split-tests"
+            },
+            {
+              "crate": "semio_s_artifact_sourcing_curation_pane_smoke",
+              "target": "host",
+              "measuredMegabytes": 4116,
+              "budgetMegabytes": 4528,
+              "action": "split-tests"
+            },
+            {
+              "crate": "semio_s_artifact_sourcing_curation_harness",
+              "target": "host",
+              "measuredMegabytes": 1808,
+              "budgetMegabytes": 1989,
+              "action": "split-tests"
+            },
+            {
+              "crate": "semio_s_artifact_sourcing_curation_harness_mount",
+              "target": "host",
+              "measuredMegabytes": 1610,
+              "budgetMegabytes": 1771,
+              "action": "split-tests"
+            },
+            {
+              "crate": "semio_s_artifact_sourcing_curation",
+              "target": "host",
+              "measuredMegabytes": 2628,
+              "budgetMegabytes": 2891,
+              "action": "split-families"
+            },
+            {
+              "crate": "semio_hub_sourcing_editor_app",
+              "target": "host",
+              "measuredMegabytes": 1732,
+              "budgetMegabytes": 1906,
+              "action": "split-app-fleet"
+            },
+            {
+              "crate": "semio_hub_sourcing_viewer_app",
+              "target": "host",
+              "measuredMegabytes": 1598,
+              "budgetMegabytes": 1758,
+              "action": "split-app-fleet"
             },
             {
               "crate": "semio_s_artifact_gis_gismap_snapshot",
@@ -543,6 +621,27 @@
               "measuredMegabytes": 2269,
               "budgetMegabytes": 2496,
               "action": "split-families"
+            },
+            {
+              "crate": "semio_hub_cad",
+              "target": "host",
+              "measuredMegabytes": 1581,
+              "budgetMegabytes": 1740,
+              "action": "split-app-fleet"
+            },
+            {
+              "crate": "semio_hub_cad_editor_app",
+              "target": "host",
+              "measuredMegabytes": 1674,
+              "budgetMegabytes": 1842,
+              "action": "split-app-fleet"
+            },
+            {
+              "crate": "semio_hub_cad_viewer_app",
+              "target": "host",
+              "measuredMegabytes": 1574,
+              "budgetMegabytes": 1732,
+              "action": "split-app-fleet"
             },
             {
               "crate": "semio_hub_procedural",
@@ -658,6 +757,15 @@
               "budgetMegabytes": 2057,
               "action": "split-app-fleet",
               "source": "unit telemetry ledger (units.jsonl), latest row per unit, prototype+lto-off, wasm32-wasip2: one VcsArtifactApp instantiation per crate; din18599_viewer 1870 MB, din18599_editor 1813, structural_en1993_viewer 1781, en1993_editor 1757, en1998_viewer 1724, en1998_editor 1695, structural_en1992_viewer 1690, en1992_editor 1669, en1994_viewer 1671, en1994_editor 1656, en1990_viewer 1682, en1990_editor 1655, en1997_editor 1596, en1991_viewer 1582"
+            },
+            {
+              "family": "generation3d-app-laws",
+              "pattern": "generation3d_app_laws_[a-z0-9_]+",
+              "target": "host",
+              "measuredMegabytes": 5178,
+              "budgetMegabytes": 5700,
+              "action": "split-tests",
+              "source": "warden cancellations in the composition law runs, host: generation3d_app_laws_editor_unit 5178 MB and 5167 MB (cancelled, engine-compute and extension round-trip groups alone 5178 MB), generation3d_app_laws_viewer_preview_eval 4218 MB, generation3d_app_laws_viewer 4232 MB and 4106 MB; the shared editor and viewer harness is the common base of every target"
             }
           ]
         }

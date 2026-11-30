@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "roots": ["✏️s", "🧰️framework", "🌎️hub", "🎓️teaching"],
+  "dependencyTables": ["dependencies", "dev-dependencies", "build-dependencies"],
+  "workspaceKinds": [
+    {"prefix": "✏️s/🔌️plugins/", "kind": "artifact", "checkArguments": ["check", "--keep-going", "--lib", "--message-format=json"]}
+  ],
+  "rootManifest": "Cargo.toml",
+  "manifestArgument": "--manifest-path",
+  "excludedSegments": ["target", "node_modules", ".cache", ".git", "🗑️generated", "🤖️generated"],
+  "observableExclusions": ["tests", "benches", "examples"],
+  "rustExtension": ".rs",
+  "limits": {"maximumMountedFiles": 64},
+  "manifestName": "Cargo.toml",
+  "buildScriptName": "build.rs",
+  "gate": {
+    "prefix": ["cargo", "--store=shared", "--configuration=prototype", "--"],
+    "checkArguments": ["check", "--keep-going", "--tests", "--message-format=json"],
+    "suiteArguments": ["test", "--no-fail-fast", "--message-format=json"],
+    "groupCrates": 24,
+    "parallel": 4,
+    "maximumCrates": 400,
+    "budgetSeconds": 1500,
+    "memory": {"ceilingMegabytes": 1536, "capMegabytes": 6144, "jobsMaximum": 8},
+    "remoteVariable": "SEMIO_LAND_RUST_REMOTE",
+    "suitesVariable": "SEMIO_LAND_RUST_SUITES",
+    "binaryVariable": "SEMIO_REPO_BINARY",
+    "diagnosticCharacters": 400,
+    "listedFailures": 20
+  },
+  "affected": {"maximumListed": 200, "maximumFiles": 20000, "maximumBytes": 268435456},
+  "shared": {"directDependentsThreshold": 20, "declared": [], "exempt": []},
+  "held": {"directory": ["v1", "origins"], "file": "held.json", "maximumRows": 50, "timeToLiveMinutes": 240}
+}

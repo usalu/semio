@@ -7,7 +7,7 @@ fn coded_image_preview_matches_mupdf() {
     use crate::standards::v1_7::subsets::base::io::import::decode_pdf;
     use semio_framework_io_base64::base64_standard_decode;
 
-    let fixture: Value = serde_json::from_str(include_str!("../🧪️coded-image.json")).unwrap();
+    let fixture: Value = serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../🧪️coded-image.json")).unwrap();
     for case in fixture["cases"].as_array().unwrap() {
         let name = case["name"].as_str().unwrap();
         let input = base64_standard_decode(case["pdfBase64"].as_str().unwrap()).unwrap();

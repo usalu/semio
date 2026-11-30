@@ -165,7 +165,7 @@ test("an operation that goes back to the queue after its worker dropped it and f
  const {server,endpoint}=await served({[`${NS}.Execution/Execute`]:async function*(){yield operation("EXECUTING");await Bun.sleep(60);yield operation("QUEUED");for(;;){yield operation("QUEUED");await Bun.sleep(40);}}});
  try{
   const started=Date.now(),outcome=await executeOffloadV1(input(endpoint,{deadlineMilliseconds:600000,requeueMilliseconds:300,silenceMilliseconds:5000,executeMilliseconds:600000}));
-  expect(outcome).toMatchObject({kind:"declined",reason:"infrastructure",detail:"requeue"});expect(Date.now()-started).toBeLessThan(4000);
+  expect(outcome).toMatchObject({kind:"declined",reason:"queue-timeout",detail:"requeue"});expect(Date.now()-started).toBeLessThan(4000);
  }finally{await server.stop();}
 });
 

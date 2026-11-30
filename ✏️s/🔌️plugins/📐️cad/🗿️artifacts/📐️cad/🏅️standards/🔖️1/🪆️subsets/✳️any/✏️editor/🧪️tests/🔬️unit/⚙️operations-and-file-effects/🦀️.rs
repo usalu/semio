@@ -26,7 +26,7 @@ async fn add_object_through_wrapper_grows_the_composed_pane() {
     let mut app = new_app().await;
     let before = app.snapshot().expect("snapshot");
     let objects_before = pane_objects(&app, CadPaneId::Shape).await;
-    semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &CadCommand::AddObject(add_object::AddObject { typology: Some("building.building.column".into()) }), &meta("local"), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("add object dispatch");
+    dispatch_original_fixture_command(&mut app.0, &CadCommand::AddObject(add_object::AddObject { typology: Some("building.building.column".into()) }), &meta("local"), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("add object dispatch");
     settle(&mut app).await;
     assert_eq!(app.snapshot().expect("snapshot"), before, "addObject never moves the parent document");
     let objects = pane_objects(&app, CadPaneId::Shape).await;
@@ -99,15 +99,21 @@ async fn save_selected_emits_download_effect() {
 }
 
 #[semio_framework_async_macros::async_test]
-async fn load_raw_request_emits_file_open_effect() {
-    let app = CadPlayApp::default();
-    let emit = drive(&app, &default_document(), "loadRawRequest", None);
-    match &emit.effects[0] {
-        Effect::RequestFileOpen { import_action, read_as, .. } => {
-            assert_eq!(import_action, "importCadFile");
-            assert_eq!(read_as.as_deref(), Some("dataUrl"));
-        }
-        other => panic!("expected RequestFileOpen, got {other:?}"),
-    }
+async fn load_raw_request_issues_the_paged_picker_and_no_command_ever_carries_a_file() {
+    use semio_framework::kernel::Effect;
+    use semio_plugin::original_media::issue::{decode_picker_effect, pending_picker_effect};
+    let mut app = new_app().await;
+    let result = dispatch_original_fixture_command(&mut app.0, &CadCommand::LoadRawRequest(load_raw_request::LoadRawRequest {}), &meta("local"), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("the picker command dispatches");
+    settle(&mut app).await;
+    let effect = result.requested_effects.iter().find(|effect| matches!(effect, Effect::RequestFileOpen { .. })).expect("loadRawRequest requests the chooser");
+    let Effect::RequestFileOpen { accept, read_as, max_file_bytes, multiple, args, .. } = effect else { unreachable!() };
+    assert_eq!(accept, &semio_s_artifact_cad_cad_io::import_admission::cad_import_accept());
+    assert_eq!(*read_as, None, "no data URL: the file is never read into a string");
+    assert_eq!(max_file_bytes.map(|bytes| bytes as usize), Some(semio_s_artifact_cad_cad_io::import_admission::CAD_IMPORT_MAXIMUM_BYTES), "the chooser refuses what admission would refuse");
+    assert!(!multiple);
+    assert!(args.is_some() && pending_picker_effect(effect), "the chooser carries the paged original-media intent");
+    let issue = decode_picker_effect(effect).expect("the intent decodes");
+    assert_eq!((issue.loan().instance_id, issue.loan().document_id.is_empty()), (TEST_INSTANCE, false), "the intent is bound to the live instance and document it was issued for");
+    close(&mut app);
 }
 //#endregion 🔖️Operations

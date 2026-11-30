@@ -8,7 +8,7 @@ import { resolveManifestActionSets, type ManifestWithActionSets } from "../../..
 /** 🔭️ Sweep of the page window view actions, undo/redo, history, details, object edits and shell features of the PDF 1.7 pane (port 6260).
  * Usage: `PDF_JOURNEY_OUT=<name> bun sweep-views-history.ts [list|...]` from the repo root. */
 
-const args = (pane: Awaited<ReturnType<typeof session>>) => pane.page.evaluate(() => [...new Set([...document.querySelectorAll('[id*=".arg."]')].map(e => e.id.replace(/^.*action\./u, "action.")))]);
+const args = (pane: Awaited<ReturnType<typeof session>>) => pane.page.evaluate(() => [...new Set([...document.querySelectorAll('[id*=".arg."]')].map(e => e.id.replace(/^.*(action\.|command\.)/u, "$1")))]);
 
 /** 🔬️ Probe: what each view action exposes and does on the fixture (canvas hash, argument fields, notices). */
 async function probeView(browser: Browser) {
@@ -265,10 +265,10 @@ async function probeHistory4(browser: Browser) {
 
 const pressId = async (pane: Awaited<ReturnType<typeof session>>, suffix: string) => clickUncovered(pane.page, `[id$="${suffix}"]`);
 
-/** 🔎️ Checks every public app and window action schema in the descriptor served to the browser. */
+/** 🔎️ Checks every public app and window action and command schema in the descriptor served to the browser. */
 async function pdfHistorySelectionSchemas(pane: Awaited<ReturnType<typeof session>>) {
   type Action = NonNullable<ManifestWithActionSets["apps"][number]["actions"]>[number];
-  type App = ManifestWithActionSets["apps"][number] & { windowKinds: readonly { id: string; actions: readonly Action[] }[] };
+  type App = ManifestWithActionSets["apps"][number] & { commands?: readonly Action[]; modes?: readonly { id: string; commands?: readonly Action[] }[]; windowKinds: readonly { id: string; actions: readonly Action[] }[] };
   type Manifest = Omit<ManifestWithActionSets, "apps"> & { pluginId: string; apps: readonly App[] };
   const response = await pane.page.request.get(new URL("/🔌️plugin-modules/📘️stdio-pdf/🔣️.json", pane.page.url()).href);
   if (!response.ok()) throw new Error(`PDF descriptor request returned ${response.status()}`);
@@ -283,12 +283,14 @@ async function pdfHistorySelectionSchemas(pane: Awaited<ReturnType<typeof sessio
   };
   const rosters = apps.flatMap(app => [
     { owner: app.id, actions: app.actions ?? [] },
+    { owner: `${app.id}/commands`, actions: app.commands ?? [] },
+    ...(app.modes ?? []).map(mode => ({ owner: `${app.id}/mode/${mode.id}`, actions: mode.commands ?? [] })),
     ...app.windowKinds.map(window => ({ owner: `${app.id}/${window.id}`, actions: window.actions })),
   ]);
   const actionRows = rosters.flatMap(({ owner, actions }) => actions.map(action => ({ owner, action })));
   const references = actionRows.flatMap(({ owner, action }) => action.args.filter(arg => eligible(arg.schema)).map(arg => `${owner}/${action.id}/${arg.id}`));
   const editor = apps.find(app => app.id === "s.stdio.pdf@1.7/*#editor");
-  const objectActions = (editor?.actions ?? []).filter(action => /^(set-text|move|delete|set-annotation)$/u.test(action.id)).map(action => ({
+  const objectActions = [...(editor?.actions ?? []), ...(editor?.commands ?? [])].filter(action => /^(set-text|move|delete|set-annotation)$/u.test(action.id)).map(action => ({
     id: action.id,
     page: action.args.find(arg => arg.id === "page")?.schema.kind,
     object: action.args.find(arg => arg.id === "object")?.schema.kind,
@@ -350,9 +352,10 @@ async function historyEdit(browser: Browser, language: "en" | "de") {
     pane.page.on("download", trackDownload);
     try {
       await submit.click({ timeout: 20_000 });
+      await pane.press("saveArtifactFile").catch(() => undefined);
       const unavailable = await pane.page.waitForFunction(() => {
-        const save = document.querySelector<HTMLElement>('[data-slot="window-action-pane"] [id="action.saveArtifactFile"]');
-        const description = save?.querySelector('[aria-disabled="true"] [aria-description]')?.getAttribute("aria-description");
+        const save = document.querySelector<HTMLElement>('[id^="command."][id$=".saveArtifactFile"]:not([id^="command.category."])');
+        const description = save?.querySelector('[aria-disabled="true"][aria-description]')?.getAttribute("aria-description");
         return document.querySelector('[data-semio-time-travel="finalizing"]') && save
           && save.tagName !== "BUTTON" && !save.querySelector("button") && description ? description : false;
       }, undefined, { timeout: 20_000 }).then(handle => handle.jsonValue());
@@ -808,12 +811,11 @@ async function probeMisc(browser: Browser) {
 }
 
 const fillAndRun = async (pane: Awaited<ReturnType<typeof session>>, id: string, values: Record<string, string>) => {
-  const camel = id.replace(/-(\w)/gu, (_, letter: string) => letter.toUpperCase());
   await pane.press(id);
-  if (await pane.page.locator(`[id$="action.${camel}.arg.${Object.keys(values)[0]}.input"]`).count() === 0) await pane.press(id);
-  for (const [key, value] of Object.entries(values)) await pane.page.locator(`[id$="action.${camel}.arg.${key}.input"]`).first().fill(value);
+  if (await (await pane.field(id, Object.keys(values)[0]!)).count() === 0) await pane.press(id);
+  for (const [key, value] of Object.entries(values)) await (await pane.field(id, key)).fill(value);
   const cursor = (await pane.notices()).length;
-  const submitted = await clickUncovered(pane.page, `[id$="action.${camel}.execute"]`);
+  const submitted = await pane.submit(id);
   await pane.page.waitForTimeout(2500);
   return { id, values, submitted, notices: (await pane.notices()).slice(cursor), alerts: (await pane.alerts()).filter(line => !/^(Viewport|local only|Ansicht|nur lokal)$/u.test(line)).slice(0, 3) };
 };
@@ -967,10 +969,10 @@ async function palette(browser: Browser, language: "en" | "de") {
     await pane.shot(`${tag}-2-filtered`);
     await pane.page.keyboard.press("Enter");
     await pane.page.waitForTimeout(2000);
-    log.form = (await args(pane)).filter(arg => /insertPage.*input$/u.test(arg));
+    log.form = (await args(pane)).filter(arg => /insert-?page.*\.arg\./iu.test(arg));
     const values: Record<string, string> = { page: "2", width: "595", height: "842" };
-    for (const [key, value] of Object.entries(values)) await pane.page.locator(`[id$="action.insertPage.arg.${key}.input"]`).first().fill(value);
-    log.submitted = await clickUncovered(pane.page, '[id$="action.insertPage.execute"]');
+    for (const [key, value] of Object.entries(values)) await (await pane.field("insert-page", key)).fill(value);
+    log.submitted = await pane.submit("insert-page");
     await pane.page.waitForTimeout(3500);
     const rows = await pane.pageRows();
     log.rows = rows;

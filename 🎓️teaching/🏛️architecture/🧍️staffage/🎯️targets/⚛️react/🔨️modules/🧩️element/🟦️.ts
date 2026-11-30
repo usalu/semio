@@ -256,6 +256,7 @@ export function defineStaffageElement(catalog: StaffageCatalog, name = "staffage
       const flowing = air.layers.length > 0 && flowsIn(asset, view) && base.kind !== "transition";
       const request = {
         view,
+        style: "realistic" as const,
         scale: { denominator },
         language,
         annotations,
@@ -329,6 +330,7 @@ export function defineStaffageElement(catalog: StaffageCatalog, name = "staffage
         flowDetail: air.detail,
         onFlow: this.#onFlow,
         view: request.view,
+        style: request.style,
         scale: request.scale.denominator,
         language,
         preset,
@@ -371,7 +373,7 @@ export function defineStaffageElement(catalog: StaffageCatalog, name = "staffage
     }
 
     #renderSheet(asset: Asset, query: EvaluationQuery, request: Omit<DepictionRequest, "viewpoint">, language: Language, zoom: number, flowing: { readonly air: Air; readonly query: EvaluationQuery } | null): void {
-      const sheet = sheetOf(asset, [query], { view: request.view, denominator: request.scale.denominator, language, ...(request.theme === undefined ? {} : { theme: request.theme }), flow: flowing !== null });
+      const sheet = sheetOf(asset, [query], { view: request.view, style: request.style, denominator: request.scale.denominator, language, ...(request.theme === undefined ? {} : { theme: request.theme }), flow: flowing !== null });
       const mm = (value: number): string => `${value * zoom}mm`;
       const frames: Partial<Record<Viewpoint, StaffageFrame>> = {};
       const cells = SHEET_ORDER.map((at) => {

@@ -172,7 +172,7 @@ export type { PluginRegistryEntry };
 
 //#region 🔖️host-ports
 export type { CatalogAdmissionPortV1, DocumentAccessPortV1, PluginDistributionPortV1, ShellHostPortsV1 } from "@semio-tech/framework-os/modules/renderer/engine/elements/ShellHost/host-ports";
-export type { UiPreferenceVocabularyV1 } from "@semio-tech/framework-os/modules/renderer/engine/elements/UiPreferences";
+export type { OperationRevealDelayBoundsV1, UiPreferenceVocabularyV1 } from "@semio-tech/framework-os/modules/renderer/engine/elements/UiPreferences";
 //#endregion 🔖️host-ports
 
 //#region 🔖️wasm-session-loader

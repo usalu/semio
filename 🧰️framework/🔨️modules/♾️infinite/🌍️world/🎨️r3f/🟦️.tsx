@@ -272,7 +272,7 @@ export { applyWorldProjectionToCameraState, computeWorldProjectionPose, frameWor
 export { worldObliqueShearMatrix, worldProjectionGoalMatrix, worldProjectionMorphMatrix, worldProjectionTransitionPose } from "./📐️projection/🔄️projection-matrices/🟦️.ts";
 export { orbitViewToWorldProjectionSpec, projectionGizmoFaceToOrthographicView, resolveProjectionGizmoHitFromDirection, resolveProjectionGizmoSpec, worldProjectionKindSwitchSpec, worldProjectionSpecToOrbitView } from "./📐️projection/🧭️projection-gizmo-specs/🟦️.ts";
 export { WORLD_CURVILINEAR_CAPTURE_TARGET_OPTIONS, WORLD_CURVILINEAR_FRAGMENT_SHADER, worldCurvilinearUnproject, WorldProjectionApplier, WorldProjectionRig } from "./📐️projection/🎬️projection-rig/🟦️.tsx";
-export { createWorldProjectionTemplates, type CreateWorldProjectionTemplatesConfig, decodeWorldProjectionTemplateId, encodeWorldProjectionTemplateId, worldProjectionModeLabel, worldProjectionOrientationLabel, worldProjectionSpecIconId, worldProjectionSpecLabel, type WorldProjectionTemplateDescriptor } from "./📐️projection/🏷️projection-templates/🟦️.ts";
+export { createWorldProjectionTemplates, type CreateWorldProjectionTemplatesConfig, decodeWorldProjectionTemplateId, encodeWorldProjectionTemplateId, worldProjectionLabel, type WorldProjectionLabelId, worldProjectionModeLabel, worldProjectionOrientationLabel, worldProjectionSpecIconId, worldProjectionSpecLabel, type WorldProjectionTemplateDescriptor } from "./📐️projection/🏷️projection-templates/🟦️.ts";
 
 export {
   WorldOrbitViewControls,

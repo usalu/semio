@@ -359,7 +359,7 @@ describe("🧩️ the custom element and the export request", () => {
   }, LONG);
 
   it("asks for a download with the conditions and the mark detail of the screen", () => {
-    const request = { view: "thermal", viewpoint: "elevation", scale: { denominator: 100 }, language: "en", flow: ALL_FLOW_LAYERS } as const;
+    const request = { view: "thermal", style: "realistic", viewpoint: "elevation", scale: { denominator: 100 }, language: "en", flow: ALL_FLOW_LAYERS } as const;
     expect(depictionOptions(request)).toMatchObject({ flow: ALL_FLOW_LAYERS, flowDevelopS: FLOW_DEVELOP_S });
     expect(depictionOptions(request).flowConditions).toBeUndefined();
     const air = depictionOptions({ ...request, flowConditions: flowConditionsOf({ lifeS: 6, seed: 3, profile: "logarithmic" }), flowDetail: { spacingMm: 4 } });

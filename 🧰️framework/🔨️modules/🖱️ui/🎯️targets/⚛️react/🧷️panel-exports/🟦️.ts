@@ -2,7 +2,7 @@ import { UIDialog, type UIDialogProps, type UIDialogFieldBinding } from "@semio-
 import { type Level, LEVELS, LevelProvider, useLevel, getLevelZClass, type SurfaceFill, surfaceFillClass, type SurfaceScopeValue, SurfaceScope, useSurface, type SurfaceProps, Surface, type SurfaceActiveBindProps, useSurfaceActive, setSurfaceActiveRoot } from "@semio-tech/ui/elements/Surface";
 import { MenuItem, menuItemClassName, type MenuItemProps } from "@semio-tech/ui/elements/MenuItem";
 import { DragHandle, HANDLE_HOVER_SCOPE_ATTR } from "@semio-tech/ui/elements/DragHandle";
-import { reconcileActivePath, singleTreeLeaf, panelTabChildren, findPanelTabNode, findPanelTabPath, resolvePanelBranchBodyLeaf, progressPanelTabSelection, usePanelTabSelection, dockSkeletonOf, dockSkeletonsEqual, applyDockSkeleton, PanelTabBar, type PanelTabBarVariant, type PanelTreeUnit, type PanelTabLeaf, type PanelTabBranch, type PanelTabNode, type PanelTabSelectionResult, type PanelTabSelectionOptions, type PanelDock, type PanelTabBarProps } from "@semio-tech/ui/elements/PanelTabBar";
+import { reconcileActivePath, singleTreeLeaf, panelTabChildren, findPanelTabNode, findPanelTabPath, progressPanelTabSelection, usePanelTabSelection, dockSkeletonOf, dockSkeletonsEqual, applyDockSkeleton, PanelTabBar, type PanelTabBarVariant, type PanelTreeUnit, type PanelTabLeaf, type PanelTabBranch, type PanelTabNode, type PanelTabSelectionResult, type PanelTabSelectionOptions, type PanelDock, type PanelTabBarProps } from "@semio-tech/ui/elements/PanelTabBar";
 import { type FlowInline, type FlowBlock, type Flow, FlowProvider, useFlow } from "@semio-tech/ui/modules/flow-direction-context";
 import { WINDOW_CHROME_BODY_PLANE_STYLE, WINDOW_CHROME_CHIP_ROW_STYLE, WINDOW_FRAME_BORDER_KINDS, WindowChrome, WindowChromeFrameBorder, isWindowChromeIntroducedTarget, measureWindowFrameMetrics, resolveWindowFrameBorderKind, useWindowFrameGeometry, windowCapFrameClass, windowChromeTitleChipClass, windowControlsCapClass, windowFrameBorderPaint, type WindowChromeControlAction, type WindowChromeProps, type WindowFrameBorderKind } from "@semio-tech/ui/elements/WindowChrome";
 import { CardGrid, CardGridCell, CardStack, useCardInterlock, type CardGridCellProps, type CardGridProps, type CardStackProps } from "@semio-tech/ui/elements/CardStack";
@@ -47,7 +47,6 @@ export {
   panelTabChildren,
   findPanelTabNode,
   findPanelTabPath,
-  resolvePanelBranchBodyLeaf,
   progressPanelTabSelection,
   usePanelTabSelection,
   dockSkeletonOf,

@@ -3,10 +3,11 @@
   "emoji": "🪵",
   "status": "closed",
   "description": "Get the sourcing plugin (✏️s/🔌️plugins/🪵️sourcing, curation artifact, sourcing-editor/viewer apps in 🌎️hub compositions, dev variant) to work end to end: builds, tests pass, loads in s, artifacts editable/viewable in the browser, events persisted and replayed.",
-  "summary": "Duplicate of the open ticket 26/09/01/SOURCING-END-TO-END, which already covers getting sourcing working end to end with every feature; the work continues there (agent rules and coordination plan copied as 📓️agent-rules-2026-11-27.md and 🗺️coordination-plan-2026-11-27.md).",
+  "summary": "Duplicate of 26/09/01/SOURCING-END-TO-END; work continues there (see 🗺️coordination-plan-2026-11-29.md).",
   "goal": "🎯runningsourcing",
   "sessions": [
-    "abda7830-f04d-4fff-915b-95930ecffc8e"
+    "abda7830-f04d-4fff-915b-95930ecffc8e",
+    "a7a90c0f-305f-42da-bb0b-d0959c57b316"
   ],
   "interactions": [
     {
@@ -36,6 +37,26 @@
           "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️01/SOURCING-END-TO-END/🗺️coordination-plan-2026-11-27.md"
         }
       ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-11-29 17:47:21",
+      "author": "",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "",
+      "prompt": "Resume: get sourcing plugin working end to end (curation artifact, beams/slabs/windows extensions, TS package, dev variant, hub composition apps). Prior wave 1 produced no reports; rerun with parallel agents and finish.",
+      "llm": "opus-5-5",
+      "effort": "medium"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-11-29 17:50:21",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "a3fa1c8d2c7747aa7b8d0f57cc6978996f57ce2f",
+      "summary": "Duplicate of 26/09/01/SOURCING-END-TO-END; work continues there (see 🗺️coordination-plan-2026-11-29.md)."
     }
   ]
 }

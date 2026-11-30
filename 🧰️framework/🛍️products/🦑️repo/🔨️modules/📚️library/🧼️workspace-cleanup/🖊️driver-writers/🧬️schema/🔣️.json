@@ -1,0 +1,108 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "description": "EN: Which `repo` commands register their process as a live writer of the ticket whose folder they work in, and how that ticket is found: the ticket folder of an argument, of an option value, of the environment variable and of the working directory. A registered writer stops every cleanup of the ticket's generated output while it lives. DE: Welche `repo`-Befehle ihren Prozess als lebenden Schreiber des Tickets anmelden, in dessen Ordner sie arbeiten, und wie dieses Ticket gefunden wird: der Ticket-Ordner eines Arguments, eines Optionswerts, der Umgebungsvariablen und des Arbeitsverzeichnisses. Ein angemeldeter Schreiber stoppt jede Bereinigung der erzeugten Ausgabe des Tickets, solange er lebt.",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "version": 1,
+        "ticketRoot": [
+          ".🧬semio",
+          "🦑️repo",
+          "🎫️tickets"
+        ],
+        "ticketDepth": 4,
+        "ticketManifest": "🎫️ticket.json",
+        "environment": [
+          "SEMIO_TICKET_DIR"
+        ],
+        "verbs": [
+          "run",
+          "run-many",
+          "affected",
+          "test-file",
+          "typecheck",
+          "land",
+          "exec",
+          "watch",
+          "tools",
+          "incremental",
+          "concurrency",
+          "conformance",
+          "units",
+          "bench",
+          "cargo",
+          "fleet",
+          "dependencies"
+        ],
+        "skippedFirstArguments": [
+          "repo",
+          "build"
+        ],
+        "maximumPurposeLength": 200
+      }
+    },
+    "Case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "args",
+        "environment",
+        "cwd",
+        "tickets",
+        "folders"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "args": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "environment": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "tickets": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "folders": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "Fixture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "cases"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "cases": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Case"
+          }
+        }
+      }
+    }
+  }
+}

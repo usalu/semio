@@ -76,6 +76,24 @@ impl<'ctx> ActionsCtx<'ctx> {
         Ok(())
     }
 
+    /// ⏳ Stores the operation reveal delay the General row committed: an empty field restores the schema default, a number is snapped to the schema's step and held inside its range, anything else changes nothing. The engine takes the delay at once, so an operation already waiting follows the new period, and the persistence lane writes it local-only like the layout.
+    pub(super) async fn framework_set_operation_reveal_delay(&mut self, action: &ActionDescriptor) -> Result<(), String> {
+        let Some(value) = action.args.as_ref().and_then(|args| args.get("value")) else { return Ok(()) };
+        let committed = match value.as_str() {
+            Some(text) if text.trim().is_empty() => Some(None),
+            Some(text) => text.trim().parse::<f64>().ok().filter(|number| number.is_finite()).map(|number| Some(number.max(0.0).round() as u32)),
+            None => value.as_f64().filter(|number| number.is_finite()).map(|number| Some(number.max(0.0).round() as u32)),
+        };
+        let Some(committed) = committed else { return Ok(()) };
+        let stored = committed.map(|delay| semio_os_config::opening_config::mutations::resolve_operation_reveal_delay(Some(delay)));
+        if self.chrome.chrome_build.preferences.operation_reveal_delay != stored {
+            self.chrome.chrome_build.preferences.operation_reveal_delay = stored;
+            semio_renderer_wgpu_ui_engine::retained_ui_engine::set_ui_engine_operation_reveal_delay(semio_os_config::opening_config::mutations::resolve_operation_reveal_delay(stored));
+        }
+        self.as_session().republish_shell_panel_document(FRAMEWORK_SETTINGS_GENERAL_TAB_ID)?;
+        Ok(())
+    }
+
     /// 🌐 Installs the chosen locale and republishes the settings panels.
     pub(super) async fn framework_set_locale(&mut self, action: &ActionDescriptor) -> Result<(), String> {
         if let Some(value) = action.args.as_ref().and_then(|args| args.get("value")).and_then(|v| v.as_str()) {
@@ -129,7 +147,7 @@ impl<'ctx> ActionsCtx<'ctx> {
         let args = action.args.as_ref().map(dsl_value_as_json).unwrap_or(Value::Null);
         if let (Some(window_id), Some(template_id)) = (args.get("windowId").and_then(Value::as_str), args.get("templateId").and_then(Value::as_str)) {
             let (window_id, template_id) = (window_id.to_string(), template_id.to_string());
-            self.dock.select_world_projection_template(&window_id, &template_id, &mut self.surfaces, &mut self.docs, &mut self.windows)?;
+            self.dock.select_world_projection_template(&window_id, &template_id, &mut self.surfaces, &mut self.docs, &mut self.windows, self.prefs.locale_id == "de")?;
         }
         Ok(())
     }

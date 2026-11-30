@@ -25,7 +25,9 @@ impl BindingState{
  }
  fn cold_quote(owner:&RetainedCloneLeaseOwner)->Option<(RetirementDemand,u64)>{
   let payload=owner.payload.as_ref()?;let(bytes,work)=payload.cold_close_quote()?;
-  Some((RetirementDemand{copy_bytes:size_of::<Option<Box<dyn ErasedSnapshotRetirement>>>(),release_bytes:size_of_val(&**payload).checked_add(bytes)?,depth:1,..Default::default()},work.checked_add(1)?))
+  let(copy_bytes,release_bytes)=(size_of::<Option<Box<dyn ErasedSnapshotRetirement>>>(),size_of_val(&**payload).checked_add(bytes)?);
+  if copy_bytes.checked_add(release_bytes)?>semio_framework_value_retirement::retirement::COLD_RELEASE_CEILING_BYTES{return None}
+  Some((RetirementDemand{copy_bytes,release_bytes,depth:1,..Default::default()},work.checked_add(1)?))
  }
  pub(crate) fn requires_original_birth(&self)->bool{matches!(self,Self::Lease(gate) if gate.try_lock().map_or(true,|cursor|cursor.requires_original_birth()))}
  pub(crate) fn requires_original_control(&self)->bool{matches!(self,Self::Lease(gate) if gate.try_lock().map_or(true,|cursor|cursor.requires_original_control()))}

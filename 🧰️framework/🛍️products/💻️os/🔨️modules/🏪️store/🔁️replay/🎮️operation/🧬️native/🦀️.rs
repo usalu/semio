@@ -80,6 +80,8 @@ pub(crate) type Failure=semio_framework_value::OriginalRetirementFailure;
 pub(crate) type Exit=semio_framework_value::RetirementPollExit;
 /// 🪜️ The smallest work ceiling the probe opens; a loan below it plus the invocation handoff opens no effect.
 pub(crate) const PROBE_CEILING_FLOOR:u64=8;
+/// 🔬️ TEMPORARY lifecycle-stall probe: names the first idle answers of a preparation (ticket 26/11/26 GET-BIM-PLUGIN-WORKING-END-TO-END `lifecycle-stall-fix.md`).
+pub(crate) fn trace_idle(site:&str,stage:&dyn std::fmt::Debug,demand:Option<&RetirementDemand>,grant:&RetainedCloneGrant){static N:std::sync::atomic::AtomicU64=std::sync::atomic::AtomicU64::new(0);let n=N.fetch_add(1,std::sync::atomic::Ordering::Relaxed);if n%512==0&&n/512<24{eprintln!("[DEBUG lifecycle-stall] #{n} {site} stage={stage:?} demand={demand:?} grant={grant:?}");}}
 /// 📏️ The largest work ceiling one probe opens, whatever the turn still holds: the browser shard grants a turn 50,000,000 units of fuel, and a probe that opened (and a producer that sized its demands against) the whole turn would work for the wall bound of the lane instead of one bounded step.
 pub(crate) const PROBE_CEILING_CAP:u64=1<<20;
 /// 🎚️ The ceiling a probe opens first: what the turn still holds minus the invocation unit, never above [`PROBE_CEILING_CAP`] and never below [`PROBE_CEILING_FLOOR`]; without a readable hint the cap itself.
@@ -137,11 +139,11 @@ impl<P:RetireOwned+Sync,M:RetireOwned+Sync,C:SemanticProjection<P>,E:SemanticEdi
  pub fn last_turn_work(&self)->u64{self.last_work}
  pub fn advance(&mut self,body:usize,grant:RetainedCloneGrant,receiving:&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>)->Result<ArtifactReplayPreparationStep,Failure>{
   self.last_work=0;let identity=(receiving.ledger_identity(),receiving.retirement_recipient_identity());if self.original_control.is_some_and(|original|original!=identity){return Err((invalid("native semantic preparation changed its original decoder or recipient")).into())}
-  if self.closing||!retained_clone_grant_admits(grant,self.demands(body,u64::MAX)?){return Ok(ArtifactReplayPreparationStep::Blocked)}
+  if self.closing||!retained_clone_grant_admits(grant,self.demands(body,u64::MAX)?){trace_idle("advance.blocked",&(self.stage,self.closing),self.demands(body,u64::MAX).ok().as_ref(),&grant);return Ok(ArtifactReplayPreparationStep::Blocked)}
   self.original_control=Some(identity);
   if self.stage==Stage::Edit&&self.custody.due(self.edit.post_mode(),body)?.is_none(){return self.advance_edit(body,grant,receiving)}
   let turn=probe_effect(receiving,grant,|control,effect|{let result=self.advance_effect(body,control,effect);(result,effect.performed_work())})?;
-  let Some((result,work))=turn else{return Ok(ArtifactReplayPreparationStep::Blocked)};
+  let Some((result,work))=turn else{trace_idle("advance.probe-none",&self.stage,None,&grant);return Ok(ArtifactReplayPreparationStep::Blocked)};
   self.last_work=u64::try_from(work).unwrap_or(u64::MAX);result
  }
  fn advance_edit(&mut self,body:usize,grant:RetainedCloneGrant,receiving:&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>)->Result<ArtifactReplayPreparationStep,Failure>{
@@ -154,11 +156,11 @@ impl<P:RetireOwned+Sync,M:RetireOwned+Sync,C:SemanticProjection<P>,E:SemanticEdi
    SemanticEditStep::Complete(p,inverse,messages,foreign)=>{*self.inverse=Some(inverse);*self.messages=Some(messages);self.foreign=foreign;self.edit.begin_close();self.stage=Stage::CloseEdit;p},
    SemanticEditStep::Refused(p,messages)=>{*self.inverse=Some(Vec::new());*self.messages=Some(messages);self.refused=true;self.edit.begin_close();self.stage=Stage::CloseEdit;p},
   };
-  let p=admit_retained_clone_progress(grant,p,"metadata-free original semantic producer")?;Ok(ArtifactReplayPreparationStep::Pending(p))
+  if p==RetainedCloneProgress::default(){trace_idle("edit.idle",&self.stage,Some(&d),&grant);}let p=admit_retained_clone_progress(grant,p,"metadata-free original semantic producer")?;Ok(ArtifactReplayPreparationStep::Pending(p))
  }
  fn advance_effect(&mut self,body:usize,control:&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>,effect:Effect<'_,'_>)->Result<ArtifactReplayPreparationStep,Failure>{
   let grant=effect.grant();let maximum_work_units=effect.maximum_work_units();
-  let d=self.demands(body,maximum_work_units)?;if !retained_clone_grant_admits(grant,d){return Ok(ArtifactReplayPreparationStep::Blocked);}
+  let d=self.demands(body,maximum_work_units)?;if !retained_clone_grant_admits(grant,d){trace_idle("effect.blocked",&(self.stage,maximum_work_units),Some(&d),&grant);return Ok(ArtifactReplayPreparationStep::Blocked);}
   if self.closing{return Ok(ArtifactReplayPreparationStep::Blocked);}control.checkpoint()?;if self.stage!=Stage::Edit||self.custody.due(self.edit.post_mode(),body)?.is_some(){control.admit_turn_capacity(grant.maximum_capacity_bytes)?;if d.capacity_bytes!=0{control.charge(d.capacity_bytes)?;}}
   let unit=||RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,retained_capacity_bytes:d.capacity_bytes,released_bytes:d.release_bytes};
   if matches!(self.stage,Stage::RefusalRows|Stage::RefusalCode|Stage::RefusalTextBirth|Stage::RefusalText|Stage::Share){one(effect)?;}

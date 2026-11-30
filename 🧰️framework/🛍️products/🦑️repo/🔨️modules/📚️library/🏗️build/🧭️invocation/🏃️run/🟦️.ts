@@ -4,6 +4,8 @@ import {invocationPlanRequestV1,planHandoffEnvironmentV1,requestInvocationPlanV1
 import {runScheduledInvocationV1} from "../🗓️schedule/🟦️.ts";
 import type {SchedulerStoreV1} from "../../🗓️scheduler/💾️store/🟦️.ts";
 import {join} from "node:path";
+import {parseBuildInvocationV1} from "../🟦️.ts";
+import {withDriverWritersV1} from "../../../🧼️workspace-cleanup/🖊️driver-writers/🟦️.ts";
 import {buildBooleanOptionV1} from "../../🧭️selection/🟦️.ts";
 import {NATIVE_IMAGE_SHARED_READ_POLICY_V1,withNativeImageSharedReadV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🤲️shared-read/🟦️.ts";
 
@@ -27,8 +29,18 @@ export function planOnlyInvocationV1(args:readonly string[]):boolean{
  return buildBooleanOptionV1(head,"dry-run")===true||head.some(argument=>argument==="--graph"||argument.startsWith("--graph="));
 }
 
+export type RepoInvocationOptionsV1=Readonly<{root:string;args:readonly string[];signal?:AbortSignal;execute:()=>Promise<void>;environment?:NodeJS.ProcessEnv;write?:(line:string)=>void;store?:SchedulerStoreV1;ports?:Parameters<typeof requestInvocationPlanV1>[0]["ports"]}>;
+
+/** 🖊️ Runs one `repo` invocation as a live writer of the tickets it names: a command that writes (the commands of the driver writers policy) registers the process for the ticket folders of its arguments, option values, environment and working directory until it ends, so no cleanup of that ticket's generated output removes what it writes meanwhile.
+ * @see ../../../🧼️workspace-cleanup/🖊️driver-writers/🟦️.ts */
+export async function runRepoInvocationV1(options:RepoInvocationOptionsV1):Promise<void>{
+ const environment=options.environment??process.env;let verb:string|undefined;
+ try{verb=parseBuildInvocationV1(options.args,environment).args[0];}catch{verb=undefined;}
+ return withDriverWritersV1({root:options.root,args:options.args,environment,...verb===undefined?{}:{verb}},()=>runInvocationV1(options));
+}
+
 /** 🏃️ A `repo` invocation as a client of the per-host graph service and scheduler: a task command first asks the service for its plan (service started on demand, progress printed, request withdrawn on cancellation), then runs through the host-wide scheduler keyed by its content, with the verified plan handed to the executing process; every other command runs as it is. */
-export async function runRepoInvocationV1(options:Readonly<{root:string;args:readonly string[];signal?:AbortSignal;execute:()=>Promise<void>;environment?:NodeJS.ProcessEnv;write?:(line:string)=>void;store?:SchedulerStoreV1;ports?:Parameters<typeof requestInvocationPlanV1>[0]["ports"]}>):Promise<void>{
+async function runInvocationV1(options:RepoInvocationOptionsV1):Promise<void>{
  const{root,args,signal,execute,environment=process.env,write=line=>{process.stderr.write(line+"\n");}}=options,request=await invocationPlanRequestV1(root,args,environment);
  if(request===undefined){await execute();return;}
  const agent=currentAgentSessionV1({environment}).agent.id.replace(/[^A-Za-z0-9._:-]/gu,"_").slice(0,64)||"agent";

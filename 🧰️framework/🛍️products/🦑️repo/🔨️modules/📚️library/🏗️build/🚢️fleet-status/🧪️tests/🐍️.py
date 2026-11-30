@@ -38,6 +38,7 @@ def median_seconds(durations):
     rows=[x for x in (durations or [])][-ETA["maximumSamples"]:]
     if len(rows)<ETA["minimumSamples"]: return None
     return int(statistics.median(sorted(rows))/1000+0.5)
+def offline_cause(w,m): return "consent" if w.get("access") else "memory" if m and not m["absent"] and (m["level"]=="danger" or m["hold"] is True) else "down"
 def starts(text_,prefixes): return any(text_.startswith(p) for p in prefixes)
 
 def lease_estimates(facts):
@@ -249,6 +250,12 @@ def summarize(facts,language):
         if st["machine"]["overBytes"]>0: say("disk-over-budget","warn","machine",{"over":gib(st["machine"]["overBytes"])})
         for im in images:
             if im["usedBasisPoints"] is not None and im["usedBasisPoints"]>=POLICY["findings"]["imageFullBasisPoints"]: say("image-full","warn",im["id"],{"id":im["id"],"percent":im["usedBasisPoints"]//100})
+    cf=facts.get("cas")
+    if cf and "reserve" in cf and cf["lastCollection"]:
+        cu,cc,cf_free,cf_res=cf["lastCollection"]["bytes"],cf["effectiveCapBytes"],cf["reserve"]["freeBytes"],cf["reserve"]["reserveBytes"];cm=cc*500//10000
+        cs="over" if cu>cc or cf_free<cf_res else "near" if cu>=cc-cm or cf_free<cf_res+cm else "ok"
+        ch=cf.get("holder")
+        if cs!="ok": say("cas-over-cap" if cs=="over" else "cas-near-cap","alert" if cs=="over" else "warn","host-store",{"used":gib(cu),"cap":gib(cc),"free":gib(cf_free),"reserve":gib(cf_res),"holder":"?" if ch is None else ch["kind"]+" "+ch["label"],"holderSize":"?" if ch is None else gib(ch["bytes"])})
     for e in sealed:
         if "blocked" in e: say("sealed-blocked","alert",e["entry"],{"entry":e["entry"],"first":e["blocked"].get("first",str(e["blocked"]["rows"]))})
         elif e["fresh"] is False: say("sealed-drifted","info",e["entry"],{"entry":e["entry"],"changed":e["changed"]})
@@ -263,13 +270,15 @@ def summarize(facts,language):
     for w in (facts.get("workers") or {}).get("rows",[]):
         ages=[a for a in (w["recordAgeSeconds"],w["heartbeatAgeSeconds"]) if a is not None]
         values={"origin":w["origin"],"age":duration(language,min(ages) if ages else 0),"recorded":w["recorded"] if w["recorded"] is not None else "-","stage":w["stage"] if w["stage"] is not None else "-"}
-        if w["liveness"]=="offline": say("worker-offline","warn",w["origin"],values)
+        if w["liveness"]=="offline": say("worker-offline-"+offline_cause(w,((facts.get("memory") or {}).get("origins") or {}).get(w["origin"])),"alert" if (min(ages) if ages else INF)>=POLICY["findings"]["workerOfflineAlertSeconds"] else "warn",w["origin"],values)
         elif w["liveness"]=="silent": say("worker-silent","warn",w["origin"],dict(values,age=duration(language,w["recordAgeSeconds"] or 0)))
         elif w["liveness"]=="absent" and (w["heartbeatAgeSeconds"] is None or w["heartbeatAgeSeconds"]>=facts["workers"]["offlineSeconds"]): say("worker-absent","info",w["origin"],{"origin":w["origin"]})
         d=w.get("disk");dl=disk_level(d)
         if dl in ("low","critical"): say("worker-disk-low","alert" if dl=="critical" else "warn",w["origin"],{"origin":w["origin"],"free":disk_bytes(d["freeBytes"]),"total":disk_bytes(d["totalBytes"]),"threshold":disk_bytes(POLICY["findings"]["workerDiskCriticalBytes"] if dl=="critical" else POLICY["findings"]["workerDiskLowBytes"]),"images":disk_bytes(d["imagesBytes"]),"tickets":disk_bytes(d["ticketOutputBytes"]),"largest":"-" if d["largest"] is None else "%s %s"%(d["largest"]["name"],disk_bytes(d["largest"]["bytes"]))})
         h=w.get("hostName")
         if h and h["state"] in ("duplicate","named-as"): say("worker-host-name-"+h["state"],"warn",w["origin"],{"origin":w["origin"],"label":h["label"] if h["label"] is not None else "-","others":", ".join(h["others"])})
+    rows=(facts.get("workers") or {}).get("rows",[]);gone=[w for w in rows if w["liveness"] in ("offline","silent")];here=len([w for w in rows if w["liveness"] in ("ready","working","idle")])
+    if gone: say("workers-missing","alert" if any(w["liveness"]=="offline" and min([a for a in (w["recordAgeSeconds"],w["heartbeatAgeSeconds"]) if a is not None] or [INF])>=POLICY["findings"]["workerOfflineAlertSeconds"] for w in gone) else "warn","fleet",{"expected":len(gone)+here,"present":here,"missing":", ".join(sorted(w["origin"] for w in gone))})
     wardens={};stale=POLICY["findings"]["workerMemoryStaleSeconds"];mem=facts.get("memory");local=mem["local"] if mem else None
     for o,r in ((mem or {}).get("origins") or {}).items():
         if r is not None: wardens[o]=r
@@ -332,7 +341,7 @@ def cas_section(facts):
     f=facts.get("cas")
     if not f: return {}
     used=f["lastCollection"]["bytes"] if f["lastCollection"] else None;last=f["lastCollection"]
-    return {"cas":{"root":f["root"],**({"reserve":{"reserveBytes":f["reserve"]["reserveBytes"],"freeBytes":f["reserve"]["freeBytes"],"distanceBytes":f["reserve"]["freeBytes"]-f["reserve"]["reserveBytes"]}} if "reserve" in f else {}),"usedBytes":used,"usedBasisPoints":None if used is None or f["effectiveCapBytes"]==0 else used*10000//f["effectiveCapBytes"],"capBytes":f["capBytes"],"effectiveCapBytes":f["effectiveCapBytes"],"highWatermarkBytes":f["highWatermarkBytes"],"lowWatermarkBytes":f["lowWatermarkBytes"],"incrementBytes":f["incrementBytes"],"leases":f["leases"],"lastCollection":None if last is None else {"atMs":last["atMs"],"ageSeconds":max(0,(facts["atMs"]-last["atMs"])//1000),"bytes":last["bytes"]}}}
+    return {"cas":{"root":f["root"],**({"reserve":{"reserveBytes":f["reserve"]["reserveBytes"],"freeBytes":f["reserve"]["freeBytes"],"distanceBytes":f["reserve"]["freeBytes"]-f["reserve"]["reserveBytes"]}} if "reserve" in f else {}),"usedBytes":used,"usedBasisPoints":None if used is None or f["effectiveCapBytes"]==0 else used*10000//f["effectiveCapBytes"],"capBytes":f["capBytes"],"effectiveCapBytes":f["effectiveCapBytes"],"highWatermarkBytes":f["highWatermarkBytes"],"lowWatermarkBytes":f["lowWatermarkBytes"],"incrementBytes":f["incrementBytes"],"leases":f["leases"],"lastCollection":None if last is None else {"atMs":last["atMs"],"ageSeconds":max(0,(facts["atMs"]-last["atMs"])//1000),"bytes":last["bytes"]},**({"holder":f["holder"]} if "holder" in f else {})}}
 
 def retention_section(facts):
     fl=facts.get("fleet")
@@ -456,6 +465,9 @@ def generate(seed,count):
                 if kind=="none": continue
                 free={"ok":dr.randint(100,800),"low":dr.randint(33,95),"critical":dr.randint(1,31),"stale":dr.randint(1,95)}[kind]*quarter
                 row["disk"]={"ageSeconds":POLICY["findings"]["workerDiskStaleSeconds"]+dr.randint(1,600) if kind=="stale" else dr.randint(0,60),"freeBytes":free,"totalBytes":dr.choice([228,465,784])*2**30,"imagesBytes":dr.randint(0,800)*quarter,"ticketOutputBytes":dr.randint(0,200)*quarter,"largest":None if dr.random()<0.2 else {"name":dr.choice(["r","d","p","root/.🧬semio"]),"bytes":dr.randint(1,400)*quarter}}
+            ar=random.Random(seed*86028121+index)
+            for row in facts["workers"]["rows"]:
+                if ar.random()<0.3: row["access"]=ar.choice(["waiting-for-consent","denied",None])
         mr=random.Random(seed*32452843+index)
         if mr.random()<0.75:
             def memrec(origin):
@@ -478,6 +490,10 @@ def generate(seed,count):
         if xr.random()<0.6:
             gb=2**30;cap=xr.choice([8,30,33,50])*gb;cb=lambda:xr.choice([None,xr.randint(0,5*gb)])
             facts["cas"]={"root":"/h/.cache/semio/cas","capBytes":50*gb,"effectiveCapBytes":cap,"highWatermarkBytes":cap*9//10,"lowWatermarkBytes":cap*3//4,"incrementBytes":2*gb,"leases":{"leased":xr.randint(0,900),"expired":xr.randint(0,900),"leasedBytes":cb(),"expiredBytes":cb()},"lastCollection":xr.choice([None,{"atMs":at-xr.randint(0,10**7),"bytes":xr.randint(0,60*gb)}])}
+            cr=random.Random(seed*104729+index)
+            if cr.random()<0.7:
+                res=cr.choice([20,40,74])*gb;facts["cas"]["reserve"]={"reserveBytes":res,"freeBytes":cr.choice([res-gb,res+gb,res+cap//20,res+cap//10,res*3])}
+                if cr.random()<0.7: facts["cas"]["holder"]={"kind":cr.choice(["pin","unit-cache","unreferenced"]),"label":cr.choice(["nobody","remote-cache-live-1","/h/u"]),"bytes":cr.randint(0,60*gb)}
         if xr.random()<0.6:
             pids=xr.sample(range(1000,9000),xr.randint(0,4));builds=[{"pid":p,"local":xr.randint(0,9),"fleet":xr.randint(0,30)} for p in pids]
             facts["offload"]={"local":sum(b["local"] for b in builds),"fleet":sum(b["fleet"] for b in builds),"builds":builds,"out":xr.randint(0,9999),"refused":xr.randint(0,99),"fellBack":xr.randint(0,99),"reasons":{name:xr.randint(1,40) for name in xr.sample(["deadline","operation-lost","silent","infrastructure","no-idle-machine","worker-policy"],xr.randint(0,6))}}

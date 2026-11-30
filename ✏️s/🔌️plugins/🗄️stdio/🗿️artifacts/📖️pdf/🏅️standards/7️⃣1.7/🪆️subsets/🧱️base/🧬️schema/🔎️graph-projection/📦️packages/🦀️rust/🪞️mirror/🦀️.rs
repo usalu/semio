@@ -121,7 +121,7 @@ pub mod viewer {
                 #[path = "../../../../../../⚕️h/👁️viewer/🎭️modes/👁️view/🦀️.rs"]
                 mod component;
                 pub use component::*;
-                pub use semio_s_artifact_stdio_pdf_inferences::viewer::pdf17h::modes::view::windows;
+                pub use semio_s_artifact_stdio_pdf_viewer_view_modes::viewer::pdf17h::modes::view::windows;
             }
         }
     }
@@ -134,7 +134,7 @@ pub mod viewer {
                 #[path = "../../../../../../♿️ua/👁️viewer/🎭️modes/👁️view/🦀️.rs"]
                 mod component;
                 pub use component::*;
-                pub use semio_s_artifact_stdio_pdf_inferences::viewer::pdf17ua::modes::view::windows;
+                pub use semio_s_artifact_stdio_pdf_viewer_view_modes::viewer::pdf17ua::modes::view::windows;
             }
         }
     }
@@ -147,7 +147,7 @@ pub mod viewer {
                 #[path = "../../../../../../🧾️vt/👁️viewer/🎭️modes/👁️view/🦀️.rs"]
                 mod component;
                 pub use component::*;
-                pub use semio_s_artifact_stdio_pdf_inferences::viewer::pdf17vt::modes::view::windows;
+                pub use semio_s_artifact_stdio_pdf_viewer_view_modes::viewer::pdf17vt::modes::view::windows;
             }
         }
     }
@@ -160,7 +160,7 @@ pub mod viewer {
                 #[path = "../../../../../../🖨️x/👁️viewer/🎭️modes/👁️view/🦀️.rs"]
                 mod component;
                 pub use component::*;
-                pub use semio_s_artifact_stdio_pdf_inferences::viewer::pdf17x::modes::view::windows;
+                pub use semio_s_artifact_stdio_pdf_viewer_view_modes::viewer::pdf17x::modes::view::windows;
             }
         }
     }

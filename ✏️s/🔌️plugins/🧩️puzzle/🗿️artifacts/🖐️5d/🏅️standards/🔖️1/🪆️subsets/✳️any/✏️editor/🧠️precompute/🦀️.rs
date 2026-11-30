@@ -655,9 +655,6 @@ impl InteractiveJob for Puzzle5dPlannerToolRunJob {
     }
 
     fn close_step(&mut self,cx:&mut semio_framework_job::StepContext<'_>)->Result<semio_framework_job::InteractiveJobCloseStep,semio_framework_job::OriginalTurnFailure>{
-        thread_local!{static DBG:std::cell::Cell<(u64,usize)>=const{std::cell::Cell::new((0,0))};}
-        if !self.inner.terminal_is_empty(){DBG.with(|d|{let (n,c)=d.get();d.set((n+1,if n==0{cx.retained_grant().maximum_copy_bytes}else{c}));});}
-        else if self.board.is_some(){DBG.with(|d|{let (n,c)=d.get();if n>0{eprintln!("[DEBUG] l5d4 inner close steps={n} copy_start={c} copy_now={} demand={:?}",cx.retained_grant().maximum_copy_bytes,self.close_demands());d.set((0,0));}});}
         semio_framework_job::close_original_nested_step(cx,|cx,grant|{
             self.begin_close();
             if !self.outbox.terminal_is_empty() {

@@ -9,7 +9,7 @@ use semio_s_artifact_norm_en1992_mut_members::remove_member::RemoveMember;
 use semio_s_artifact_norm_en1992_mut_members::change_member_order::ChangeMemberOrder;
 use semio_s_artifact_norm_en1992_mutations::En1992Mutation;
 use semio_s_artifact_norm_en1992_model::En1992Snapshot;
-use protocol::{DiffAlgebra as _, Mutation as _, MutationDiff as _};
+use protocol::{ColdDiffAlgebra as _, ColdMutation as _, DiffAlgebra as _, MutationDiff as _};
 use protocol::ColdMutationDiff;
 
 fn diff_of(mutation: &En1992Mutation, base: &En1992Snapshot) -> En1992Diff {

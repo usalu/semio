@@ -11,7 +11,7 @@
 import type { Asset, Slug } from "../../../🧬️schema/🟦️.ts";
 import { featureEdges, type ModelDocument } from "../../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🟦️.ts";
 import { VIEWS, type JobControl, type View } from "../../🔗️contracts/🟦️.ts";
-import { type AssetModelOptions, type SharedModelOptions, ModelRequestError, authoredAt, authoredScales, edgeMaterialOf, modelOfAsset } from "../../🧊️volume/🟦️.ts";
+import { type AssetModelOptions, type SharedModelOptions, type StyleOptions, ModelRequestError, authoredAt, authoredScales, edgeMaterialOf, modeOf, modelOfAsset, styledAt } from "../../🧊️volume/🟦️.ts";
 import { PHASES, cancellable, jobOf, qualityOf, type Job } from "../../🧊️volume/⏱️job/🟦️.ts";
 import { fbxName, glbName, modelName, zipName } from "./🏷️names/🟦️.ts";
 import { resolveScenes } from "./🧩️scenes/🟦️.ts";
@@ -19,8 +19,8 @@ import { resolveScenes } from "./🧩️scenes/🟦️.ts";
 export { scaleOfScene } from "./🧩️scenes/🟦️.ts";
 export { fbxName, glbName, modelName, zipName } from "./🏷️names/🟦️.ts";
 
-/** ⚙️ The options of one model file: what the analytic looks read, the authored `scales` to include (default every authored scale), the pose or the clip, and whether the document is resolved. */
-export type ModelFileOptions = SharedModelOptions & { readonly scales?: readonly number[]; readonly pose?: Slug; readonly clip?: Slug; readonly resolved?: boolean };
+/** ⚙️ The options of one model file: the style of the body scenes ({@link StyleOptions}), what the analytic looks read, the authored `scales` to include (default every authored scale), the pose or the clip, and whether the document is resolved. */
+export type ModelFileOptions = SharedModelOptions & StyleOptions & { readonly scales?: readonly number[]; readonly pose?: Slug; readonly clip?: Slug; readonly resolved?: boolean };
 
 /** ✂️ The sharp-edge angle of the feature edges: 30 degrees. */
 export const EDGE_ANGLE_RAD = Math.PI / 6;
@@ -65,21 +65,28 @@ export type FileKind = "glb" | "fbx" | "model" | "zip";
 export type PlannedFile = { readonly subject: "pose" | "clip" | "asset"; readonly item: Slug | "all"; readonly scale: number | null; readonly view: View | "all"; readonly kind: FileKind; readonly name: string };
 
 /** 🗺️ The file set of an asset in bundle order: per pose a GLB then its JSON, per clip its JSON then an FBX per scale and view, last the ZIP. `scales` restricts the FBX files to those authored scales (default all; an unavailable scale is refused by name) and `views` the FBX views (default all seven); the GLB, JSON and ZIP files always hold every authored scale. */
-export function plannedFiles(asset: Asset, options: { readonly scales?: readonly number[]; readonly views?: readonly View[] } = {}): readonly PlannedFile[] {
+export function plannedFiles(asset: Asset, options: StyleOptions & { readonly scales?: readonly number[]; readonly views?: readonly View[] }): readonly PlannedFile[] {
   const authored = authoredScales(asset.volumes);
   if (authored.length === 0) throw new ModelRequestError("model-no-authored-scale", asset.id);
   const scales = options.scales === undefined ? authored : options.scales.map((scale) => authoredAt(asset.volumes, scale, asset.id).denominator);
   const views = options.views ?? VIEWS;
+  const style = options.style;
+  const modelled = (scale: number, view: View): boolean => {
+    if (options.styling === undefined || modeOf(view) !== "body") return true;
+    if (options.scales === undefined) return authoredScales(options.styling.rendition.volumes).includes(scale);
+    styledAt(options.styling, scale, asset.id);
+    return true;
+  };
   const out: PlannedFile[] = [];
   for (const pose of asset.poses.filter((p) => p.key !== true)) {
-    out.push({ subject: "pose", item: pose.id, scale: null, view: "all", kind: "glb", name: glbName(asset.id, pose.id) });
-    out.push({ subject: "pose", item: pose.id, scale: null, view: "all", kind: "model", name: modelName(asset.id, "pose", pose.id) });
+    out.push({ subject: "pose", item: pose.id, scale: null, view: "all", kind: "glb", name: glbName(asset.id, pose.id, style) });
+    out.push({ subject: "pose", item: pose.id, scale: null, view: "all", kind: "model", name: modelName(asset.id, "pose", pose.id, style) });
   }
   for (const clip of asset.clips) {
-    out.push({ subject: "clip", item: clip.id, scale: null, view: "all", kind: "model", name: modelName(asset.id, "clip", clip.id) });
-    for (const scale of scales) for (const view of VIEWS.filter((v) => views.includes(v))) out.push({ subject: "clip", item: clip.id, scale, view, kind: "fbx", name: fbxName(asset.id, clip.id, scale, view) });
+    out.push({ subject: "clip", item: clip.id, scale: null, view: "all", kind: "model", name: modelName(asset.id, "clip", clip.id, style) });
+    for (const scale of scales) for (const view of VIEWS.filter((v) => views.includes(v) && modelled(scale, v))) out.push({ subject: "clip", item: clip.id, scale, view, kind: "fbx", name: fbxName(asset.id, clip.id, scale, view, style) });
   }
-  out.push({ subject: "asset", item: "all", scale: null, view: "all", kind: "zip", name: zipName(asset.id) });
+  out.push({ subject: "asset", item: "all", scale: null, view: "all", kind: "zip", name: zipName(asset.id, style) });
   return out;
 }
 

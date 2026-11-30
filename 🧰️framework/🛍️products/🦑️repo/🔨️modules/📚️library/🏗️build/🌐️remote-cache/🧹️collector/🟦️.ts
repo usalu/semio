@@ -5,6 +5,7 @@ import {parseRemoteCacheActionResultV1,type RemoteCacheDigestV1} from "../🔬�
 import {SLOT_GRACE_MILLISECONDS_V1,type StaleCauseV1,type StalenessModeV1} from "../../🪢️slots/🟦️.ts";
 import {readRemoteCacheMetaV1,readRemoteCacheReferencesV1,removeRemoteCacheMetaV1,scanRemoteCacheMetaV1,type RemoteCacheMetaV1} from "../🏷️retention/🟦️.ts";
 import {judgeStalenessV1,stalenessReportV1,type StalenessVerdictV1,type TreeDigestsV1} from "../🏷️retention/🍂️staleness/🟦️.ts";
+import keepSchema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {ownProcessIdentityV1,parseProcessIdentityV1,processHolderAliveV1} from "../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
 
 /** 📇️ One stored value as the collector sees it: its slash-separated key below the store root (`<namespace>/<kind>/<first two characters>/<name>`), its size and when it was last used. */
@@ -62,13 +63,25 @@ export function planRemoteCacheCollectionV1(rows:Iterable<RemoteCacheRowV1>,boun
 }
 
 /** 🧺️ One entry as the blob bound sees it: the blobs it references, how valuable it is (0 stale or unreached, 1 undeclared, 2 declared and live) and whether a claim, a write in flight or the grace guards it; `graph` marks an entry of the protected graph class (kind `graph`) with its slot and the time it was stored. */
-export type RemoteCacheBlobRowV1=Readonly<{key:string;accessed:number;tier:number;refs:readonly string[];guarded:boolean;young?:boolean;graph?:Readonly<{slot:string;storedAt:number}>}>;
+export type RemoteCacheBlobRowV1=Readonly<{key:string;accessed:number;tier:number;refs:readonly string[];guarded:boolean;young?:boolean;value?:number;graph?:Readonly<{slot:string;storedAt:number}>}>;
 
 /** 🛡️ The protected graph class of one blob bound plan: the bytes reserved for it, the time now and how long an entry a newer one of its slot replaced stays. */
 export type RemoteCacheGraphClassV1=Readonly<{budgetBytes:number;now:number;graceMilliseconds:number}>;
 
 /** 📐️ The outcome of a blob bound plan: the keys in removal order, the referenced bytes before and after, and the graph class it protected (entries and blob bytes, each blob once). */
 export type RemoteCacheBlobPlanV1=Readonly<{before:number;after:number;keys:readonly string[];protectedKeys:readonly string[];protectedBytes:number;blocked:boolean}>;
+
+const keep=keepSchema.definitions.Policy.const;
+
+/** 💎️ The keep value of one entry, the order of magnitude of what holding its bytes is worth: a weight (an entry read again after it was stored, which means a machine restored its unit, outweighs one nobody read again) that halves for every `halfLifeSeconds` since the last read, divided by the bytes of the blobs it references, as the bit length of the integer quotient (integers only, so every implementation gives the same value; no read for ever and a huge entry give 0). The blob bound takes the lowest value first, the least recently read first within one value.
+ * @see ./🧬️schema/🔣️.json */
+export function keepValueV1(input:Readonly<{reused:boolean;idleMilliseconds:number;bytes:number}>):number{
+ const halvings=Math.min(keep.maximumHalvings,Math.floor(Math.max(0,input.idleMilliseconds)/(keep.halfLifeSeconds*1000))),weight=BigInt(input.reused?keep.reusedWeight:keep.unreusedWeight),density=((weight<<BigInt(keep.scaleBits))>>BigInt(halvings))/BigInt(Math.max(1,Math.floor(input.bytes)));
+ return density===0n?0:density.toString(2).length;
+}
+
+/** 🔁️ Whether an entry was read again more than `reuseSlackSeconds` after it was stored (the clock of the store and of the read differ by less). */
+export const entryReusedV1=(storedAt:number,accessed:number):boolean=>accessed-storedAt>keep.reuseSlackSeconds*1000;
 
 const byKeyOrder=(left:string,right:string)=>left<right?-1:left>right?1:0;
 
@@ -94,7 +107,7 @@ function planGraphClassV1(all:readonly RemoteCacheBlobRowV1[],sizeOf:(hash:strin
  return {protectedKeys,due,bytes};
 }
 
-/** 📐️ Plans the removals that bring the bytes of the blobs the entries reference (each blob once, however many entries share it) down to nine tenths of `bound` when they exceed it: least valuable tier first (stale or unreached, undeclared, declared), least recently used first, ties by key; entries below the minimum age (`young`) go after every other candidate; guarded entries (claimed, in flight, within the grace) and entries without blobs are never taken. With `graph` the entries of the graph class are protected within their reserved bytes (never taken, however the unit outputs press), an entry a newer one of its slot replaced leaves first once the grace after its successor passed, and the entries beyond the reserve compete as declared entries do. */
+/** 📐️ Plans the removals that bring the bytes of the blobs the entries reference (each blob once, however many entries share it) down to nine tenths of `bound` when they exceed it: least valuable tier first (stale or unreached, undeclared, declared), then the lowest keep value ({@link keepValueV1}: never read again, idle and large first), least recently used first, ties by key; entries below the minimum age (`young`) go after every other candidate; guarded entries (claimed, in flight, within the grace) and entries without blobs are never taken. With `graph` the entries of the graph class are protected within their reserved bytes (never taken, however the unit outputs press), an entry a newer one of its slot replaced leaves first once the grace after its successor passed, and the entries beyond the reserve compete as declared entries do. */
 export function planRemoteCacheBlobBoundV1(rows:Iterable<RemoteCacheBlobRowV1>,sizeOf:(hash:string)=>number,bound:number,graph?:RemoteCacheGraphClassV1):RemoteCacheBlobPlanV1{
  const holders=new Map<string,number>(),all=[...rows];
  for(const row of all)for(const hash of new Set(row.refs))holders.set(hash,(holders.get(hash)??0)+1);
@@ -103,7 +116,7 @@ export function planRemoteCacheBlobBoundV1(rows:Iterable<RemoteCacheBlobRowV1>,s
  if(before<=bound)return {before,after:before,keys:[],protectedKeys,protectedBytes,blocked:false};
  const target=Math.floor(bound*LOW_WATER_NUMERATOR/LOW_WATER_DENOMINATOR),keys:string[]=[];let after=before;
  const tierOf=(row:RemoteCacheBlobRowV1)=>kept?.due.has(row.key)===true?0:row.tier;
- const order=all.filter(row=>!row.guarded&&row.refs.length>0&&kept?.protectedKeys.has(row.key)!==true).sort((left,right)=>(Number(left.young===true)-Number(right.young===true))||(tierOf(left)-tierOf(right))||left.accessed-right.accessed||byKeyOrder(left.key,right.key));
+ const order=all.filter(row=>!row.guarded&&row.refs.length>0&&kept?.protectedKeys.has(row.key)!==true).sort((left,right)=>(Number(left.young===true)-Number(right.young===true))||(tierOf(left)-tierOf(right))||((left.value??0)-(right.value??0))||left.accessed-right.accessed||byKeyOrder(left.key,right.key));
  for(const row of order){
   if(after<=target)break;
   if(row.refs.every(hash=>sizeOf(hash)===0))continue;

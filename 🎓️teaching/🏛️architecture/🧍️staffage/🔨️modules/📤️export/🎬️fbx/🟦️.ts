@@ -10,12 +10,12 @@ import type { Asset, Slug } from "../../../🧬️schema/🟦️.ts";
 import { tessellate } from "../../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🟦️.ts";
 import { encodeFbxDetailed, type FbxResult } from "../../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/📤️export/🎬️fbx/🟦️.ts";
 import type { JobControl, View } from "../../🔗️contracts/🟦️.ts";
-import { type SharedModelOptions, ModelRequestError, modeOf, modelOf } from "../../🧊️volume/🟦️.ts";
+import { type SharedModelOptions, type StyleOptions, ModelRequestError, modeOf, modelOf } from "../../🧊️volume/🟦️.ts";
 import { PHASES, cancellable, jobOf, qualityOf } from "../../🧊️volume/⏱️job/🟦️.ts";
 import { trianglesOf } from "../🗿️model/🟦️.ts";
 
 /** ⚙️ The options of one FBX: the clip, the preset `scale` (a key of `asset.volumes`), the view (default `light-solid`) and what the analytic looks read. */
-export type FbxFileOptions = Omit<SharedModelOptions, "at" | "poses" | "clips"> & { readonly clip: Slug; readonly scale: number; readonly view?: View };
+export type FbxFileOptions = Omit<SharedModelOptions, "at" | "poses" | "clips"> & StyleOptions & { readonly clip: Slug; readonly scale: number; readonly view?: View };
 
 /** 🔄️ An FBX with its notices and the number of triangles it holds. */
 export type FbxFileResult = FbxResult & { readonly triangles: number };

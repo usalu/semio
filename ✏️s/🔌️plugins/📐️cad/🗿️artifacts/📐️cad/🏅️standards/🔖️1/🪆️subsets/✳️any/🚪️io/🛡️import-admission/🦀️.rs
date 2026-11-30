@@ -1,20 +1,33 @@
-//! 🛡️ CAD import admission: which file formats the import routes accept, how many bytes they accept, and the typed refusals they answer instead of guessing. See [`super`].
+//! 🛡️ CAD import admission: which file formats the import routes accept, how many bytes they accept, how a picked file's pages are read into one buffer in bounded slices, and the typed refusals they answer instead of guessing. See [`super`].
 
 use semio_framework_diagnostic::{Fault, FaultCode, FaultOrigin};
-use semio_framework_value::DslValue;
+use semio_framework_value::{ByteReadSource, DslValue};
+
+use semio_s_artifact_cad_cad_model::snapshot::CadPaneId;
 
 use super::{cad_file_bytes_from_payload, cad_file_text_from_payload, import_cad_document_by_extension, import_glb_object, import_obj_object, import_step_object, import_stl_object, CadImportedObject};
 
 //#region 🔖️Limits
-/// 📏️ The most payload bytes one CAD import route accepts — the retained raw-wire ceiling of the command and media routes.
-pub const CAD_IMPORT_MAXIMUM_BYTES: usize = semio_plugin::CONTRIBUTIONS_COMMAND_RAW_WIRE_BYTES;
+/// 📏️ The most bytes one CAD import accepts — the framework's raw original-media ceiling (`RAW_MEDIA_BYTES`), the largest file the paged picker route can lend one guest. The language-agnostic fixture `🧫️fixtures/📥️import-admission` declares the same number and the TypeScript twin reads it from there.
+pub const CAD_IMPORT_MAXIMUM_BYTES: usize = semio_plugin::original_media::RAW_MEDIA_BYTES;
 
-/// 🍰️ The payload bytes one charged slice of an import job covers.
+/// 🍰️ The file bytes one charged slice of an import covers — one original-media page.
 pub const CAD_IMPORT_SLICE_BYTES: usize = 4096;
+
+/// 🔍️ The leading bytes a file's format is recognised from.
+pub const CAD_IMPORT_SNIFF_BYTES: usize = 4096;
+
+/// 🧮️ Guest memory one file byte may need while it is read and decoded: the original pages, the contiguous buffer and the decoder's own working set.
+pub const CAD_IMPORT_WORKING_SET_FACTOR: usize = 24;
 
 /// 🍰️ How many slices a payload of `bytes` is charged in.
 pub fn cad_import_slices(bytes: usize) -> usize {
     bytes.div_ceil(CAD_IMPORT_SLICE_BYTES)
+}
+
+/// 🧠️ Whether a guest already holding `resident` bytes can read and decode `bytes` more and stay at or under `refusal_ceiling` — a typed refusal beats an out-of-memory abort.
+pub fn cad_import_memory_admits(bytes: usize, resident: usize, refusal_ceiling: usize) -> bool {
+    resident.saturating_add(bytes.saturating_mul(CAD_IMPORT_WORKING_SET_FACTOR)) <= refusal_ceiling
 }
 //#endregion 🔖️Limits
 
@@ -57,19 +70,55 @@ impl CadImportFormat {
         }
     }
 
+    /// 🏷️ The file extensions (lowercase, no dot) this format is read from — the one list the chooser, admission and the language-agnostic fixture share.
+    pub const fn extensions(self) -> &'static [&'static str] {
+        match self {
+            Self::Step => &["step", "stp"],
+            Self::Obj => &["obj"],
+            Self::Stl => &["stl"],
+            Self::Glb => &["glb"],
+            Self::Scene => &["json"],
+            Self::Dwg => &["dwg"],
+        }
+    }
+
     /// 🔎️ The format a file name's extension declares, ignoring case; `None` for every other extension.
     pub fn of_name(name: &str) -> Option<Self> {
         let lower = name.to_ascii_lowercase();
         let extension = lower.rsplit_once('.')?.1;
-        Some(match extension {
-            "stp" | "step" => Self::Step,
-            "obj" => Self::Obj,
-            "stl" => Self::Stl,
-            "glb" => Self::Glb,
-            "json" => Self::Scene,
-            "dwg" => Self::Dwg,
-            _ => return None,
-        })
+        Self::ALL.into_iter().find(|format| format.extensions().contains(&extension))
+    }
+
+    /// 🔬️ The format a file's leading bytes declare, `total` being the whole file's length: DWG and GLB by magic, a binary STL by its exact triangle-count size, STEP by its exchange header, a scene by its JSON opening, an ASCII STL by `solid` and an OBJ by its first statement; `None` for everything else.
+    pub fn sniff(head: &[u8], total: usize) -> Option<Self> {
+        let head = &head[..head.len().min(CAD_IMPORT_SNIFF_BYTES)];
+        if head.starts_with(b"AC10") {
+            return Some(Self::Dwg);
+        }
+        if head.starts_with(b"glTF") {
+            return Some(Self::Glb);
+        }
+        if head.len() >= 84 && total >= 84 {
+            let triangles = u32::from_le_bytes([head[80], head[81], head[82], head[83]]) as usize;
+            if total == 84 + 50 * triangles {
+                return Some(Self::Stl);
+            }
+        }
+        let text = head.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(head);
+        let text = &text[text.iter().position(|byte| !byte.is_ascii_whitespace()).unwrap_or(text.len())..];
+        if text.starts_with(b"ISO-10303-21") {
+            return Some(Self::Step);
+        }
+        if text.starts_with(b"{") || text.starts_with(b"[") {
+            return Some(Self::Scene);
+        }
+        if text.len() >= 5 && text[..5].eq_ignore_ascii_case(b"solid") {
+            return Some(Self::Stl);
+        }
+        const OBJ_STATEMENTS: [&[u8]; 12] = [b"v", b"vt", b"vn", b"vp", b"f", b"l", b"p", b"o", b"g", b"s", b"mtllib", b"usemtl"];
+        let statement = text.split(|byte| *byte == b'\n').map(<[u8]>::trim_ascii).find(|line| !line.is_empty() && !line.starts_with(b"#"))?;
+        let keyword = statement.split(|byte| byte.is_ascii_whitespace()).next()?;
+        OBJ_STATEMENTS.contains(&keyword).then_some(Self::Obj)
     }
 
     pub const fn is_object(self) -> bool {
@@ -78,19 +127,30 @@ impl CadImportFormat {
 }
 //#endregion 🔖️Format
 
+/// 📂️ The `accept` filter the Import CAD File chooser offers: every extension admission reads, dotted, sorted and comma-joined.
+pub fn cad_import_accept() -> String {
+    let mut extensions: Vec<String> = CadImportFormat::ALL.iter().flat_map(|format| format.extensions().iter().map(|extension| format!(".{extension}"))).collect();
+    extensions.sort_unstable();
+    extensions.join(",")
+}
+
 //#region 🔖️Refusal
-/// 🚫️ Why an import route refuses a file, before or while it is decoded.
+/// 🚫️ Why an import route refuses a file, before or while it is read and decoded.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum CadImportRefusal {
     Oversize { bytes: usize },
     UnknownFormat,
     Unreadable(CadImportFormat),
+    Memory { bytes: usize },
+    Truncated { bytes: usize, received: usize },
 }
 
 impl CadImportRefusal {
     pub const OVERSIZE_CODE: &'static str = "cad.import.oversize";
     pub const UNKNOWN_FORMAT_CODE: &'static str = "cad.import.unknown-format";
     pub const UNREADABLE_CODE: &'static str = "cad.import.unreadable";
+    pub const MEMORY_CODE: &'static str = "cad.import.memory";
+    pub const TRUNCATED_CODE: &'static str = "cad.import.truncated";
 
     /// 🏷️ The fault code whose bilingual notice the editor declares.
     pub fn code(&self) -> &'static str {
@@ -98,21 +158,25 @@ impl CadImportRefusal {
             Self::Oversize { .. } => Self::OVERSIZE_CODE,
             Self::UnknownFormat => Self::UNKNOWN_FORMAT_CODE,
             Self::Unreadable(_) => Self::UNREADABLE_CODE,
+            Self::Memory { .. } => Self::MEMORY_CODE,
+            Self::Truncated { .. } => Self::TRUNCATED_CODE,
         }
     }
 
-    /// 📣️ The typed fault of this refusal for the file `name`, carrying the placeholder values its notice fills.
-    pub fn fault(&self, name: &str) -> Fault {
-        let fault = |message: String| Fault::new(FaultOrigin::App, FaultCode::new(self.code()), message).with_param("name", name);
+    /// 📣️ The typed fault of this refusal, carrying the placeholder values its notice fills.
+    pub fn fault(&self) -> Fault {
+        let fault = |message: String| Fault::new(FaultOrigin::App, FaultCode::new(self.code()), message);
         match self {
-            Self::Oversize { bytes } => fault(format!("\"{name}\" holds {bytes} bytes; a CAD import accepts at most {CAD_IMPORT_MAXIMUM_BYTES}")).with_param("bytes", bytes.to_string()).with_param("maximum", CAD_IMPORT_MAXIMUM_BYTES.to_string()),
-            Self::UnknownFormat => fault(format!("\"{name}\" is not a STEP, OBJ, STL, GLB, DWG or spatial scene JSON file")),
-            Self::Unreadable(format) => fault(format!("\"{name}\" cannot be read as {}", format.id())).with_param("format", format.id()),
+            Self::Oversize { bytes } => fault(format!("a CAD import holds {bytes} bytes; it accepts at most {CAD_IMPORT_MAXIMUM_BYTES}")).with_param("bytes", bytes.to_string()).with_param("maximum", CAD_IMPORT_MAXIMUM_BYTES.to_string()),
+            Self::UnknownFormat => fault("the file is not a STEP, OBJ, STL, GLB, DWG or spatial scene JSON file".to_string()),
+            Self::Unreadable(format) => fault(format!("the file cannot be read as {}", format.id())).with_param("format", format.id()),
+            Self::Memory { bytes } => fault(format!("a CAD import of {bytes} bytes needs more guest memory than is free")).with_param("bytes", bytes.to_string()),
+            Self::Truncated { bytes, received } => fault(format!("the file ended after {received} of {bytes} bytes")).with_param("bytes", bytes.to_string()).with_param("received", received.to_string()),
         }
     }
 }
 
-/// ✅️ Admits one file before any byte is decoded: a known format and a payload within [`CAD_IMPORT_MAXIMUM_BYTES`].
+/// ✅️ Admits one file by its name before any byte is decoded: a known extension and a payload within [`CAD_IMPORT_MAXIMUM_BYTES`].
 pub fn admit_cad_import(name: &str, payload_bytes: usize) -> Result<CadImportFormat, CadImportRefusal> {
     let format = CadImportFormat::of_name(name).ok_or(CadImportRefusal::UnknownFormat)?;
     if payload_bytes > CAD_IMPORT_MAXIMUM_BYTES {
@@ -120,7 +184,134 @@ pub fn admit_cad_import(name: &str, payload_bytes: usize) -> Result<CadImportFor
     }
     Ok(format)
 }
+
+/// ✅️ Admits one picked file by its leading bytes: a non-empty file within [`CAD_IMPORT_MAXIMUM_BYTES`] whose content is a known format.
+pub fn admit_cad_import_bytes(head: &[u8], total: usize) -> Result<CadImportFormat, CadImportRefusal> {
+    if total > CAD_IMPORT_MAXIMUM_BYTES {
+        return Err(CadImportRefusal::Oversize { bytes: total });
+    }
+    if total == 0 {
+        return Err(CadImportRefusal::UnknownFormat);
+    }
+    CadImportFormat::sniff(head, total).ok_or(CadImportRefusal::UnknownFormat)
+}
 //#endregion 🔖️Refusal
+
+//#region 🔖️Reader
+/// 📖️ One picked file read into one contiguous buffer in bounded slices: admission reserves the whole buffer once (a refused reservation is a typed memory refusal, never an abort), each step then fills at most the slices it is funded for, and the buffer is the file's bytes only when every one arrived.
+#[derive(Debug)]
+pub struct CadImportReader {
+    total: usize,
+    bytes: Vec<u8>,
+}
+
+impl CadImportReader {
+    /// 🚪️ Admits a file of `total` bytes for a guest holding `resident` bytes under `refusal_ceiling`.
+    pub fn admit(total: usize, resident: usize, refusal_ceiling: usize) -> Result<Self, CadImportRefusal> {
+        if total == 0 {
+            return Err(CadImportRefusal::UnknownFormat);
+        }
+        if total > CAD_IMPORT_MAXIMUM_BYTES {
+            return Err(CadImportRefusal::Oversize { bytes: total });
+        }
+        if !cad_import_memory_admits(total, resident, refusal_ceiling) {
+            return Err(CadImportRefusal::Memory { bytes: total });
+        }
+        let mut bytes = Vec::new();
+        bytes.try_reserve_exact(total).map_err(|_| CadImportRefusal::Memory { bytes: total })?;
+        Ok(Self { total, bytes })
+    }
+
+    pub fn total(&self) -> usize {
+        self.total
+    }
+
+    pub fn received(&self) -> usize {
+        self.bytes.len()
+    }
+
+    pub fn is_complete(&self) -> bool {
+        self.bytes.len() == self.total
+    }
+
+    /// 🍰️ Slices read so far.
+    pub fn slices_read(&self) -> usize {
+        cad_import_slices(self.bytes.len())
+    }
+
+    /// 📖️ Reads at most `slices` further slices from `source`; the slices actually read. A source that ends before its declared length is a typed truncation and keeps what it delivered.
+    pub fn read(&mut self, source: &dyn ByteReadSource, slices: usize) -> Result<usize, CadImportRefusal> {
+        let mut read = 0;
+        while read < slices && !self.is_complete() {
+            let offset = self.bytes.len();
+            let wanted = (self.total - offset).min(CAD_IMPORT_SLICE_BYTES);
+            self.bytes.resize(offset + wanted, 0);
+            let delivered = source.read_bytes(offset, &mut self.bytes[offset..offset + wanted]);
+            if delivered != wanted {
+                self.bytes.truncate(offset + delivered);
+                return Err(CadImportRefusal::Truncated { bytes: self.total, received: offset + delivered });
+            }
+            read += 1;
+        }
+        Ok(read)
+    }
+
+    /// 🔬️ The file's format and its bytes, once every byte arrived.
+    pub fn finish(self) -> Result<(CadImportFormat, Vec<u8>), CadImportRefusal> {
+        if !self.is_complete() {
+            return Err(CadImportRefusal::Truncated { bytes: self.total, received: self.bytes.len() });
+        }
+        let format = admit_cad_import_bytes(&self.bytes[..self.bytes.len().min(CAD_IMPORT_SNIFF_BYTES)], self.total)?;
+        Ok((format, self.bytes))
+    }
+}
+
+/// 🎬️ What one funded turn of an import run answers.
+#[derive(Debug, PartialEq, Eq)]
+pub enum CadImportStep {
+    /// 📖️ The turn admitted or read `units` slices; `received` of `total` bytes have arrived.
+    Reading { units: usize, received: usize, total: usize },
+    /// 🛑️ The run was cancelled: the buffer is released and no partial file is kept.
+    Cancelled,
+    /// 🏁️ Every byte arrived: the file's format and its bytes.
+    Complete { format: CadImportFormat, bytes: Vec<u8> },
+}
+
+/// 🎬️ The staged read of one picked file — the one state machine the paged picker job drives turn by turn: the first turn admits the file (size, memory, buffer), each further turn reads at most its funded slices, a cancelled turn releases everything, and the last turn hands over the format and the bytes.
+#[derive(Debug, Default)]
+pub struct CadImportRun {
+    reader: Option<CadImportReader>,
+    cancelled: bool,
+    finished: bool,
+}
+
+impl CadImportRun {
+    /// 🎬️ One turn over `source`: `slices` funded slices, `resident` and `refusal_ceiling` the guest's memory reading, `cancelled` whether the person stopped the import.
+    pub fn step(&mut self, source: &dyn ByteReadSource, resident: usize, refusal_ceiling: usize, slices: usize, cancelled: bool) -> Result<CadImportStep, CadImportRefusal> {
+        if cancelled || self.cancelled {
+            self.cancelled = true;
+            self.reader = None;
+            return Ok(CadImportStep::Cancelled);
+        }
+        if self.finished {
+            return Ok(CadImportStep::Cancelled);
+        }
+        let Some(reader) = self.reader.as_mut() else {
+            let reader = CadImportReader::admit(source.byte_len(), resident, refusal_ceiling)?;
+            let total = reader.total();
+            self.reader = Some(reader);
+            return Ok(CadImportStep::Reading { units: 1, received: 0, total });
+        };
+        if !reader.is_complete() {
+            let units = reader.read(source, slices)?;
+            return Ok(CadImportStep::Reading { units, received: reader.received(), total: reader.total() });
+        }
+        self.finished = true;
+        let (format, bytes) = self.reader.take().expect("a complete reader is held").finish()?;
+        Ok(CadImportStep::Complete { format, bytes })
+    }
+}
+//#endregion 🔖️Reader
 
 //#region 🔖️Decode
 /// 🧊️ Decodes one admitted object file; a payload the format's reader refuses is a typed refusal, never a guess.
@@ -147,3 +338,49 @@ pub fn decode_cad_import_dwg(payload: &DslValue) -> Result<DslValue, CadImportRe
     let unreadable = CadImportRefusal::Unreadable(CadImportFormat::Dwg);
     import_cad_document_by_extension("import.dwg", payload).ok_or(unreadable.clone())?.map_err(|_| unreadable)
 }
+
+/// 🎁️ What one admitted file decodes to: one object placed into the addressed pane's model, or a whole spatial document that replaces the open one.
+pub enum CadImportDecoded {
+    Object(CadImportedObject),
+    Document(DslValue),
+}
+
+/// 🧊️ The ONE decode of every CAD import route — the inline `importCadFile` command and the paged picker read the same way: an object format becomes an object, a scene or a drawing a whole document, and a payload the format's reader refuses is a typed refusal.
+pub fn decode_cad_import(format: CadImportFormat, payload: &DslValue) -> Result<CadImportDecoded, CadImportRefusal> {
+    match format {
+        CadImportFormat::Dwg => decode_cad_import_dwg(payload).map(CadImportDecoded::Document),
+        CadImportFormat::Scene => {
+            let text = cad_file_text_from_payload(payload).ok_or(CadImportRefusal::Unreadable(format))?;
+            decode_cad_import_scene(&text).map(CadImportDecoded::Document)
+        }
+        _ => decode_cad_import_object(format, payload).map(CadImportDecoded::Object),
+    }
+}
+
+//#region 🔖️Target
+/// 🎯️ The picker's trusted target as the fixed words the paged original-media route carries beside the pending file: the pane the imported object lands in.
+pub fn cad_import_target_words(pane: CadPaneId) -> [u64; 8] {
+    let mut words = [0; 8];
+    words[0] = match pane {
+        CadPaneId::Shape => 0,
+        CadPaneId::Building => 1,
+        CadPaneId::Energy => 2,
+        CadPaneId::StructureClassic => 3,
+    };
+    words
+}
+
+/// 🎯️ The pane a picker target names; `None` for words no pane has.
+pub fn cad_import_target_pane(words: [u64; 8]) -> Option<CadPaneId> {
+    if words[1..].iter().any(|word| *word != 0) {
+        return None;
+    }
+    match words[0] {
+        0 => Some(CadPaneId::Shape),
+        1 => Some(CadPaneId::Building),
+        2 => Some(CadPaneId::Energy),
+        3 => Some(CadPaneId::StructureClassic),
+        _ => None,
+    }
+}
+//#endregion 🔖️Target

@@ -158,19 +158,23 @@ async fn shard_media_in(input: &[u8], interactive_grant: bool, resident_editor: 
 const REUSE_MARKETPLACES: &[u8] = include_bytes!("../../../../🧱️base/🧪️tests/🧫️fixtures/📕️reuse-marketplaces.xlsx");
 const BUDGET: &[u8] = include_bytes!("../../../../🧱️base/🧪️tests/🧫️fixtures/💰️budget.xlsx");
 
-#[semio_framework_async_macros::async_test]
-async fn media_in_of_the_marketplaces_workbook_completes_under_the_shard_budget() { shard_media_in(REUSE_MARKETPLACES, false, false, None).await }
+/// 🐢️ Whole-workbook decodes through the shard reactor take seconds each in a debug build, so they run at the `quick` level instead of the 15 s `fundamental` one.
+mod quick {
+    use super::{shard_media_in, BUDGET, REUSE_MARKETPLACES};
 
-#[semio_framework_async_macros::async_test]
-async fn media_in_of_the_small_budget_workbook_completes_under_the_shard_budget() { shard_media_in(BUDGET, false, false, None).await }
+    #[semio_framework_async_macros::async_test]
+    async fn media_in_of_the_marketplaces_workbook_completes_under_the_shard_budget() { shard_media_in(REUSE_MARKETPLACES, false, false, None).await }
 
-#[semio_framework_async_macros::async_test]
-async fn media_in_of_the_small_budget_workbook_completes_under_the_interactive_grant() { shard_media_in(BUDGET, true, false, None).await }
+    #[semio_framework_async_macros::async_test]
+    async fn media_in_of_the_small_budget_workbook_completes_under_the_shard_budget() { shard_media_in(BUDGET, false, false, None).await }
 
-#[semio_framework_async_macros::async_test]
-async fn media_in_of_the_small_budget_workbook_completes_beside_a_resident_editor_instance() { shard_media_in(BUDGET, false, true, None).await }
+    #[semio_framework_async_macros::async_test]
+    async fn media_in_of_the_small_budget_workbook_completes_under_the_interactive_grant() { shard_media_in(BUDGET, true, false, None).await }
 
+    #[semio_framework_async_macros::async_test]
+    async fn media_in_of_the_small_budget_workbook_completes_beside_a_resident_editor_instance() { shard_media_in(BUDGET, false, true, None).await }
 
-/// 🕐️ LAW: the same open under a two millisecond wall per turn (the browser grants one hundred, and a native debug step is slower than a wasm one) still completes: a decode step that cannot finish inside its turn resumes on the next instead of restarting.
-#[semio_framework_async_macros::async_test]
-async fn media_in_of_the_small_budget_workbook_completes_under_a_two_millisecond_turn_wall() { shard_media_in(BUDGET, false, false, Some(2_000)).await }
+    /// 🕐️ LAW: the same open under a two millisecond wall per turn (the browser grants one hundred, and a native debug step is slower than a wasm one) still completes: a decode step that cannot finish inside its turn resumes on the next instead of restarting.
+    #[semio_framework_async_macros::async_test]
+    async fn media_in_of_the_small_budget_workbook_completes_under_a_two_millisecond_turn_wall() { shard_media_in(BUDGET, false, false, Some(2_000)).await }
+}

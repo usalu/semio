@@ -2,6 +2,7 @@
   "version": 1,
   "incremental": {
     "maximumBytes": 64,
+    "raisedMaximumBytes": 128,
     "initialBytes": 4,
     "publicationBytes": 3,
     "crashBytes": 13,

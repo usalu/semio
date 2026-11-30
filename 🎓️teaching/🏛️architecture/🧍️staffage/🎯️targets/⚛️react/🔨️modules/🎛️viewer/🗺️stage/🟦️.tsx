@@ -8,7 +8,7 @@
  */
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactElement } from "react";
 import { CSS_PX_PER_MM } from "@teaching/staffage";
-import type { Asset, DepictionOptions, DisplayRange, DrawingScene, EvaluatedState, FlowConditions, FlowField, FlowLayer, FlowMarkDetail, StructuralResult, ThermalField, EvaluationQuery, ForceQuantity, ItemValue, Language, ThermalQuantity, View, Viewpoint, Environment } from "@teaching/staffage";
+import type { Asset, DepictionOptions, DisplayRange, DrawingScene, EvaluatedState, FlowConditions, FlowField, FlowLayer, FlowMarkDetail, StructuralResult, ThermalField, EvaluationQuery, ForceQuantity, ItemValue, Language, StyleId, Styling, ThermalQuantity, View, Viewpoint, Environment } from "@teaching/staffage";
 import type { StaffageClock } from "../../⏱️clock/🟦️.ts";
 import { StaffageFigure } from "../../🧍️figure/🟦️.tsx";
 import { useSize } from "../../🥞️levels/🟦️.tsx";
@@ -27,6 +27,8 @@ export type StageProps = {
   readonly query: EvaluationQuery;
   readonly clock: StaffageClock;
   readonly view: View;
+  readonly style?: StyleId;
+  readonly styling?: Styling;
   readonly viewpoint: Viewpoint;
   readonly scale: number;
   readonly language: Language;
@@ -159,6 +161,8 @@ export function Stage(props: StageProps): ReactElement {
             query={props.query}
             clock={props.clock}
             view={props.view}
+            {...(props.style === undefined ? {} : { style: props.style })}
+            {...(props.styling === undefined ? {} : { styling: props.styling })}
             viewpoint={props.viewpoint}
             scale={{ denominator: props.scale }}
             language={props.language}

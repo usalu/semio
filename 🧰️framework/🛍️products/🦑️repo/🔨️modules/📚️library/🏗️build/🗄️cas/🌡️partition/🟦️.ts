@@ -1,9 +1,10 @@
-import {mkdirSync,readFileSync,renameSync,writeFileSync} from "node:fs";
+import {existsSync,mkdirSync,readFileSync,renameSync,writeFileSync} from "node:fs";
 import {join} from "node:path";
 import {freeSpaceSyncV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🆓️free-space/🟦️.ts";
 import {volumeMountOfV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🆓️free-space/💽️disk-full/🟦️.ts";
 import {machineHostCapV1,machineHostFloorV1} from "../../../⚡️caching/💾️storage/🧾️ledger/🎚️machine/🟦️.ts";
 import machinePolicy from "../../../⚡️caching/💾️storage/🧾️ledger/🎚️machine/🔣️policy.json" with {type:"json"};
+import volume from "../🧊️volume/🧬️schema/🔣️.json" with {type:"json"};
 import {CAS_BUDGET_V1,CAS_POLICY_V1,CAS_RESERVE_FACTOR_V1,type CasBudgetV1,type CasPolicyV1,type CasRoleSizingV1,type CasRoleV1} from "../🧬️schema/🟦️.ts";
 
 /** 🌡️ The partition that holds a path: its mount point, size, the bytes a writer may still use and the role of the machine for the store (read where the partition is measured, so every cap computed from it agrees). */
@@ -11,11 +12,14 @@ export type CasPartitionV1=Readonly<{partition:string;totalBytes:number;freeByte
 /** 🧑‍🏭️ The environment variable that names the role of a machine explicitly (`worker`, `builder` or `cache-host`). */
 export const CAS_ROLE_ENVIRONMENT_V1="SEMIO_CAS_ROLE";
 
+/** 🧊️ The path whose partition limits a store root: the image file next to a root that is the mount of its own volume (the volume grows the file, so the free space of the host decides, never the free space inside the image), else the root itself. */
+export const casMeasuredPathV1=(path:string):string=>{const backing=path+volume.definitions.Protocol.const.imageSuffix;return existsSync(backing)?backing:path;};
+
 /** 🔭️ Measures the partition of a path (of its nearest existing ancestor); `undefined` when the host cannot say how large the partition is, so that no collection starts on a guess. @see ../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🆓️free-space/🟦️.ts */
 export function measureCasPartitionV1(path:string):CasPartitionV1|undefined{
- const space=freeSpaceSyncV1(path,{nearest:true});
+ const anchor=casMeasuredPathV1(path),space=freeSpaceSyncV1(anchor,{nearest:true});
  if(space?.totalBytes===undefined||!(space.totalBytes>0))return undefined;
- return Object.freeze({partition:volumeMountOfV1(path),totalBytes:space.totalBytes,freeBytes:Math.min(space.totalBytes,space.availableBytes),role:readCasRoleV1(path)});
+ return Object.freeze({partition:volumeMountOfV1(anchor),totalBytes:space.totalBytes,freeBytes:Math.min(space.totalBytes,space.availableBytes),role:readCasRoleV1(path)});
 }
 
 /** 📏️ The share of a partition in use, counting `incomingBytes` still to be written. */

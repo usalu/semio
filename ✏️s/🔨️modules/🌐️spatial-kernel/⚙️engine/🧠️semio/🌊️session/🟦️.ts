@@ -35,6 +35,8 @@ async function openSession(): Promise<BrowserGeometrySession> {
   const bindings = await (initializedBindings ??= initializeBindings());
   return requireBrowserGeometrySessionV1(new bindings.BrowserSession());
 }
+/** ⏱️ How long a close runs its bounded steps before it yields the thread, so a long retirement neither freezes the host nor pays a timer round trip per step. */
+const CLOSE_SLICE_MILLISECONDS = 8;
 export class SemioGeometrySession {
   private readonly session:Promise<BrowserGeometrySession>;
   constructor(factory:() => Promise<BrowserGeometrySession> = openSession) { this.session=factory(); }
@@ -61,6 +63,7 @@ export class SemioGeometrySession {
   private async retire(maximumItems:number,options:GeometryCloseOptions): Promise<void> {
     const session = await this.session;
     session.begin_close(); session.resume_close();
+    let sliceStart = performance.now();
     for (;;) {
       if (options.cancelled?.()) { session.cancel_close(); throw new Error("geometry.close-cancelled"); }
       const copyDemand=session.next_close_copy_byte_demand();
@@ -76,7 +79,10 @@ export class SemioGeometrySession {
         if (!session.terminal_is_empty()) throw new Error("geometry.close-terminal-owner-retained");
         session.free(); this.lifecycle.terminal = true; return;
       }
-      await new Promise<void>(resolve => setTimeout(resolve,0));
+      if (performance.now() - sliceStart >= CLOSE_SLICE_MILLISECONDS) {
+        await new Promise<void>(resolve => setTimeout(resolve,0));
+        sliceStart = performance.now();
+      }
     }
   }
 }

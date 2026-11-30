@@ -42,6 +42,7 @@ export class Ctx {
   btn(name, exact = true, scope = this.page) { return scope.getByRole("button", { name, exact }); }
   async isOn(loc) { try { return await loc.isChecked(); } catch { return (await loc.getAttribute("aria-checked")) === "true"; } }
   async tap(loc, timeout = 2500) { try { await loc.click({ timeout }); } catch { await loc.dispatchEvent("click"); } }
+  async press(loc, timeout = 8000) { await loc.evaluate(e => e.scrollIntoView({ block: "center", inline: "nearest" })).catch(() => {}); try { await loc.click({ timeout }); } catch { await loc.dispatchEvent("click"); } }
   async visible(loc) { return (await loc.count().catch(() => 0)) > 0 && await loc.first().isVisible().catch(() => false); }
 
   async bootState() {
@@ -158,18 +159,18 @@ export class Ctx {
   async selIds() {
     const t = await this.insp(); const head = t.split(/\|\s*(?:NODE|ELEMENT|SOLID|SUPPORT|LOAD|REGION|COMBINATION|MATERIAL|SECTION)\s*\|/)[0];
     const many = /\d+\s+selected/i.test(t);
-    if (!many) { const m = /\bID\s+(\S+)/.exec(t); return m ? [m[1]] : []; }
+    if (!many) { const m = /\bID\s+(?:\|\s*)?(\S+)/.exec(t); return m ? [m[1]] : []; }
     return [...head.matchAll(/\|\s*(?:Node|Element|Solid|Support|Load Case|Load|Combination|Material|Section|Region):?\s+([A-Za-z0-9_.\-]+)/g)].map(m => m[1]);
   }
   async selection() {
     const t = await this.insp();
-    const many = /(\d+)\s+selected/i.exec(t), id = /\bID\s+(\S+)/.exec(t);
+    const many = /(\d+)\s+selected/i.exec(t), id = /\bID\s+(?:\|\s*)?(\S+)/.exec(t);
     const summary = /Schema/i.test(t) && !many && !id;
     return { summary, n: many ? Number(many[1]) : id ? 1 : summary ? 0 : t.trim() ? 1 : 0, id: id?.[1] ?? null, text: t.slice(0, 140) };
   }
   async summaryCounts() {
     const t = await this.insp(); const o = {};
-    for (const m of t.matchAll(/(Nodes|Elements|Solids|Regions|Supports|Load Cases|Combinations|Materials|Sections)\s+(\d+)/g)) o[m[1]] = Number(m[2]);
+    for (const m of t.matchAll(/(Nodes|Elements|Solids|Regions|Supports|Load Cases|Combinations|Materials|Sections)\s+(?:\|\s*)?(\d+)/g)) o[m[1]] = Number(m[2]);
     return o;
   }
   async toSummary() {
@@ -224,11 +225,16 @@ export class Ctx {
     let row = await this.findRow(re);
     if (!row && group === "Load Cases" && (await this.openCases())) row = await this.findRow(re);
     if (!row) return { ok: false, why: `no tree row ${re}` };
-    const before = await this.insp();
-    await row.scrollIntoViewIfNeeded().catch(() => {});
-    await row.click({ timeout: 8000 });
-    const t0 = Date.now();
-    const ms = await this.until(async () => { const s = await this.selection(); if (s.summary) return false; return (await this.insp()) !== before || Date.now() - t0 > 4000; }, 20000, 300);
+    const beforeId = (await this.selection()).id ?? null, t0 = Date.now();
+    const own = ((await row.innerText().catch(() => "")).match(/^(\S+) ·/) ?? [])[1];
+    let ms = -1;
+    for (let attempt = 0; attempt < 3 && ms < 0; attempt++) {
+      await row.evaluate(e => e.scrollIntoView({ block: "center" })).catch(() => {});
+      await row.click({ timeout: 8000 });
+      const t1 = Date.now();
+      ms = await this.until(async () => { const s = await this.selection(); if (s.summary) return false; return s.id !== beforeId || (own !== undefined && own === beforeId && Date.now() - t1 > 3000); }, 15000, 300);
+    }
+    ms = ms < 0 ? ms : Date.now() - t0;
     await this.page.waitForTimeout(900);
     return { ok: ms >= 0, ms, sel: await this.selection() };
   }
@@ -244,10 +250,11 @@ export class Ctx {
     const ids = await this.entityIds(group); if (ids[n]) return ids[n];
     const re = { Materials: / Material$/, Sections: / Section$/, "Load Cases": / Load Case$/ }[group]; if (!re) return undefined;
     await this.expandGroup(group);
-    const texts = [...new Set((await this.rowLoc(re).allInnerTexts()).map(t => t.trim()).filter(Boolean))];
+    const keyed = [...new Set(await this.rowLoc(re).evaluateAll(es => es.map(e => e.id.split(":").pop()).filter(Boolean)))]; if (keyed[n]) return keyed[n];
+    const texts = [...new Set((await this.rowLoc(re).allInnerTexts()).map(t => t.split("\n")[0].trim()).filter(Boolean))];
     if (!texts[n]) return undefined;
     const row = this.rowLoc(re).filter({ hasText: texts[n] }).first();
-    await row.scrollIntoViewIfNeeded().catch(() => {}); await row.click({ timeout: 8000 }); const head = { Materials: /MATERIAL/, Sections: /SECTION/, "Load Cases": /LOAD CASE/ }[group]; await this.until(async () => head.test(await this.insp()), 30000, 400); await this.page.waitForTimeout(600);
+    await this.press(row); const head = { Materials: /MATERIAL/, Sections: /SECTION/, "Load Cases": /LOAD CASE/ }[group]; await this.until(async () => head.test(await this.insp()), 30000, 400); await this.page.waitForTimeout(600);
     return (await this.selection()).id ?? undefined;
   }
   async caseIds() {
@@ -405,7 +412,7 @@ export class Ctx {
     const o = await this.options(loc); let pick = want;
     if (typeof want === "number") pick = o[want];
     else if (other !== undefined) pick = o.find(x => x && x !== other && !/^no example$/i.test(x)) ?? o[0];
-    else if (want instanceof RegExp) pick = o.find(x => want.test(x));
+    else if (want instanceof RegExp) pick = o.filter(x => want.test(x)).sort((l, r) => l.length - r.length)[0];
     if (!pick) { await this.page.keyboard.press("Escape"); return { ok: false, options: o }; }
     await this.page.getByRole("option", { name: pick, exact: true }).first().click({ timeout: 6000 });
     await this.page.waitForTimeout(500);
@@ -490,6 +497,7 @@ export class Ctx {
   }
   argLoc(id, k) { return this.page.locator(this.surf?.kind === "command" ? `[id="${this.surf.rowId}.arg.${k}.input"]` : `[id="framework.window.${this.pfxNow ?? this.app.pfx}.action.${id}.arg.${k}.input"]`); }
   execLoc(id) { return this.page.locator(this.surf?.kind === "command" ? `[id="command-${this.surf.rowId.slice("command.".length)}-execute"]` : this.surf?.kind === "history" ? `[id="panel:framework.panel.history/framework.history.${id}/framework.history.${id}.run"]` : `[id="framework.window.${this.pfxNow ?? this.app.pfx}.action.${id}.execute"]`); }
+  async isDisabledControl(loc, nested = false) { return loc.evaluate((e, nested) => { const off = n => n.getAttribute("aria-disabled") === "true" || n.disabled === true; const inner = nested ? e.querySelector("button,input,select,textarea") : null; return off(e) || (inner !== null && off(inner)); }, nested).catch(() => false); }
   async runAction(id, args = {}, opts = {}) {
     try { return await this.performVerb(id, args, opts); } finally { if (this.surf?.kind === "command") await this.panel("Command", false).catch(() => {}); this.surf = null; }
   }
@@ -501,6 +509,7 @@ export class Ctx {
     const surf = await this.verbSurface(id, win, args);
     if (!surf) return { pass: false, observed: `${words(id)} is offered by neither the Actions palette of the ${win} window, the Command panel nor the History panel` };
     this.surf = surf; const item = surf.item; note.push(`via ${surf.kind}`);
+    if (await this.isDisabledControl(item, surf.kind === "history")) return { pass: false, observed: `${words(id)} is disabled on its ${surf.kind} surface; a disabled control cannot run; ${note.join("; ")}` };
     if (surf.kind === "history") await item.click({ timeout: 8000 });
     else if (!(await this.execLoc(id).count())) { await item.click({ timeout: 8000 }); await this.until(async () => (await this.execLoc(id).count()) > 0, 1500, 150); }
     if (surf.kind === "palette") this.pfxNow = await this.actionPfx(id);

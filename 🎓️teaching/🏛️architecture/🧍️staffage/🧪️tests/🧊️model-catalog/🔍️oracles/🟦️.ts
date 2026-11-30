@@ -360,7 +360,7 @@ export type SceneGeometry = { readonly scene: string; readonly scale: number; re
 /** 🗂️ The geometry audit of an asset over every authored scale and scene: the procedural multi-scene model validated, every scene tessellated at the quality of its scale (the kernel's own path, then joined) and solid by solid, the closed-kind and degenerate counts, the triangles per scene, and that the triangles of a mode never grow towards coarser scales. */
 export async function auditGeometry(asset: Asset): Promise<{ readonly facts: { readonly nodes: number; readonly solids: number; readonly glyphs: number; readonly scenes: readonly SceneGeometry[]; readonly byKind: Record<string, { solids: number; closed: number; open: number; closedExpected: number }>; readonly degenerate: number; readonly nonFinite: number }; readonly solids: readonly SolidReport[]; readonly findings: Finding[] }> {
   const findings: Finding[] = [];
-  const document = await modelOfAsset(asset, { poses: "all", clips: [] });
+  const document = await modelOfAsset(asset, { style: "realistic", poses: "all", clips: [] });
   for (const issue of validateModel(document).filter((i) => i.severity === "error")) findings.push({ check: "model", item: asset.id, message: `validateModel ${issue.code} ${issue.path}` });
   const sceneIds = scenesOf(document).map((s) => s.id);
   if (sceneIds.join() !== expectedScenes(asset).join()) findings.push({ check: "model", item: asset.id, message: `scenes ${sceneIds.join(",")}, expected ${expectedScenes(asset).join(",")}` });

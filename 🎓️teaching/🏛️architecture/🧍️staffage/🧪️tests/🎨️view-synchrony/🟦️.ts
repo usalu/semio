@@ -10,7 +10,7 @@ import { toneColour } from "../../🔨️modules/🎨️depiction/🖍️palette
 import { labelBudget } from "../../🔨️modules/🎨️depiction/🧱️canvas/🟦️.ts";
 import { sampleState, unchecked } from "../../🧫️fixtures/🧱️synthetic-figure/🟦️.ts";
 
-const plainOptions = (...args: Parameters<typeof defaultDepictionOptions>) => unchecked(defaultDepictionOptions(...args));
+const plainOptions = (...args: Parameters<typeof defaultDepictionOptions> extends [unknown, ...infer Rest] ? Rest : never) => unchecked(defaultDepictionOptions("realistic", ...args));
 const items = (scene: DrawingScene): DrawingItem[] => scene.layers.flatMap((l) => l.items);
 const modelGeometry = (scene: DrawingScene): Map<string, number[]> => {
   const { origin, mmPerMetre: k } = scene.metadata;

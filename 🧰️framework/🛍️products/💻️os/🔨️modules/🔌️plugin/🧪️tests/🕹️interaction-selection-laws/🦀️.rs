@@ -152,3 +152,36 @@ async fn window_hover_groups_expand_before_topology_membership_validation() {
     assert!(resolve_interaction_hover_group(parsed, |_| Ok(None)).unwrap().is_none());
     assert!(resolve_interaction_hover_group(vec![], |_| panic!("clear must bypass group lookup")).unwrap().unwrap().is_empty());
 }
+
+/// 🔬️ A Draw pick: the `vortex` mirror the selection snapshot lays over every app is not a domain Draw declares, so it must not make the pick read as `validate-state-pruned`.
+#[test]
+fn an_undeclared_vortex_mirror_is_dropped_before_the_pick_is_judged_lost() {
+    let selection = |ids: &[&str]| protocol::DomainSelection { granularity: "stroke".to_string(), ids: ids.iter().map(|id| id.to_string()).collect(), anchor_id: ids.last().map(|id| id.to_string()) };
+    let combined = protocol::InteractionState {
+        selection: [("strokes".to_string(), selection(&["layer-a"])), ("vortex".to_string(), selection(&["layer-a"]))].into_iter().collect(),
+        hover: BTreeMap::new(),
+        active_mode: [("vortex".to_string(), protocol::SelectionMode::Single)].into_iter().collect(),
+        active_granularity: [("vortex".to_string(), "object".to_string())].into_iter().collect(),
+    };
+    let declared = vec!["strokes".to_string(), "points".to_string()];
+    let kept = interaction_without_undeclared_domains_v1(combined.clone(), &declared);
+    assert_eq!(kept.selection.keys().collect::<Vec<_>>(), vec!["strokes"], "only the declared domain stays");
+    assert!(kept.active_mode.is_empty() && kept.active_granularity.is_empty(), "and no undeclared mode or granularity");
+    let dispatched = "strokes=stroke:layer-a";
+    assert_eq!(interaction_selection_loss_v1(dispatched, dispatched, dispatched, true), None, "the judged pick names only what the app declared");
+    let untouched = interaction_without_undeclared_domains_v1(combined.clone(), &["strokes".to_string(), "vortex".to_string()]);
+    assert_eq!(untouched, combined, "an app that declares vortex keeps its mirror");
+}
+
+/// 🔬️ A Process pick on `geometry`: the readback carries the framework `vortex` mirror of the same id next to the dispatched domain. The mirror is a projection, so the pick is intact; a dispatched domain that vanished from the readback is still a loss.
+#[test]
+fn a_vortex_mirror_in_the_readback_does_not_make_an_intact_pick_read_as_lost() {
+    let selection = |ids: &[&str]| protocol::DomainSelection { granularity: "object".to_string(), ids: ids.iter().map(|id| id.to_string()).collect(), anchor_id: ids.last().map(|id| id.to_string()) };
+    let state = |entries: &[(&str, &[&str])]| protocol::InteractionState { selection: entries.iter().map(|(domain, ids)| (domain.to_string(), selection(ids))).collect(), hover: BTreeMap::new(), active_mode: BTreeMap::new(), active_granularity: BTreeMap::new() };
+    let dispatched = state(&[("geometry", &["dowel-drill"])]);
+    let witness = |state: &protocol::InteractionState| state.selection.iter().map(|(domain, selection)| format!("{domain}={}:{}", selection.granularity, selection.ids.join(","))).collect::<Vec<_>>().join(";");
+    let mirrored = interaction_readback_of_dispatched_domains_v1(state(&[("geometry", &["dowel-drill"]), ("vortex", &["dowel-drill"])]), &dispatched);
+    assert_eq!(witness(&mirrored), witness(&dispatched), "the mirror is not compared");
+    let lost = interaction_readback_of_dispatched_domains_v1(state(&[("geometry", &[]), ("vortex", &["dowel-drill"])]), &dispatched);
+    assert_eq!(interaction_selection_loss_v1(&witness(&dispatched), &witness(&dispatched), &witness(&lost), true), Some("store-readback-lost"), "an emptied dispatched domain is still a loss");
+}

@@ -1,0 +1,72 @@
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/✏️editor/🪆️1-any/🎮️commands/🖱️canvas-pointer-down/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/✏️editor/🪆️1-any/🎮️commands/🖱️canvas-pointer-down/🦀️.rs
+@@ -128,23 +128,29 @@
+     let operation = doc.operation()?;
+     let document_revision = semio_s_artifact_draw_drawing_editor_interaction::drawing_document_revision(doc);
+     if let Some(generation) = payload.generation {
+-        let Some(base_revision) = payload.base_revision.as_deref() else { return Ok(Emit::default()) };
+-        if base_revision.len() != 64
+-            || payload.parent_document_id.as_ref().is_some_and(|id| id.len() > 256)
+-            || session.active_utility_id != "trace"
+-            || session.window_transient.trace_pointer_generation != generation
+-            || payload.app_instance_id != Some(operation.app_instance_id)
+-            || payload.parent_document_id.as_deref() != Some(operation.parent_document_id.as_str())
+-            || base_revision != document_revision
+-        {
+-            return Ok(Emit::default());
++        let abandoned = |code: &str, why: &str| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new(code), format!("the trace continuation was abandoned: {why}"));
++        let Some(base_revision) = payload.base_revision.as_deref() else { return Err(abandoned("drawing.trace.continuation-incomplete", "it carries no base revision")) };
++        if base_revision.len() != 64 || payload.parent_document_id.as_ref().is_some_and(|id| id.len() > 256) {
++            return Err(abandoned("drawing.trace.continuation-incomplete", "its base revision or parent document is malformed"));
+         }
+-        let Some(operation_id) = payload.operation_id else { return Ok(Emit::default()) };
++        if session.active_utility_id != "trace" {
++            return Err(abandoned("drawing.trace.utility-changed", "the trace utility is no longer armed"));
++        }
++        if session.window_transient.trace_pointer_generation != generation {
++            return Err(abandoned("drawing.trace.superseded", "a newer trace press replaced it"));
++        }
++        if payload.app_instance_id != Some(operation.app_instance_id) || payload.parent_document_id.as_deref() != Some(operation.parent_document_id.as_str()) {
++            return Err(abandoned("drawing.trace.foreign-continuation", "it belongs to another app instance or document"));
++        }
++        if base_revision != document_revision {
++            return Err(abandoned("drawing.trace.stale-document", "the document changed since the press"));
++        }
++        let Some(operation_id) = payload.operation_id else { return Err(abandoned("drawing.trace.continuation-incomplete", "it carries no operation id")) };
+         let job = session.take_trace_pointer(operation.app_instance_id, &operation.parent_document_id, operation_id, generation, base_revision);
+-        let Some(job) = job else { return Ok(Emit::default()) };
++        let Some(job) = job else { return Err(abandoned("drawing.trace.job-lost", "its retained trace job is gone")) };
+         if payload.checkpoint_completed_work != Some(job.completed_work as u64) || payload.checkpoint_pending_work != Some(job.work.len() as u64) {
+             let _ = session.retain_trace_pointer(job);
+-            return Ok(Emit::default());
++            return Err(abandoned("drawing.trace.checkpoint-mismatch", "its work checkpoint does not match the retained job"));
+         }
+         let base = session.tool_base(doc);
+         return advance_trace_pointer(session, job, payload, base);
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️canvas-tool/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️canvas-tool/🦀️.rs
+@@ -546,4 +546,24 @@
+     let mut sourceless = admitted_session("trace", "");
+     sourceless.press(pointer("trace", [3.0, 4.0])).unwrap();
+     assert!(sourceless.traced(base(&document), None).unwrap().artifact_mutations.is_empty(), "no image source yields nothing");
++}
++
++/// 🔎️ A trace continuation that cannot continue says why (a silent `Emit::default()` made a trace press after an image import vanish without a trace): a continuation whose base revision is not the document's names `drawing.trace.stale-document`, one for another utility names `drawing.trace.utility-changed`.
++#[test]
++fn an_abandoned_trace_continuation_is_a_named_fault_not_a_silent_nothing() {
++    let document = semio_s_artifact_draw_drawing_model::default_drawing_document("trace-continuation", None);
++    let history = semio_plugin::HistoryView::empty();
++    let operation = base(&document).operation.expect("admitted operation");
++    let view = ArtifactView::with_operation(&document, &history, operation.clone());
++    let config = NoConfig::default();
++    let config_view = ConfigView { snapshot: &config, window: None };
++    let payload = CanvasPointerDown { x: 1.0, y: 1.0, width: 10.0, height: 10.0, generation: Some(1), base_revision: Some("0".repeat(64)), app_instance_id: Some(operation.app_instance_id), parent_document_id: Some(operation.parent_document_id.to_string()), operation_id: Some(operation.operation_id), ..Default::default() };
++    let mut session = admitted_session("trace", "trace-seed");
++    session.window_transient.trace_pointer_generation = 1;
++    let stale = handle(&payload, &view, &config_view, &mut session).expect_err("a stale base is refused by name");
++    assert!(format!("{stale:?}").contains("drawing.trace.stale-document"), "{stale:?}");
++    let mut moved = admitted_session("selectDirect", "trace-seed");
++    moved.window_transient.trace_pointer_generation = 1;
++    let utility = handle(&payload, &view, &config_view, &mut moved).expect_err("a changed utility is refused by name");
++    assert!(format!("{utility:?}").contains("drawing.trace.utility-changed"), "{utility:?}");
+ }

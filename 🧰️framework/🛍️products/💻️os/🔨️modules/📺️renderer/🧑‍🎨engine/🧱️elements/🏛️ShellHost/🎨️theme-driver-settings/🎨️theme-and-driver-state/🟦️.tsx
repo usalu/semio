@@ -18,7 +18,7 @@ import type { ShellCoreAfterArtifactOpening } from "../../📬️artifact-openin
 export function useThemeAndDriverState({ core }: { readonly core: ShellCoreAfterArtifactOpening }) {
   const {
     catalog, scope, mobile, locks, dispatch, loadedPlugins, pluginStatusById, session, uiAppearance, uiLayout,
-    uiDriverId, uiCustomDrivers, uiDriverDraft, uiLocale, uiTerminology, uiThemeId, uiCustomThemes, uiThemeDraft,
+    uiDriverId, uiCustomDrivers, uiDriverDraft, uiLocale, uiTerminology, uiThemeId, uiCustomThemes, uiThemeDraft, operationRevealDelay, operationRevealDelayBounds,
     uiKeybindingOverrides, appLabelsOverlay, commitUiPreferenceRef, mergePolicy, uiTheme, uiDriver, backboneWorkerRef,
     agentBridge, identity, identityRef, verifiedSessionAuthority, handlePreferenceLaneMessageRef, uiLocaleRef,
     pluginInstallAbortsRef, ensureBackboneWorker, dockLayoutStore, dockUiStateStore, registry, primaryPluginId,
@@ -202,7 +202,7 @@ export function useThemeAndDriverState({ core }: { readonly core: ShellCoreAfter
     dispatch({ type: "SET_UI_THEME_DRAFT", value: null });
     commitUiPreference(setTheme("semio"));
   }, [commitUiPreference]);
-  return { uiThemeBase, commitUiPreference, dispatch, uiThemeId, uiDriverDraft, uiDriver, noteOsCommand, uiDriverId, session, uiTerminology, uiDriverList, uiAppearance, uiLayout, mobile, dockLayoutStore, dockUiStateStore, uiLocale, uiThemeDirty, uiThemeList, setThemeId, setThemeColor, setThemeSpacing, setThemeFontStack, setThemeStroke, setThemeRadius, setThemeOpacity, setThemeMetric, setThemeAppearancePaint, resetTheme, controlKeybindings, controlKeybindingLabel, locks, mergePolicy, dispatchSetMergePolicy, displayHostRef, displayHost, defaultAppsHostRef, conflictsHostRef, defaultAppsHost, conflictsHost, hubPluginSource, registry, extensionRegistry, extensionIdSet, pluginSource, loadedPlugins, pluginStatusById, primaryPluginId, catalog, extensionLedger, installPlugin, uninstallPlugin, reloadPlugin, installExtension, installExtensionFromFile, uninstallExtension, setExtensionEnabled, agentBridge, onActionStable, pluginInstallAbortsRef, uiLocaleRef, installingPluginIds, toolRunPanelNode, focusedProgram, keysByActionId, osCommands };
+  return { operationRevealDelay, operationRevealDelayBounds, uiThemeBase, commitUiPreference, dispatch, uiThemeId, uiDriverDraft, uiDriver, noteOsCommand, uiDriverId, session, uiTerminology, uiDriverList, uiAppearance, uiLayout, mobile, dockLayoutStore, dockUiStateStore, uiLocale, uiThemeDirty, uiThemeList, setThemeId, setThemeColor, setThemeSpacing, setThemeFontStack, setThemeStroke, setThemeRadius, setThemeOpacity, setThemeMetric, setThemeAppearancePaint, resetTheme, controlKeybindings, controlKeybindingLabel, locks, mergePolicy, dispatchSetMergePolicy, displayHostRef, displayHost, defaultAppsHostRef, conflictsHostRef, defaultAppsHost, conflictsHost, hubPluginSource, registry, extensionRegistry, extensionIdSet, pluginSource, loadedPlugins, pluginStatusById, primaryPluginId, catalog, extensionLedger, installPlugin, uninstallPlugin, reloadPlugin, installExtension, installExtensionFromFile, uninstallExtension, setExtensionEnabled, agentBridge, onActionStable, pluginInstallAbortsRef, uiLocaleRef, installingPluginIds, toolRunPanelNode, focusedProgram, keysByActionId, osCommands };
 }
 
 /** 💾 Builds the theme save callbacks and the settings host ref. */

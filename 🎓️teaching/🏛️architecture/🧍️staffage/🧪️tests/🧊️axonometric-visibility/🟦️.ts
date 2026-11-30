@@ -226,7 +226,7 @@ describe("🧊️ the visible surfaces of the sample figure equal the kernel vie
 
   it("agrees on at least 99 % of the covered pixels, surface by surface", async () => {
     const pose = "stand";
-    const doc = await modelOf(asset, { scale: SCALE, poses: [pose], clips: [], view: "light-solid" });
+    const doc = await modelOf(asset, { style: "realistic", scale: SCALE, poses: [pose], clips: [], view: "light-solid" });
     const resolved = await tessellate(doc, qualityAt(SCALE));
     const surfaces = surfacesAt(asset, SCALE);
     const palette = surfaces.map((surface, i) => ({ surface: surface.id, rgb: [40 + ((i * 53) % 200), 30 + ((i * 97) % 210), 20 + ((i * 29) % 220)] as [number, number, number] }));
@@ -235,7 +235,7 @@ describe("🧊️ the visible surfaces of the sample figure equal the kernel vie
     const viewScene = sceneOf(painted);
     const camera = axonometricCamera({ kind: "isometric" });
     const state = evaluate(asset, { kind: "pose", pose }, { kind: "scale", scale: { denominator: SCALE } });
-    const drawn = depict(state, { ...defaultDepictionOptions("light-line", "en", SCALE, "axonometric"), annotations: { dimensions: false, scaleBar: false, legend: false, labels: false, ground: false }, marginMm: 0 });
+    const drawn = depict(state, { ...defaultDepictionOptions("realistic", "light-line", "en", SCALE, "axonometric"), annotations: { dimensions: false, scaleBar: false, legend: false, labels: false, ground: false }, marginMm: 0 });
     const bounds = { min: [-0.6, -0.1, -0.6] as [number, number, number], max: [0.6, asset.dimensions.heightM + 0.05, 0.6] as [number, number, number] };
     const fitted = fitCamera(viewerCameraOf("axonometric"), bounds, WIDTH / HEIGHT, 1.05);
     const backend = new SoftwareBackend(WIDTH, HEIGHT);

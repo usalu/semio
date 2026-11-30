@@ -73,6 +73,7 @@ impl BodyValidationJob {
    if self.winding.face_areas.capacity()==0 { return Ok(RetirementDemand{capacity_bytes:count.checked_mul(size_of::<f64>()).ok_or_else(refusal)?,depth:1,..Default::default()}); }
    if self.winding.face_areas.len()<count || self.winding.pair.is_some() && self.winding.sample+1==self.winding.count && self.winding.faces.next.is_none() { return Ok(RetirementDemand{copy_bytes:size_of::<f64>(),depth:1,..Default::default()}); }
   }
+  if self.phase==BodyValidationPhase::EdgeValence&&self.valence_stage==0&&self.valence_counts.len()<self.edges.len(){return super::retained_planning::vector_demand(&self.valence_counts,self.edges.len());}
   if self.phase==BodyValidationPhase::LoopRings&&self.loop_id.is_some()&&self.ring_next.is_some(){if self.ring.capacity()==0{let extent=self.live_coedges.checked_add(1).ok_or_else(refusal)?;Ok(RetirementDemand{capacity_bytes:extent.checked_mul(std::mem::size_of::<CoedgeId>()).ok_or_else(refusal)?,depth:1,..Default::default()})}else if self.ring.len()<self.ring.capacity(){Ok(RetirementDemand{copy_bytes:std::mem::size_of::<CoedgeId>(),depth:1,..Default::default()})}else{Err(refusal())}}else{Ok(metadata(1))}
  }
  /// ⏱️ Advances one original planning or loop event under its full physical authority.
@@ -114,6 +115,7 @@ impl BodyValidationJob {
   else if self.phase==BodyValidationPhase::SelfIntersection{self.probe_triangle_pair(body,positions);}
   else if self.phase==BodyValidationPhase::ShellClosure{receipt=self.probe_shell_closure_funded(body,scope)?;}
   else if self.phase==BodyValidationPhase::SameParameter{receipt=self.probe_same_parameter_funded(body,scope,grant)?;}
+  else if self.phase==BodyValidationPhase::EdgeValence&&demand.capacity_bytes!=0{self.valence_counts.try_reserve_exact(self.edges.len()).map_err(|_|allocation())?;receipt.retained_capacity_bytes=self.valence_counts.capacity()*size_of::<u32>();}
   else if self.phase==BodyValidationPhase::EdgeValence{self.probe_valence_funded(body,scope);}
   else if self.phase==BodyValidationPhase::ToleranceContainment{self.probe_tolerance_funded(body,scope);}
   else if self.phase==BodyValidationPhase::MissingPcurves{self.probe_pcurve_presence_funded(body,scope);}
@@ -131,11 +133,7 @@ impl BodyValidationJob {
   if !receipt.fits(grant){return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit,"original validation loop allocator exceeded admitted backing").with_retained_progress(receipt))}Ok((receipt,1))
  }
  pub(super) fn hold_topology_finding(&mut self,finding:LoopFinding){self.loop_findings=[Some(finding),None];self.loop_finding_cursor=0;self.loop_text_stage=0;}
- fn probe_valence_funded(&mut self,body:&Body,scope:Option<&ReachSet>){
-  let Some(edge)=self.valence_edge else{if self.valence_edge_slot>=scoped_count!(body,scope,edges){self.phase=BodyValidationPhase::ToleranceContainment;return}self.valence_edge=scoped_slot!(body,scope,edges,self.valence_edge_slot).map(|(id,_)|id);self.valence_edge_slot+=1;self.valence_coedge_slot=0;self.valence_uses=0;return};
-  if self.valence_coedge_slot<scoped_count!(body,scope,coedges){if let Some((_,coedge))=scoped_slot!(body,scope,coedges,self.valence_coedge_slot){self.valence_uses+=usize::from(semio_framework_3d_brep_representation::topology::coedge_uses_edge(coedge,edge));}self.valence_coedge_slot+=1;}
-  else{if self.valence_uses>2{self.hold_topology_finding(LoopFinding::Valence{edge,uses:self.valence_uses});}self.valence_edge=None;}
- }
+ fn probe_valence_funded(&mut self,body:&Body,scope:Option<&ReachSet>){if let Some((edge,uses))=self.valence_turn(body,scope){self.hold_topology_finding(LoopFinding::Valence{edge,uses});}}
  fn probe_pcurve_presence_funded(&mut self,body:&Body,scope:Option<&ReachSet>){
   if self.pcurve_slot>=scoped_count!(body,scope,coedges){self.phase=BodyValidationPhase::SameParameter;return}
   if let Some((coedge,value))=scoped_slot!(body,scope,coedges,self.pcurve_slot){if value.pcurve.is_none(){self.hold_topology_finding(LoopFinding::MissingPcurve{coedge});}}

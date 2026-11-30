@@ -59,7 +59,7 @@ import {
   OPEN_HUB_COMMAND_ID,
   OPEN_TASK_MANAGER_COMMAND_ID,
   actionDescriptionText,
-  openArtifactWithText,
+  openArtifactWithRoleText,
   resolveActionArgDef,
   type ResolvedActionArgDef,
   type ResolvedToolDefinition,
@@ -359,8 +359,8 @@ export function buildOsCommands(
     },
     ...(hasOpenArtifactSurfaces
       ? [
-          { id: OPEN_ARTIFACT_WITH_VIEWER_COMMAND_ID, label: openArtifactWithText(locale), category: "artifact", iconId: "eye" as IconName, semantics: actionSemanticsForKind("shell"), kind: "shell" as const, inPalette: true, args: [], keybindings: [] },
-          { id: OPEN_ARTIFACT_WITH_EDITOR_COMMAND_ID, label: openArtifactWithText(locale), category: "artifact", iconId: "pencil" as IconName, semantics: actionSemanticsForKind("shell"), kind: "shell" as const, inPalette: true, args: [], keybindings: [] },
+          { id: OPEN_ARTIFACT_WITH_VIEWER_COMMAND_ID, label: openArtifactWithRoleText("viewer", locale), category: "artifact", iconId: "eye" as IconName, semantics: actionSemanticsForKind("shell"), kind: "shell" as const, inPalette: true, args: [], keybindings: [] },
+          { id: OPEN_ARTIFACT_WITH_EDITOR_COMMAND_ID, label: openArtifactWithRoleText("editor", locale), category: "artifact", iconId: "pencil" as IconName, semantics: actionSemanticsForKind("shell"), kind: "shell" as const, inPalette: true, args: [], keybindings: [] },
         ]
       : []),
   ];
@@ -488,6 +488,7 @@ export function buildCommandCategoryTree(
   if (listCommands.length > 0) {
     sections.push({
       id: "command.category.list",
+      defaultOpen: true,
       items: listCommands.map((entry): TreeDataItem => {
         const argCarrying = actionRequiresStagedForm(entry.definition);
         const entryKey = commandAddressKey(entry.address);

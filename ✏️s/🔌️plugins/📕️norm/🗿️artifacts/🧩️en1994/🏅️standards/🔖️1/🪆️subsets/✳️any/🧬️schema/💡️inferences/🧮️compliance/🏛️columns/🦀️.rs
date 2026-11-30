@@ -45,7 +45,7 @@ pub(crate) fn evaluate_column(report: &mut CheckReport, doc: &En1994Snapshot, co
     report.push(scope.build());
 
     let mut nchk = head(a, format!("en1994.6.7.3.npl.{}", col.id), "1994-1-1", "6.7.3", cref(col, "actions"), "Composite column axial resistance", "Normalkrafttragfähigkeit Verbundstütze")
-        .utilization(force(n_ed), force(n_rd))
+        .utilization(force(if lb > 1.0 { n_ed.max(lb * n_rd) } else { n_ed }), force(n_rd))
         .explanation(lc(format!("{}: N_Ed = {:.0} kN, N_pl,Rd = {:.0} kN, N_cr = {:.0} kN, λ̄ = {lam:.3}, χ = {chi:.3}, N_Rd = {:.0} kN, local buckling {lb:.2}.", uls.label_en, n_ed / 1e3, n_pl / 1e3, ncr / 1e3, n_rd / 1e3), format!("{}: N_Ed = {:.0} kN, N_pl,Rd = {:.0} kN, N_cr = {:.0} kN, λ̄ = {lam:.3}, χ = {chi:.3}, N_Rd = {:.0} kN, lokales Beulen {lb:.2}.", uls.label_de, n_ed / 1e3, n_pl / 1e3, ncr / 1e3, n_rd / 1e3)));
     if n_ed > n_rd || lb > 1.0 {
         let ratio = lb.max(n_ed / n_rd.max(1.0));

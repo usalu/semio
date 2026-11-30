@@ -840,4 +840,14 @@ impl CadDispatchCtx {
         Self { interaction, view_state, window_transient, next_window_transient: None }
     }
 }
+/// 🧹️ The dispatch owns a clone of the host view; its ordered window maps must be retired explicitly before the clone dies,
+/// on every path (success, refusal, cancel, panic-free early return).
+impl Drop for CadDispatchCtx {
+    fn drop(&mut self) {
+        if let Some(mut view) = self.view_state.take() {
+            std::mem::take(&mut view.active_utility_by_window_id).retire_cold();
+            std::mem::take(&mut view.tool_run_trace_cursor_by_window_id).retire_cold();
+        }
+    }
+}
 //#endregion 🔖️Commands

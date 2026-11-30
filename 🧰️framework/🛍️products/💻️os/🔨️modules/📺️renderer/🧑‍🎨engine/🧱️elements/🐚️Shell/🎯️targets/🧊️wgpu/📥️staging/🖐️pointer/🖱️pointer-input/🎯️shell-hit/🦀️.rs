@@ -60,7 +60,7 @@ impl<'ctx> PointerCtx<'ctx> {
             return Ok(false);
         };
         if let Some((window_id, chip)) = self.dock.window_pane_chip_target(id, &self.docs) {
-            self.dock.toggle_window_pane_chip(&window_id, chip, &self.surfaces, &mut self.docs, &mut self.windows)?;
+            self.dock.toggle_window_pane_chip(&window_id, chip, &self.surfaces, &mut self.docs, &mut self.windows, self.prefs.locale_id == "de")?;
             return Ok(true);
         }
         if semio_ui_wgpu_controls::select::arm_select_scroll(&mut self.input.scroll_offsets, id) {

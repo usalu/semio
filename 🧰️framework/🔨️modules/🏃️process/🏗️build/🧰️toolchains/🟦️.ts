@@ -79,6 +79,13 @@ export function toolchainRootsV1(workspace: string): ToolchainRootsV1 {
   return Object.freeze({dependencies: join(workspace, ...document.roots.dependencies.split("/")), tools: join(workspace, ...document.roots.tools.split("/"))});
 }
 
+/** 🎯️ The CPython series a named managed interpreter of the pin file is set to, so every registry reads the one pin. */
+export function toolchainPythonSeriesV1(interpreter: string): string {
+  const row = (document.python.interpreters as Readonly<Record<string, {series: string}>>)[interpreter];
+  if (row === undefined) throw new Error(toolchainMessageV1("python", {series: interpreter}));
+  return row.series;
+}
+
 /** 📁️ The directory the managed interpreters of the repository live in, below a tools partition root. */
 export function pythonInterpreterDirectoryV1(toolsRoot: string): string {
   return join(toolsRoot, ...document.python.layout.interpreters.split("/"));

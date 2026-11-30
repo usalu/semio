@@ -8530,7 +8530,7 @@
    }
   },
   {
-   "name": "one view digest differs and is named",
+   "name": "one view digest alone differs: the origin stays ok and a view warning names the digest",
    "now": 10000000,
    "heads": {
     "a": {
@@ -8784,6 +8784,458 @@
    "retirements": {},
    "expected": {
     "version": 1,
+    "ok": true,
+    "freshSeconds": 60,
+    "rows": [
+     {
+      "originId": "a",
+      "platform": "linux",
+      "sync": true,
+      "ageSeconds": 10,
+      "behindOrigins": 0,
+      "incoming": 0,
+      "code": "dddddddddddd",
+      "fresh": true,
+      "settled": true,
+      "view": {
+       "staged": 1,
+       "modified": 2,
+       "deleted": 1,
+       "untracked": 3,
+       "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "latency": {
+       "publishMs": {
+        "p50": null,
+        "p95": null
+       },
+       "applyMs": {
+        "p50": null,
+        "p95": null
+       },
+       "samples": {
+        "publish": 0,
+        "apply": 0
+       },
+       "tiers": {
+        "hot": {
+         "passes": 0,
+         "lastMs": null,
+         "dutyPercent": null
+        },
+        "sweep": {
+         "passes": 0,
+         "lastMs": null,
+         "dutyPercent": null
+        },
+        "file": {
+         "passes": 0,
+         "lastMs": null,
+         "dutyPercent": null
+        },
+        "walk": {
+         "passes": 0,
+         "lastMs": null,
+         "dutyPercent": null
+        },
+        "view": {
+         "passes": 0,
+         "lastMs": null,
+         "dutyPercent": null
+        }
+       }
+      },
+      "verdict": "ok",
+      "differs": []
+     },
+     {
+      "originId": "b",
+      "platform": "darwin",
+      "sync": true,
+      "ageSeconds": 10,
+      "behindOrigins": 0,
+      "incoming": 0,
+      "code": "dddddddddddd",
+      "fresh": true,
+      "settled": true,
+      "view": {
+       "staged": 1,
+       "modified": 2,
+       "deleted": 1,
+       "untracked": 3,
+       "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "latency": {
+       "publishMs": {
+        "p50": null,
+        "p95": null
+       },
+       "applyMs": {
+        "p50": null,
+        "p95": null
+       },
+       "samples": {
+        "publish": 0,
+        "apply": 0
+       },
+       "tiers": {
+        "hot": {
+         "passes": 0,
+         "lastMs": null,
+         "dutyPercent": null
+        },
+        "sweep": {
+         "passes": 0,
+         "lastMs": null,
+         "dutyPercent": null
+        },
+        "file": {
+         "passes": 0,
+         "lastMs": null,
+         "dutyPercent": null
+        },
+        "walk": {
+         "passes": 0,
+         "lastMs": null,
+         "dutyPercent": null
+        },
+        "view": {
+         "passes": 0,
+         "lastMs": null,
+         "dutyPercent": null
+        }
+       }
+      },
+      "verdict": "ok",
+      "differs": []
+     },
+     {
+      "originId": "c",
+      "platform": "win32",
+      "sync": true,
+      "ageSeconds": 10,
+      "behindOrigins": 0,
+      "incoming": 0,
+      "code": "dddddddddddd",
+      "fresh": true,
+      "settled": true,
+      "view": {
+       "staged": 1,
+       "modified": 2,
+       "deleted": 1,
+       "untracked": 4,
+       "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      },
+      "latency": {
+       "publishMs": {
+        "p50": null,
+        "p95": null
+       },
+       "applyMs": {
+        "p50": null,
+        "p95": null
+       },
+       "samples": {
+        "publish": 0,
+        "apply": 0
+       },
+       "tiers": {
+        "hot": {
+         "passes": 0,
+         "lastMs": null,
+         "dutyPercent": null
+        },
+        "sweep": {
+         "passes": 0,
+         "lastMs": null,
+         "dutyPercent": null
+        },
+        "file": {
+         "passes": 0,
+         "lastMs": null,
+         "dutyPercent": null
+        },
+        "walk": {
+         "passes": 0,
+         "lastMs": null,
+         "dutyPercent": null
+        },
+        "view": {
+         "passes": 0,
+         "lastMs": null,
+         "dutyPercent": null
+        }
+       }
+      },
+      "verdict": "ok",
+      "differs": []
+     }
+    ],
+    "differing": [],
+    "warnings": [
+     {
+      "originId": "c",
+      "kind": "view",
+      "detail": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+     }
+    ]
+   }
+  },
+  {
+   "name": "a view digest that differs together with the manifest is diverged in both fields and carries no view warning",
+   "now": 10000000,
+   "heads": {
+    "a": {
+     "segment": 0,
+     "bytes": 100
+    },
+    "b": {
+     "segment": 0,
+     "bytes": 200
+    }
+   },
+   "attestations": {
+    "a": {
+     "version": 1,
+     "originId": "a",
+     "groupId": "g1",
+     "platform": "linux",
+     "wallMs": 9990000,
+     "hlc": "0000009990000-000000-a",
+     "sync": true,
+     "code": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+     "cursors": {
+      "a": {
+       "segment": 0,
+       "bytes": 100
+      },
+      "b": {
+       "segment": 0,
+       "bytes": 200
+      }
+     },
+     "files": 4,
+     "manifest": "1111111111111111111111111111111111111111111111111111111111111111",
+     "head": {
+      "ref": "refs/heads/main",
+      "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     },
+     "indexTree": "cccccccccccccccccccccccccccccccccccccccc",
+     "view": {
+      "staged": 1,
+      "modified": 2,
+      "deleted": 1,
+      "untracked": 3,
+      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     },
+     "queue": {
+      "incoming": 0
+     },
+     "latency": {
+      "publishMs": {
+       "p50": null,
+       "p95": null
+      },
+      "applyMs": {
+       "p50": null,
+       "p95": null
+      },
+      "samples": {
+       "publish": 0,
+       "apply": 0
+      },
+      "tiers": {
+       "hot": {
+        "passes": 0,
+        "lastMs": null,
+        "dutyPercent": null
+       },
+       "sweep": {
+        "passes": 0,
+        "lastMs": null,
+        "dutyPercent": null
+       },
+       "file": {
+        "passes": 0,
+        "lastMs": null,
+        "dutyPercent": null
+       },
+       "walk": {
+        "passes": 0,
+        "lastMs": null,
+        "dutyPercent": null
+       },
+       "view": {
+        "passes": 0,
+        "lastMs": null,
+        "dutyPercent": null
+       }
+      }
+     },
+     "guards": null
+    },
+    "b": {
+     "version": 1,
+     "originId": "b",
+     "groupId": "g1",
+     "platform": "darwin",
+     "wallMs": 9990000,
+     "hlc": "0000009990000-000000-b",
+     "sync": true,
+     "code": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+     "cursors": {
+      "a": {
+       "segment": 0,
+       "bytes": 100
+      },
+      "b": {
+       "segment": 0,
+       "bytes": 200
+      }
+     },
+     "files": 4,
+     "manifest": "1111111111111111111111111111111111111111111111111111111111111111",
+     "head": {
+      "ref": "refs/heads/main",
+      "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     },
+     "indexTree": "cccccccccccccccccccccccccccccccccccccccc",
+     "view": {
+      "staged": 1,
+      "modified": 2,
+      "deleted": 1,
+      "untracked": 3,
+      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     },
+     "queue": {
+      "incoming": 0
+     },
+     "latency": {
+      "publishMs": {
+       "p50": null,
+       "p95": null
+      },
+      "applyMs": {
+       "p50": null,
+       "p95": null
+      },
+      "samples": {
+       "publish": 0,
+       "apply": 0
+      },
+      "tiers": {
+       "hot": {
+        "passes": 0,
+        "lastMs": null,
+        "dutyPercent": null
+       },
+       "sweep": {
+        "passes": 0,
+        "lastMs": null,
+        "dutyPercent": null
+       },
+       "file": {
+        "passes": 0,
+        "lastMs": null,
+        "dutyPercent": null
+       },
+       "walk": {
+        "passes": 0,
+        "lastMs": null,
+        "dutyPercent": null
+       },
+       "view": {
+        "passes": 0,
+        "lastMs": null,
+        "dutyPercent": null
+       }
+      }
+     },
+     "guards": null
+    },
+    "c": {
+     "version": 1,
+     "originId": "c",
+     "groupId": "g1",
+     "platform": "win32",
+     "wallMs": 9990000,
+     "hlc": "0000009990000-000000-c",
+     "sync": true,
+     "code": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+     "cursors": {
+      "a": {
+       "segment": 0,
+       "bytes": 100
+      },
+      "b": {
+       "segment": 0,
+       "bytes": 200
+      }
+     },
+     "files": 4,
+     "manifest": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+     "head": {
+      "ref": "refs/heads/main",
+      "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     },
+     "indexTree": "cccccccccccccccccccccccccccccccccccccccc",
+     "view": {
+      "staged": 1,
+      "modified": 2,
+      "deleted": 1,
+      "untracked": 4,
+      "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+     },
+     "queue": {
+      "incoming": 0
+     },
+     "latency": {
+      "publishMs": {
+       "p50": null,
+       "p95": null
+      },
+      "applyMs": {
+       "p50": null,
+       "p95": null
+      },
+      "samples": {
+       "publish": 0,
+       "apply": 0
+      },
+      "tiers": {
+       "hot": {
+        "passes": 0,
+        "lastMs": null,
+        "dutyPercent": null
+       },
+       "sweep": {
+        "passes": 0,
+        "lastMs": null,
+        "dutyPercent": null
+       },
+       "file": {
+        "passes": 0,
+        "lastMs": null,
+        "dutyPercent": null
+       },
+       "walk": {
+        "passes": 0,
+        "lastMs": null,
+        "dutyPercent": null
+       },
+       "view": {
+        "passes": 0,
+        "lastMs": null,
+        "dutyPercent": null
+       }
+      }
+     },
+     "guards": null
+    }
+   },
+   "retirements": {},
+   "expected": {
+    "version": 1,
     "ok": false,
     "freshSeconds": 60,
     "rows": [
@@ -8804,8 +9256,6 @@
        "untracked": 3,
        "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
       },
-      "verdict": "ok",
-      "differs": [],
       "latency": {
        "publishMs": {
         "p50": null,
@@ -8846,7 +9296,9 @@
          "dutyPercent": null
         }
        }
-      }
+      },
+      "verdict": "ok",
+      "differs": []
      },
      {
       "originId": "b",
@@ -8865,8 +9317,6 @@
        "untracked": 3,
        "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
       },
-      "verdict": "ok",
-      "differs": [],
       "latency": {
        "publishMs": {
         "p50": null,
@@ -8907,7 +9357,9 @@
          "dutyPercent": null
         }
        }
-      }
+      },
+      "verdict": "ok",
+      "differs": []
      },
      {
       "originId": "c",
@@ -8926,10 +9378,6 @@
        "untracked": 4,
        "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
       },
-      "verdict": "diverged",
-      "differs": [
-       "view.digest"
-      ],
       "latency": {
        "publishMs": {
         "p50": null,
@@ -8970,10 +9418,21 @@
          "dutyPercent": null
         }
        }
-      }
+      },
+      "verdict": "diverged",
+      "differs": [
+       "manifest",
+       "view.digest"
+      ]
      }
     ],
     "differing": [
+     {
+      "originId": "c",
+      "field": "manifest",
+      "value": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "expected": "1111111111111111111111111111111111111111111111111111111111111111"
+     },
      {
       "originId": "c",
       "field": "view.digest",
@@ -9419,7 +9878,7 @@
    }
   },
   {
-   "name": "a view tie expects the smaller digest",
+   "name": "a view tie expects the smaller digest and the other origin carries the view warning, not a divergence",
    "now": 10000000,
    "heads": {
     "a": {
@@ -9667,7 +10126,7 @@
    "retirements": {},
    "expected": {
     "version": 1,
-    "ok": false,
+    "ok": true,
     "freshSeconds": 60,
     "rows": [
      {
@@ -9687,8 +10146,6 @@
        "untracked": 3,
        "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
       },
-      "verdict": "ok",
-      "differs": [],
       "latency": {
        "publishMs": {
         "p50": null,
@@ -9729,7 +10186,9 @@
          "dutyPercent": null
         }
        }
-      }
+      },
+      "verdict": "ok",
+      "differs": []
      },
      {
       "originId": "b",
@@ -9748,10 +10207,6 @@
        "untracked": 3,
        "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
       },
-      "verdict": "diverged",
-      "differs": [
-       "view.digest"
-      ],
       "latency": {
        "publishMs": {
         "p50": null,
@@ -9792,7 +10247,9 @@
          "dutyPercent": null
         }
        }
-      }
+      },
+      "verdict": "ok",
+      "differs": []
      },
      {
       "originId": "c",
@@ -9805,8 +10262,6 @@
       "fresh": true,
       "settled": true,
       "view": null,
-      "verdict": "ok",
-      "differs": [],
       "latency": {
        "publishMs": {
         "p50": null,
@@ -9847,18 +10302,19 @@
          "dutyPercent": null
         }
        }
-      }
+      },
+      "verdict": "ok",
+      "differs": []
      }
     ],
-    "differing": [
+    "differing": [],
+    "warnings": [
      {
       "originId": "b",
-      "field": "view.digest",
-      "value": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-      "expected": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      "kind": "view",
+      "detail": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
      }
-    ],
-    "warnings": []
+    ]
    }
   },
   {
@@ -17792,7 +18248,7 @@
    }
   },
   {
-   "name": "a view that differs outside the pending buckets is diverged and a pending bucket is exempt",
+   "name": "a view that differs outside the pending buckets is a view warning and a pending bucket is exempt",
    "now": 10000000,
    "heads": {
     "a": {
@@ -18169,7 +18625,7 @@
    },
    "expected": {
     "version": 1,
-    "ok": false,
+    "ok": true,
     "freshSeconds": 60,
     "rows": [
      {
@@ -18281,10 +18737,8 @@
         }
        }
       },
-      "verdict": "diverged",
-      "differs": [
-       "view.digest"
-      ],
+      "verdict": "ok",
+      "differs": [],
       "basis": "checkpoint",
       "checkpointSeconds": 2
      },
@@ -18346,15 +18800,14 @@
       "checkpointSeconds": 2
      }
     ],
-    "differing": [
+    "differing": [],
+    "warnings": [
      {
       "originId": "b",
-      "field": "view.digest",
-      "value": "#150=15a7",
-      "expected": "#150=0000"
+      "kind": "view",
+      "detail": "#150=15a7"
      }
-    ],
-    "warnings": []
+    ]
    }
   },
   {
@@ -21376,6 +21829,563 @@
       "detail": "dddddddddddd"
      }
     ]
+   }
+  },
+  {
+   "name": "a view checkpoint older than 60 s does not make an origin lagging: the view is not part of the verdict",
+   "now": 10000000,
+   "heads": {
+    "a": {
+     "segment": 0,
+     "bytes": 400
+    }
+   },
+   "attestations": {
+    "a": {
+     "version": 1,
+     "originId": "a",
+     "groupId": "g1",
+     "platform": "linux",
+     "wallMs": 9998000,
+     "hlc": "0000009998000-000000-a",
+     "sync": true,
+     "code": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+     "cursors": {
+      "a": {
+       "segment": 0,
+       "bytes": 400
+      }
+     },
+     "files": 8,
+     "manifest": "beb81500797d3f42eada1fa756e0164f79d37709630d6a20d0076d7f55ecd26a",
+     "head": {
+      "ref": "refs/heads/main",
+      "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     },
+     "indexTree": "cccccccccccccccccccccccccccccccccccccccc",
+     "view": null,
+     "queue": {
+      "incoming": 0
+     },
+     "latency": {
+      "publishMs": {
+       "p50": 120,
+       "p95": 340
+      },
+      "applyMs": {
+       "p50": 80,
+       "p95": 210
+      },
+      "samples": {
+       "publish": 12,
+       "apply": 30
+      },
+      "tiers": {
+       "hot": {
+        "passes": 0,
+        "lastMs": null,
+        "dutyPercent": null
+       },
+       "sweep": {
+        "passes": 12,
+        "lastMs": 410,
+        "dutyPercent": 9.1
+       },
+       "file": {
+        "passes": 0,
+        "lastMs": null,
+        "dutyPercent": null
+       },
+       "walk": {
+        "passes": 1,
+        "lastMs": 41800,
+        "dutyPercent": 5.0
+       },
+       "view": {
+        "passes": 0,
+        "lastMs": null,
+        "dutyPercent": null
+       }
+      }
+     },
+     "guards": null,
+     "checkpoints": {
+      "manifest": {
+       "cursors": {
+        "a": {
+         "segment": 0,
+         "bytes": 400
+        }
+       },
+       "wallMs": 9998000,
+       "files": 8,
+       "manifest": "beb81500797d3f42eada1fa756e0164f79d37709630d6a20d0076d7f55ecd26a",
+       "buckets": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000030ab80100000000000000000000000053af0000000000000000000000000000fbc40000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000473f000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000834e00000000000000000000000000000000000000000000000000000000000000000000000000000000000046a20000000000002f0b0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "git": {
+       "cursors": {
+        "a": {
+         "segment": 0,
+         "bytes": 400
+        }
+       },
+       "wallMs": 9998000,
+       "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "indexTree": "cccccccccccccccccccccccccccccccccccccccc"
+      },
+      "view": {
+       "cursors": {
+        "a": {
+         "segment": 0,
+         "bytes": 400
+        }
+       },
+       "wallMs": 9998000,
+       "digest": "61f29329ffd9e9b08373b3916bad2e8385163237b233c3d7e6cb09037774118b",
+       "buckets": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000061f2000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+       "pending": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+     }
+    },
+    "b": {
+     "version": 1,
+     "originId": "b",
+     "groupId": "g1",
+     "platform": "linux",
+     "wallMs": 9998000,
+     "hlc": "0000009998000-000000-b",
+     "sync": true,
+     "code": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+     "cursors": {
+      "a": {
+       "segment": 0,
+       "bytes": 200
+      }
+     },
+     "files": 6,
+     "manifest": "ee1deed6ecd1147f32c93f1dd99e28df023a4604cb32cf11c325cff8982fc598",
+     "head": {
+      "ref": "refs/heads/main",
+      "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     },
+     "indexTree": "cccccccccccccccccccccccccccccccccccccccc",
+     "view": null,
+     "queue": {
+      "incoming": 0
+     },
+     "latency": {
+      "publishMs": {
+       "p50": 120,
+       "p95": 340
+      },
+      "applyMs": {
+       "p50": 80,
+       "p95": 210
+      },
+      "samples": {
+       "publish": 12,
+       "apply": 30
+      },
+      "tiers": {
+       "hot": {
+        "passes": 0,
+        "lastMs": null,
+        "dutyPercent": null
+       },
+       "sweep": {
+        "passes": 12,
+        "lastMs": 410,
+        "dutyPercent": 9.1
+       },
+       "file": {
+        "passes": 0,
+        "lastMs": null,
+        "dutyPercent": null
+       },
+       "walk": {
+        "passes": 1,
+        "lastMs": 41800,
+        "dutyPercent": 5.0
+       },
+       "view": {
+        "passes": 0,
+        "lastMs": null,
+        "dutyPercent": null
+       }
+      }
+     },
+     "guards": null,
+     "checkpoints": {
+      "manifest": {
+       "cursors": {
+        "a": {
+         "segment": 0,
+         "bytes": 200
+        }
+       },
+       "wallMs": 9998000,
+       "files": 6,
+       "manifest": "ee1deed6ecd1147f32c93f1dd99e28df023a4604cb32cf11c325cff8982fc598",
+       "buckets": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000b80100000000000000000000000000000000000000000000000000000000fbc40000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000473f000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000834e00000000000000000000000000000000000000000000000000000000000000000000000000000000000046a20000000000002f0b0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "git": {
+       "cursors": {
+        "a": {
+         "segment": 0,
+         "bytes": 200
+        }
+       },
+       "wallMs": 9998000,
+       "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "indexTree": "cccccccccccccccccccccccccccccccccccccccc"
+      },
+      "view": {
+       "cursors": {
+        "a": {
+         "segment": 0,
+         "bytes": 200
+        }
+       },
+       "wallMs": 9998000,
+       "digest": "61f29329ffd9e9b08373b3916bad2e8385163237b233c3d7e6cb09037774118b",
+       "buckets": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000061f2000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+       "pending": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+     }
+    },
+    "c": {
+     "version": 1,
+     "originId": "c",
+     "groupId": "g1",
+     "platform": "linux",
+     "wallMs": 9998000,
+     "hlc": "0000009998000-000000-c",
+     "sync": true,
+     "code": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+     "cursors": {
+      "a": {
+       "segment": 0,
+       "bytes": 300
+      }
+     },
+     "files": 7,
+     "manifest": "bdb2e99250fc11a82d1162b2b36411e808f5ea20c31ed20b494db42814662071",
+     "head": {
+      "ref": "refs/heads/main",
+      "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     },
+     "indexTree": "cccccccccccccccccccccccccccccccccccccccc",
+     "view": null,
+     "queue": {
+      "incoming": 0
+     },
+     "latency": {
+      "publishMs": {
+       "p50": 120,
+       "p95": 340
+      },
+      "applyMs": {
+       "p50": 80,
+       "p95": 210
+      },
+      "samples": {
+       "publish": 12,
+       "apply": 30
+      },
+      "tiers": {
+       "hot": {
+        "passes": 0,
+        "lastMs": null,
+        "dutyPercent": null
+       },
+       "sweep": {
+        "passes": 12,
+        "lastMs": 410,
+        "dutyPercent": 9.1
+       },
+       "file": {
+        "passes": 0,
+        "lastMs": null,
+        "dutyPercent": null
+       },
+       "walk": {
+        "passes": 1,
+        "lastMs": 41800,
+        "dutyPercent": 5.0
+       },
+       "view": {
+        "passes": 0,
+        "lastMs": null,
+        "dutyPercent": null
+       }
+      }
+     },
+     "guards": null,
+     "checkpoints": {
+      "manifest": {
+       "cursors": {
+        "a": {
+         "segment": 0,
+         "bytes": 300
+        }
+       },
+       "wallMs": 9998000,
+       "files": 7,
+       "manifest": "bdb2e99250fc11a82d1162b2b36411e808f5ea20c31ed20b494db42814662071",
+       "buckets": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000b80100000000000000000000000053af0000000000000000000000000000fbc40000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000473f000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000834e00000000000000000000000000000000000000000000000000000000000000000000000000000000000046a20000000000002f0b0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "git": {
+       "cursors": {
+        "a": {
+         "segment": 0,
+         "bytes": 300
+        }
+       },
+       "wallMs": 9998000,
+       "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "indexTree": "cccccccccccccccccccccccccccccccccccccccc"
+      },
+      "view": {
+       "cursors": {
+        "a": {
+         "segment": 0,
+         "bytes": 300
+        }
+       },
+       "wallMs": 9880000,
+       "digest": "61f29329ffd9e9b08373b3916bad2e8385163237b233c3d7e6cb09037774118b",
+       "buckets": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000061f2000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+       "pending": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+     }
+    }
+   },
+   "retirements": {},
+   "windows": {
+    "a": {
+     "from": {
+      "segment": 0,
+      "bytes": 0
+     },
+     "to": {
+      "segment": 0,
+      "bytes": 400
+     },
+     "events": [
+      {
+       "end": {
+        "segment": 0,
+        "bytes": 100
+       },
+       "path": "src/one.txt",
+       "ms": 9995000
+      },
+      {
+       "end": {
+        "segment": 0,
+        "bytes": 200
+       },
+       "path": "src/two.txt",
+       "ms": 9995000
+      },
+      {
+       "end": {
+        "segment": 0,
+        "bytes": 300
+       },
+       "path": "docs/three.md",
+       "ms": 9995000
+      },
+      {
+       "end": {
+        "segment": 0,
+        "bytes": 400
+       },
+       "path": "lib/four.ts",
+       "ms": 9995000
+      }
+     ]
+    }
+   },
+   "expected": {
+    "version": 1,
+    "ok": true,
+    "freshSeconds": 60,
+    "rows": [
+     {
+      "originId": "a",
+      "platform": "linux",
+      "sync": true,
+      "ageSeconds": 2,
+      "behindOrigins": 0,
+      "incoming": 0,
+      "code": "dddddddddddd",
+      "fresh": true,
+      "settled": true,
+      "view": null,
+      "latency": {
+       "publishMs": {
+        "p50": 120,
+        "p95": 340
+       },
+       "applyMs": {
+        "p50": 80,
+        "p95": 210
+       },
+       "samples": {
+        "publish": 12,
+        "apply": 30
+       },
+       "tiers": {
+        "hot": {
+         "passes": 0,
+         "lastMs": null,
+         "dutyPercent": null
+        },
+        "sweep": {
+         "passes": 12,
+         "lastMs": 410,
+         "dutyPercent": 9.1
+        },
+        "file": {
+         "passes": 0,
+         "lastMs": null,
+         "dutyPercent": null
+        },
+        "walk": {
+         "passes": 1,
+         "lastMs": 41800,
+         "dutyPercent": 5.0
+        },
+        "view": {
+         "passes": 0,
+         "lastMs": null,
+         "dutyPercent": null
+        }
+       }
+      },
+      "verdict": "ok",
+      "differs": [],
+      "basis": "checkpoint",
+      "checkpointSeconds": 2
+     },
+     {
+      "originId": "b",
+      "platform": "linux",
+      "sync": true,
+      "ageSeconds": 2,
+      "behindOrigins": 1,
+      "incoming": 0,
+      "code": "dddddddddddd",
+      "fresh": true,
+      "settled": true,
+      "view": null,
+      "latency": {
+       "publishMs": {
+        "p50": 120,
+        "p95": 340
+       },
+       "applyMs": {
+        "p50": 80,
+        "p95": 210
+       },
+       "samples": {
+        "publish": 12,
+        "apply": 30
+       },
+       "tiers": {
+        "hot": {
+         "passes": 0,
+         "lastMs": null,
+         "dutyPercent": null
+        },
+        "sweep": {
+         "passes": 12,
+         "lastMs": 410,
+         "dutyPercent": 9.1
+        },
+        "file": {
+         "passes": 0,
+         "lastMs": null,
+         "dutyPercent": null
+        },
+        "walk": {
+         "passes": 1,
+         "lastMs": 41800,
+         "dutyPercent": 5.0
+        },
+        "view": {
+         "passes": 0,
+         "lastMs": null,
+         "dutyPercent": null
+        }
+       }
+      },
+      "verdict": "ok",
+      "differs": [],
+      "basis": "checkpoint",
+      "checkpointSeconds": 2
+     },
+     {
+      "originId": "c",
+      "platform": "linux",
+      "sync": true,
+      "ageSeconds": 2,
+      "behindOrigins": 1,
+      "incoming": 0,
+      "code": "dddddddddddd",
+      "fresh": true,
+      "settled": true,
+      "view": null,
+      "latency": {
+       "publishMs": {
+        "p50": 120,
+        "p95": 340
+       },
+       "applyMs": {
+        "p50": 80,
+        "p95": 210
+       },
+       "samples": {
+        "publish": 12,
+        "apply": 30
+       },
+       "tiers": {
+        "hot": {
+         "passes": 0,
+         "lastMs": null,
+         "dutyPercent": null
+        },
+        "sweep": {
+         "passes": 12,
+         "lastMs": 410,
+         "dutyPercent": 9.1
+        },
+        "file": {
+         "passes": 0,
+         "lastMs": null,
+         "dutyPercent": null
+        },
+        "walk": {
+         "passes": 1,
+         "lastMs": 41800,
+         "dutyPercent": 5.0
+        },
+        "view": {
+         "passes": 0,
+         "lastMs": null,
+         "dutyPercent": null
+        }
+       }
+      },
+      "verdict": "ok",
+      "differs": [],
+      "basis": "checkpoint",
+      "checkpointSeconds": 2
+     }
+    ],
+    "differing": [],
+    "warnings": []
    }
   }
  ]

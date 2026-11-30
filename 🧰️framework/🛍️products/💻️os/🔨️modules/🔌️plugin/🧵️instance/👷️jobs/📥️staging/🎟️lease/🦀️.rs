@@ -1,14 +1,6 @@
 //! 🫛️ Staged slice of the `lease` band of the mounted artifact instance: its `instance-jobs` members (WP6 step S0 of the instance family).
-use semio_plugin_decl_app::ArtifactApp;
-use semio_plugin_store_lifecycle::store_lifecycle::ArtifactOwnedDisposer;
-use pack::snapshot::ArtifactPack;
-use semio_plugin_decl_emission::Emit;
-use semio_framework::FaultFrom;
-use std::future::Future;
 use std::mem::ManuallyDrop;
 use store::{MemberFactory, Mutation, SpaceMember};
-use protocol::OpText;
-use semio_plugin_reactor_app::PluginApp;
 use semio_plugin_operation::ToolCancellationLease;
 use semio_ui_contract::*;
 

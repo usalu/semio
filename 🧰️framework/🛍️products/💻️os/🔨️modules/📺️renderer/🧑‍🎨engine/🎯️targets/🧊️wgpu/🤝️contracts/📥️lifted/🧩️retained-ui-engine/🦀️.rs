@@ -102,6 +102,19 @@ pub fn set_ui_engine_driver(driver: semio_ui_wgpu_layout::chrome::UiDriverChrome
     }
 }
 
+/// ⏳️ Whether `key` names one operation's progress group, `framework.operation.<16 hex>` — the Rust twin of `OPERATION_PROGRESS_GROUP_KEY` (`🧱️elements/🗣️Interpreter/🧷️interpreter-context/🟦️.ts`).
+pub fn is_operation_progress_group_key(key: &str) -> bool {
+    key.strip_prefix("framework.operation.").is_some_and(|id| id.len() == 16 && id.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte)))
+}
+
+/// ⏳️ Hands the installed retained UI engine the user's operation reveal delay in milliseconds: an operation's progress group stays out of the arena until it has been present that long, and `0` reveals every operation at once. The engine exists once its locale is resolved, which every preference load follows.
+pub fn set_ui_engine_operation_reveal_delay(delay_ms: u32) {
+    let mut engine = UI_ENGINE.0.borrow();
+    if let Some(ui) = engine.as_mut() {
+        ui.set_operation_reveal_grace(delay_ms, is_operation_progress_group_key);
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct UiDocumentCloseOwner {
     pub window_id: SurfaceId,

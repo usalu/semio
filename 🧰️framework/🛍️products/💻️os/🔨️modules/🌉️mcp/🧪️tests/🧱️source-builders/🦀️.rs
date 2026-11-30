@@ -164,7 +164,7 @@ pub(crate) fn cad_actions() -> Vec<ActionDefinition> {
             number_arg("sz", "Scale Z", "Skalierung Z"),
         ]),
         action("applyTransformation", "Apply Transformation", "Transformation anwenden", ActionKind::Mutation).use_when(["apply a transformation", "eine transformation anwenden"]),
-        action("importCadFile", "Import CAD File", "CAD-Datei importieren", ActionKind::Mutation).use_when(["import a cad file", "eine cad-datei importieren"]),
+        action("importCadFile", "Import CAD File Content", "CAD-Dateiinhalt importieren", ActionKind::Mutation).use_when(["import a cad file", "eine cad-datei importieren"]),
         action("patchCadPlayReference", "Patch Play Reference", "Play-Referenz anpassen", ActionKind::Mutation),
         action("engagementSubmit", "Submit Engagement", "Eingabe abschließen", ActionKind::Mutation).input_event(),
         action("focusModelDefinition", "Focus Model Definition", "Modelldefinition fokussieren", ActionKind::Mutation).use_when(["focus a model definition", "eine modelldefinition fokussieren"]).with_args([ActionArgDef::select(
@@ -207,7 +207,7 @@ pub(crate) fn cad_actions() -> Vec<ActionDefinition> {
             vec![ActionArgOption::new("step", LocalizedLabel::native("STEP", "STEP")), ActionArgOption::new("obj", LocalizedLabel::native("OBJ", "OBJ")), ActionArgOption::new("stl", LocalizedLabel::native("STL", "STL"))],
         )
         .required()]),
-        action("loadRawRequest", "Load Raw Request", "Rohdaten laden", ActionKind::Shell),
+        action("loadRawRequest", "Import CAD File", "CAD-Datei importieren", ActionKind::Shell),
     ]
 }
 

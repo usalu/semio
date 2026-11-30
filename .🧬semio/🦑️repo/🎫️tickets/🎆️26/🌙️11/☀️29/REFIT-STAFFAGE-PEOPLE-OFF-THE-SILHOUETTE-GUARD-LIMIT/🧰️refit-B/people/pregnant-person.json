@@ -138,5 +138,19 @@
         "hand-r"
       ]
     ]
+  },
+  "notes": {
+    "50": {
+      "silhouette": {
+        "en": "Drawn as the body solids themselves, the same solid in the three views: forearms and cuffs, the hair, hands, heels of the hand and thumbs, the neck, the sleeves, the collar. Added as shapes of their own, because the body has them and no shape drew them: hands, heels of the hand and thumbs, the fingers. The pieces an earlier round had stacked beside these shapes are gone. Left out, because the shapes above take their place or their pen width covered a gap of the body: the edge line of the collar.",
+        "de": "Als die Körper selbst gezeichnet, derselbe Körper in den drei Ansichten: Unterarme und Bündchen, das Haar, Hände, Handballen und Daumen, der Hals, die Ärmel, der Kragen. Als eigene Formen ergänzt, weil der Körper sie hat und keine Form sie zeichnete: Hände, Handballen und Daumen, die Finger. Die Stücke, die eine frühere Runde neben diese Formen gelegt hatte, entfallen. Entfallen, weil die Formen oben an ihre Stelle treten oder ihre Strichbreite einen Spalt des Körpers überdeckte: die Kantenlinie des Kragens."
+      }
+    },
+    "100": {
+      "silhouette": {
+        "en": "Drawn as the body solids themselves, the same solid in the three views: hands, heels of the hand and thumbs, the thighs. Added as shapes of their own, because the body has them and no shape drew them: hands, heels of the hand and thumbs.",
+        "de": "Als die Körper selbst gezeichnet, derselbe Körper in den drei Ansichten: Hände, Handballen und Daumen, die Oberschenkel. Als eigene Formen ergänzt, weil der Körper sie hat und keine Form sie zeichnete: Hände, Handballen und Daumen."
+      }
+    }
   }
 }

@@ -11,7 +11,7 @@ import { analyticOptionsOf } from "../🏭️prepare/🟦️.ts";
 import type { SpatialRequest } from "../🟦️.ts";
 
 /** ⚙️ What a 3D download is made of: the analytic settings of the request, the representation (FBX only), and the pose (GLB) or the clip (FBX) or either (model JSON). */
-export type SpatialExportOptions = Pick<SpatialRequest, "scale" | "view" | "environment" | "thermalQuantity" | "forceQuantity" | "range" | "theme"> & { readonly pose?: Slug; readonly clip?: Slug };
+export type SpatialExportOptions = Pick<SpatialRequest, "style" | "styling" | "scale" | "view" | "environment" | "thermalQuantity" | "forceQuantity" | "range" | "theme"> & { readonly pose?: Slug; readonly clip?: Slug };
 
 /** 📦️ A finished 3D download. */
 export type SpatialExport = { readonly bytes: Uint8Array; readonly filename: string; readonly mime: string; readonly notes: readonly Text[]; readonly representation: View | "all" };
@@ -45,7 +45,7 @@ export async function exportSpatial(asset: Asset, format: SpatialExportFormat, o
   const refusal = spatialRefusal(asset, format);
   if (refusal !== null) throw refusal;
   const analytic = analyticOptionsOf(options);
-  const done = (bytes: Uint8Array, what: { readonly pose?: Slug; readonly clip?: Slug }, representation: View | "all", notes: readonly Text[] = []): SpatialExport => ({ bytes, filename: spatialFilename(asset, format, what, options.scale, options.view), mime: SPATIAL_MIME[format], notes, representation });
+  const done = (bytes: Uint8Array, what: { readonly pose?: Slug; readonly clip?: Slug }, representation: View | "all", notes: readonly Text[] = []): SpatialExport => ({ bytes, filename: spatialFilename(asset, format, what, options.scale, options.view, options.style), mime: SPATIAL_MIME[format], notes, representation });
   if (format === "glb") {
     if (options.pose === undefined) throw new ModelRequestError("glb-needs-pose");
     return done(await writeGlb(asset, { ...analytic, pose: options.pose }, control), { pose: options.pose }, "all");

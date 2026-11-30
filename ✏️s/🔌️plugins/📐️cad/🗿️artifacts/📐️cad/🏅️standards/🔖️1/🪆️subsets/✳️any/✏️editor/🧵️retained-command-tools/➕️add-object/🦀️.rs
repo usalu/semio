@@ -31,21 +31,21 @@ type Output = Emit<CadMutation, CadConfigMutation>;
 type Parent = RetainedCloneSource<CadSnapshot, SnapshotRead<CadSnapshot>>;
 type Command = add_object::AddObject;
 const PARENT_SOURCE: usize = 0x434144;
-static REFERENCE: PaneReference = PaneReference;
+pub(super) static REFERENCE: PaneReference = PaneReference;
 
-fn invalid() -> ValueError {
+pub(super) fn invalid() -> ValueError {
     ValueError::invariant("CAD add-object requires the original command and its current pane Model source")
 }
 
-fn quote(copy_bytes: usize, capacity_bytes: usize) -> RetirementDemand {
+pub(super) fn quote(copy_bytes: usize, capacity_bytes: usize) -> RetirementDemand {
     RetirementDemand { copy_bytes, capacity_bytes, depth: 1, ..Default::default() }
 }
 
-fn receipt(demand: RetirementDemand) -> RetainedCloneProgress {
+pub(super) fn receipt(demand: RetirementDemand) -> RetainedCloneProgress {
     RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, retained_capacity_bytes: demand.capacity_bytes, ..Default::default() }
 }
 
-struct PaneReference;
+pub(super) struct PaneReference;
 impl ChildReadReferenceLenderV1 for PaneReference {
     fn demand(&self, _: usize) -> RetirementDemand {
         quote(2 * size_of::<RetainedWorkOutcome<ChildReadReferenceAdvance<'static>>>(), 0)

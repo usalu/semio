@@ -1,0 +1,1207 @@
+{
+  "$schema": "../../../🧬️schema/🎭️style/🔣️.json",
+  "version": "semio.staffage-style/v1",
+  "rendition": {
+    "asset": "sample-figure",
+    "style": "goofy",
+    "provenance": {
+      "author": "Semio staffage test fixture",
+      "method": "handcrafted",
+      "created": "2026-11-29",
+      "notes": {
+        "en": "Fixture: the shapes of the sample figure with swatches; not catalog content.",
+        "de": "Fixture: die Formen der Beispielfigur mit Farbflächen; kein Katalogcontent."
+      }
+    },
+    "representations": {
+      "50": {
+        "status": "authored",
+        "denominator": 50,
+        "validRange": {
+          "minDenominator": 20,
+          "maxDenominator": 75
+        },
+        "geometry": {
+          "elevation": [
+            {
+              "id": "head",
+              "bone": "head",
+              "role": "body",
+              "z": 5,
+              "filled": true,
+              "tone": 0.85,
+              "kind": "ellipse",
+              "cx": 0.1,
+              "cy": 0,
+              "rx": 0.1164,
+              "ry": 0.09215,
+              "region": "head",
+              "material": "skin",
+              "swatch": "skin"
+            },
+            {
+              "id": "neck",
+              "bone": "head",
+              "role": "body",
+              "z": 4,
+              "filled": true,
+              "tone": 0.85,
+              "kind": "capsule",
+              "x0": -0.06,
+              "y0": 0,
+              "x1": 0.06,
+              "y1": 0,
+              "r0": 0.0485,
+              "r1": 0.0485,
+              "region": "head",
+              "material": "skin",
+              "swatch": "skin"
+            },
+            {
+              "id": "torso",
+              "bone": "torso",
+              "role": "body",
+              "z": 3,
+              "filled": true,
+              "tone": 0.45,
+              "kind": "capsule",
+              "x0": 0,
+              "y0": 0,
+              "x1": 0.45,
+              "y1": 0,
+              "r0": 0.1261,
+              "r1": 0.1552,
+              "region": "torso",
+              "material": "cotton-clothing",
+              "hatch": "cloth",
+              "swatch": "cloth"
+            },
+            {
+              "id": "pelvis",
+              "bone": "pelvis",
+              "role": "body",
+              "z": 3,
+              "filled": true,
+              "tone": 0.3,
+              "kind": "capsule",
+              "x0": 0,
+              "y0": 0,
+              "x1": 0.1,
+              "y1": 0,
+              "r0": 0.1358,
+              "r1": 0.1358,
+              "region": "torso",
+              "material": "cotton-clothing",
+              "swatch": "cloth"
+            },
+            {
+              "id": "arm-l",
+              "bone": "arm-l",
+              "role": "body",
+              "z": 0.5,
+              "filled": true,
+              "tone": 0.5,
+              "kind": "capsule",
+              "x0": 0,
+              "y0": 0,
+              "x1": 0.6,
+              "y1": 0,
+              "r0": 0.04365,
+              "r1": 0.03395,
+              "region": "arms",
+              "material": "cotton-clothing",
+              "swatch": "skin"
+            },
+            {
+              "id": "thigh-l",
+              "bone": "thigh-l",
+              "role": "body",
+              "z": 1,
+              "filled": true,
+              "tone": 0.3,
+              "kind": "capsule",
+              "x0": 0,
+              "y0": 0,
+              "x1": 0.45,
+              "y1": 0,
+              "r0": 0.08245,
+              "r1": 0.06305,
+              "region": "legs",
+              "material": "cotton-clothing",
+              "swatch": "cloth"
+            },
+            {
+              "id": "shank-l",
+              "bone": "shank-l",
+              "role": "body",
+              "z": 1,
+              "filled": true,
+              "tone": 0.3,
+              "kind": "capsule",
+              "x0": 0,
+              "y0": 0,
+              "x1": 0.43,
+              "y1": 0,
+              "r0": 0.0582,
+              "r1": 0.0388,
+              "region": "legs",
+              "material": "cotton-clothing",
+              "swatch": "cloth"
+            },
+            {
+              "id": "foot-l",
+              "bone": "foot-l",
+              "role": "body",
+              "z": 1,
+              "filled": true,
+              "tone": 0.15,
+              "kind": "rect",
+              "x": -0.06,
+              "y": -0.08,
+              "w": 0.27,
+              "h": 0.07,
+              "r": 0.02,
+              "region": "feet",
+              "material": "leather-shoe",
+              "swatch": "cloth"
+            },
+            {
+              "id": "arm-r",
+              "bone": "arm-r",
+              "role": "body",
+              "z": 6,
+              "filled": true,
+              "tone": 0.5,
+              "kind": "capsule",
+              "x0": 0,
+              "y0": 0,
+              "x1": 0.6,
+              "y1": 0,
+              "r0": 0.04365,
+              "r1": 0.03395,
+              "region": "arms",
+              "material": "cotton-clothing",
+              "swatch": "skin"
+            },
+            {
+              "id": "thigh-r",
+              "bone": "thigh-r",
+              "role": "body",
+              "z": 2,
+              "filled": true,
+              "tone": 0.3,
+              "kind": "capsule",
+              "x0": 0,
+              "y0": 0,
+              "x1": 0.45,
+              "y1": 0,
+              "r0": 0.08245,
+              "r1": 0.06305,
+              "region": "legs",
+              "material": "cotton-clothing",
+              "swatch": "cloth"
+            },
+            {
+              "id": "shank-r",
+              "bone": "shank-r",
+              "role": "body",
+              "z": 2,
+              "filled": true,
+              "tone": 0.3,
+              "kind": "capsule",
+              "x0": 0,
+              "y0": 0,
+              "x1": 0.43,
+              "y1": 0,
+              "r0": 0.0582,
+              "r1": 0.0388,
+              "region": "legs",
+              "material": "cotton-clothing",
+              "swatch": "cloth"
+            },
+            {
+              "id": "foot-r",
+              "bone": "foot-r",
+              "role": "body",
+              "z": 2,
+              "filled": true,
+              "tone": 0.15,
+              "kind": "rect",
+              "x": -0.06,
+              "y": -0.08,
+              "w": 0.27,
+              "h": 0.07,
+              "r": 0.02,
+              "region": "feet",
+              "material": "leather-shoe",
+              "swatch": "cloth"
+            }
+          ],
+          "front": [
+            {
+              "id": "head",
+              "bone": "head",
+              "role": "body",
+              "z": 5,
+              "filled": true,
+              "tone": 0.85,
+              "region": "head",
+              "material": "skin",
+              "kind": "ellipse",
+              "cx": 0,
+              "cy": 0.65,
+              "rx": 0.085,
+              "ry": 0.115,
+              "swatch": "skin"
+            },
+            {
+              "id": "neck",
+              "bone": "head",
+              "role": "body",
+              "z": 4,
+              "filled": true,
+              "tone": 0.85,
+              "region": "head",
+              "material": "skin",
+              "kind": "capsule",
+              "x0": 0,
+              "y0": 0.53,
+              "x1": 0,
+              "y1": 0.58,
+              "r0": 0.05,
+              "r1": 0.05,
+              "swatch": "skin"
+            },
+            {
+              "id": "torso",
+              "bone": "torso",
+              "role": "body",
+              "z": 3,
+              "filled": true,
+              "tone": 0.45,
+              "region": "torso",
+              "material": "cotton-clothing",
+              "hatch": "cloth",
+              "kind": "rect",
+              "x": -0.19,
+              "y": 0.1,
+              "w": 0.38,
+              "h": 0.45,
+              "r": 0.03,
+              "followTip": true,
+              "swatch": "cloth"
+            },
+            {
+              "id": "pelvis",
+              "bone": "pelvis",
+              "role": "body",
+              "z": 3,
+              "filled": true,
+              "tone": 0.3,
+              "region": "torso",
+              "material": "cotton-clothing",
+              "kind": "rect",
+              "x": -0.17,
+              "y": -0.14,
+              "w": 0.34,
+              "h": 0.24,
+              "r": 0.04,
+              "swatch": "cloth"
+            },
+            {
+              "id": "arm-l",
+              "bone": "arm-l",
+              "role": "body",
+              "z": 0.5,
+              "filled": true,
+              "tone": 0.5,
+              "region": "arms",
+              "material": "cotton-clothing",
+              "kind": "rect",
+              "x": 0.18,
+              "y": -0.08,
+              "w": 0.09,
+              "h": 0.6,
+              "r": 0.02,
+              "followTip": true,
+              "swatch": "skin"
+            },
+            {
+              "id": "thigh-l",
+              "bone": "thigh-l",
+              "role": "body",
+              "z": 1,
+              "filled": true,
+              "tone": 0.3,
+              "region": "legs",
+              "material": "cotton-clothing",
+              "kind": "rect",
+              "x": 0.02,
+              "y": -0.45,
+              "w": 0.16,
+              "h": 0.45,
+              "r": 0.03,
+              "followTip": true,
+              "swatch": "cloth"
+            },
+            {
+              "id": "shank-l",
+              "bone": "shank-l",
+              "role": "body",
+              "z": 1,
+              "filled": true,
+              "tone": 0.3,
+              "region": "legs",
+              "material": "cotton-clothing",
+              "kind": "rect",
+              "x": 0.03,
+              "y": -0.88,
+              "w": 0.12,
+              "h": 0.43,
+              "r": 0.02,
+              "followTip": true,
+              "swatch": "cloth"
+            },
+            {
+              "id": "foot-l",
+              "bone": "foot-l",
+              "role": "body",
+              "z": 1,
+              "filled": true,
+              "tone": 0.15,
+              "region": "feet",
+              "material": "leather-shoe",
+              "kind": "rect",
+              "x": 0.02,
+              "y": -0.96,
+              "w": 0.11,
+              "h": 0.08,
+              "r": 0.02,
+              "swatch": "cloth"
+            },
+            {
+              "id": "arm-r",
+              "bone": "arm-r",
+              "role": "body",
+              "z": 6,
+              "filled": true,
+              "tone": 0.5,
+              "region": "arms",
+              "material": "cotton-clothing",
+              "kind": "rect",
+              "x": -0.27,
+              "y": -0.08,
+              "w": 0.09,
+              "h": 0.6,
+              "r": 0.02,
+              "followTip": true,
+              "swatch": "skin"
+            },
+            {
+              "id": "thigh-r",
+              "bone": "thigh-r",
+              "role": "body",
+              "z": 2,
+              "filled": true,
+              "tone": 0.3,
+              "region": "legs",
+              "material": "cotton-clothing",
+              "kind": "rect",
+              "x": -0.18,
+              "y": -0.45,
+              "w": 0.16,
+              "h": 0.45,
+              "r": 0.03,
+              "followTip": true,
+              "swatch": "cloth"
+            },
+            {
+              "id": "shank-r",
+              "bone": "shank-r",
+              "role": "body",
+              "z": 2,
+              "filled": true,
+              "tone": 0.3,
+              "region": "legs",
+              "material": "cotton-clothing",
+              "kind": "rect",
+              "x": -0.15,
+              "y": -0.88,
+              "w": 0.12,
+              "h": 0.43,
+              "r": 0.02,
+              "followTip": true,
+              "swatch": "cloth"
+            },
+            {
+              "id": "foot-r",
+              "bone": "foot-r",
+              "role": "body",
+              "z": 2,
+              "filled": true,
+              "tone": 0.15,
+              "region": "feet",
+              "material": "leather-shoe",
+              "kind": "rect",
+              "x": -0.13,
+              "y": -0.96,
+              "w": 0.11,
+              "h": 0.08,
+              "r": 0.02,
+              "swatch": "cloth"
+            }
+          ],
+          "plan": [
+            {
+              "id": "arm-l",
+              "bone": "arm-l",
+              "role": "body",
+              "z": 0.5,
+              "filled": true,
+              "tone": 0.5,
+              "region": "arms",
+              "material": "cotton-clothing",
+              "kind": "capsule",
+              "x0": 0,
+              "y0": 0.225,
+              "x1": 0,
+              "y1": 0.225,
+              "r0": 0.045,
+              "r1": 0.035,
+              "followTip": true,
+              "swatch": "skin"
+            },
+            {
+              "id": "thigh-l",
+              "bone": "thigh-l",
+              "role": "body",
+              "z": 1,
+              "filled": true,
+              "tone": 0.3,
+              "region": "legs",
+              "material": "cotton-clothing",
+              "kind": "capsule",
+              "x0": 0,
+              "y0": 0.09,
+              "x1": 0,
+              "y1": 0.09,
+              "r0": 0.085,
+              "r1": 0.065,
+              "followTip": true,
+              "swatch": "cloth"
+            },
+            {
+              "id": "shank-l",
+              "bone": "shank-l",
+              "role": "body",
+              "z": 1,
+              "filled": true,
+              "tone": 0.3,
+              "region": "legs",
+              "material": "cotton-clothing",
+              "kind": "capsule",
+              "x0": 0,
+              "y0": 0.09,
+              "x1": 0,
+              "y1": 0.09,
+              "r0": 0.06,
+              "r1": 0.04,
+              "followTip": true,
+              "swatch": "cloth"
+            },
+            {
+              "id": "foot-l",
+              "bone": "foot-l",
+              "role": "body",
+              "z": 1,
+              "filled": true,
+              "tone": 0.15,
+              "region": "feet",
+              "material": "leather-shoe",
+              "kind": "capsule",
+              "x0": -0.015,
+              "y0": 0.09,
+              "x1": 0.165,
+              "y1": 0.09,
+              "r0": 0.045,
+              "r1": 0.045,
+              "swatch": "cloth"
+            },
+            {
+              "id": "arm-r",
+              "bone": "arm-r",
+              "role": "body",
+              "z": 6,
+              "filled": true,
+              "tone": 0.5,
+              "region": "arms",
+              "material": "cotton-clothing",
+              "kind": "capsule",
+              "x0": 0,
+              "y0": -0.225,
+              "x1": 0,
+              "y1": -0.225,
+              "r0": 0.045,
+              "r1": 0.035,
+              "followTip": true,
+              "swatch": "skin"
+            },
+            {
+              "id": "thigh-r",
+              "bone": "thigh-r",
+              "role": "body",
+              "z": 2,
+              "filled": true,
+              "tone": 0.3,
+              "region": "legs",
+              "material": "cotton-clothing",
+              "kind": "capsule",
+              "x0": 0,
+              "y0": -0.09,
+              "x1": 0,
+              "y1": -0.09,
+              "r0": 0.085,
+              "r1": 0.065,
+              "followTip": true,
+              "swatch": "cloth"
+            },
+            {
+              "id": "shank-r",
+              "bone": "shank-r",
+              "role": "body",
+              "z": 2,
+              "filled": true,
+              "tone": 0.3,
+              "region": "legs",
+              "material": "cotton-clothing",
+              "kind": "capsule",
+              "x0": 0,
+              "y0": -0.09,
+              "x1": 0,
+              "y1": -0.09,
+              "r0": 0.06,
+              "r1": 0.04,
+              "followTip": true,
+              "swatch": "cloth"
+            },
+            {
+              "id": "foot-r",
+              "bone": "foot-r",
+              "role": "body",
+              "z": 2,
+              "filled": true,
+              "tone": 0.15,
+              "region": "feet",
+              "material": "leather-shoe",
+              "kind": "capsule",
+              "x0": -0.015,
+              "y0": -0.09,
+              "x1": 0.165,
+              "y1": -0.09,
+              "r0": 0.045,
+              "r1": 0.045,
+              "swatch": "cloth"
+            },
+            {
+              "id": "head",
+              "bone": "head",
+              "role": "body",
+              "z": 5,
+              "filled": true,
+              "tone": 0.85,
+              "region": "head",
+              "material": "skin",
+              "kind": "ellipse",
+              "cx": 0,
+              "cy": 0,
+              "rx": 0.095,
+              "ry": 0.085,
+              "swatch": "skin"
+            },
+            {
+              "id": "neck",
+              "bone": "head",
+              "role": "body",
+              "z": 4,
+              "filled": true,
+              "tone": 0.85,
+              "region": "head",
+              "material": "skin",
+              "kind": "ellipse",
+              "cx": 0,
+              "cy": 0,
+              "rx": 0.05,
+              "ry": 0.05,
+              "swatch": "skin"
+            },
+            {
+              "id": "torso",
+              "bone": "torso",
+              "role": "body",
+              "z": 3,
+              "filled": true,
+              "tone": 0.45,
+              "region": "torso",
+              "material": "cotton-clothing",
+              "hatch": "cloth",
+              "kind": "ellipse",
+              "cx": 0,
+              "cy": 0,
+              "rx": 0.15,
+              "ry": 0.19,
+              "swatch": "cloth"
+            },
+            {
+              "id": "pelvis",
+              "bone": "pelvis",
+              "role": "body",
+              "z": 3,
+              "filled": true,
+              "tone": 0.3,
+              "region": "torso",
+              "material": "cotton-clothing",
+              "kind": "ellipse",
+              "cx": 0,
+              "cy": 0,
+              "rx": 0.14,
+              "ry": 0.17,
+              "swatch": "cloth"
+            }
+          ]
+        },
+        "decisions": {
+          "essence": {
+            "en": "The sample figure in a flat palette.",
+            "de": "Die Beispielfigur in flacher Palette."
+          },
+          "proportions": {
+            "en": "Unchanged: the envelope stays at zero.",
+            "de": "Unverändert: die Hüllbox bleibt bei null."
+          },
+          "simplified": {
+            "en": "Nothing.",
+            "de": "Nichts."
+          },
+          "omitted": {
+            "en": "Nothing.",
+            "de": "Nichts."
+          }
+        }
+      }
+    },
+    "volumes": {
+      "50": {
+        "status": "authored",
+        "denominator": 50,
+        "body": [
+          {
+            "id": "head",
+            "kind": "ellipsoid",
+            "bone": "head",
+            "material": "skin",
+            "role": "body",
+            "tone": 0.85,
+            "radii": [
+              0.115,
+              0.095,
+              0.085
+            ],
+            "transform": {
+              "translation": [
+                0.1,
+                0,
+                0
+              ]
+            },
+            "swatch": "skin"
+          },
+          {
+            "id": "hair",
+            "kind": "revolve",
+            "bone": "head",
+            "material": "hair",
+            "role": "body",
+            "tone": 0.2,
+            "profile": [
+              [
+                0.1,
+                0.1007
+              ],
+              [
+                0.16095,
+                0.0872
+              ],
+              [
+                0.2056,
+                0.0504
+              ],
+              [
+                0.22005,
+                0.01749
+              ],
+              [
+                0.2219,
+                0
+              ]
+            ],
+            "axis": [
+              1,
+              0,
+              0
+            ],
+            "origin": [
+              0,
+              0,
+              0
+            ],
+            "lateralScale": 0.895,
+            "swatch": "ink"
+          },
+          {
+            "id": "neck",
+            "kind": "capsule",
+            "bone": "head",
+            "material": "skin",
+            "role": "body",
+            "tone": 0.85,
+            "p0": [
+              -0.06,
+              0,
+              0
+            ],
+            "p1": [
+              0.06,
+              0,
+              0
+            ],
+            "r0": 0.0485,
+            "r1": 0.0485,
+            "weights": [
+              {
+                "bone": "head",
+                "weight": 0.7
+              },
+              {
+                "bone": "torso",
+                "weight": 0.3
+              }
+            ],
+            "swatch": "skin"
+          },
+          {
+            "id": "nose",
+            "kind": "ellipsoid",
+            "bone": "head",
+            "material": "skin",
+            "role": "detail",
+            "tone": 0.85,
+            "radii": [
+              0.016,
+              0.01,
+              0.012
+            ],
+            "transform": {
+              "translation": [
+                0.1,
+                -0.092,
+                0
+              ]
+            },
+            "swatch": "skin"
+          },
+          {
+            "id": "torso",
+            "kind": "loft",
+            "bone": "torso",
+            "material": "cotton-clothing",
+            "role": "body",
+            "tone": 0.45,
+            "sections": [
+              {
+                "at": [
+                  0,
+                  0,
+                  0
+                ],
+                "rx": 0.16,
+                "ry": 0.1261,
+                "exponent": 2.4,
+                "rotation": [
+                  0,
+                  0.7071067811865476,
+                  0,
+                  0.7071067811865476
+                ]
+              },
+              {
+                "at": [
+                  0.22,
+                  0,
+                  0
+                ],
+                "rx": 0.18,
+                "ry": 0.14,
+                "exponent": 2.4,
+                "rotation": [
+                  0,
+                  0.7071067811865476,
+                  0,
+                  0.7071067811865476
+                ]
+              },
+              {
+                "at": [
+                  0.45,
+                  0,
+                  0
+                ],
+                "rx": 0.19,
+                "ry": 0.1552,
+                "exponent": 2.2,
+                "rotation": [
+                  0,
+                  0.7071067811865476,
+                  0,
+                  0.7071067811865476
+                ]
+              }
+            ],
+            "capStart": true,
+            "capEnd": true,
+            "swatch": "cloth"
+          },
+          {
+            "id": "buttons",
+            "kind": "ellipsoid",
+            "bone": "torso",
+            "material": "cotton-clothing",
+            "role": "detail",
+            "tone": 0.7,
+            "radii": [
+              0.008,
+              0.004,
+              0.008
+            ],
+            "transform": {
+              "translation": [
+                0.15,
+                -0.138,
+                0
+              ]
+            },
+            "repeat": {
+              "count": 3,
+              "translation": [
+                0.08,
+                0,
+                0
+              ]
+            },
+            "swatch": "cloth"
+          },
+          {
+            "id": "pelvis",
+            "kind": "ellipsoid",
+            "bone": "pelvis",
+            "material": "cotton-clothing",
+            "role": "body",
+            "tone": 0.3,
+            "radii": [
+              0.12,
+              0.1358,
+              0.17
+            ],
+            "transform": {
+              "translation": [
+                -0.02,
+                0,
+                0
+              ]
+            },
+            "swatch": "cloth"
+          },
+          {
+            "id": "arm-l",
+            "kind": "capsule",
+            "bone": "arm-l",
+            "material": "cotton-clothing",
+            "role": "body",
+            "tone": 0.5,
+            "p0": [
+              0,
+              0,
+              0.225
+            ],
+            "p1": [
+              0.6,
+              0,
+              0.225
+            ],
+            "r0": 0.04365,
+            "r1": 0.03395,
+            "swatch": "cloth"
+          },
+          {
+            "id": "thigh-l",
+            "kind": "capsule",
+            "bone": "thigh-l",
+            "material": "cotton-clothing",
+            "role": "body",
+            "tone": 0.3,
+            "p0": [
+              0,
+              0,
+              0.09
+            ],
+            "p1": [
+              0.45,
+              0,
+              0.09
+            ],
+            "r0": 0.08245,
+            "r1": 0.06305,
+            "swatch": "cloth"
+          },
+          {
+            "id": "shank-l",
+            "kind": "capsule",
+            "bone": "shank-l",
+            "material": "cotton-clothing",
+            "role": "body",
+            "tone": 0.3,
+            "p0": [
+              0,
+              0,
+              0.09
+            ],
+            "p1": [
+              0.43,
+              0,
+              0.09
+            ],
+            "r0": 0.0582,
+            "r1": 0.0388,
+            "swatch": "cloth"
+          },
+          {
+            "id": "shoe-l",
+            "kind": "extrude",
+            "bone": "foot-l",
+            "material": "leather-shoe",
+            "role": "body",
+            "tone": 0.15,
+            "profile": [
+              [
+                -0.06,
+                -0.065
+              ],
+              [
+                0.2,
+                -0.065
+              ],
+              [
+                0.21,
+                -0.055
+              ],
+              [
+                0.21,
+                -0.045
+              ],
+              [
+                0.14,
+                -0.02
+              ],
+              [
+                0.03,
+                -0.01
+              ],
+              [
+                -0.04,
+                -0.01
+              ],
+              [
+                -0.06,
+                -0.03
+              ]
+            ],
+            "plane": "xy",
+            "from": 0.045,
+            "to": 0.135,
+            "swatch": "ink"
+          },
+          {
+            "id": "sole-l",
+            "kind": "box",
+            "bone": "foot-l",
+            "material": "leather-shoe",
+            "role": "detail",
+            "tone": 0.08,
+            "size": [
+              0.27,
+              0.015,
+              0.09
+            ],
+            "cornerRadius": 0.005,
+            "transform": {
+              "translation": [
+                0.075,
+                -0.0725,
+                0.09
+              ]
+            },
+            "swatch": "ink"
+          },
+          {
+            "id": "arm-r",
+            "kind": "capsule",
+            "bone": "arm-r",
+            "material": "cotton-clothing",
+            "role": "body",
+            "tone": 0.5,
+            "p0": [
+              0,
+              0,
+              -0.225
+            ],
+            "p1": [
+              0.6,
+              0,
+              -0.225
+            ],
+            "r0": 0.04365,
+            "r1": 0.03395,
+            "swatch": "cloth"
+          },
+          {
+            "id": "thigh-r",
+            "kind": "capsule",
+            "bone": "thigh-r",
+            "material": "cotton-clothing",
+            "role": "body",
+            "tone": 0.3,
+            "p0": [
+              0,
+              0,
+              -0.09
+            ],
+            "p1": [
+              0.45,
+              0,
+              -0.09
+            ],
+            "r0": 0.08245,
+            "r1": 0.06305,
+            "swatch": "cloth"
+          },
+          {
+            "id": "shank-r",
+            "kind": "capsule",
+            "bone": "shank-r",
+            "material": "cotton-clothing",
+            "role": "body",
+            "tone": 0.3,
+            "p0": [
+              0,
+              0,
+              -0.09
+            ],
+            "p1": [
+              0.43,
+              0,
+              -0.09
+            ],
+            "r0": 0.0582,
+            "r1": 0.0388,
+            "swatch": "cloth"
+          },
+          {
+            "id": "shoe-r",
+            "kind": "extrude",
+            "bone": "foot-r",
+            "material": "leather-shoe",
+            "role": "body",
+            "tone": 0.15,
+            "profile": [
+              [
+                -0.06,
+                -0.065
+              ],
+              [
+                0.2,
+                -0.065
+              ],
+              [
+                0.21,
+                -0.055
+              ],
+              [
+                0.21,
+                -0.045
+              ],
+              [
+                0.14,
+                -0.02
+              ],
+              [
+                0.03,
+                -0.01
+              ],
+              [
+                -0.04,
+                -0.01
+              ],
+              [
+                -0.06,
+                -0.03
+              ]
+            ],
+            "plane": "xy",
+            "from": -0.135,
+            "to": -0.045,
+            "swatch": "ink"
+          },
+          {
+            "id": "sole-r",
+            "kind": "box",
+            "bone": "foot-r",
+            "material": "leather-shoe",
+            "role": "detail",
+            "tone": 0.08,
+            "size": [
+              0.27,
+              0.015,
+              0.09
+            ],
+            "cornerRadius": 0.005,
+            "transform": {
+              "translation": [
+                0.075,
+                -0.0725,
+                -0.09
+              ]
+            },
+            "swatch": "ink"
+          }
+        ],
+        "decisions": {
+          "essence": {
+            "en": "The sample figure as flat blocks of its swatches.",
+            "de": "Die Beispielfigur als flache Blöcke ihrer Farbflächen."
+          },
+          "proportions": {
+            "en": "The proportions of the realistic body.",
+            "de": "Die Proportionen des realistischen Körpers."
+          },
+          "simplified": {
+            "en": "Nothing: the same solids as the realistic body.",
+            "de": "Nichts: dieselben Körper wie der realistische Körper."
+          },
+          "omitted": {
+            "en": "Nothing.",
+            "de": "Nichts."
+          }
+        }
+      }
+    }
+  }
+}

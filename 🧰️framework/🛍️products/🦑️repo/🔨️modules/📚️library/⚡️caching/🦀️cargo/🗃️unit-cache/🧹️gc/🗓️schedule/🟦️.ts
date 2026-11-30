@@ -1,0 +1,45 @@
+import {join} from "node:path";
+import {CAS_ADMISSION_V1,unitRetirementDueV1,type UnitRetirementReasonV1} from "../../../../../🏗️build/🗄️cas/⚖️budget/🟦️.ts";
+import {readCasUsageHintV1} from "../../../../../🏗️build/🗄️cas/🧹️collector/🟦️.ts";
+import {casEffectiveCapBytesV1,casReserveBytesV1,measureCasPartitionV1} from "../../../../../🏗️build/🗄️cas/🌡️partition/🟦️.ts";
+import {CAS_POLICY_V1,casTextV1} from "../../../../../🏗️build/🗄️cas/🧬️schema/🟦️.ts";
+import {casRootV1} from "../../../../../🏗️build/🗄️cas/🗃️store/🟦️.ts";
+import {statSync} from "node:fs";
+import {retireLocalStaleUnitsV1} from "../🪢️supersession/🟦️.ts";
+
+/** 🗓️ What the schedule reads of the host store before it decides: the bytes it holds (`undefined` when never measured), the cap in force, the free bytes of the partition and the hard reserve. */
+export type UnitRetirementFactsV1=Readonly<{usedBytes:number|undefined;capBytes:number;freeBytes:number|undefined;reserveBytes:number}>;
+
+/** 🗓️ The facts of this account's host store from its usage hint and the partition, the cap in force being the one the guard judges by (`casEffectiveCapBytesV1`). */
+export async function readUnitRetirementFactsV1(environment:Readonly<Record<string,string|undefined>>=process.env):Promise<UnitRetirementFactsV1>{
+ const root=casRootV1(environment),hint=await readCasUsageHintV1(root).catch(()=>undefined),partition=measureCasPartitionV1(root);
+ if(partition===undefined)return{usedBytes:hint?.bytes,capBytes:CAS_POLICY_V1.capBytes,freeBytes:undefined,reserveBytes:0};
+ return{usedBytes:hint?.bytes,capBytes:casEffectiveCapBytesV1(CAS_POLICY_V1,partition,hint?.bytes),freeBytes:partition.freeBytes,reserveBytes:casReserveBytesV1(CAS_POLICY_V1,partition)};
+}
+
+/** 🗓️ Runs the unit cache retirement of one cache root on a schedule of its own, whatever builds run: `tick` (called by a role that lives as long as the machine does, every `tickMilliseconds`) asks `unitRetirementDueV1` and, when due, runs one pass through `retireLocalStaleUnitsV1` (the product pass, its interval check lifted, its mode the cache policy's) and tells in both languages why it ran and what it retired. At most one pass runs at a time, a failing pass is told and never ends the role; the stamp the watching collectors read is written by the pass itself, so a collector that wakes right after finds the interval spent. @see ../🪢️supersession/🟦️.ts */
+export function createUnitRetirementScheduleV1(options:Readonly<{root:string;workspace:string;say(line:string):void;now?():number;facts?():Promise<UnitRetirementFactsV1>;retire?(root:string,nowMs:number,signal:AbortSignal|undefined,options:Readonly<{workspace:string;intervalMilliseconds:number}>):Promise<number>;signal?:AbortSignal;lastRunMs?:number}>):Readonly<{tick():Promise<UnitRetirementReasonV1|undefined>;settle():Promise<void>}>{
+ const now=options.now??Date.now,facts=options.facts??(()=>readUnitRetirementFactsV1()),retire=options.retire??((root,nowMs,signal,rest)=>retireLocalStaleUnitsV1(root,nowMs,signal,rest));
+ let lastRunMs=options.lastRunMs,running:Promise<void>|undefined;
+ if(lastRunMs===undefined)try{lastRunMs=statSync(join(options.root,"retire.stamp")).mtimeMs;}catch{}
+ const gib=(value:number|undefined):number=>value===undefined?0:Math.round(value/1073741824*100)/100,reasons={interval:"retirementReasonInterval","high-watermark":"retirementReasonHighWatermark",reserve:"retirementReasonReserve"} as const;
+ return Object.freeze({
+  async tick(){
+   const at=now(),known=await facts().catch(()=>undefined);
+   if(known===undefined)return undefined;
+   const due=unitRetirementDueV1({nowMs:at,lastRunMs,running:running!==undefined,usedBytes:known.usedBytes,capBytes:known.capBytes,freeBytes:known.freeBytes,reserveBytes:known.reserveBytes},CAS_ADMISSION_V1);
+   if(!due.run||due.reason===undefined)return undefined;
+   const reason=due.reason;lastRunMs=at;
+   running=(async()=>{
+    try{
+     const removed=await retire(options.root,at,options.signal,{workspace:options.workspace,intervalMilliseconds:0});
+     const line=(language:"en"|"de")=>casTextV1("retirementStarted",language,{reason:casTextV1(reasons[reason],language),usedGib:gib(known.usedBytes),capGib:gib(known.capBytes),freeGib:gib(known.freeBytes),removed});
+     options.say(line("en")+" / "+line("de"));
+    }catch(error){options.say(`unit cache retirement failed: ${(error as Error).message} / Ausmusterung des Einheiten-Caches fehlgeschlagen: ${(error as Error).message}`);}
+    finally{running=undefined;}
+   })();
+   return reason;
+  },
+  settle:async()=>{await running;},
+ });
+}

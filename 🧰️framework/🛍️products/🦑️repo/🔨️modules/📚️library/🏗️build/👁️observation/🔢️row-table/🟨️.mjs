@@ -57,14 +57,63 @@ export function createStringTableV1(){
  });
 }
 
+/**
+ * 🗜️ Creates a table of texts whose bytes live in one growing arena (typed offsets, lengths, parents and an open-addressing index): a text that starts with a slash is stored as its parent directory (itself a stored text) plus its last segment, so a directory name is kept once however many paths run through it; a lowercase hexadecimal text of 64 characters (a sha256) is kept as its 32 bytes; every other text is its UTF-8 bytes. No string object stays alive and `text(id)` makes a fresh string. Same contract as {@link createStringTableV1}.
+ */
+export function createArenaStringTableV1(){
+ const encoder=new TextEncoder(),decoder=new TextDecoder("utf-8",{ignoreBOM:true});
+ let arena,offsets,lengths,hashes,parents,flags,slots,count,used,characters,mask,scratch;
+ const reset=()=>{arena=new Uint8Array(4096);offsets=new Uint32Array(256);lengths=new Uint32Array(256);hashes=new Uint32Array(256);parents=new Int32Array(256);flags=new Uint8Array(256);slots=new Int32Array(512).fill(-1);mask=511;count=0;used=0;characters=0;scratch=new Uint8Array(1024);};
+ reset();
+ const grow=(array,length)=>{const next=new array.constructor(length);next.set(array);return next;};
+ const rehash=()=>{slots=new Int32Array((mask+1)*2).fill(-1);mask=slots.length-1;for(let id=0;id<count;id++){let slot=hashes[id]&mask;while(slots[slot]!==-1)slot=(slot+1)&mask;slots[slot]=id;}};
+ const HEX=/^[0-9a-f]{64}$/u;
+ const place=(parent,flag,length,characterCount)=>{
+  let hash=Math.imul(2166136261^(parent+1),16777619)^flag;
+  for(let at=0;at<length;at++)hash=Math.imul(hash^scratch[at],16777619);
+  hash>>>=0;
+  let slot=hash&mask;
+  for(let id=slots[slot];id!==-1;id=slots[slot]){
+   if(hashes[id]===hash&&lengths[id]===length&&parents[id]===parent&&flags[id]===flag){let same=true;const base=offsets[id];for(let at=0;at<length;at++)if(arena[base+at]!==scratch[at]){same=false;break;}if(same)return id;}
+   slot=(slot+1)&mask;
+  }
+  if(count===offsets.length){offsets=grow(offsets,count*2);lengths=grow(lengths,count*2);hashes=grow(hashes,count*2);parents=grow(parents,count*2);flags=grow(flags,count*2);}
+  if(used+length>arena.length)arena=grow(arena,Math.max(arena.length*2,used+length));
+  arena.set(scratch.subarray(0,length),used);offsets[count]=used;lengths[count]=length;hashes[count]=hash;parents[count]=parent;flags[count]=flag;used+=length;slots[slot]=count;characters+=characterCount;
+  const id=count++;if(count*2>mask+1)rehash();return id;
+ };
+ const own=id=>{
+  const base=offsets[id],view=arena.subarray(base,base+lengths[id]);
+  return flags[id]===1?Buffer.from(view).toString("hex"):decoder.decode(view);
+ };
+ const text=id=>id>=count?undefined:parents[id]===-1?own(id):text(parents[id])+own(id);
+ const id=value=>{
+  let parent=-1,rest=value;
+  if(value.charCodeAt(0)===47){const cut=value.lastIndexOf("/");if(cut>0){parent=id(value.slice(0,cut));rest=value.slice(cut);}}
+  if(parent===-1&&rest.length===64&&HEX.test(rest)){
+   if(scratch.length<32)scratch=new Uint8Array(1024);
+   for(let at=0;at<32;at++)scratch[at]=parseInt(rest.slice(at*2,at*2+2),16);
+   return place(-1,1,32,rest.length);
+  }
+  if(scratch.length<rest.length*3)scratch=new Uint8Array(rest.length*3);
+  return place(parent,0,encoder.encodeInto(rest,scratch).written,rest.length);
+ };
+ return Object.freeze({
+  id,text,
+  size:()=>count,
+  characters:()=>characters,
+  bytes:()=>arena.byteLength+offsets.byteLength+lengths.byteLength+hashes.byteLength+parents.byteLength+flags.byteLength+slots.byteLength,
+  clear:reset,
+ });
+}
+
 const grown=(array,length)=>{const next=new array.constructor(length);next.set(array);return next;};
 
 /**
  * 🔢️ Creates the compact store of canonical observation rows: one string table for every kind, path, digest and fact text, and one row as entries of typed-array columns (kind, path, fact shape, digest, stamps), found through chained hash buckets that are verified by comparing the columns. Equal (kind, path, fact) is one number; a row object is only a view that is made on demand and kept weakly, so a store holds the rows of thousands of settled modules in a few bytes each while no consumer holds their objects. Numbers are never reused: `clear()` (also done when a row or character budget is exceeded) starts empty storage but keeps counting, so a row object that outlives a clear is numbered again by its content instead of colliding.
  * @param {{maximumRows?:number;maximumCharacters?:number;hash?:(kind:number,path:number,shape:number,reference:number)=>number}} [options]
  */
-export function createRowTableV1({maximumRows=Infinity,maximumCharacters=Infinity,hash=(kind,path,shape,reference)=>mix(mix(mix(mix(2166136261,kind),path),shape),reference)}={}){
- const strings=createStringTableV1();
+export function createRowTableV1({maximumRows=Infinity,maximumCharacters=Infinity,strings=createStringTableV1(),hash=(kind,path,shape,reference)=>mix(mix(mix(mix(2166136261,kind),path),shape),reference)}={}){
  let slots=new WeakMap(),base=1,count=0,capacity=INITIAL_ROWS;
  let kinds,paths,shapes,references,auxiliaries,hashes,chain,heads,stamps,stampCount,records,recordCount,pool,poolCount,views;
  const reset=()=>{
@@ -136,7 +185,7 @@ export function createRowTableV1({maximumRows=Infinity,maximumCharacters=Infinit
   return base+index;
  };
 
- const factAt=index=>{
+ const factAt=(index,rowOf=rowAt)=>{
   switch(shapes[index]){
    case SHAPE.undefined:return undefined;
    case SHAPE.null:return null;
@@ -147,13 +196,14 @@ export function createRowTableV1({maximumRows=Infinity,maximumCharacters=Infinit
    case SHAPE.flat:{const at=auxiliaries[index]*FLAT_STAMPS;return{size:stamps[at],mtimeMs:stamps[at+1],ctimeMs:stamps[at+2],ino:stamps[at+3],sha256:strings.text(references[index])};}
    case SHAPE.analysis:{
     const at=auxiliaries[index]*ANALYSIS_FIELDS,stamp=records[at+6]*FLAT_STAMPS,nested=[];
-    for(let item=0;item<records[at+5];item++)nested.push(rowAt(pool[records[at+4]+item]-base));
+    for(let item=0;item<records[at+5];item++)nested.push(rowOf(pool[records[at+4]+item]-base));
     return{provider:strings.text(records[at]),revision:strings.text(records[at+1]),source:{size:stamps[stamp],mtimeMs:stamps[stamp+1],ctimeMs:stamps[stamp+2],ino:stamps[stamp+3],sha256:strings.text(records[at+3])},resultSha256:strings.text(records[at+2]),nestedObservations:nested};
    }
    default:return JSON.parse(strings.text(references[index]));
   }
  };
- const build=index=>({kind:strings.text(kinds[index]),path:strings.text(paths[index]),fact:factAt(index)});
+ const build=(index,rowOf=rowAt)=>({kind:strings.text(kinds[index]),path:strings.text(paths[index]),fact:factAt(index,rowOf)});
+ const unpack=index=>build(index,unpack);
  const rowAt=index=>{const live=views[index]?.deref();if(live!==undefined)return live;const row=build(index);views[index]=new WeakRef(row);slots.set(row,base+index);return row;};
  const clear=()=>{base+=count;strings.clear();slots=new WeakMap();reset();};
  const live=id=>id>=base&&id<base+count;
@@ -167,8 +217,12 @@ export function createRowTableV1({maximumRows=Infinity,maximumCharacters=Infinit
   id(row){const known=slots.get(row);if(known!==undefined&&live(known))return known;const id=intern(row.kind,row.path,row.fact),index=id-base;if(views[index]?.deref()===undefined)views[index]=new WeakRef(row);slots.set(row,id);return id;},
   row:id=>live(id)?rowAt(id-base):undefined,
   materialize:id=>live(id)?build(id-base):undefined,
+  put:(kind,path,fact)=>intern(kind,path,fact),
+  unpack:id=>live(id)?unpack(id-base):undefined,
+  kindOf:id=>live(id)?strings.text(kinds[id-base]):undefined,
+  pathOf:id=>live(id)?strings.text(paths[id-base]):undefined,
   size:()=>count,
-  stats:()=>({rows:count,strings:strings.size(),characters:strings.characters(),bytes:kinds.byteLength+paths.byteLength+shapes.byteLength+references.byteLength+auxiliaries.byteLength+hashes.byteLength+chain.byteLength+heads.byteLength+stamps.byteLength+records.byteLength+pool.byteLength+strings.characters()*2+strings.size()*64+count*16}),
+  stats:()=>({rows:count,strings:strings.size(),characters:strings.characters(),bytes:kinds.byteLength+paths.byteLength+shapes.byteLength+references.byteLength+auxiliaries.byteLength+hashes.byteLength+chain.byteLength+heads.byteLength+stamps.byteLength+records.byteLength+pool.byteLength+(strings.bytes?.()??strings.characters()*2+strings.size()*64)+count*16}),
   clear,
  });
 }

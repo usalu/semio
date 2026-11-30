@@ -338,6 +338,10 @@
         "repeat": {
           "$ref": "#/$defs/Repeat"
         },
+        "shell": {
+          "description": "An outline shell: a second back-facing copy of the solid, every vertex pushed `offsetM` metres along its vertex normal, wound inward (so a viewer that culls back faces draws only the rim that sticks out behind the solid) in `material`, bound to the same node or the same joints with the same weights. Portable glTF and FBX core only. The tessellated copy is a primitive marked `shell`.",
+          "$ref": "#/$defs/Shell"
+        },
         "weights": {
           "type": "array",
           "items": {
@@ -406,6 +410,10 @@
         "repeat": {
           "$ref": "#/$defs/Repeat"
         },
+        "shell": {
+          "description": "An outline shell: a second back-facing copy of the solid, every vertex pushed `offsetM` metres along its vertex normal, wound inward (so a viewer that culls back faces draws only the rim that sticks out behind the solid) in `material`, bound to the same node or the same joints with the same weights. Portable glTF and FBX core only. The tessellated copy is a primitive marked `shell`.",
+          "$ref": "#/$defs/Shell"
+        },
         "weights": {
           "type": "array",
           "items": {
@@ -472,6 +480,10 @@
         },
         "repeat": {
           "$ref": "#/$defs/Repeat"
+        },
+        "shell": {
+          "description": "An outline shell: a second back-facing copy of the solid, every vertex pushed `offsetM` metres along its vertex normal, wound inward (so a viewer that culls back faces draws only the rim that sticks out behind the solid) in `material`, bound to the same node or the same joints with the same weights. Portable glTF and FBX core only. The tessellated copy is a primitive marked `shell`.",
+          "$ref": "#/$defs/Shell"
         },
         "weights": {
           "type": "array",
@@ -553,6 +565,10 @@
         },
         "repeat": {
           "$ref": "#/$defs/Repeat"
+        },
+        "shell": {
+          "description": "An outline shell: a second back-facing copy of the solid, every vertex pushed `offsetM` metres along its vertex normal, wound inward (so a viewer that culls back faces draws only the rim that sticks out behind the solid) in `material`, bound to the same node or the same joints with the same weights. Portable glTF and FBX core only. The tessellated copy is a primitive marked `shell`.",
+          "$ref": "#/$defs/Shell"
         },
         "weights": {
           "type": "array",
@@ -649,6 +665,10 @@
         },
         "repeat": {
           "$ref": "#/$defs/Repeat"
+        },
+        "shell": {
+          "description": "An outline shell: a second back-facing copy of the solid, every vertex pushed `offsetM` metres along its vertex normal, wound inward (so a viewer that culls back faces draws only the rim that sticks out behind the solid) in `material`, bound to the same node or the same joints with the same weights. Portable glTF and FBX core only. The tessellated copy is a primitive marked `shell`.",
+          "$ref": "#/$defs/Shell"
         },
         "weights": {
           "type": "array",
@@ -792,6 +812,10 @@
         "repeat": {
           "$ref": "#/$defs/Repeat"
         },
+        "shell": {
+          "description": "An outline shell: a second back-facing copy of the solid, every vertex pushed `offsetM` metres along its vertex normal, wound inward (so a viewer that culls back faces draws only the rim that sticks out behind the solid) in `material`, bound to the same node or the same joints with the same weights. Portable glTF and FBX core only. The tessellated copy is a primitive marked `shell`.",
+          "$ref": "#/$defs/Shell"
+        },
         "weights": {
           "type": "array",
           "items": {
@@ -832,6 +856,16 @@
           "type": "integer",
           "minimum": 3
         }
+      }
+    },
+    "Shell": {
+      "description": "The outline shell of a solid: the material of the back-facing copy and how far it is inflated along the vertex normals.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["material", "offsetM"],
+      "properties": {
+        "material": { "$ref": "#/$defs/Slug" },
+        "offsetM": { "type": "number", "exclusiveMinimum": 0 }
       }
     },
     "Repeat": {
@@ -947,6 +981,7 @@
             "minimum": 0
           }
         },
+        "shell": { "description": "True for the primitive of an outline shell (see Solid.shell): it is drawn like any other, but has no feature edges and does not count for bounds.", "type": "boolean" },
         "weights": {
           "type": "array",
           "items": {
@@ -1409,6 +1444,10 @@
         },
         "repeat": {
           "$ref": "#/$defs/Repeat"
+        },
+        "shell": {
+          "description": "An outline shell: a second back-facing copy of the solid, every vertex pushed `offsetM` metres along its vertex normal, wound inward (so a viewer that culls back faces draws only the rim that sticks out behind the solid) in `material`, bound to the same node or the same joints with the same weights. Portable glTF and FBX core only. The tessellated copy is a primitive marked `shell`.",
+          "$ref": "#/$defs/Shell"
         },
         "weights": {
           "type": "array",

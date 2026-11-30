@@ -1,0 +1,627 @@
+{
+ "version": 1,
+ "scenarios": [
+  {
+   "id": "first-claimer-wins-and-release-frees",
+   "steps": [
+    {
+     "at": 1000,
+     "agent": "A",
+     "argv": [
+      "add",
+      "src/a.ts"
+     ],
+     "exit": 0,
+     "claims": [
+      {
+       "path": "src/a.ts",
+       "agent": "A"
+      }
+     ]
+    },
+    {
+     "at": 2000,
+     "agent": "B",
+     "argv": [
+      "add",
+      "src/a.ts"
+     ],
+     "exit": 1,
+     "claims": [
+      {
+       "path": "src/a.ts",
+       "agent": "A"
+      }
+     ]
+    },
+    {
+     "at": 3000,
+     "agent": "B",
+     "argv": [
+      "add",
+      "src/b.ts"
+     ],
+     "exit": 0,
+     "claims": [
+      {
+       "path": "src/a.ts",
+       "agent": "A"
+      },
+      {
+       "path": "src/b.ts",
+       "agent": "B"
+      }
+     ]
+    },
+    {
+     "at": 4000,
+     "agent": "B",
+     "argv": [
+      "add",
+      "src/a.ts",
+      "src/c.ts"
+     ],
+     "exit": 1,
+     "claims": [
+      {
+       "path": "src/a.ts",
+       "agent": "A"
+      },
+      {
+       "path": "src/b.ts",
+       "agent": "B"
+      },
+      {
+       "path": "src/c.ts",
+       "agent": "B"
+      }
+     ]
+    },
+    {
+     "at": 5000,
+     "agent": "A",
+     "argv": [
+      "release",
+      "src/a.ts"
+     ],
+     "exit": 0,
+     "claims": [
+      {
+       "path": "src/b.ts",
+       "agent": "B"
+      },
+      {
+       "path": "src/c.ts",
+       "agent": "B"
+      }
+     ]
+    },
+    {
+     "at": 6000,
+     "agent": "B",
+     "argv": [
+      "add",
+      "src/a.ts"
+     ],
+     "exit": 0,
+     "claims": [
+      {
+       "path": "src/a.ts",
+       "agent": "B"
+      },
+      {
+       "path": "src/b.ts",
+       "agent": "B"
+      },
+      {
+       "path": "src/c.ts",
+       "agent": "B"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a-folder-claim-holds-everything-below-it",
+   "steps": [
+    {
+     "at": 1000,
+     "agent": "A",
+     "argv": [
+      "add",
+      "src/"
+     ],
+     "exit": 0,
+     "claims": [
+      {
+       "path": "src/",
+       "agent": "A"
+      }
+     ]
+    },
+    {
+     "at": 2000,
+     "agent": "B",
+     "argv": [
+      "add",
+      "src/x/y.ts"
+     ],
+     "exit": 1,
+     "claims": [
+      {
+       "path": "src/",
+       "agent": "A"
+      }
+     ]
+    },
+    {
+     "at": 3000,
+     "agent": "B",
+     "argv": [
+      "add",
+      "srcs/z.ts"
+     ],
+     "exit": 0,
+     "claims": [
+      {
+       "path": "src/",
+       "agent": "A"
+      },
+      {
+       "path": "srcs/z.ts",
+       "agent": "B"
+      }
+     ]
+    },
+    {
+     "at": 4000,
+     "agent": "A",
+     "argv": [
+      "add",
+      "src/"
+     ],
+     "exit": 0,
+     "claims": [
+      {
+       "path": "src/",
+       "agent": "A"
+      },
+      {
+       "path": "srcs/z.ts",
+       "agent": "B"
+      }
+     ]
+    },
+    {
+     "at": 5000,
+     "agent": "B",
+     "argv": [
+      "who",
+      "src/deep/file.ts"
+     ],
+     "exit": 0,
+     "claims": [
+      {
+       "path": "src/",
+       "agent": "A"
+      },
+      {
+       "path": "srcs/z.ts",
+       "agent": "B"
+      }
+     ]
+    },
+    {
+     "at": 6000,
+     "agent": "B",
+     "argv": [
+      "add",
+      "src/deep/file.ts"
+     ],
+     "exit": 1,
+     "claims": [
+      {
+       "path": "src/",
+       "agent": "A"
+      },
+      {
+       "path": "srcs/z.ts",
+       "agent": "B"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a-claim-ends-after-two-hours-unless-refreshed",
+   "steps": [
+    {
+     "at": 0,
+     "agent": "A",
+     "argv": [
+      "add",
+      "f.ts"
+     ],
+     "exit": 0,
+     "claims": [
+      {
+       "path": "f.ts",
+       "agent": "A"
+      }
+     ]
+    },
+    {
+     "at": 3600000,
+     "agent": "A",
+     "argv": [
+      "add",
+      "f.ts"
+     ],
+     "exit": 0,
+     "claims": [
+      {
+       "path": "f.ts",
+       "agent": "A"
+      }
+     ]
+    },
+    {
+     "at": 10799999,
+     "agent": "B",
+     "argv": [
+      "add",
+      "f.ts"
+     ],
+     "exit": 1,
+     "claims": [
+      {
+       "path": "f.ts",
+       "agent": "A"
+      }
+     ]
+    },
+    {
+     "at": 10800000,
+     "agent": "B",
+     "argv": [
+      "add",
+      "f.ts"
+     ],
+     "exit": 0,
+     "claims": [
+      {
+       "path": "f.ts",
+       "agent": "B"
+      }
+     ]
+    },
+    {
+     "at": 10800001,
+     "agent": "A",
+     "argv": [
+      "list"
+     ],
+     "exit": 0,
+     "claims": [
+      {
+       "path": "f.ts",
+       "agent": "B"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a-stranger-cannot-release-and-fixed-frees-the-holder",
+   "steps": [
+    {
+     "at": 1000,
+     "agent": "A",
+     "argv": [
+      "add",
+      "f.ts",
+      "--note=wip"
+     ],
+     "exit": 0,
+     "claims": [
+      {
+       "path": "f.ts",
+       "agent": "A"
+      }
+     ]
+    },
+    {
+     "at": 2000,
+     "agent": "B",
+     "argv": [
+      "release",
+      "f.ts"
+     ],
+     "exit": 0,
+     "claims": [
+      {
+       "path": "f.ts",
+       "agent": "A"
+      }
+     ]
+    },
+    {
+     "at": 3000,
+     "agent": "A",
+     "argv": [
+      "release",
+      "--fixed",
+      "f.ts"
+     ],
+     "exit": 0,
+     "claims": []
+    },
+    {
+     "at": 4000,
+     "agent": "B",
+     "argv": [
+      "add",
+      "f.ts"
+     ],
+     "exit": 0,
+     "claims": [
+      {
+       "path": "f.ts",
+       "agent": "B"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "paths-outside-the-checkout-and-bad-usage-change-nothing",
+   "steps": [
+    {
+     "at": 1000,
+     "agent": "A",
+     "argv": [
+      "add",
+      "a.ts"
+     ],
+     "exit": 0,
+     "claims": [
+      {
+       "path": "a.ts",
+       "agent": "A"
+      }
+     ]
+    },
+    {
+     "at": 2000,
+     "agent": "A",
+     "argv": [
+      "add",
+      "../escape.ts"
+     ],
+     "exit": 2,
+     "claims": [
+      {
+       "path": "a.ts",
+       "agent": "A"
+      }
+     ]
+    },
+    {
+     "at": 3000,
+     "agent": "A",
+     "argv": [
+      "add"
+     ],
+     "exit": 2,
+     "claims": [
+      {
+       "path": "a.ts",
+       "agent": "A"
+      }
+     ]
+    },
+    {
+     "at": 4000,
+     "agent": "A",
+     "argv": [
+      "bogus",
+      "a.ts"
+     ],
+     "exit": 2,
+     "claims": [
+      {
+       "path": "a.ts",
+       "agent": "A"
+      }
+     ]
+    },
+    {
+     "at": 5000,
+     "agent": "A",
+     "argv": [
+      "add",
+      "--nope",
+      "a.ts"
+     ],
+     "exit": 2,
+     "claims": [
+      {
+       "path": "a.ts",
+       "agent": "A"
+      }
+     ]
+    },
+    {
+     "at": 6000,
+     "agent": "A",
+     "argv": [
+      "add",
+      "./sub/../a.ts"
+     ],
+     "exit": 0,
+     "claims": [
+      {
+       "path": "a.ts",
+       "agent": "A"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "land": [
+  {
+   "id": "nothing-claimed",
+   "lane": "H1",
+   "paths": [
+    "a.ts"
+   ],
+   "claims": [],
+   "now": 1000000000000,
+   "held": []
+  },
+  {
+   "id": "own-claim-is-no-conflict",
+   "lane": "H1",
+   "paths": [
+    "a.ts"
+   ],
+   "claims": [
+    {
+     "agent": "H1",
+     "path": "a.ts",
+     "atMs": 999999999000
+    }
+   ],
+   "now": 1000000000000,
+   "held": []
+  },
+  {
+   "id": "foreign-file-claim",
+   "lane": "H1",
+   "paths": [
+    "a.ts",
+    "b.ts"
+   ],
+   "claims": [
+    {
+     "agent": "H2",
+     "path": "a.ts",
+     "atMs": 999999999000
+    }
+   ],
+   "now": 1000000000000,
+   "held": [
+    {
+     "path": "a.ts",
+     "holder": "H2",
+     "heldPath": "a.ts"
+    }
+   ]
+  },
+  {
+   "id": "foreign-folder-claim-covers-staged-files",
+   "lane": "H1",
+   "paths": [
+    "src/x.ts",
+    "lib/y.ts"
+   ],
+   "claims": [
+    {
+     "agent": "H2",
+     "path": "src/",
+     "atMs": 999999995000
+    }
+   ],
+   "now": 1000000000000,
+   "held": [
+    {
+     "path": "src/x.ts",
+     "holder": "H2",
+     "heldPath": "src/"
+    }
+   ]
+  },
+  {
+   "id": "stale-claim-is-ignored",
+   "lane": "H1",
+   "paths": [
+    "a.ts"
+   ],
+   "claims": [
+    {
+     "agent": "H2",
+     "path": "a.ts",
+     "atMs": 999992800000
+    }
+   ],
+   "now": 1000000000000,
+   "held": []
+  },
+  {
+   "id": "earliest-holder-is-named",
+   "lane": "H1",
+   "paths": [
+    "src/a.ts"
+   ],
+   "claims": [
+    {
+     "agent": "H3",
+     "path": "src/a.ts",
+     "atMs": 999999999000
+    },
+    {
+     "agent": "H2",
+     "path": "src/",
+     "atMs": 999999998000
+    }
+   ],
+   "now": 1000000000000,
+   "held": [
+    {
+     "path": "src/a.ts",
+     "holder": "H2",
+     "heldPath": "src/"
+    }
+   ]
+  }
+ ],
+ "agents": [
+  {
+   "input": "H278",
+   "agent": "H278"
+  },
+  {
+   "input": "claude-code:abc123",
+   "agent": "claude-code_abc123"
+  },
+  {
+   "input": "__x",
+   "agent": "x"
+  },
+  {
+   "input": "",
+   "agent": "agent"
+  },
+  {
+   "input": "ü",
+   "agent": "agent"
+  },
+  {
+   "input": "🦑",
+   "agent": "agent"
+  },
+  {
+   "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "agent": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  {
+   "input": "a b/c",
+   "agent": "a_b_c"
+  },
+  {
+   "input": "1.2-3_4",
+   "agent": "1.2-3_4"
+  }
+ ]
+}

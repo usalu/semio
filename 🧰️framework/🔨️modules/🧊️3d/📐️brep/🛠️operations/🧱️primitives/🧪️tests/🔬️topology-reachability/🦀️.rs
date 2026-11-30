@@ -84,7 +84,7 @@ async fn merge_preserves_self_and_offsets_others_labels() {
 /// 🎟️ Original reachable membership allocations remain owned through independently granted physical closure.
 #[test]
 fn original_reach_set_owns_exact_physical_membership() {
-    use semio_framework_3d_testing_support::observe_tessellation_system as observe;
+    use semio_framework_3d_testing_support::{observe_original_turn as turn, observe_tessellation_system as observe, settled_result};
     use semio_framework_value::{retirement::controlled::ControlledRetirement,retained_clone::RetainedCloneGrant};
     let law:serde_json::Value=serde_json::from_str(fixture_text!("../../../../../📸️representation/🕸️topology/🧪️tests/🧫️fixtures/🎟️reachability/🔣️.json")).unwrap();
     let mut body=Body::new();let mut rec=history::OpRecorder::new();let solid=make_box(&mut body,1.,1.,1.,&mut rec).unwrap();let orphan=make_vertex(&mut body,Pnt3::new(9.,9.,9.),Tol::DEFAULT,&mut rec);
@@ -97,9 +97,11 @@ fn original_reach_set_owns_exact_physical_membership() {
         let(mut born,mut freed,mut denied,mut turns)=(0,0,0,0);
         while !owner.terminal_is_empty() {
             let copy=copy.as_u64().unwrap() as usize;let grant=RetainedCloneGrant {maximum_items:1,maximum_copy_bytes:copy,maximum_capacity_bytes:owner.next_capacity_byte_demand(copy).unwrap(),maximum_release_bytes:owner.next_release_byte_demand().unwrap(),maximum_depth:owner.next_depth_demand().unwrap()};
-            if grant.maximum_capacity_bytes!=0 {let(step,heap)=observe(||owner.step(RetainedCloneGrant {maximum_capacity_bytes:grant.maximum_capacity_bytes-1,..grant}).unwrap());assert_eq!(step.progress(),Default::default());assert_eq!(heap,(0,0));}
-            if grant.maximum_release_bytes>law["deniedReleaseBytes"].as_u64().unwrap() as usize {for _ in 0..2 {let (step,heap)=observe(||owner.step(RetainedCloneGrant {maximum_release_bytes:law["deniedReleaseBytes"].as_u64().unwrap() as usize,..grant}).unwrap());assert_eq!(step.progress(),Default::default());assert_eq!(heap,(0,0));denied+=1;}}
-            let (step,heap)=observe(||owner.step(grant).unwrap());assert!(step.progress().fits(grant));assert_eq!(heap,(step.progress().retained_capacity_bytes,step.progress().released_bytes));assert!(step.progress()!=Default::default()||owner.terminal_is_empty(),"stalled original ReachSet turn={turns} copyDemand={} grant={grant:?} step={step:?} actual={heap:?} source={source:?} born={born} freed={freed}",owner.next_copy_byte_demand().unwrap());born+=heap.0;freed+=heap.1;turns+=1;assert!(turns<100000);
+            if grant.maximum_capacity_bytes!=0 {let short=RetainedCloneGrant {maximum_capacity_bytes:grant.maximum_capacity_bytes-1,..grant};let(poll,heap)=turn(short,|effect|owner.step(copy,effect));let step=settled_result(poll).unwrap();assert_eq!(step.progress(),Default::default());assert_eq!(heap,(0,0));}
+            if grant.maximum_release_bytes>law["deniedReleaseBytes"].as_u64().unwrap() as usize {for _ in 0..2 {let short=RetainedCloneGrant {maximum_release_bytes:law["deniedReleaseBytes"].as_u64().unwrap() as usize,..grant};let (poll,heap)=turn(short,|effect|owner.step(copy,effect));let step=settled_result(poll).unwrap();assert_eq!(step.progress(),Default::default());assert_eq!(heap,(0,0));denied+=1;}}
+            let need=owner.next_demand(copy).unwrap().copy_bytes;let (poll,mut heap)=turn(grant,|effect|owner.step(copy,effect));let mut step=settled_result(poll).unwrap();let mut used=grant;
+            if step.progress()==Default::default()&&!owner.terminal_is_empty() {assert_eq!(heap,(0,0));assert!(copy<need,"a zero-progress turn needs a copy grant {copy} below the quoted demand {need}");used=RetainedCloneGrant {maximum_copy_bytes:copy.max(need),..grant};let(poll,again)=turn(used,|effect|owner.step(copy,effect));step=settled_result(poll).unwrap();heap=again;}
+            assert!(step.progress().fits(used));assert_eq!(heap,(step.progress().retained_capacity_bytes,step.progress().released_bytes));assert!(step.progress()!=Default::default()||owner.terminal_is_empty(),"stalled original ReachSet turn={turns} copyDemand={} grant={used:?} step={step:?} actual={heap:?} source={source:?} born={born} freed={freed}",owner.next_copy_byte_demand().unwrap());born+=heap.0;freed+=heap.1;turns+=1;assert!(turns<100000);
         }
         assert!(denied>0);assert_eq!(source.0-source.1+born,freed);let(_,heap)=observe(||drop(owner));assert_eq!(heap,(0,law["terminalDropBytes"].as_u64().unwrap() as usize));
     }
@@ -108,7 +110,7 @@ fn original_reach_set_owns_exact_physical_membership() {
 /// 🧭️ The original body walk borrows each topology member under exact independent grants and retains all cancellation scratch.
 #[test]
 fn original_reachability_turns_preserve_source_and_actual_physical_receipts() {
-    use semio_framework_3d_testing_support::observe_tessellation_system as observe;
+    use semio_framework_3d_testing_support::{observe_original_turn as turn, observe_tessellation_system as observe, settled_result};
     use semio_framework_value::{retirement::controlled::ControlledRetirement,retained_clone::RetainedCloneGrant};
     let law:serde_json::Value=serde_json::from_str(fixture_text!("../../../../../📸️representation/🕸️topology/🧪️tests/🧫️fixtures/🎟️reachability/🔣️.json")).unwrap();
     let mut body=Body::new();let mut rec=history::OpRecorder::new();let solid=make_box(&mut body,1.,1.,1.,&mut rec).unwrap();let original=body.entity_counts();
@@ -122,7 +124,7 @@ fn original_reachability_turns_preserve_source_and_actual_physical_receipts() {
             let(step,heap)=observe(||job.step(&body,grant).unwrap());assert!(step.progress().fits(grant));assert_eq!(step.progress().copied_items,1);assert_eq!(heap,(step.progress().retained_capacity_bytes,step.progress().released_bytes));admitted+=heap.0;physical+=heap.1;turns+=1;assert!(turns<10000);assert_eq!(body.entity_counts(),original);
         }
         if cancel.is_none(){let keep=job.keep();assert_eq!(keep.vertices.len(),law["box"]["vertices"].as_u64().unwrap() as usize);assert_eq!(keep.faces.len(),law["box"]["faces"].as_u64().unwrap() as usize);assert_eq!(keep.curves2.len(),law["box"]["curves2"].as_u64().unwrap() as usize);}
-        let(mut owner,heap)=observe(||ControlledRetirement::new(job).unwrap_or_else(|(error,_)|panic!("original walk closure: {error}")));assert_eq!(heap,(0,0));while !owner.terminal_is_empty(){let copy=owner.next_copy_byte_demand().unwrap();let grant=RetainedCloneGrant {maximum_items:1,maximum_copy_bytes:copy,maximum_capacity_bytes:owner.next_capacity_byte_demand(copy).unwrap(),maximum_release_bytes:owner.next_release_byte_demand().unwrap(),maximum_depth:owner.next_depth_demand().unwrap()};let(step,heap)=observe(||owner.step(grant).unwrap());assert!(step.progress().fits(grant));assert_eq!(heap,(step.progress().retained_capacity_bytes,step.progress().released_bytes));admitted+=heap.0;physical+=heap.1;}
+        let(mut owner,heap)=observe(||ControlledRetirement::new(job).unwrap_or_else(|(error,_)|panic!("original walk closure: {error}")));assert_eq!(heap,(0,0));while !owner.terminal_is_empty(){let copy=owner.next_copy_byte_demand().unwrap();let grant=RetainedCloneGrant {maximum_items:1,maximum_copy_bytes:copy,maximum_capacity_bytes:owner.next_capacity_byte_demand(copy).unwrap(),maximum_release_bytes:owner.next_release_byte_demand().unwrap(),maximum_depth:owner.next_depth_demand().unwrap()};let(poll,heap)=turn(grant,|effect|owner.step(copy,effect));let step=settled_result(poll).unwrap();assert!(step.progress().fits(grant));assert_eq!(heap,(step.progress().retained_capacity_bytes,step.progress().released_bytes));admitted+=heap.0;physical+=heap.1;}
         assert_eq!(admitted,physical);let(_,heap)=observe(||drop(owner));assert_eq!(heap,(0,0));
     }
 }

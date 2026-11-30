@@ -10520,6 +10520,7 @@
         "📏️set-brush-node-size",
         "📐️set-grid-factor",
         "📐️set-voxel-dims",
+        "⏳️set-operation-reveal-delay",
         "📖️set-terminology",
         "📡️proximity-connect",
         "📡️set-proximity-radius",
@@ -31334,6 +31335,31 @@
         }
       ],
       "reason": "The session wasm route runs wasm-bindgen into the package bindings that the browser session law imports"
+    },
+    "stdio-format-claims": {
+      "ownership": "owned",
+      "ownerPath": "✏️s/🧑‍💻dev",
+      "target": "@semio-tech/s-dev-composition:generate-stdio-format-claims",
+      "previewTarget": "@semio-tech/s-dev-composition:preview-stdio-format-claims",
+      "previewArguments": [
+        "stdio-format-claims",
+        "preview"
+      ],
+      "checkTarget": "@semio-tech/s-dev-composition:check-stdio-format-claims",
+      "inputPatterns": [
+        "✏️s/🔌️plugins/🗄️stdio/📇️registry/🧬️contract/🧭️format-claims/📜️generate.ts",
+        "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/*/📜️artifact-definition.json",
+        "✏️s/🧑‍💻dev/📋️project.json",
+        "✏️s/🧑‍💻dev/📜️script.ts",
+        "🌎️hub/🧩️compositions/🗄️stdio/🧪️tests/🧫️fixtures/✏️editor-catalog/🔣️.json"
+      ],
+      "outputRoots": [
+        {
+          "path": "✏️s/🧑‍💻dev/🚀️entry/🧭️format-catalog/🤖️generated",
+          "inclusion": "ignored"
+        }
+      ],
+      "reason": "The Open file format catalog imports the stdio format claims; the import resolves to this producer so a clean tree reads the graph without the file"
     },
     "styling-tokens": {
       "ownership": "owned",

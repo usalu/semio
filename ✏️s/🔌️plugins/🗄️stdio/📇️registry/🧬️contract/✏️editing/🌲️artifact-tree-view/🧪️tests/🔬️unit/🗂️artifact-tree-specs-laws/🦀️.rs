@@ -74,8 +74,6 @@ fn artifact_spec_labels_follow_the_language() {
     assert_eq!(tree.title(Locale::De), "Archiv");
 }
 
-const OPAQUE_BY_SCHEMA: &[(&str, &[&str])] = &[("dwg", &["drawing"])];
-
 fn artifacts_root() -> std::path::PathBuf {
     std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../../../../🗿️artifacts")
 }
@@ -152,17 +150,11 @@ impl SchemaRegistry {
         node.get("items").map(|items| self.resolve(items, document))
     }
 
-    fn holds(&self, kind: &str, root: &serde_json::Value, path: &[&str], label_fields: &[&str]) -> bool {
+    fn holds(&self, root: &serde_json::Value, path: &[&str], label_fields: &[&str]) -> bool {
         let mut at = (root, root);
-        let mut walked: Vec<&str> = Vec::new();
         for key in path {
-            let Some(next) = self.step(at.0, at.1, key) else {
-                let (resolved, _) = self.resolve(at.0, at.1);
-                let opaque = resolved["type"] == "object" && self.properties(resolved, at.1, 0).is_empty() && OPAQUE_BY_SCHEMA.iter().any(|(owner, prefix)| *owner == kind && walked.starts_with(prefix));
-                return opaque;
-            };
+            let Some(next) = self.step(at.0, at.1, key) else { return false };
             at = next;
-            walked.push(key);
         }
         if label_fields.iter().all(|field| *field == "@variant") {
             return true;
@@ -199,7 +191,7 @@ fn every_spec_path_exists_in_the_artifact_snapshot_schema() {
                 let text = path.to_string_lossy();
                 text.ends_with("📸️snapshot/🔣️.json")
                     && path.strip_prefix(artifacts_root()).ok().and_then(|relative| relative.components().next()).is_some_and(|first| first.as_os_str().to_string_lossy().ends_with(artifact))
-                    && subset.is_none_or(|subset| path.components().any(|part| part.as_os_str().to_string_lossy().ends_with(subset) && text.contains(&format!("/subsets/{}", part.as_os_str().to_string_lossy()))))
+                    && subset.is_none_or(|subset| path.components().any(|part| part.as_os_str().to_string_lossy().ends_with(subset) && text.contains(&format!("subsets/{}", part.as_os_str().to_string_lossy()))))
             })
             .map(|(_, document)| document)
             .collect();
@@ -208,7 +200,7 @@ fn every_spec_path_exists_in_the_artifact_snapshot_schema() {
             continue;
         }
         for (path, label_fields) in spec_requirements(spec) {
-            if !snapshots.iter().any(|root| registry.holds(artifact, root, &path, &label_fields)) {
+            if !snapshots.iter().any(|root| registry.holds(root, &path, &label_fields)) {
                 report.push(format!("{}: {path:?} with labels {label_fields:?} is in no snapshot schema", spec.kind));
             }
         }
@@ -217,17 +209,9 @@ fn every_spec_path_exists_in_the_artifact_snapshot_schema() {
 }
 
 #[test]
-fn every_spec_has_a_fixture_case_and_the_opaque_exceptions_are_still_opaque() {
+fn every_spec_has_a_fixture_case() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/🗂️artifact-tree-specs/🔣️.json")).expect("spec fixture");
     let covered: std::collections::BTreeSet<&str> = fixture["cases"].as_array().expect("cases").iter().filter_map(|case| artifact_tree_spec_for(case["controller"].as_str()?)).map(|spec| spec.kind).collect();
     let missing: Vec<&str> = artifact_tree_specs().iter().map(|spec| spec.kind).filter(|kind| !covered.contains(kind)).collect();
     assert!(missing.is_empty(), "spec kinds without a fixture case: {missing:?}");
-    let registry = SchemaRegistry::load();
-    for (artifact, prefix) in OPAQUE_BY_SCHEMA {
-        let still_opaque = registry.documents.iter().filter(|(path, _)| path.to_string_lossy().ends_with("📸️snapshot/🔣️.json") && path.to_string_lossy().contains(artifact)).all(|(_, root)| {
-            let Some(node) = prefix.iter().try_fold((root, root), |at, key| registry.step(at.0, at.1, key)) else { return true };
-            registry.properties(node.0, node.1, 0).is_empty()
-        });
-        assert!(still_opaque, "{artifact}: {prefix:?} now has a typed schema; drop its OPAQUE_BY_SCHEMA entry");
-    }
 }

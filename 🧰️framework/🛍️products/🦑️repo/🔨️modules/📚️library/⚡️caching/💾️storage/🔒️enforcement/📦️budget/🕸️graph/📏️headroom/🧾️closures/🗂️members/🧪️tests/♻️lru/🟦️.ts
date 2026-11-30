@@ -153,11 +153,48 @@ test("the record headers of the newest generation (or of its parent while the po
  const started=now-2*HOUR;
  writeFileSync(join(generations,"s","b".repeat(24)+".json"),JSON.stringify({state:"held",holder:{pid:process.pid,startedMs:started}}));
  writeFileSync(join(generations,"s","c".repeat(24)+".json"),JSON.stringify({state:"held",holder:{pid:2147483000,startedMs:now-90*HOUR}}));
- expect(scan.pinnedOptionalUnitsV1(root)).toEqual({keys:new Set(),sinceMs:started});
+ expect(scan.pinnedOptionalUnitsV1(root)).toEqual({keys:new Set(),sinceMs:started,groups:new Set()});
  const live=agedImage(group,[{name:loose,bytes:900,ageMs:3*HOUR},{name:fresh,bytes:900,ageMs:HOUR},{name:record(5),bytes:900,ageMs:5*HOUR}],now);
  mkdirSync(join(live,"generations","s"),{recursive:true});writeFileSync(join(live,"generations","s","b".repeat(24)+".json"),JSON.stringify({state:"held",holder:{pid:process.pid,startedMs:now-2*HOUR}}));
  const cut=await scan.retireBuildGraphOptionalEntriesLruV1(live,group,control(),{targetBytes:0,now});
  expect(cut).toMatchObject({retiredEntries:2,protected:1});
  left=files(live).filter(name=>name.startsWith("inference/")).map(name=>name.slice(("inference/"+group+"/").length));
  expect(left).toContain(fresh);expect(left).not.toContain(loose);expect(left).not.toContain(record(5));
+});
+
+const ocPack=(index:number)=>"oc/"+index.toString(16).padStart(2,"0")+".pack";
+
+test("a group whose owner checkpoint is pinned by a live pid keeps its oc packs through the group pass and the own-group pass, a dead pid pins nothing, and both equal the independent Python model",async()=>{
+ const now=Date.now(),group="selections/"+"e".repeat(64),rows=[{name:record(1),bytes:100,ageMs:30*HOUR},{name:pack(1,"pack"),bytes:900,ageMs:30*HOUR},{name:ocPack(0),bytes:5000,ageMs:40*HOUR},{name:ocPack(1),bytes:3000,ageMs:35*HOUR}];
+ const python=(mode:string,cases:unknown)=>{const file=join(realpathSync(tmpdir()),"lru-pin-"+process.pid+"-"+mode+".json");writeFileSync(file,JSON.stringify({cases}));try{const run=runToolSyncV1("python",["-I",oracle,file,mode],{encoding:"utf8",maxBuffer:1<<26});expect(run.status,run.stderr).toBe(0);return JSON.parse(run.stdout);}finally{rmSync(file,{force:true});}};
+ for(const pinned of [true,false]){
+  const root=agedImage(group,rows,now),release=pinned?scan.pinInflightOptionalGroupV1(root,group):()=>undefined;
+  try{
+   expect(scan.pinnedOptionalUnitsV1(root).groups.has(group)).toBe(pinned);
+   const leaves=rows.map(row=>({name:row.name,bytes:row.bytes,newest:now-row.ageMs}));
+   const model=python("group",[{leaves,pinned}])[0];
+   const report=await scan.retireBuildGraphOptionalGroupsLruV1(root,leasePort(new Set(),[],{count:0}),control(),{targetBytes:0,now});
+   const left=files(root).filter(name=>name.startsWith("inference/"+group+"/")).map(name=>name.slice(("inference/"+group+"/").length)).filter(name=>name.startsWith("oc/"));
+   expect(left,"pinned="+pinned).toEqual(pinned?[ocPack(0),ocPack(1)]:[]);
+   expect(report.retiredFiles).toBe(model.retiredFiles.length);
+   expect(report.remainingBytes).toBe(model.remainingBytes);
+  }finally{release();}
+ }
+ const entries=(pinned:boolean)=>{const leaves=rows.map(row=>({name:row.name,bytes:row.bytes,newest:now-row.ageMs}));return{leaves,otherBytes:0,targetBytes:0,now,protectedMs:3600000,pinned};};
+ for(const pinned of [true,false]){
+  const root=agedImage(group,rows,now),release=pinned?scan.pinInflightOptionalGroupV1(root,group):()=>undefined;
+  try{
+   const report=await scan.retireBuildGraphOptionalEntriesLruV1(root,group,control(),{targetBytes:0,otherBytes:0,now}),model=python("entries",[entries(pinned)])[0];
+   expect({shed:report.shedUnits,retired:report.retiredEntries,remaining:report.remainingBytes}).toEqual({shed:model.shed.length,retired:model.retired.length,remaining:model.remainingBytes});
+   expect(files(root).some(name=>name.includes("/oc/")),"pinned="+pinned).toBe(pinned);
+  }finally{release();}
+ }
+});
+
+test("a pin dies with its holder: the pin file of a pid that is gone is removed by the next read and pins nothing",()=>{
+ const root=mkdtempSync(join(realpathSync(tmpdir()),"lru-dead-pin-")),group="selections/"+"f".repeat(64);roots.push(root);
+ const release=scan.pinInflightOptionalGroupV1(root,group,2147483000);
+ expect(scan.pinnedOptionalUnitsV1(root).groups.has(group)).toBe(false);
+ expect(readdirSync(join(root,"inflight"))).toEqual([]);release();
+ const live=scan.pinInflightOptionalGroupV1(root,group);expect(scan.pinnedOptionalUnitsV1(root).groups.has(group)).toBe(true);live();expect(scan.pinnedOptionalUnitsV1(root).groups.has(group)).toBe(false);
 });

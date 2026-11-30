@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "program": "import {observeCargoPreparationSourceV1} from {CUSTODY};\nexport const prepareValue=7;\nobserveCargoPreparationSourceV1(import.meta.path);\n",
+  "missing": [
+    "sourceRoot",
+    "resolverInputs"
+  ],
+  "command": [
+    "prepare"
+  ],
+  "minimumObservationBytes": 655361,
+  "actualProgram": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/📦️packages/🦀️rust/📜️script.ts",
+  "backpressureHighWaterMark": 1,
+  "backpressureDelayMilliseconds": 25
+}

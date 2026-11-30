@@ -1,0 +1,26 @@
+ready to land: /private/tmp/claude-501/-Users-ueli--claude-spares-spare-fuDDx3/098f233d-9be4-4a1a-b4a8-48924f807f61/scratchpad/H298/stage-decline (10 bases + 3 new test files; gate check pending (train)). LAND ORDER: after H282/stage-A and H285/stage-pause (stage.json after: [stage-A, stage-pause]; bases are their bytes). READY: cumulative land typecheck (stage-A + stage-pause + this) PASSED on g1-m16, 91.7 s.
+
+# H298: "not ready for gate work" says which cause, and CPU load no longer declines a gate action
+## Measured (sources: scheduler log .cache/f/sidecars/build-scheduler.log 06:13-17:01Z 11/29, build-agent.log, S/origins/*/sidecar-code.json, live GET /v1/fleet/load at 18:05)
+- 1218 declines of gate work said "not ready for gate work" (of ~4600 gate declines; the rest are memory numbers). The text hid FIVE different causes: draining (restart on new code), not ready (rustc gone), disk (no free slot), CPU load (>= 1.5 per core), and the scheduler's own hold after a momentary refusal (`refuseGate` sets `need.admits=false` until the next report: the scheduler wrote the same text for it).
+- Attribution by event order (the worker never said): 451 (37 %) name a machine that refused a gate action less than 120 s before (the scheduler hold: 40 memory, 38 load, 86 input-differs ...); 182 (15 %) a worker that had joined less than 300 s before (no report yet / restart); 222 (18 %) a worker that left within 400 s after the decline (draining before a restart); the remaining ~360 name long-lived workers: disk, not ready or CPU load, not separable from the log (that is the diagnostic gap now closed).
+- Restarts: 139 agent restarts in 29.6 h on the coordinator (one per 13 min, 30 s watch + 120 s quiet, every landing under remote-execution restarts all roles); drain on the coordinator took 0-2 s, rejoin after 3-32 s (median 7 s) => the restart outage itself is about 1 % of the time per machine; workers with long in-flight actions drain up to 6 min (drainMaximumMilliseconds 360 s), not measurable from the log. Worker names carry 42-131 distinct pids in 11 h.
+- CPU load now: 3 of 16 machines >= 1.5 per core (m06 2.78, m16 3.08, server 1.75; m10 1.41 close), but m03 (1.2) declined too: load is not the dominant cause. Compile work of the fleet itself keeps most machines at 0.4-1.4.
+- Dominant cause: the scheduler's own hold after a refusal (37 %), then restarts (draining + rejoin 33 %). Neither is a worker fault; both were invisible.
+## Delivered (stage-decline, cumulative on H282 stage-A and H285 stage-pause)
+1. Wire (schema-first): `NeedReport.declined` = null | {cause draining|not-ready} | {cause disk, freeMegabytes, slots, concurrency, oneActionMegabytes}; `admits` is exactly `declined===null`. Also adds the `pauses` property H285's report uses but the closed schema did not know (its report would have been refused as soon as a warden enforces).
+2. Pure table `decideRemoteExecutionNeedDeclineV1` (order draining, not ready, disk); the agent reports it fresh on every report (the old `admits` read a `diskWhy` latched at the last admit).
+3. Texts en/de with the numbers (`gate-draining`, `gate-not-ready`, `gate-disk`, `gate-held` worker reasons): the scheduler's decline line ("... : the machine takes no gate work: 3072 MB free disk, 0 of 8 slots usable ... / ...") and the worker row of `GET /v1/fleet/load`, hence `repo fleet status` (attention row prints `(gate-draining)`, `--detail` the sentences).
+4. The scheduler hold is its own state (`gateHeld` on the table entry, cleared by the next report) with the refusal reason, no longer a faked `admits:false`.
+5. Root fix for load: a gate action is no longer refused for CPU load (agent `admit` and report); memory/swap/pressure/warden decide it (H263 need rule). Compile units keep the load check and the ledger.
+## Not done
+- Restart handover (new process taking gate work while the old drains): not built; measured share of restart time is small (about 1 % on the coordinator, drain unmeasured on workers). The cause is now visible per decline in the scheduler log and in `repo fleet status` after landing; re-measure then.
+- Old-code workers send reports without `declined` and are refused (HTTP 400) until they restart on the new code, like every closed-shape change.
+## Proven (where)
+- Typecheck, real land overlay, cumulative: passed on worker g1-m16 (a first run on g1-m16 found 3 real type errors, fixed; two runs were stopped by the proof file's 3072 MB ceiling, a third went local).
+- New test folder 🧪️tests/🩺️need-decline (fixture + independent Python oracle `--check` fresh, 12 states; wire shape; placement text/row/hold; scheduler row; real agent over HTTP with load 40 on 8 cores): 5 pass / 0 fail on the COORDINATOR (one process, workers had no headroom).
+- Regression in the mirror overlay, coordinator: need-admission, need-placement, ⏸️yield, 🔎️why (11/0), scheduler, placement all pass; checkout-test scheduler 1/0 on g1-m07.
+## Never ran
+- No end-to-end run against the live fleet (not landed): `repo fleet status` text of the new reasons and the measured cause shares after landing.
+- Disk cause only through the pure table and the schema, not with a really full volume.
+Scripts: T/🧰️scripts/H298 (mk98.py builds the stage from the H282/H285 trees; proof folder deleted).

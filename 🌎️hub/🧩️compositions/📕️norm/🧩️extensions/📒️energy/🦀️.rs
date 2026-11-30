@@ -17,24 +17,6 @@ semio_framework_dispatch_macros::dyn_enum_close! {
         Din18599Viewer(semio_hub_norm_energy_din18599_viewer::Din18599ViewerApp),
     }
 }
-
-/// 🪄️ Implements `From<instance>` for the fleet, so the builder takes each editor and viewer instance and routes it into the app crate that instantiates it.
-macro_rules! apps_from_instance {
-    ($($variant:ident($wrapper:ty): $instance:ty),+ $(,)?) => {
-        $(
-            impl From<$instance> for NormEnergyApps {
-                fn from(app: $instance) -> Self {
-                    Self::$variant(<$wrapper>::from(app))
-                }
-            }
-        )+
-    };
-}
-
-apps_from_instance! {
-    Din18599Editor(semio_hub_norm_energy_din18599_editor::Din18599EditorApp): VcsArtifactApp<EditorApp<semio_s_artifact_norm_din18599_editor::Din18599PlayApp>, <semio_s_artifact_norm_din18599_editor::Din18599PlayApp as semio_plugin::ArtifactEditor>::Members>,
-    Din18599Viewer(semio_hub_norm_energy_din18599_viewer::Din18599ViewerApp): VcsArtifactApp<ViewerApp<semio_s_artifact_norm_din18599_viewer::Din18599Viewer>, <semio_s_artifact_norm_din18599_viewer::Din18599Viewer as semio_plugin::ArtifactViewer>::Members>,
-}
 //#endregion 🗃️Apps
 
 /// 🔌️ Builds the Norm Energy plugin: one artifact declaration, editor/viewer pair and activation per family,
@@ -47,9 +29,9 @@ pub fn plugin() -> Result<Plugin<NormEnergyApps>, PluginAssemblyError> {
         .package_id("semio:norm-energy")
         .shell_hooks(std::sync::Arc::new(semio_s_plugin_norm_app_surface::NormShellHooks))
         .artifact(din18599)
-        .editor::<semio_s_artifact_norm_din18599_editor::Din18599PlayApp>(semio_s_artifact_norm_din18599_editor::create_din18599_app())
+        .registered::<semio_hub_norm_energy_din18599_editor::Din18599EditorApp>(semio_hub_norm_energy_din18599_editor::registration())
         .editor_mutation_roster::<semio_s_artifact_norm_din18599_editor::Din18599PlayApp>()
-        .viewer::<semio_s_artifact_norm_din18599_viewer::Din18599Viewer>(semio_s_artifact_norm_din18599_viewer::create_din18599_viewer())
+        .registered::<semio_hub_norm_energy_din18599_viewer::Din18599ViewerApp>(semio_hub_norm_energy_din18599_viewer::registration())
         .viewer_mutation_roster::<semio_s_artifact_norm_din18599_viewer::Din18599Viewer>()
         .activation(ActivationEvent::OnArtifactKind { kind: semio_s_artifact_norm_din18599_model::artifact_kind().id })
         .execution(ExecutionMode::Isolated)

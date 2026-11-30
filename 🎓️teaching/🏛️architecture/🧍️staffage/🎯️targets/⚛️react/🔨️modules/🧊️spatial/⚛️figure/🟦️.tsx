@@ -6,7 +6,7 @@
  * @see ../🖥️stage/🟦️.ts — the stage and its customisation properties
  */
 import { useEffect, useRef, type ReactElement } from "react";
-import type { Asset, DisplayRange, Environment, EvaluationQuery, FlowConditions, FlowField, FlowLayer, FlowMarkDetail, ForceQuantity, Language, ThermalQuantity, View } from "@teaching/staffage";
+import type { Asset, DisplayRange, Environment, EvaluationQuery, FlowConditions, FlowField, FlowLayer, FlowMarkDetail, ForceQuantity, Language, StyleId, Styling, ThermalQuantity, View } from "@teaching/staffage";
 import type { StaffageClock } from "../../⏱️clock/🧱️core/🟦️.ts";
 import { ModelStage, type StageOptions, type StageState } from "../🖥️stage/🟦️.ts";
 import type { CameraPresetName } from "../🟦️.ts";
@@ -17,6 +17,8 @@ export type ModelFigureProps = {
   readonly query: EvaluationQuery;
   readonly clock?: StaffageClock | null;
   readonly view: View;
+  readonly style: StyleId;
+  readonly styling?: Styling;
   readonly scale: number;
   readonly language: Language;
   readonly preset: CameraPresetName;
@@ -42,7 +44,7 @@ export type ModelFigureProps = {
   readonly className?: string;
 };
 
-const UNSET = { environment: undefined, thermalQuantity: undefined, forceQuantity: undefined, range: undefined, theme: undefined, flow: undefined, flowConditions: undefined, flowDetail: undefined } as unknown as Partial<StageOptions>;
+const UNSET = { styling: undefined, environment: undefined, thermalQuantity: undefined, forceQuantity: undefined, range: undefined, theme: undefined, flow: undefined, flowConditions: undefined, flowDetail: undefined } as unknown as Partial<StageOptions>;
 
 const optionsOf = (props: ModelFigureProps, callbacks: Pick<StageOptions, "onPreset" | "onScale" | "onView" | "onState" | "onFlow">): StageOptions => {
   const { className: _className, onPreset: _onPreset, onScale: _onScale, onView: _onView, onState: _onState, onFlow: _onFlow, ...rest } = props;

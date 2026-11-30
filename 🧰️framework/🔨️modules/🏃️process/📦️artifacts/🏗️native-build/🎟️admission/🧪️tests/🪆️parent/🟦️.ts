@@ -151,3 +151,18 @@ test("fleet-only pass accepts cached outputs but refuses local fallback before s
   expect(await retry.next()).toMatchObject({op:"verdict",admitted:true});
  }finally{probe.socket.destroy();cached.socket.destroy();fallback.socket.destroy();retry?.socket.destroy();await broker.close();}
 });
+
+test("broker follows a parent grant that grew in place after it started",async()=>{
+ const db=new Database(":memory:"),startMiB=2048,grownMiB=4096,peakMiB=3000;
+ let liveMiB=startMiB;
+ try{
+  expect(db.query("select ?1<?2 and ?2<=?3 as needs_growth").get(startMiB,peakMiB,grownMiB)).toEqual({needs_growth:1});
+  const broker=await startAdmissionBrokerV1({physicalBytes:16*1024*MiB,history:history({first:peakMiB}),parentMemoryAllowanceBytes:startMiB*MiB,liveParentMemoryAllowanceBytes:()=>liveMiB*MiB,available:()=>16*1024*MiB,warden:()=>"calm",cancels:()=>[]});
+  broker.registerPass(pass);
+  liveMiB=grownMiB;
+  const client=connect(broker.endpoint,unit("first"));
+  try{
+   expect(await client.next()).toMatchObject({op:"verdict",admitted:true});
+  }finally{client.socket.destroy();await broker.close();}
+ }finally{db.close();}
+});

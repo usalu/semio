@@ -5,6 +5,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[7]
 OUT = Path(sys.argv[1]); MODE = sys.argv[2]; ONLY = sys.argv[3:]
 SINCE = time.mktime((2026, 11, 29, 0, 28, 0, 0, 0, -1))
+ENV = {**{k: v for k, v in os.environ.items() if k not in ("SDKROOT", "CPATH", "LIBRARY_PATH", "MANPATH", "__PYVENV_LAUNCHER__", "__CFBundleIdentifier")}, "SEMIO_LANGUAGE": "en"}
 SKIP = {"node_modules", ".git", ".cache", "target", "🗑️generated", "🎫️tickets", "dist"}
 
 def manifests():
@@ -38,10 +39,11 @@ for m in manifests():
     lib = re.findall(r'^path *= *"([^"]+\.rs)"', t, re.M)
     home = [(m.parent / p).resolve().parent for p in lib] or [m.parent]
     crates.append((n.group(1), m, home))
+homes = {h: c for c in crates for h in c[2]}
 owners = {}
 for f in changed():
-    best = max(((len(str(h)), c) for c in crates for h in c[2] if h in f.parents), default=None, key=lambda x: x[0])
-    if best: owners[best[1][0]] = best[1][1]
+    best = next((homes[p] for p in f.parents if p in homes), None)
+    if best: owners[best[0]] = best[1]
 groups = {}
 for name, m in owners.items(): groups.setdefault(workspace(m), []).append(name)
 order = sorted(groups, key=lambda w: (next((i for i, o in enumerate(ONLY) if o in str(w)), 99), len(groups[w])))
@@ -53,6 +55,8 @@ for w in order:
     if MODE == "list": print(rel or ".", *names); continue
     log = OUT / (re.sub(r"[^A-Za-z0-9]+", "_", rel).strip("_") or "root"); log = log.with_suffix(f".{MODE}.txt")
     args = ["repo", "cargo", "--store=shared", "--configuration=prototype", "--", "check" if MODE == "lib" else MODE] + ({"test": ["--no-fail-fast", "--lib"], "check": ["--tests", "--keep-going"], "lib": ["--lib", "--keep-going"]}[MODE]) + [x for n in names for x in ("-p", n)]
-    with log.open("w") as f: code = subprocess.run(args, cwd=w, stdout=f, stderr=subprocess.STDOUT, env={**os.environ, "SEMIO_LANGUAGE": "en"}).returncode
+    for _ in range(3):
+        with log.open("w") as f: code = subprocess.run(args, cwd=w, stdout=f, stderr=subprocess.STDOUT, env=ENV).returncode
+        if code != 137 and not (code == 1 and " Checking" not in log.read_text(errors="replace")): break
     text = log.read_text(errors="replace")
     print(f"{rel or 'ROOT'} exit={code} errors={len(re.findall(r'^error', text, re.M))} results={len(re.findall(r'^test result: ok', text, re.M))} failed={len(re.findall(r'^test .*FAILED', text, re.M))} log={log.name}", flush=True)

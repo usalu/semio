@@ -25,7 +25,7 @@ describe("🫗️ the model export releases what it has finished", () => {
     expect(asset.poses.length).toBeGreaterThanOrEqual(5);
     const heaps: number[] = [];
     for (const pose of asset.poses) {
-      expect((await writeGlb(asset, { pose: pose.id })).length).toBeGreaterThan(0);
+      expect((await writeGlb(asset, { style: "realistic", pose: pose.id })).length).toBeGreaterThan(0);
       heaps.push(collected());
     }
     expect(heaps[heaps.length - 1]! - heaps[1]!).toBeLessThan(BOUND_MB);
@@ -35,7 +35,7 @@ describe("🫗️ the model export releases what it has finished", () => {
     const heaps: number[] = [];
     for (const id of ASSETS) {
       const asset = await assetOf(id);
-      expect((await writeGlb(asset, { pose: asset.poses[0]!.id })).length).toBeGreaterThan(0);
+      expect((await writeGlb(asset, { style: "realistic", pose: asset.poses[0]!.id })).length).toBeGreaterThan(0);
       heaps.push(collected());
     }
     expect(heaps[heaps.length - 1]! - heaps[1]!).toBeLessThan(BOUND_MB);

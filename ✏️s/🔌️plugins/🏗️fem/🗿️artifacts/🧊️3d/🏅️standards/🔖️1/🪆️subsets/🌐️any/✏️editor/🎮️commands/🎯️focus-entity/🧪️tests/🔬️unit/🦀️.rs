@@ -58,6 +58,23 @@ fn focus_entity_from_a_panel_recentres_the_focused_pane_3d() {
     let emit = handle_window(&FocusEntity { id: semio_s_artifact_fem_3d_editor_interaction::editor::fem3d::interaction::fem3d_entity_target("node", "n20_l1").unwrap() }, &view_doc, &cfg, &panel).expect("panel focus");
     assert_eq!(emit.window_config_mutations.len(), 1);
     assert_eq!(emit.window_config_mutations[0].window_id(), "model-left");
-    let none = semio_plugin::ViewModel { window_id: None, focused_window_id: None, ..view(model::FEM3D_WINDOW_MODEL) };
-    assert!(handle_window(&FocusEntity { id: semio_s_artifact_fem_3d_editor_interaction::editor::fem3d::interaction::fem3d_entity_target("node", "n20_l1").unwrap() }, &view_doc, &cfg, &none).is_err());
+}
+
+/// 🎯️ LAW: a session nobody has touched has no focused pane (or only a stale kind id), so a panel's Focus falls back to the first Model window instead of doing nothing.
+#[test]
+fn focus_entity_without_a_touched_pane_frames_the_model_window_3d() {
+    let doc = demo();
+    let history = HistoryView::empty();
+    let view_doc = ArtifactView::new(&*doc, &history);
+    let config = NoConfig::default();
+    let cfg = ConfigView { snapshot: &config, window: None };
+    let id = semio_s_artifact_fem_3d_editor_interaction::editor::fem3d::interaction::fem3d_entity_target("node", "n20_l1").unwrap();
+    for focused in [None, Some(model::FEM3D_WINDOW_MODEL.to_string())] {
+        let mut untouched = semio_plugin::ViewModel { window_id: None, focused_window_id: focused, ..view(results::FEM3D_WINDOW_RESULTS) };
+        untouched.window_instances.extend(view(model::FEM3D_WINDOW_MODEL).window_instances);
+        let emit = handle_window(&FocusEntity { id: id.clone() }, &view_doc, &cfg, &untouched).expect("fallback focus");
+        assert_eq!(emit.window_config_mutations[0].window_id(), "model-left");
+    }
+    let stale = semio_plugin::ViewModel { window_id: Some("gone".into()), ..view(model::FEM3D_WINDOW_MODEL) };
+    assert!(handle_window(&FocusEntity { id }, &view_doc, &cfg, &stale).is_err(), "an explicit stale window is still refused");
 }

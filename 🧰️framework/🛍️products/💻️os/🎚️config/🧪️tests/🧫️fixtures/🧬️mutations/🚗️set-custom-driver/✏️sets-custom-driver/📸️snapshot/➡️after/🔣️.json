@@ -13,6 +13,7 @@
   },
   "locale": null,
   "terminology": null,
+  "operationRevealDelay": null,
   "themeId": null,
   "customThemes": {},
   "keybindingOverrides": {},

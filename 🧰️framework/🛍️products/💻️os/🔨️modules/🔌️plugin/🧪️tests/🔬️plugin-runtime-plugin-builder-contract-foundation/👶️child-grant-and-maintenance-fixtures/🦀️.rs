@@ -74,9 +74,10 @@ pub fn drive_job_close_with_decoder<J:semio_framework_job::InteractiveJob+?Sized
         panic!("job close did not reach its terminal-empty witness");
     }
 
-    /// 🎟️ Spends exactly the quoted maintenance turn of a hosted app.
+    /// 🎟️ Spends exactly the quoted maintenance turn of a hosted app, after the resident birth service has served the decoder's receiving scope as every host turn does.
     #[doc(hidden)]
 pub fn app_maintenance_turn<P: PluginApp>(app: &mut P,cx:&mut semio_framework_job::StepContext<'_>) -> Result<semio_plugin_ownership::bounded_ownership::PluginLifecycleStep, semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
+        if !cx.original_receiving_scope_held() { cx.admit_original_receiving_scope().map_err(|failure| semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure::from(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "original fixture resident receiving scope service refused").with_retained_progress(failure.retained_progress())))?; }
         let demand = app.maintenance_retirement_demands(store::os_store::owned_schema_decode::ARTIFACT_ENVELOPE_DECODE_PAGE_BYTES,cx.fuel_remaining())?;
         let grant = semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy().maintenance;
         assert!(grant.maximum_copy_bytes>=demand.copy_bytes&&grant.maximum_capacity_bytes>=demand.capacity_bytes&&grant.maximum_release_bytes>=demand.release_bytes&&grant.maximum_depth>=demand.depth,"app demand exceeds its original fixture maintenance policy");

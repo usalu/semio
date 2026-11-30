@@ -10,3 +10,16 @@
 8. `repo` graph without a blocking memory gate for narrow runs: one `repo run` read the graph for 21 minutes; `repo cargo` was cancelled externally.
 9. Runner routing owned by the project config, so vitest suites never run under bun, and an error instead of "Ran 0 tests".
 10. Per-owner validation of committed descriptors at land time, so one stale descriptor never blocks catalog generation.
+
+# 🚀 Second Round (2026-11-29, 23:00)
+
+1. One enforced door for work: no build, type check, test or browser starts without `repo capacity run`; the safe compiler default (one thread, bounded jobs) is the authored default and only the admission raises it.
+2. Compile the app once: a fixture crate (or a thin dynamic boundary) that instantiates the generic app behind non-generic functions, so a test program or plugin component does not monomorphise it again (7.5 GB per test program today, target under 1 GB).
+3. Split the framework guest into a shared component and thin plugin components (300 MB hub wasm today, a ticket exists).
+4. A plugin test that needs no browser and no link: run the real component in the native host with the same event loop (a ticket exists), so a product fault is found in seconds. Most of today's product faults (Duplicate panic, refused edits, reload) were found only through browser or app-level tests.
+5. Graph service in bounded memory: packed rows, streaming per owner, results keyed by content; 4 to 5 GB and more than 16 minutes for a cold load today.
+6. A measured memory budget per crate and test program that fails the build at land time, on the bound thread count, so the next 7 GB program is refused when it is written.
+7. Build queue with fairness and priority, two lanes by declared memory, ended runs requeued; one shared target store, so agents do not rebuild the same crates.
+8. Frozen source per build, because live edits by peers broke or invalidated several of today's builds.
+9. Journey kit that reads stable ids and totals (aria-setsize, data-command-item-id), never rendered rows or names; most red browser steps of the day were test errors.
+10. One coordinator rule for agents: verify by running before claiming, read the memory the kernel charges, never percent free; stop on the first pressure alarm.

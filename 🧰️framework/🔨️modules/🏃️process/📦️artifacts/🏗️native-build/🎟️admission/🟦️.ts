@@ -33,7 +33,7 @@ let wardenLoading: Promise<WardenModuleV1 | null> | undefined, wardenLoaded: War
 const loadWardenV1 = (): Promise<WardenModuleV1 | null> => wardenLoading ??= import("../../../🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts").then((module) => (wardenLoaded = module), () => null);
 
 /** 🎟️ The admission policy constants: reserve, prediction headroom, cold-start model and feedback thresholds. */
-export const ADMISSION_POLICY_V1 = schema.definitions.Policy.const;
+export const ADMISSION_POLICY_V1 = { ...schema.definitions.Policy.const, unitCeiling: UNIT_CEILING_POLICY_V1 };
 
 /** 🧠️ Bounds physical memory by an actual positive process constraint; zero reports no known bound. */
 export function admissionMemoryBytesV1(physicalBytes=totalmem(),constrainedBytes=process.constrainedMemory()):number{
@@ -300,6 +300,26 @@ export function admissionForecastHistoryV1(
   return forecastHistoryV1(localHistory?.get(localObservationKey(key, localInputKey)) ?? [], lines);
 }
 
+const siblingFamilyV1 = (parts: readonly string[]): string => `${parts[0]}|${parts[1]}|${parts[3]}`;
+const siblingIndexes = new WeakMap<ReadonlyMap<string, readonly UnitObservationV1[]>, Map<string, (readonly UnitObservationV1[])[]>>();
+/** 📇️ Number of sibling indexes built since start: one per distinct history map, whatever the number of lookups.
+ * @see ./🧪️tests/📇️sibling-index/🟦️.ts */
+export const siblingIndexBuildsV1 = { count: 0 };
+function siblingIndexV1(source: ReadonlyMap<string, readonly UnitObservationV1[]>): Map<string, (readonly UnitObservationV1[])[]> {
+  let index = siblingIndexes.get(source);
+  if (index) return index;
+  siblingIndexBuildsV1.count++;
+  index = new Map();
+  for (const [other, observed] of source) {
+    const parts = other.split("|");
+    if (parts.length < 4) continue;
+    const family = siblingFamilyV1(parts), group = index.get(family);
+    if (group) group.push(observed); else index.set(family, [observed]);
+  }
+  siblingIndexes.set(source, index);
+  return index;
+}
+
 /** 🧬️ The rows recorded for the same unit under another profile or other inputs (same owner, crate, target and crate types, a source of comparable size): the evidence a unit has when its exact key was never measured, e.g. a `check` of a crate that only built before. It replaces the cold size model and never the exact history. An `external` crate (registry, git or vendored source; its version fixes its source) also takes the rows that carry no recorded size, e.g. the fleet ledger rows of its other profile.
  * @see admissionForecastHistoryV1 */
 export function admissionSiblingHistoryV1(
@@ -310,13 +330,8 @@ export function admissionSiblingHistoryV1(
 ): readonly UnitObservationV1[] {
   const own = key.split("|");
   if (own.length < 4) return [];
-  const rows: UnitObservationV1[] = [];
-  for (const source of localHistory ? [history, localHistory] : [history]) {
-    for (const [other, observed] of source) {
-      const parts = other.split("|");
-      if (parts.length >= 4 && parts[0] === own[0] && parts[1] === own[1] && parts[3] === own[3]) rows.push(...observed);
-    }
-  }
+  const rows: UnitObservationV1[] = [], family = siblingFamilyV1(own);
+  for (const source of localHistory ? [history, localHistory] : [history]) for (const observed of siblingIndexV1(source).get(family) ?? []) rows.push(...observed);
   return external ? [...rows.filter((row) => row.lines === undefined), ...forecastHistoryV1(rows, lines)] : forecastHistoryV1(rows, lines);
 }
 
@@ -461,15 +476,25 @@ export function localUnitHistoryPathV1(cacheRoot: string, platform = process.pla
 export function compactUnitHistoryV1(rows: readonly UnitObservationV1[]): Map<string, UnitObservationV1[]> {
   const identities = new Map<string, UnitObservationV1>(), history = new Map<string, UnitObservationV1[]>();
   for (const row of rows) identities.set(`${row.atMs}|${row.key}`, row);
-  for (const row of [...identities.values()].sort((left, right) => left.atMs - right.atMs)) history.set(row.key, [...(history.get(row.key) ?? []), row].slice(-ADMISSION_POLICY_V1.window));
+  for (const row of [...identities.values()].sort((left, right) => left.atMs - right.atMs)) {
+    const rows = history.get(row.key);
+    if (!rows) history.set(row.key, [row]);
+    else { rows.push(row); if (rows.length > ADMISSION_POLICY_V1.window) rows.shift(); }
+  }
   return history;
 }
 
 /** 📖️ Reads the store. A record is complete exactly when its line is newline-terminated: the unterminated tail of an interrupted append is dropped, and a terminated line that is not JSON at all (a torn or zero-filled block left by a killed writer or a full disk) is dropped as a miss, so the next compaction evicts it; every line that parses must satisfy `ObservationV1`. */
 export async function readUnitHistoryV1(path: string): Promise<Map<string, UnitObservationV1[]>> {
   if (!existsSync(path)) return new Map();
-  const text = await readFile(path, "utf8");
-  return compactUnitHistoryV1(text.slice(0, text.lastIndexOf("\n") + 1).split("\n").filter(Boolean).flatMap((line) => { try { return [JSON.parse(line)]; } catch (error) { if (error instanceof SyntaxError) return []; throw error; } }).map((row) => admitDefinition<UnitObservationV1>("ObservationV1", row)));
+  const text = await readFile(path, "utf8"), end = text.lastIndexOf("\n") + 1, rows: UnitObservationV1[] = [];
+  for (let start = 0, stop = text.indexOf("\n"); stop >= 0 && stop < end; start = stop + 1, stop = text.indexOf("\n", start)) {
+    if (stop === start) continue;
+    let row: unknown;
+    try { row = JSON.parse(text.slice(start, stop)); } catch (error) { if (error instanceof SyntaxError) continue; throw error; }
+    rows.push(admitDefinition<UnitObservationV1>("ObservationV1", row));
+  }
+  return compactUnitHistoryV1(rows);
 }
 
 /** ✍️ Merges new observations into the store under its exclusive lease and rewrites it compacted, atomically. */
@@ -627,9 +652,10 @@ type AdmissionCancellationV1 = Readonly<{ command: string; megabytes: number; re
 
 /** ▶️ Starts the admission broker: wrappers connect, ask for admission, stream resident memory and report completion.
  * The budget accounts for the inherited reservation and the rolling resident footprint of the driver's other children. */
-export async function startAdmissionBrokerV1(options: Readonly<{ physicalBytes: number; reserveBytes?: number; parentMemoryAllowanceBytes?: number; growth?: GrantGrowthPortV1; history: ReadonlyMap<string, readonly UnitObservationV1[]>; endpoint?: string; now?: () => number; onCompleted?: (unit: UnitRecordV1) => void; localHistory?: ReadonlyMap<string, readonly UnitObservationV1[]>; onVerifiedLocal?: (unit: UnitRecordV1) => void; totalBytes?: number; available?: () => number | undefined; warden?: () => "calm" | "guard" | "danger" | undefined; cancels?: (sinceMs: number) => readonly AdmissionCancellationV1[] | Promise<readonly AdmissionCancellationV1[]>; log?: (line: string) => void; onWaits?: (rows: readonly UnitWaitV1[]) => void; stopped?: (pid: number) => boolean; waits?: Partial<typeof ADMISSION_POLICY_V1.waits>; bounds?: Partial<typeof ADMISSION_POLICY_V1.bounds>; growthPolicy?: Partial<typeof ADMISSION_POLICY_V1.growth> }>): Promise<AdmissionBrokerV1> {
+export async function startAdmissionBrokerV1(options: Readonly<{ physicalBytes: number; reserveBytes?: number; parentMemoryAllowanceBytes?: number; liveParentMemoryAllowanceBytes?: () => number | undefined; growth?: GrantGrowthPortV1; history: ReadonlyMap<string, readonly UnitObservationV1[]>; endpoint?: string; now?: () => number; onCompleted?: (unit: UnitRecordV1) => void; localHistory?: ReadonlyMap<string, readonly UnitObservationV1[]>; onVerifiedLocal?: (unit: UnitRecordV1) => void; totalBytes?: number; available?: () => number | undefined; warden?: () => "calm" | "guard" | "danger" | undefined; cancels?: (sinceMs: number) => readonly AdmissionCancellationV1[] | Promise<readonly AdmissionCancellationV1[]>; log?: (line: string) => void; onWaits?: (rows: readonly UnitWaitV1[]) => void; stopped?: (pid: number) => boolean; waits?: Partial<typeof ADMISSION_POLICY_V1.waits>; bounds?: Partial<typeof ADMISSION_POLICY_V1.bounds>; growthPolicy?: Partial<typeof ADMISSION_POLICY_V1.growth> }>): Promise<AdmissionBrokerV1> {
   const physicalBytes=admissionMemoryBytesV1(options.physicalBytes,0),reserve=options.reserveBytes??admissionReserveBytesV1(physicalBytes);
   let parentAllowance=options.parentMemoryAllowanceBytes;
+  let seenParentAllowance=parentAllowance;
   if(!Number.isSafeInteger(reserve)||reserve<0||reserve>physicalBytes||parentAllowance!==undefined&&(!Number.isSafeInteger(parentAllowance)||parentAllowance<0))throw Error("Invalid compiler broker memory allowance");
   const now = options.now ?? Date.now, endpoint = options.endpoint ?? brokerEndpointV1(), passes = new Map<string, BrokerPassV1>(), bounds = { ...ADMISSION_POLICY_V1.bounds, ...options.bounds }, growthPolicy = { ...ADMISSION_POLICY_V1.growth, ...options.growthPolicy };
   const waiting: Entry[] = [], running = new Set<Entry>(), completed: UnitRecordV1[] = [], nonRustc: { atMs: number; bytes: number }[] = [];
@@ -649,7 +675,17 @@ export async function startAdmissionBrokerV1(options: Readonly<{ physicalBytes: 
   const verdict = (socket: Socket, admitted: boolean): void => { if (!socket.destroyed) socket.write(`{"v":1,"op":"verdict","admitted":${admitted}}\n`); };
   const charged = (): number => [...running].reduce((sum, entry) => sum + entry.chargedBytes, 0);
   const stateNow = (isFrozen: boolean): AdmissionStateV1 => ({ budgetBytes: budget(), parentMemoryAllowanceBytes:parentBudget(), frozen: isFrozen, nowMs: now(), running: [...running].map((entry) => ({ predictedBytes: Math.max(entry.predictedBytes, entry.chargedBytes), expectedEndMs: entry.expectedWallMs === null ? null : entry.admittedMs + entry.expectedWallMs, ...entry.heavy ? { heavy: true } : {} })) });
+  /** 🔄️ Follows the parent grant while it grows in place: a run's reservation rises as memory frees up, so a unit that did not fit the allowance seen at start is judged against the live reservation, never against the stale start value. Only rises are taken; supplementary growth stays booked separately. */
+  const followParentGrant = (): void => {
+    if (parentAllowance === undefined || !options.liveParentMemoryAllowanceBytes) return;
+    let live: number | undefined;
+    try { live = options.liveParentMemoryAllowanceBytes(); } catch { return; }
+    if (live === undefined || !Number.isSafeInteger(live) || seenParentAllowance === undefined || live <= seenParentAllowance) return;
+    parentAllowance += live - seenParentAllowance;
+    seenParentAllowance = live;
+  };
   const schedule = (): void => {
+    followParentGrant();
     frozen = admissionFrozenV1(frozen, { actualBytes: charged(), budgetBytes: budget(), swapOutBytesPerSecond });
     const ordered = admissionOrderV1(waiting), state = stateNow(frozen);
     const admitted = admitWaitersV1(state, ordered);
@@ -911,6 +947,7 @@ export async function startAdmissionBrokerV1(options: Readonly<{ physicalBytes: 
           const request = admitDefinition<AdmitRequestV1>("AdmitRequestV1", message), pass = passes.get(request.pass);
           if (!pass) throw Error(`Unknown build pass ${request.pass}`);
           asking.set(socket, request.pid);
+          followParentGrant();
           const { key, history, lines, predictedBytes: predicted, cancelled, cold } = await estimate(request, pass);
           let predictedBytes = predicted;
           const overheadBytes = nonCompiler();

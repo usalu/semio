@@ -15,7 +15,7 @@ import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import fixture from "./🧫️fixtures/🔣️.json";
 import {repoPlaywrightBrowsersPath} from "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🌿️environment/🟦️.ts";
 import {applyWardenClaimsV1,formatHostWardenCancelLineV1,HOST_WARDEN_TABLE_V1,parseWardenCpuV1,HOST_WARDEN_ANCHORS_V1,HOST_WARDEN_POLICY_V1,HOST_WARDEN_TABLES_V1,buildHostWardenAlarmV1,classifyWardenSubjectsV1,decideHostWardenV1,discoverWardenWorkspacesV1,expandWardenPatternV1,headroomHostWardenV1,parseWardenSwapV1,wardenBrowsersV1,formatHostWardenAlarmV1,isHostWardenV1,triggerHostWardenV1,parseWardenElapsedV1,parseWardenProcessTableV1,planWardenSignalsV1,requireHostWardenV1,wardenSubjectIdV1,formatHostWardenCancelFailureV1,formatHostWardenCancelReasonV1,formatHostWardenHoldV1,formatHostWardenStatusV1,hostWardenHoldsV1,swapDepthHostWardenV1,topWardenOthersV1,type HostWardenHostV1,type HostWardenStateV1,type HostWardenKindV1,type HostWardenPolicyV1,type HostWardenRowV1,type HostWardenSubjectV1,type HostWardenTablesV1} from "../🟦️.ts";
-import {HostWardenCancelledErrorV1,claimHostWardenSubjectV1,readHostWardenClaimsV1,releaseHostWardenClaimV1,chargeWardenRowsV1,currentHostWardenMirrorV1,defaultHostWardenPortsV1,readHostWardenCancelsBelowV1,requireNoHostWardenCancelBelowV1,readWardenSwapV1,ensureHostWardenV1,hostWardenCodeDigestV1,readHostWardenCancelV1,readHostWardenCancelsSinceV1,readHostWardenMirrorV1,readHostWardenStateV1,retryAfterHostWardenCancelV1,runHostWardenLoopV1,wardenProcessStartV1,type HostWardenPortsV1} from "../🔁️loop/🟦️.ts";
+import {HostWardenCancelledErrorV1,readHostWardenWaitersV1,claimHostWardenSubjectV1,readHostWardenClaimsV1,releaseHostWardenClaimV1,chargeWardenRowsV1,currentHostWardenMirrorV1,defaultHostWardenPortsV1,readHostWardenCancelsBelowV1,requireNoHostWardenCancelBelowV1,readWardenSwapV1,ensureHostWardenV1,hostWardenCodeDigestV1,readHostWardenCancelV1,readHostWardenCancelsSinceV1,readHostWardenMirrorV1,readHostWardenStateV1,retryAfterHostWardenCancelV1,runHostWardenLoopV1,wardenProcessStartV1,type HostWardenPortsV1} from "../🔁️loop/🟦️.ts";
 
 const python=testPythonV1()??Bun.which("python3")??"python3",oracle=fileURLToPath(new URL("./🐍️.py",import.meta.url)),decoder=new TextDecoder();
 const model=(mode:string):any=>{const done=Bun.spawnSync([python,"-I",oracle,mode]);if(done.exitCode!==0)throw Error(decoder.decode(done.stderr));return JSON.parse(decoder.decode(done.stdout));};
@@ -28,8 +28,8 @@ const mutable=<T>(value:unknown):T=>value as T;
 
 test("the schema is closed and every kind names a pattern, a rank, actions and a source that exists in the repository",()=>{
  const kinds=schema.definitions.Kinds.const;
- expect(kinds.map(kind=>kind.name)).toEqual(["remote-unit","local-unit","pool-child","farm-worker","warm-deriver","heavy-question","browser","headless-browser","test","vitest-worker","test-binary","foreign-git-read","slice-worker","cargo","stage"]);
- expect(kinds.map(kind=>kind.rank)).toEqual([10,20,25,30,35,40,45,46,50,52,55,56,60,65,90]);
+ expect(kinds.map(kind=>kind.name)).toEqual(["remote-unit","local-unit","linker","pool-child","farm-worker","warm-deriver","heavy-question","browser","headless-browser","vite","tsc","wasm-tool","test","vitest","vitest-worker","bun-eval","test-binary","foreign-git-read","slice-worker","cargo","stage"]);
+ expect(kinds.map(kind=>kind.rank)).toEqual([10,20,22,25,30,35,40,45,46,47,48,49,50,51,52,53,55,56,60,65,90]);
  expect(kinds.map(kind=>kind.rank),"kinds are listed by ascending cost").toEqual([...kinds.map(kind=>kind.rank)].sort((a,b)=>a-b));
  for(const kind of kinds){
   expect(existsSync(join(repoRoot,kind.source)),`${kind.name}: ${kind.source}`).toBe(true);
@@ -38,8 +38,14 @@ test("the schema is closed and every kind names a pattern, a rank, actions and a
  }
  expect(kinds.find(kind=>kind.name==="stage")).toMatchObject({actions:["cancel"],signal:"SIGTERM",scope:"tree"});
  const capped=Object.fromEntries(kinds.filter(kind=>"capMegabytes" in kind).map(kind=>[kind.name,(kind as {capMegabytes:number}).capMegabytes]));
- expect(capped).toEqual({"remote-unit":10240,"local-unit":10240,"pool-child":6144,"farm-worker":4096,"warm-deriver":6144,"heavy-question":8192,browser:4096,"headless-browser":4096,test:8192,"vitest-worker":8192,"test-binary":8192,"foreign-git-read":1536,"slice-worker":6144});
- expect(kinds.filter(kind=>"capCritical" in kind).map(kind=>kind.name),"the build-critical kinds are never the first response to a cap").toEqual(["remote-unit","local-unit","pool-child","slice-worker"]);
+ expect(capped).toEqual({"remote-unit":10240,"local-unit":10240,linker:8192,"pool-child":6144,"farm-worker":4096,"warm-deriver":6144,"heavy-question":8192,browser:4096,"headless-browser":4096,vite:4096,tsc:6144,"wasm-tool":6144,test:8192,vitest:8192,"vitest-worker":8192,"test-binary":8192,"foreign-git-read":1536,"slice-worker":6144});
+ const shares=Object.fromEntries(kinds.filter(kind=>"capBasisPoints" in kind).map(kind=>[kind.name,(kind as {capBasisPoints:number}).capBasisPoints]));
+ expect(shares,"every capped kind except the foreign git read is bounded by a share of the physical memory").toEqual({"remote-unit":5000,"local-unit":5000,linker:3500,"pool-child":3000,"farm-worker":2000,"warm-deriver":3000,"heavy-question":3500,browser:2200,"headless-browser":2200,vite:2000,tsc:2500,"wasm-tool":3000,test:4000,vitest:3000,"vitest-worker":3000,"test-binary":4000,"slice-worker":2500});
+ expect(Math.floor(16384*shares["slice-worker"]!/10000),"a slice worker may hold at most 4096 MB of a 16 GB host, no longer 6144 MB").toBe(4096);
+ expect(Object.fromEntries(kinds.filter(kind=>"admission" in kind).map(kind=>[kind.name,(kind as {admission:number}).admission])),"the roots of heavy trees ask the capacity gate for their megabytes").toEqual({browser:1536,"headless-browser":1536,vite:1024,tsc:2048,"wasm-tool":1024,test:1024,vitest:2048,"bun-eval":512,"test-binary":1024,cargo:1536});
+ expect(kinds.filter(kind=>"standalone" in kind).map(kind=>kind.name)).toEqual(["linker"]);
+ expect(kinds.filter(kind=>"adopts" in kind).map(kind=>kind.name)).toEqual(["cargo"]);
+ expect(kinds.filter(kind=>"capCritical" in kind).map(kind=>kind.name),"the build-critical kinds are never the first response to a cap").toEqual(["remote-unit","local-unit","linker","pool-child","vite","tsc","wasm-tool","vitest","slice-worker"]);
  expect(kinds.filter(kind=>"ceiling" in kind).map(kind=>[kind.name,(kind as {ceiling:string}).ceiling]),"the kinds that run compile units carry a runtime ceiling of the admission law").toEqual([["remote-unit","unit"],["local-unit","unit"]]);
  expect(HOST_WARDEN_POLICY_V1).toMatchObject({swapUsedGuardBasisPoints:3500,swapUsedDangerBasisPoints:5500,swapShareGuardBasisPoints:4500,swapShareDangerBasisPoints:6000,compressedGuardBasisPoints:3000,compressedDangerBasisPoints:3600,swapFileDefaultMegabytes:1024,swapFreeGuardBasisPointsOfFile:10000,swapFreeDangerBasisPointsOfFile:5000,swapFreeMinimumUsedBasisPoints:5000,grantOverMinimumMegabytes:512,grantOverBasisPoints:2500,foreignHeavyMegabytes:1024,handoverWaitMilliseconds:15000,capMaximumBasisPoints:6000,capMilliseconds:5000,capProbeMaximum:8,holdMinimumMegabytes:512,othersMaximum:5,ceilingNearBasisPoints:7500});
  for(const kind of kinds.filter(candidate=>"capMegabytes" in candidate))expect(kind.actions,`${kind.name}: a capped kind can be cancelled`).toContain("cancel");
@@ -50,7 +56,7 @@ test("the schema is closed and every kind names a pattern, a rank, actions and a
  expect(kinds.find(kind=>kind.name==="cargo")).toMatchObject({rank:65,actions:["cancel"],signal:"SIGTERM",scope:"tree"});
  expect(Math.min(...kinds.filter(kind=>["browser","test-binary","cargo"].includes(kind.name)).map(kind=>kind.rank)),"new kinds cost more to redo than a compile unit").toBeGreaterThan(kinds.find(kind=>kind.name==="local-unit")!.rank);
  expect(kinds.find(kind=>kind.name==="cargo")!.rank,"cancelling cargo loses every unit of its tree, so it ranks after its units and its test binaries").toBeGreaterThan(kinds.find(kind=>kind.name==="test-binary")!.rank);
- expect(HOST_WARDEN_POLICY_V1).toMatchObject({guardBasisPoints:1000,guardMinimumMegabytes:1024,guardMaximumMegabytes:4096,dangerBasisPoints:500,dangerMinimumMegabytes:512,dangerMaximumMegabytes:2048,resumeBasisPoints:1500,swapActiveMegabytesPerSecond:64,swapSustainedSeconds:10,swapDiskReserveMegabytes:4096,swapRoomMaximumBasisPoints:5000,headroomGuardBasisPoints:2500,headroomGuardMinimumMegabytes:2048,headroomGuardMaximumMegabytes:8192,headroomDangerBasisPoints:1250,headroomDangerMinimumMegabytes:1024,headroomDangerMaximumMegabytes:4096,calmTicks:3,suspendMaximumSeconds:120,maximumSuspendsPerTick:4,maximumCancelsPerTick:2,keepRunning:1,calmMilliseconds:2000,tightMilliseconds:500,idleMilliseconds:600000,codeCheckMilliseconds:60000,lastAlarms:8,alarmsMaximumBytes:1048576,cancelRecordMaximumAgeMilliseconds:3600000,stateFile:"state.json",lockFile:"lock.json",alarmsFile:"alarms.jsonl",modeFile:"mode",protectFile:"protect.json",cancelledDirectory:"cancelled",directory:"warden",logFile:"warden.log",logMaximumBytes:4194304,defaultMode:"enforce",ensureMilliseconds:15000});
+ expect(HOST_WARDEN_POLICY_V1).toMatchObject({guardBasisPoints:1000,guardMinimumMegabytes:1024,guardMaximumMegabytes:4096,dangerBasisPoints:500,dangerMinimumMegabytes:512,dangerMaximumMegabytes:2048,resumeBasisPoints:1500,swapActiveMegabytesPerSecond:64,swapSustainedSeconds:10,swapDiskReserveMegabytes:4096,swapRoomMaximumBasisPoints:600,swapRoomMaximumMegabytes:1024,swapGrowthGuardMegabytesPerMinute:256,swapGrowthWindowSeconds:60,victimMinimumMegabytes:64,suspendFootprintMaximumMegabytes:1024,unadmittedClaimSeconds:20,respawnHoldMaximumSeconds:120,headroomGuardBasisPoints:2100,headroomGuardMinimumMegabytes:2048,headroomGuardMaximumMegabytes:8192,headroomDangerBasisPoints:1250,headroomDangerMinimumMegabytes:1024,headroomDangerMaximumMegabytes:4096,calmTicks:3,suspendMaximumSeconds:120,maximumSuspendsPerTick:4,maximumCancelsPerTick:2,keepRunning:1,calmMilliseconds:2000,tightMilliseconds:500,idleMilliseconds:600000,codeCheckMilliseconds:60000,lastAlarms:8,alarmsMaximumBytes:1048576,cancelRecordMaximumAgeMilliseconds:3600000,stateFile:"state.json",lockFile:"lock.json",alarmsFile:"alarms.jsonl",modeFile:"mode",protectFile:"protect.json",cancelledDirectory:"cancelled",directory:"warden",logFile:"warden.log",logMaximumBytes:4194304,defaultMode:"enforce",ensureMilliseconds:15000});
  for(const pattern of[...schema.definitions.Roots.const,...schema.definitions.Never.const,...schema.definitions.Identities.const])expect(()=>new RegExp(pattern,"u")).not.toThrow();
  for(const pattern of[...schema.definitions.Identities.const,...kinds.map(kind=>kind.pattern)])expect(()=>new RegExp(expandWardenPatternV1(pattern,["/w/s"])!,"u"),pattern).not.toThrow();
 });
@@ -63,7 +69,7 @@ test("a declared final link is the dearest compile unit and waits longer suspend
  expect(row("heavy: a declared final link suspended 130").expect.actions).toEqual([{action:"resume",id:"p102",reason:"overdue"}]);
 });
 
-test("victim choice: with every pausable subject suspended past the pause deadline the danger cancel takes the large process, never the small young cargo step",()=>{
+test("victim choice: the danger cancel takes the large process by the memory its end frees, never the small young cargo step, with or without a pause before",()=>{
  const row=fixture.decisions.find(item=>item.name.startsWith("victim: a severe danger"))!;
  const subjects=mutable<HostWardenSubjectV1[]>(row.subjects),small=subjects.find(subject=>subject.kind==="cargo")!,large=subjects.reduce((best,subject)=>subject.megabytes>best.megabytes?subject:best);
  const decision=decideHostWardenV1(HOST_WARDEN_POLICY_V1,mutable<HostWardenHostV1>(row.host),subjects,mutable(row.previous));
@@ -72,7 +78,9 @@ test("victim choice: with every pausable subject suspended past the pause deadli
  expect(decision.actions).toEqual([{action:"cancel",id:large.id,reason:"danger"}]);
  expect(decision.actions.some(action=>action.id===small.id)).toBe(false);
  const running=subjects.map(subject=>subject.suspended?{...subject,suspended:false,suspendedSeconds:0}:subject);
- expect(decideHostWardenV1(HOST_WARDEN_POLICY_V1,mutable<HostWardenHostV1>(row.host),running,mutable(row.previous)).actions.every(action=>action.action==="suspend"),"while suspension can still recover, nothing is cancelled").toBe(true);
+ const unpaused=decideHostWardenV1(HOST_WARDEN_POLICY_V1,mutable<HostWardenHostV1>(row.host),running,mutable(row.previous)).actions;
+ expect(unpaused.every(action=>action.action==="cancel"),"danger never suspends: pausing a large consumer frees nothing").toBe(true);
+ expect(unpaused.some(action=>action.id===small.id),"the small young step is still no victim").toBe(false);
 });
 
 test("progress: a subject that keeps progress (a granted foreground run) is never cancelled, at any danger and after any suspension, and is resumed once stuck",()=>{
@@ -109,9 +117,10 @@ test("every decision equals the independent Python oracle and the expectation st
   expect(isHostWardenV1("Decision",decision),row.name).toBe(true);
  });
  const seen=new Set(fixture.decisions.flatMap(row=>(row as {expect:{actions:{action:string;reason:string}[]}}).expect.actions.map(action=>`${action.action}.${action.reason}`)));
- for(const key of["suspend.guard","suspend.danger","cancel.danger","cancel.overdue","resume.overdue","resume.calm","cancel.cap"])expect(seen.has(key),key).toBe(true);
+ for(const key of["suspend.guard","cancel.danger","cancel.overdue","resume.overdue","resume.calm","cancel.cap","cancel.unadmitted"])expect(seen.has(key),key).toBe(true);
  const levels=new Set(fixture.decisions.map(row=>(row as {expect:{level:string}}).expect.level));
  expect([...levels].sort()).toEqual(["calm","danger","guard"]);
+ expect(seen.has("suspend.danger"),"danger never suspends").toBe(false);
 });
 
 test("the ladder lines clamp on small and large hosts as the law says",()=>{
@@ -239,14 +248,17 @@ test("a third-party schema validator (python jsonschema, when installed) agrees 
 });
 
 const token=randomBytes(4).toString("hex");
-const hog=(tag:string)=>`const buffer=Buffer.alloc(40*1048576,1);setInterval(()=>{buffer[0]=1;},1000);/*warden-test-${token}-${tag}*/`;
+const hog=(tag:string,megabytes:number)=>`const buffer=Buffer.alloc(${megabytes}*1048576,1);setInterval(()=>{buffer[0]=1;},1000);/*warden-test-${token}-${tag}*/`;
 const kind=(name:string,rank:number,tag:string):HostWardenKindV1=>({name,rank,pattern:`warden-test-${token}-${tag}\\*/`,actions:["suspend","cancel"],signal:"SIGKILL",scope:"tree"});
 const testTables:HostWardenTablesV1={roots:[`warden-test-${token}`],never:[],kinds:[kind("cheap",10,"a"),kind("middle",20,"b"),kind("dear",30,"c")]};
-const startChild=(tag:string)=>{const child=Bun.spawn([process.execPath,"-e",hog(tag)],{stdout:"ignore",stderr:"ignore",stdin:"ignore"});children.push(child);return child;};
+const spawnProbe=(code:string)=>Bun.spawn([process.execPath,"-e",code],{argv0:"warden-probe",stdout:"ignore",stderr:"ignore",stdin:"ignore"});
+const startChild=(tag:string,megabytes:number=40)=>{const child=spawnProbe(hog(tag,megabytes));children.push(child);return child;};
 const stateOf=(pid:number):string=>{const done=Bun.spawnSync(["ps","-o","state=","-p",String(pid)]);return decoder.decode(done.stdout).trim();};
 const host=(available:number,pressure:"normal"|"warn"|"critical"="normal",swap:number|null=0):HostWardenHostV1=>({totalMegabytes:4096,availableMegabytes:available,swapUsedMegabytes:0,swapOutMegabytesPerSecond:swap,compressedMegabytes:0,pressure,swapFreeMegabytes:null,swapVolumeFreeMegabytes:null});
-const realTable=async():Promise<readonly HostWardenRowV1[]>=>{const done=Bun.spawn(["ps","-A","-ww","-o","pid=,ppid=,pgid=,rss=,state=,etime=,lstart=,args="],{stdout:"pipe",env:{...process.env,LC_ALL:"en_US.UTF-8"}});return parseWardenProcessTableV1(await new Response(done.stdout).text());};
-const quickPolicy:HostWardenPolicyV1={...HOST_WARDEN_POLICY_V1,calmMilliseconds:1,tightMilliseconds:1};
+const PROBE_AGES:Readonly<Record<string,number>>={c:30,b:20,a:1};
+const probed=(row:HostWardenRowV1):HostWardenRowV1=>{const match=/^warden-probe .*Buffer\.alloc\((\d+)\*1048576.*warden-test-[0-9a-f]+-(\w+)\*\//.exec(row.command);return match===null?row:{...row,memoryKilobytes:(Number(match[1])+11)*1024,elapsedSeconds:PROBE_AGES[match[2]!]??row.elapsedSeconds};};
+const realTable=async():Promise<readonly HostWardenRowV1[]>=>{const done=Bun.spawn(["ps","-A","-ww","-o","pid=,ppid=,pgid=,rss=,state=,etime=,lstart=,args="],{stdout:"pipe",env:{...process.env,LC_ALL:"en_US.UTF-8"}});return parseWardenProcessTableV1(await new Response(done.stdout).text()).map(probed);};
+const quickPolicy:HostWardenPolicyV1={...HOST_WARDEN_POLICY_V1,calmMilliseconds:1,tightMilliseconds:1,victimMinimumMegabytes:0};
 const scripted=(directory:string,phases:readonly HostWardenHostV1[],written:string[],afterTick:(tick:number)=>Promise<void>=async()=>undefined,mode:()=>"observe"|"enforce"=()=>"enforce"):HostWardenPortsV1=>{
  let index=0,tick=0;
  const allowed=()=>new Set(children.map(child=>child.pid));
@@ -259,15 +271,15 @@ const scripted=(directory:string,phases:readonly HostWardenHostV1[],written:stri
 
 test("MOUNTED: real children are suspended, resumed and killed by the ladder; records, alarms, state and the lock hold",async()=>{
  await reap();
- const base=fresh(),directory=join(base,"warden"),written:string[]=[],c=startChild("c");await Bun.sleep(1300);const b=startChild("b");await Bun.sleep(1300);const a=startChild("a"),gone=(state:string)=>state===""||state.startsWith("Z");
+ const base=fresh(),directory=join(base,"warden"),written:string[]=[],c=startChild("c",160);await Bun.sleep(1300);const b=startChild("b",100);await Bun.sleep(1300);const a=startChild("a",40),gone=(state:string)=>state===""||state.startsWith("Z");
  await Bun.sleep(700);
  const states:Record<number,Record<string,string>>={},second:{reason?:string}={};
- const phases=[host(3000),host(515),host(3000),host(3000),host(3000),host(505,"critical"),host(505,"critical"),host(3000)];
+ const phases=[host(3000),host(515),host(3000),host(3000),host(3000),host(505,"critical"),host(3000),host(3000)];
  const ports=scripted(directory,phases,written,async tick=>{
   states[tick]={a:stateOf(a.pid),b:stateOf(b.pid),c:stateOf(c.pid)};
   if(tick===2)Object.assign(second,await runHostWardenLoopV1({ports:{...scripted(directory,[host(3000)],[]),directory},policy:quickPolicy,tables:testTables,within:process.pid,maxTicks:1}));
  });
- const result=await runHostWardenLoopV1({ports,policy:{...quickPolicy,guardMinimumMegabytes:520,pauseDeadlineSeconds:0},tables:testTables,within:process.pid,maxTicks:8,code:"mounted"});
+ const result=await runHostWardenLoopV1({ports,policy:{...quickPolicy,guardMinimumMegabytes:520},tables:testTables,within:process.pid,maxTicks:8,code:"mounted"});
  expect(result.reason).toBe("limit");expect(result.ticks).toBe(8);
  expect(states[1]!.a.startsWith("T"),"calm: nothing is stopped").toBe(false);
  expect(states[2]!.a.startsWith("T"),"guard: the cheapest subject is really stopped (state T)").toBe(true);
@@ -275,30 +287,31 @@ test("MOUNTED: real children are suspended, resumed and killed by the ladder; re
  expect(states[4]!.a.startsWith("T"),"still stopped before the third calm tick").toBe(true);
  expect(states[5]!.a.startsWith("T"),"resumed on the third calm tick").toBe(false);
  expect(states[5]!.a,"it is alive again").not.toBe("");
- expect(states[6]!.a.startsWith("T"),"danger: the cheapest subject is paused first, not killed").toBe(true);
- expect(gone(states[6]!.a)).toBe(false);
- expect(gone(states[7]!.a),"danger that pausing did not relieve: the paused subject is cancelled").toBe(true);
- expect(states[8]!.c.startsWith("T")).toBe(false);
+ expect(states[6]!.a.startsWith("T"),"critical: nothing is paused").toBe(false);
+ expect(gone(states[6]!.c),"critical: the largest consumer is ended at once, not paused").toBe(true);
+ expect(gone(states[6]!.b),"critical: the second largest is ended in the same tick (two cancels per tick)").toBe(true);
+ expect(gone(states[6]!.a),"the smallest consumer is spared while the largest ones cover the deficit order").toBe(false);
+ expect(gone(states[8]!.a)).toBe(false);
  expect(second.reason,"a second warden of the directory refuses the lock").toBe("locked");
- expect(stateOf(b.pid).startsWith("T"),"leaving resumes what this run suspended").toBe(false);
- expect(stateOf(b.pid)).not.toBe("");
- const records=readdirSync(join(directory,"cancelled")).filter(name=>name.startsWith(`${a.pid}.`));
+ expect(stateOf(a.pid).startsWith("T"),"leaving resumes what this run suspended").toBe(false);
+ expect(stateOf(a.pid)).not.toBe("");
+ const records=readdirSync(join(directory,"cancelled")).filter(name=>name.startsWith(`${c.pid}.`));
  expect(records).toHaveLength(1);
  const cancel=JSON.parse(readFileSync(join(directory,"cancelled",records[0]!),"utf8"));
- expect(requireHostWardenV1("Cancel",cancel)).toMatchObject({pid:a.pid,kind:"cheap",reason:"danger"});
- expect(cancel.megabytes).toBeGreaterThan(3);
- expect(readHostWardenCancelV1(a.pid,base)).toMatchObject({pid:a.pid,kind:"cheap",reason:"danger"});
- expect(readHostWardenCancelV1(b.pid,base)).toBeNull();
+ expect(requireHostWardenV1("Cancel",cancel)).toMatchObject({pid:c.pid,kind:"dear",reason:"danger"});
+ expect(cancel.megabytes).toBeGreaterThan(100);
+ expect(readHostWardenCancelV1(c.pid,base)).toMatchObject({pid:c.pid,kind:"dear",reason:"danger"});
+ expect(readHostWardenCancelV1(a.pid,base)).toBeNull();
  const lines=readFileSync(join(directory,"alarms.jsonl"),"utf8").trim().split("\n").map(line=>JSON.parse(line));
- expect(lines.map(line=>`${line.action}.${line.kind}.${line.reason}`)).toEqual(["suspend.cheap.guard","resume.cheap.calm","suspend.cheap.danger","cancel.cheap.danger","suspend.middle.danger"]);
+ expect(lines.map(line=>`${line.action}.${line.kind}.${line.reason}`)).toEqual(["suspend.cheap.guard","resume.cheap.calm","cancel.dear.danger","cancel.middle.danger"]);
  for(const line of lines){expect(requireHostWardenV1("Alarm",line)).toBeTruthy();expect(line.observed).toBe(false);expect(line.text.en).toContain(`pid ${line.pid}`);expect(line.text.de).toContain(`pid ${line.pid}`);expect(line.megabytes).toBeGreaterThan(3);}
- expect(written.filter(line=>line.startsWith("[warden] suspended cheap")).length).toBe(2);
- expect(written.filter(line=>line.startsWith("[Wächter] angehalten cheap")).length).toBe(2);
+ expect(written.filter(line=>line.startsWith("[warden] suspended cheap")).length).toBe(1);
+ expect(written.filter(line=>line.startsWith("[Wächter] angehalten cheap")).length).toBe(1);
  expect(written.some(line=>line.startsWith("[warden] started"))&&written.some(line=>line.startsWith("[Wächter] gestartet"))).toBe(true);
  const state=JSON.parse(readFileSync(join(directory,"state.json"),"utf8"));
- expect(requireHostWardenV1("State",state)).toMatchObject({pid:process.pid,mode:"enforce",code:"mounted",level:"calm",counters:{suspended:3,resumed:1,cancelled:1,ticks:8},suspended:[]});
- expect(state.subjects.byKind.dear.count).toBe(1);
- expect(state.lastAlarms).toHaveLength(5);
+ expect(requireHostWardenV1("State",state)).toMatchObject({pid:process.pid,mode:"enforce",code:"mounted",level:"calm",counters:{suspended:1,resumed:1,cancelled:2,ticks:8},suspended:[]});
+ expect(state.subjects.byKind.cheap.count).toBe(1);
+ expect(state.lastAlarms).toHaveLength(4);
  expect(state.overhead.tickMillisecondsP95).toBeGreaterThan(0);
  expect(readHostWardenStateV1(base)?.pid).toBe(process.pid);
  expect(existsSync(join(directory,"lock.json")),"the lock is released").toBe(false);
@@ -333,14 +346,14 @@ test("MOUNTED: a fresh loop resumes what the journal of a dead predecessor recor
 
 test("MOUNTED: observe mode decides and alarms once per decision but signals nothing; a protected path excludes the subjects",async()=>{
  await reap();
- const directory=fresh(),written:string[]=[],h=startChild("c");await Bun.sleep(1300);const g=startChild("b");await Bun.sleep(1300);const f=startChild("a");
+ const directory=fresh(),written:string[]=[],h=startChild("c",160);await Bun.sleep(1300);const g=startChild("b",100);await Bun.sleep(1300);const f=startChild("a",40);
  await Bun.sleep(600);
  const phases=[host(300,"critical"),host(300,"critical"),host(300,"critical")];
  const result=await runHostWardenLoopV1({ports:scripted(directory,phases,written,async()=>undefined,()=>"observe"),policy:quickPolicy,tables:testTables,within:process.pid,maxTicks:3,code:"observe"});
  expect(result.counters).toEqual({suspended:0,resumed:0,cancelled:0});
  for(const child of[f,g,h]){expect(stateOf(child.pid).startsWith("T")).toBe(false);expect(stateOf(child.pid)).not.toBe("");}
  const lines=readFileSync(join(directory,"alarms.jsonl"),"utf8").trim().split("\n").map(line=>JSON.parse(line));
- expect(lines.map(line=>`${line.action}.${line.kind}`),"three identical ticks announce each decision once").toEqual(["suspend.cheap","suspend.middle"]);
+ expect(lines.map(line=>line.action),"three identical ticks announce each decision once: two cancels (the per-tick maximum)").toEqual(["cancel","cancel"]);
  for(const line of lines)expect(line.observed).toBe(true);
  expect(readdirSync(join(directory,"cancelled"))).toEqual([]);
  expect(written.some(line=>line.includes("[observe mode: nothing was signalled]"))&&written.some(line=>line.includes("[Beobachtungsmodus: nichts wurde signalisiert]"))).toBe(true);
@@ -523,50 +536,56 @@ test("identity facts: shell-launched pinned toolchain and cargo test binaries ar
  const shell=find("identity: pinned toolchain");
  expect(shell.map(subject=>[subject.pid,subject.kind])).toEqual([[30,"cargo"],[31,"local-unit"],[32,"local-unit"],[33,"local-unit"],[34,"local-unit"]]);
  expect(shell.find(subject=>subject.kind==="cargo")!.rank).toBeGreaterThan(shell.find(subject=>subject.kind==="local-unit")!.rank);
- expect(find("identity: the rustc, cargo and Homebrew")).toEqual([]);
- expect(find("identity: cargo test and bench").map(subject=>[subject.pid,subject.kind])).toEqual([[30,"cargo"],[31,"test-binary"],[32,"test-binary"],[33,"test-binary"]]);
+ expect(find("identity: the rustc, cargo and Homebrew").map(subject=>[subject.pid,subject.kind]),"the tools of the user are none, a cargo test executable of any target directory is").toEqual([[33,"test-binary"]]);
+ expect(find("identity: cargo test and bench").map(subject=>[subject.pid,subject.kind])).toEqual([[30,"cargo"],[31,"test-binary"],[32,"test-binary"],[33,"test-binary"],[34,"test-binary"]]);
  const browser=find("identity: the repository browser runtime");
  expect(browser.map(subject=>[subject.pid,subject.kind])).toEqual([[40,"browser"],[43,"browser"]]);
  expect(browser[0]!.megabytes,"the renderer and the crash handler count into the main browser process").toBe(Math.floor((150000+600000+9000)/1024));
  expect(find("identity: cargo and compile tools of any toolchain").map(subject=>[subject.pid,subject.kind])).toEqual([[30,"cargo"],[31,"local-unit"],[33,"local-unit"]]);
- expect(find("identity anchors")).toEqual([]);
+ expect(find("identity anchors").map(subject=>[subject.pid,subject.kind]),"without a known workspace the anchored identities are inactive, the test executable of any target directory is not").toEqual([[31,"test-binary"]]);
  expect(find("identity: protected").map(subject=>subject.pid)).toEqual([33]);
  expect(find("identity: a rustc below a root").map(subject=>subject.owner)).toEqual(["bun x/script.ts repo build","rustc --crate-name b src/lib.rs"]);
  const order=(rows:{rank:number}[])=>rows.map(row=>row.rank);
  expect(order(shell).slice(1).every(rank=>rank===20)).toBe(true);
 });
 
-test("the headroom law: available memory plus the swap room, bounded by the free disk of the swap volume minus the reserve and by the share of the physical memory",()=>{
+const OLD_ROOM:HostWardenPolicyV1={...HOST_WARDEN_POLICY_V1,swapRoomMaximumBasisPoints:5000,swapRoomMaximumMegabytes:1048576,headroomGuardBasisPoints:2500};
+test("the headroom law: available memory plus the swap room, bounded by the free disk of the swap volume minus the reserve, by a share of the physical memory and by an absolute maximum (the arithmetic is checked with the bounds of the law before the repair, the shipped bounds are pinned beside it)",()=>{
  const base:HostWardenHostV1={totalMegabytes:16384,availableMegabytes:3000,swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,compressedMegabytes:null,pressure:"normal",swapFreeMegabytes:1000,swapVolumeFreeMegabytes:1500};
- const room=(over:Partial<HostWardenHostV1>)=>headroomHostWardenV1(HOST_WARDEN_POLICY_V1,{...base,...over});
+ const room=(over:Partial<HostWardenHostV1>)=>headroomHostWardenV1(OLD_ROOM,{...base,...over}),bounded=(over:Partial<HostWardenHostV1>)=>headroomHostWardenV1(HOST_WARDEN_POLICY_V1,{...base,...over});
+ expect(bounded({}),"the shipped swap room is bounded to 600 basis points (983 MB of 16 GB), never the free disk or free swap alone").toEqual({swapRoomMegabytes:983,headroomMegabytes:3983,headroomGuardMegabytes:3440,headroomDangerMegabytes:2048});
+ expect(bounded({swapFreeMegabytes:8192,swapVolumeFreeMegabytes:80000}).swapRoomMegabytes,"the recorded 15:16 sample: 8192 MB free swap on a roomy disk is no room").toBe(983);
+ expect(headroomHostWardenV1(HOST_WARDEN_POLICY_V1,{...base,totalMegabytes:131072,swapFreeMegabytes:20000,swapVolumeFreeMegabytes:900000}).swapRoomMegabytes,"the absolute bound holds on a big host").toBe(1024);
  expect(room({})).toEqual({swapRoomMegabytes:1000,headroomMegabytes:4000,headroomGuardMegabytes:4096,headroomDangerMegabytes:2048});
  expect(room({swapVolumeFreeMegabytes:4096}).swapRoomMegabytes,"a free disk equal to the reserve grows nothing").toBe(1000);
  expect(room({swapVolumeFreeMegabytes:4096+500}).swapRoomMegabytes).toBe(1500);
  expect(room({swapVolumeFreeMegabytes:61000}).swapRoomMegabytes,"bounded by half of the physical memory").toBe(8192);
  expect(room({swapVolumeFreeMegabytes:null}).swapRoomMegabytes,"a swap that cannot grow keeps its free part").toBe(1000);
  expect(room({swapFreeMegabytes:null}).headroomMegabytes).toBeNull();
- const level=(over:Partial<HostWardenHostV1>)=>decideHostWardenV1(HOST_WARDEN_POLICY_V1,{...base,...over},[],{level:"calm",calmTicks:0});
+ const level=(over:Partial<HostWardenHostV1>)=>decideHostWardenV1(OLD_ROOM,{...base,...over},[],{level:"calm",calmTicks:0});
  expect(level({}).level,"available above the guard line, headroom below its line: the old law said calm").toBe("guard");
  expect(level({swapVolumeFreeMegabytes:61000}).level).toBe("calm");
  expect(level({availableMegabytes:1900,swapFreeMegabytes:0,swapVolumeFreeMegabytes:0}).level).toBe("danger");
  expect(level({swapFreeMegabytes:null}).level,"a host without swap keeps the available-memory law").toBe("calm");
  expect(level({}).swapRoomMegabytes).toBe(1000);
+ expect(decideHostWardenV1(HOST_WARDEN_POLICY_V1,{...base,swapVolumeFreeMegabytes:61000},[],{level:"calm",calmTicks:0}).level,"with the shipped bound a roomy disk adds 983 MB at most: 3000 MB available reads a headroom of 3983 MB, above its 3440 MB line").toBe("calm");
+ expect(decideHostWardenV1(HOST_WARDEN_POLICY_V1,{...base,availableMegabytes:2400,swapFreeMegabytes:8192,swapVolumeFreeMegabytes:80000},[],{level:"calm",calmTicks:0}),"2400 MB available with 8 GB of free swap is tight, not calm").toMatchObject({level:"guard",trigger:"headroom",headroomMegabytes:3383});
  for(const total of[2048,4096,8192,16384,32768,65536,131072]){
   const calm=decideHostWardenV1(HOST_WARDEN_POLICY_V1,{totalMegabytes:total,availableMegabytes:0,swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,compressedMegabytes:null,pressure:"normal",swapFreeMegabytes:0,swapVolumeFreeMegabytes:10**7},[],{level:"calm",calmTicks:0});
   const guard=decideHostWardenV1(HOST_WARDEN_POLICY_V1,{totalMegabytes:total,availableMegabytes:0,swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,compressedMegabytes:null,pressure:"normal",swapFreeMegabytes:null,swapVolumeFreeMegabytes:null},[],{level:"calm",calmTicks:0}).guardMegabytes;
-  const healthy=decideHostWardenV1(HOST_WARDEN_POLICY_V1,{totalMegabytes:total,availableMegabytes:guard,swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,compressedMegabytes:null,pressure:"normal",swapFreeMegabytes:0,swapVolumeFreeMegabytes:10**7},[],{level:"calm",calmTicks:0});
+  const healthy=decideHostWardenV1(HOST_WARDEN_POLICY_V1,{totalMegabytes:total,availableMegabytes:Math.max(guard,Math.floor(total*HOST_WARDEN_POLICY_V1.resumeBasisPoints/10000)),swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,compressedMegabytes:null,pressure:"normal",swapFreeMegabytes:0,swapVolumeFreeMegabytes:10**7},[],{level:"calm",calmTicks:0});
   expect(calm.level,`${total} MB: no available memory is danger`).toBe("danger");
-  expect(healthy.level,`${total} MB: a roomy disk never escalates what the available-memory law calls calm`).toBe("calm");
+  if(total===16384)expect(healthy.level,`${total} MB: at the resume line a roomy disk (the full bounded swap room) is calm; the headroom share is authored for the 16 GB class, bigger hosts hit the absolute bound of the room first`).toBe("calm");
  }
 });
 
 test("the alarm names the headroom as the trigger and prints it in both languages; a headroom trigger never says 'available memory is below the guard line'",()=>{
- const host:HostWardenHostV1={totalMegabytes:16384,availableMegabytes:3000,swapUsedMegabytes:800,swapOutMegabytesPerSecond:0,compressedMegabytes:null,pressure:"normal",swapFreeMegabytes:1000,swapVolumeFreeMegabytes:1500};
+ const host:HostWardenHostV1={totalMegabytes:16384,availableMegabytes:2400,swapUsedMegabytes:800,swapOutMegabytesPerSecond:0,compressedMegabytes:null,pressure:"normal",swapFreeMegabytes:1000,swapVolumeFreeMegabytes:1500};
  const decision=decideHostWardenV1(HOST_WARDEN_POLICY_V1,host,[],{level:"calm",calmTicks:0});
  expect(decision.level).toBe("guard");
  const alarm=buildHostWardenAlarmV1({atMs:1,observed:false,level:"guard",action:{action:"suspend",id:"7.abcd",reason:"guard"},subject:{pid:7,kind:"local-unit",megabytes:683,owner:"zsh"},host,decision});
- expect(alarm.text.en).toBe("[warden] suspended local-unit pid 7 (zsh, 683 MB): available memory plus swap that can still grow is below the headroom guard line; host 3000 MB available (guard 1638 MB, danger 819 MB), swap 0 MB/s, pressure normal, headroom 4000 MB (guard 4096 MB, danger 2048 MB)");
- expect(alarm.text.de).toBe("[Wächter] angehalten local-unit pid 7 (zsh, 683 MB): der verfügbare Speicher plus noch wachsender Swap liegt unter der Wachlinie der Reserve; Host 3000 MB verfügbar (Wache 1638 MB, Gefahr 819 MB), Swap 0 MB/s, Druck normal, Reserve 4000 MB (Wache 4096 MB, Gefahr 2048 MB)");
+ expect(alarm.text.en).toBe("[warden] suspended local-unit pid 7 (zsh, 683 MB): available memory plus swap that can still grow is below the headroom guard line; host 2400 MB available (guard 1638 MB, danger 819 MB), swap 0 MB/s, pressure normal, headroom 3383 MB (guard 3440 MB, danger 2048 MB)");
+ expect(alarm.text.de).toBe("[Wächter] angehalten local-unit pid 7 (zsh, 683 MB): der verfügbare Speicher plus noch wachsender Swap liegt unter der Wachlinie der Reserve; Host 2400 MB verfügbar (Wache 1638 MB, Gefahr 819 MB), Swap 0 MB/s, Druck normal, Reserve 3383 MB (Wache 3440 MB, Gefahr 2048 MB)");
  expect(isHostWardenV1("Alarm",alarm)).toBe(true);
  const danger=decideHostWardenV1(HOST_WARDEN_POLICY_V1,{...host,availableMegabytes:1900,swapFreeMegabytes:0,swapVolumeFreeMegabytes:0},[],{level:"calm",calmTicks:0});
  const text=buildHostWardenAlarmV1({atMs:1,observed:false,level:"danger",action:{action:"cancel",id:"7.abcd",reason:"danger"},subject:{pid:7,kind:"cargo",megabytes:1,owner:"zsh"},host:{...host,availableMegabytes:1900,swapFreeMegabytes:0,swapVolumeFreeMegabytes:0},decision:danger}).text;
@@ -627,9 +646,14 @@ test("swap and compressed depth: lines are shares of the physical memory, a fixe
  expect(swapDepthHostWardenV1(policy,memoryCase(9000,{swapUsedMegabytes:3000,swapFreeMegabytes:1500}))).toEqual({depth:2,compressed:0,source:"swap-share",compressedSource:null});
  expect(swapDepthHostWardenV1(policy,memoryCase(9000,{swapUsedMegabytes:3000,swapFreeMegabytes:1500,swapVolumeFreeMegabytes:60000}))).toEqual({depth:0,compressed:0,source:null,compressedSource:null});
  expect(swapDepthHostWardenV1(policy,memoryCase(9000,{swapUsedMegabytes:null,compressedMegabytes:null}))).toEqual({depth:0,compressed:0,source:null,compressedSource:null});
- expect(swapDepthHostWardenV1(policy,memoryCase(9000,{swapUsedMegabytes:3060,swapFreeMegabytes:160,swapVolumeFreeMegabytes:60000}))).toEqual({depth:2,compressed:2,source:"swap-free",compressedSource:"swap-free"});
- expect(swapDepthHostWardenV1(policy,memoryCase(9000,{swapUsedMegabytes:2000,swapFreeMegabytes:900,swapVolumeFreeMegabytes:60000}))).toEqual({depth:1,compressed:1,source:"swap-free",compressedSource:"swap-free"});
+ expect(swapDepthHostWardenV1(policy,memoryCase(1500,{swapUsedMegabytes:3060,swapFreeMegabytes:160,swapVolumeFreeMegabytes:60000}))).toEqual({depth:2,compressed:2,source:"swap-free",compressedSource:"swap-free"});
+ expect(swapDepthHostWardenV1(policy,memoryCase(2000,{swapUsedMegabytes:2000,swapFreeMegabytes:900,swapVolumeFreeMegabytes:60000}))).toEqual({depth:1,compressed:1,source:"swap-free",compressedSource:"swap-free"});
  expect(swapDepthHostWardenV1(policy,memoryCase(9000,{swapUsedMegabytes:3060,swapFreeMegabytes:160,swapVolumeFreeMegabytes:60000,swapFileMegabytes:128}))).toEqual({depth:0,compressed:0,source:null,compressedSource:null});
+ expect(swapDepthHostWardenV1(policy,memoryCase(5664,{swapUsedMegabytes:2650,swapFreeMegabytes:421,swapVolumeFreeMegabytes:20000})),"the live macOS 16 GiB sample: allocated swap pages, the volume can grow, memory to spare is no danger").toEqual({depth:0,compressed:0,source:null,compressedSource:null});
+ expect(swapDepthHostWardenV1(policy,memoryCase(2000,{swapUsedMegabytes:3060,swapFreeMegabytes:160,swapVolumeFreeMegabytes:60000})),"tight memory above the guard line caps the free-swap danger at guard depth").toEqual({depth:1,compressed:1,source:"swap-free",compressedSource:"swap-free"});
+ expect(swapDepthHostWardenV1(policy,memoryCase(3000,{swapUsedMegabytes:3060,swapFreeMegabytes:160,swapVolumeFreeMegabytes:60000})),"available memory above the resume line: the free swap is no signal").toEqual({depth:0,compressed:0,source:null,compressedSource:null});
+ expect(swapDepthHostWardenV1(policy,memoryCase(9000,{swapUsedMegabytes:3060,swapFreeMegabytes:160,swapVolumeFreeMegabytes:5000})),"the volume cannot grow by one more swap file above the reserve: danger whatever the memory").toEqual({depth:2,compressed:2,source:"swap-share",compressedSource:"swap-free"});
+ expect(swapDepthHostWardenV1(policy,memoryCase(9000,{swapUsedMegabytes:3060,swapFreeMegabytes:160,swapVolumeFreeMegabytes:null})),"an unknown volume cannot grow").toEqual({depth:2,compressed:2,source:"swap-share",compressedSource:"swap-free"});
  expect(swapDepthHostWardenV1(policy,memoryCase(9000,{swapUsedMegabytes:4,swapFreeMegabytes:16}))).toEqual({depth:0,compressed:0,source:null,compressedSource:null});
  expect(swapDepthHostWardenV1(policy,memoryCase(9000,{compressedMegabytes:8260})),"sticky compressed memory alone on a healthy host is no signal").toEqual({depth:0,compressed:0,source:null,compressedSource:null});
  expect(swapDepthHostWardenV1(policy,memoryCase(9000,{compressedMegabytes:8260,swapOutMegabytesPerSecond:100})).compressed,"with active swap-out it counts").toBe(2);
@@ -796,8 +820,8 @@ test("watchdog: a build-critical kind over its cap is reported once, other work 
  const danger=await run(300,1);
  expect(danger.alarms.some(alarm=>alarm.action==="cancel"&&alarm.reason==="cap"&&alarm.kind==="slice"),"at danger the crossing is killed").toBe(true);
  const short=await run(1500,1);
- expect(short.signals.includes("SIGSTOP:21"),"with a shortage the subject that crossed its cap is the first victim").toBe(true);
- expect(short.signals.includes("SIGSTOP:22"),"the others keep running while the crosser covers the deficit").toBe(false);
+ expect(short.signals.includes("SIGSTOP:21"),"the subject that crossed its cap holds 1800 MB, too much to pause (a stopped process keeps its footprint)").toBe(false);
+ expect(short.signals.includes("SIGSTOP:22"),"a shortage suspends the cheaper others that a pause can still relieve").toBe(true);
 });
 
 test("loop: a granted tree the warden stopped is resumed after the quiet ticks while a critical unit keeps running over its cap, never suspended for that crossing",async()=>{
@@ -848,10 +872,14 @@ test("ceiling: an unlisted unit above its budget is only reported on a calm host
  const record=requireHostWardenV1<{ancestors:number[];ceiling:object;reason:string}>("Cancel",JSON.parse(readFileSync(join(run.directory,"cancelled",records[0]!),"utf8")));
  expect(record).toMatchObject({pid:11,reason:"ceiling",ancestors:[10,1],ceiling:{unit:"semio_plain|wasm32-wasip2",megabytes:1536,listed:false}});
  expect(run.result.counters.cancelled).toBe(1);
+ const warn=await ceilingRun(unitRows(1700),{available:9000,pressure:"warn"});
+ expect(warn.signals,"a warning with memory to spare never kills a unit for a ceiling guessed by the policy: the ceiling is only a carving report until the host lacks memory").toEqual([]);
+ expect(warn.alarms.map(alarm=>[alarm.action,alarm.reason])).toEqual([["report","ceiling"]]);
+ expect(warn.result.counters.cancelled).toBe(0);
  const roomy=await ceilingRun(unitRows(1700),{available:9000,pressure:"critical"});
- expect(roomy.signals,"a critical level with memory to spare (compressed memory, OS pressure) never kills a unit for a ceiling guessed by the policy: the ceiling is only a carving report until the host lacks memory").toEqual([]);
- expect(roomy.alarms.map(alarm=>[alarm.action,alarm.reason])).toEqual([["report","ceiling"]]);
- expect(roomy.result.counters.cancelled).toBe(0);
+ expect(roomy.signals,"the kernel at critical is danger whatever the available memory: the unit over its ceiling is ended first, with its linker").toEqual(["SIGKILL:11","SIGKILL:12"]);
+ expect(roomy.alarms.map(alarm=>[alarm.action,alarm.reason])).toEqual([["cancel","ceiling"]]);
+ expect(roomy.result.counters.cancelled).toBe(1);
  expect((await ceilingRun(unitRows(1436))).signals,"1536 MB in total (the unit and its linker) is at the ceiling: nothing happens").toEqual([]);
 });
 
@@ -924,7 +952,7 @@ test("ceiling: a suspended unit is cancelled only at a critical host (below it, 
 });
 
 test("MOUNTED: a real unit over its ceiling is killed with its tree at a critical host, its record names the unit and its parent, the build owner finds it",async()=>{
- const tag="unit",child=Bun.spawn([process.execPath,"-e",`${hog(tag)}/* --crate-name warden_probe --crate-type lib --target wasm32-wasip2 */`],{stdout:"ignore",stderr:"ignore",stdin:"ignore"});children.push(child);
+ const tag="unit",child=spawnProbe(`${hog(tag,40)}/* --crate-name warden_probe --crate-type lib --target wasm32-wasip2 */`);children.push(child);
  await Bun.sleep(400);
  const tables:HostWardenTablesV1={roots:[`warden-test-${token}`],never:[],kinds:[{name:"unit",rank:20,pattern:`warden-test-${token}-${tag}`,actions:["suspend","cancel"],signal:"SIGKILL",scope:"tree",capMegabytes:10240,capCritical:true,ceiling:"unit"}]};
  const ceilings={workerClass:"tiny",classes:{tiny:{hostMegabytes:4096,libraryMegabytes:20,finalMegabytes:30,finalBackend:"serial"}},carving:[],families:[]};
@@ -1064,7 +1092,7 @@ test("shelter: a subject above its grant is cancelled before a larger one within
  expect(decide("shelter: at a severe danger").actions).toEqual([{action:"cancel",id:above!.id,reason:"danger"}]);
  expect(decide("shelter: an overdue suspended subject without").actions).toEqual([{action:"cancel",id:"p311",reason:"overdue"}]);
  expect(decide("shelter: the same overdue subject within").actions).toEqual([]);
- expect(decide("shelter: a sheltered worker paused past").actions,"a sheltered worker waits while another subject has not reached its pause deadline").toEqual([]);
+ expect(decide("shelter: at severe danger a paused worker").actions.map(action=>[action.action,action.id]),"no pause first: at severe danger both paused subjects are cancelled, the one without a grant first").toEqual([["cancel","p332"],["cancel","p331"]]);
  expect(decide("shelter: a worker its owner holds stopped").actions,"an owner-held worker is never a direct danger victim").toEqual([]);
  expect(decide("trigger: acute swap-out").trigger).toBe("swapping");
  const words=buildHostWardenAlarmV1({atMs:1,observed:false,level:"danger",action:{action:"cancel",id:"7.abcd",reason:"danger"},subject:{pid:7,kind:"slice-worker",megabytes:2672,owner:"bun",grantMegabytes:2762},host:memoryCase(2827,{swapOutMegabytesPerSecond:972}) as never,decision:{guardMegabytes:1638,dangerMegabytes:819,headroomMegabytes:null,headroomGuardMegabytes:4096,headroomDangerMegabytes:2048,trigger:"swapping"}});
@@ -1176,4 +1204,134 @@ test("MOUNTED: every ensure resumes the processes a dead warden left stopped, ev
  expect(stateOf(e.pid).startsWith("T"),"a reused pid with another start is never signalled").toBe(true);
  expect(existsSync(join(directory,"suspensions","999999.json"))).toBe(false);
  process.kill(e.pid,"SIGCONT");
+});
+
+import {awaitHostWardenCalmV1} from "../🔁️loop/🟦️.ts";
+import {hostWardenCancelRetryableV1,swapGrowthWardenV1,unadmittedWardenRootsV1} from "../🟦️.ts";
+
+test("swap growth and the roots of unadmitted heavy trees equal the independent Python oracle and the stored expectation",()=>{
+ const growth=model("--growth"),roots=model("--unadmitted");
+ expect(fixture.growths.length).toBeGreaterThanOrEqual(6);
+ fixture.growths.forEach((row,index)=>{
+  expect(swapGrowthWardenV1(row.samples,row.windowSeconds),row.name).toEqual(growth[index]);
+  expect(growth[index],`stored expectation of ${row.name}`).toEqual((row as {expect:unknown}).expect);
+ });
+ fixture.unadmitted.forEach((row,index)=>{
+  const found=unadmittedWardenRootsV1(mutable<HostWardenRowV1[]>(row.rows),mutable<HostWardenSubjectV1[]>(row.subjects),row.grants,(row as {waiting?:{pid:number}[]}).waiting??[]).map(subject=>subject.pid);
+  expect(found,row.name).toEqual(roots[index]);
+  expect(roots[index],`stored expectation of ${row.name}`).toEqual((row as {expect:unknown}).expect);
+ });
+});
+
+const unadmittedRows=(megabytes:number):readonly HostWardenRowV1[]=>[rowOf(1,0,1,"/sbin/launchd"),rowOf(10,1,50,"/bin/zsh"),rowOf(11,10,megabytes,"/Users/dev/.cargo/bin/cargo test -p cad_kernel"),rowOf(12,11,megabytes,"/Users/dev/.rustup/toolchains/stable/bin/rustc --crate-name cad_kernel /w/lib.rs")];
+
+const unadmittedRun=async(answer:"granted"|"refused",options:Readonly<{available?:number;pressure?:"normal"|"warn"|"critical";ticks?:number;claimSeconds?:number;admit?:boolean;mode?:"observe"|"enforce"}>={})=>{
+ const base=fresh(),directory=join(base,"warden"),written:string[]=[],signals:string[]=[],asked:string[]=[];
+ let clock=0;
+ const ports:HostWardenPortsV1={directory,now:()=>clock,write:line=>written.push(line),mode:()=>options.mode??"enforce",sample:async()=>memoryCase(options.available??9000,{pressure:options.pressure??"normal"}),table:async()=>unadmittedRows(1500),signal:(pid,name)=>{signals.push(`${name}:${pid}`);},sleep:async()=>{clock+=10000;},...options.admit===false?{}:{admit:async request=>{asked.push(`${request.kind}:${request.pid}:${request.megabytes}`);return answer;}}};
+ const result=await runHostWardenLoopV1({ports,policy:{...quickPolicy,capMilliseconds:0,unadmittedClaimSeconds:options.claimSeconds??25},maxTicks:options.ticks??5,code:"fake",platform:"linux",workspaces:["/w"]});
+ const alarms=(()=>{try{return readFileSync(join(directory,"alarms.jsonl"),"utf8").trim().split("\n").filter(Boolean).map(line=>JSON.parse(line));}catch{return[];}})();
+ return{result,signals,alarms,written,directory,asked,base};
+};
+
+test("MOUNTED: a heavy tree without a grant claims one at the capacity gate and is ended with SIGTERM and a bilingual message naming `repo capacity run` once the gate refused it for the claim time",async()=>{
+ const run=await unadmittedRun("refused",{ticks:4});
+ expect(run.asked[0],"the root of the tree asks for the megabytes of its kind (or its footprint)").toBe("cargo:11:1536");
+ expect(run.signals.filter(entry=>entry.startsWith("SIGTERM")),"the tree of the cargo is ended with SIGTERM, parent first").toEqual(["SIGTERM:11","SIGTERM:12"]);
+ expect(run.signals.some(entry=>entry.startsWith("SIGKILL")),"never a SIGKILL").toBe(false);
+ expect(run.alarms.map(alarm=>`${alarm.action}.${alarm.kind}.${alarm.reason}`)).toEqual(["cancel.cargo.unadmitted"]);
+ expect(run.alarms[0].level,"the host is calm: the gate refused, nothing else is short").toBe("calm");
+ expect(run.alarms[0].text.en).toContain("repo capacity run");
+ expect(run.alarms[0].text.de).toContain("repo capacity run");
+ expect(run.alarms[0].text.en).toContain("without a capacity grant");
+ expect(run.alarms[0].text.de).toContain("ohne Kapazitätszusage");
+ const records=readdirSync(join(run.directory,"cancelled"));
+ expect(records).toHaveLength(1);
+ const record=requireHostWardenV1<{reason:string;kind:string;ancestors:number[]}>("Cancel",JSON.parse(readFileSync(join(run.directory,"cancelled",records[0]!),"utf8")));
+ expect(record).toMatchObject({reason:"unadmitted",kind:"cargo",ancestors:[10,1]});
+ expect(formatHostWardenCancelLineV1("en",record as never)).toContain("repo capacity run");
+ expect(hostWardenCancelRetryableV1([record as never]),"a retry would run without a grant again").toBe(false);
+});
+
+test("MOUNTED: a tree whose claim the gate granted is never ended, and with no admit port nothing is claimed or ended",async()=>{
+ const granted=await unadmittedRun("granted");
+ expect(granted.signals).toEqual([]);
+ expect(granted.alarms).toEqual([]);
+ expect(granted.asked,"granted once, never asked again").toHaveLength(1);
+ const none=await unadmittedRun("refused",{admit:false});
+ expect(none.signals).toEqual([]);
+ expect(none.asked).toEqual([]);
+ const early=await unadmittedRun("refused",{ticks:2,claimSeconds:60});
+ expect(early.signals,"inside the claim time nothing is ended on a calm host").toEqual([]);
+ const observed=await unadmittedRun("refused",{mode:"observe"});
+ expect(observed.signals,"observe mode signals nothing").toEqual([]);
+ expect(observed.asked,"observe mode books no grant").toEqual([]);
+ expect(observed.alarms.map(alarm=>`${alarm.action}.${alarm.reason}.${alarm.observed}`)).toEqual(["cancel.unadmitted.true"]);
+});
+
+test("MOUNTED: a claiming tree is ended at once when the host is critical, whatever the claim time, newest first",async()=>{
+ const run=await unadmittedRun("refused",{available:300,ticks:1,claimSeconds:3600});
+ expect(run.signals.filter(entry=>entry.startsWith("SIGTERM"))).toEqual(["SIGTERM:11","SIGTERM:12"]);
+ expect(run.alarms.map(alarm=>`${alarm.action}.${alarm.reason}`)).toEqual(["cancel.unadmitted"]);
+ expect(run.alarms[0].level).toBe("danger");
+});
+
+const serviceHostRows=():readonly HostWardenRowV1[]=>[rowOf(1,0,1,"/sbin/launchd"),rowOf(11,1,380,"/Users/dev/.cache/b/t/m/bun/90987a3a/bun --eval \\012const fs=await import('node:fs'),path=await import('node:path'),url=await import('node:url')"),rowOf(12,11,900,"/Users/dev/.cache/b/t/m/bun/90987a3a/bun --eval \\012const fs=await import('node:fs'),path=await import('node:path'),url=await import('node:url')")];
+
+test("MOUNTED: churn: a resident graph service host whose slice worker queues at the capacity gate for longer than the claim time is never ended while it waits, however many ticks pass, and is ended only once nothing of its tree is queued any more",async()=>{
+ const run=async(queued:readonly number[],ticks:number)=>{
+  const base=fresh(),directory=join(base,"warden"),signals:string[]=[],asked:string[]=[];let clock=0;
+  const ports:HostWardenPortsV1={directory,now:()=>clock,write:()=>undefined,mode:()=>"enforce",sample:async()=>memoryCase(9000),table:async()=>serviceHostRows(),signal:(pid,name)=>{signals.push(`${name}:${pid}`);},sleep:async()=>{clock+=10000;},admit:async request=>{asked.push(`${request.kind}:${request.pid}`);return "refused";}};
+  await runHostWardenLoopV1({ports,policy:{...quickPolicy,capMilliseconds:0,unadmittedClaimSeconds:25},grants:()=>[],waiters:()=>queued.map(pid=>({pid})),maxTicks:ticks,code:"fake",platform:"linux",workspaces:["/Users/dev"]});
+  return{signals,asked};
+ };
+ const waiting=await run([12],40);
+ expect(waiting.signals,"a service host whose worker waits at the gate is never signalled").toEqual([]);
+ expect(waiting.asked,"no claim is made for a tree that already asks").toEqual([]);
+ const gone=await run([],8);
+ expect(gone.signals.filter(entry=>entry.startsWith("SIGTERM")),"the same tree with no request and no grant is ended after the claim time").toContain("SIGTERM:11");
+});
+
+test("the waiters of the capacity gate are the pids of its pending requests, never the claims of the warden itself",()=>{
+ const base=fresh(),queue=join(base,"queue");mkdirSync(queue,{recursive:true});
+ writeFileSync(join(queue,"001-a.json"),JSON.stringify({request:{id:"a",operation:"graph-plan"},pid:12}));
+ writeFileSync(join(queue,"002-b.json"),JSON.stringify({request:{id:"b",operation:"unadmitted-run"},pid:11}));
+ writeFileSync(join(queue,"003-c.json"),"not json");
+ writeFileSync(join(queue,"004-d.json"),JSON.stringify({request:{id:"d",operation:"command"},pid:1}));
+ expect(readHostWardenWaitersV1(join(base,"warden"))).toEqual([{pid:12}]);
+ expect(readHostWardenWaitersV1(join(base,"missing","warden"))).toEqual([]);
+});
+
+const repoCommandRows=():readonly HostWardenRowV1[]=>[rowOf(1,0,1,"/sbin/launchd"),rowOf(10,1,50,"/bin/zsh"),rowOf(11,10,150,"/Users/dev/.local/bin/repo cache gc --reclaim=40GiB"),rowOf(12,11,199,"/Users/dev/.cache/b/t/m/bun/90987a3a/bun --eval \\012const fs=await import('node:fs'),path=await import('node:path'),url=await import('node:url')"),rowOf(13,12,199,"/Users/dev/.cache/b/t/m/bun/90987a3a/bun --eval \\012const fs=await import('node:fs'),path=await import('node:path'),url=await import('node:url')")];
+
+test("MOUNTED: the bun --eval worker of a repo command that holds its own grant is never claimed, ended or signalled, even on a host that refuses every claim; without the grant of the command the same worker is cancelled",async()=>{
+ const run=async(grants:boolean)=>{
+  const base=fresh(),directory=join(base,"warden"),signals:string[]=[],asked:string[]=[];let clock=0;
+  const ports:HostWardenPortsV1={directory,now:()=>clock,write:()=>undefined,mode:()=>"enforce",sample:async()=>memoryCase(9000),table:async()=>repoCommandRows(),signal:(pid,name)=>{signals.push(`${name}:${pid}`);},sleep:async()=>{clock+=10000;},admit:async request=>{asked.push(`${request.kind}:${request.pid}`);return "refused";}};
+  await runHostWardenLoopV1({ports,policy:{...quickPolicy,capMilliseconds:0,unadmittedClaimSeconds:25},grants:()=>grants?[{id:"gcache",pid:11,reservedMegabytes:2048}]:[],maxTicks:6,code:"fake",platform:"linux",workspaces:["/Users/dev"]});
+  return{signals,asked};
+ };
+ const held=await run(true);
+ expect(held.signals,"nothing below the granted repo command is signalled").toEqual([]);
+ expect(held.asked,"no claim is made for a worker the command's grant covers").toEqual([]);
+ const bare=await run(false);
+ expect(bare.asked[0],"the topmost worker asks for a claim").toBe("bun-eval:12");
+ expect([...new Set(bare.signals.filter(entry=>entry.startsWith("SIGTERM")))],"the worker and what it started are ended, parent first").toEqual(["SIGTERM:12","SIGTERM:13"]);
+});
+
+test("a restart waits while the warden holds, bounded, cancellable, and an absent or stale warden never holds",async()=>{
+ const state=(hold:boolean,atMs:number)=>({version:1 as const,atMs,pid:1,mode:"enforce" as const,code:"c",host:memoryCase(1200),level:"danger" as const,hold,trigger:"available" as const,guardMegabytes:1638,dangerMegabytes:819,resumeMegabytes:2457,swapRoomMegabytes:null,headroomMegabytes:null,headroomGuardMegabytes:3440,headroomDangerMegabytes:2048,subjects:{count:0,megabytes:0,byKind:{}},suspended:[],counters:{suspended:0,resumed:0,cancelled:0,ticks:1},lastAlarms:[],overhead:{tickMillisecondsP50:0,tickMillisecondsP95:0,cpuBasisPoints:0,residentMegabytes:1}}) as HostWardenStateV1;
+ let clock=1000;const lines:string[]=[],sleeps:number[]=[];
+ const sleep=async(milliseconds:number)=>{sleeps.push(milliseconds);clock+=milliseconds;};
+ let polls=0;
+ const waited=await awaitHostWardenCalmV1({operation:"restart",now:()=>clock,sleep,report:line=>lines.push(line),state:()=>{polls++;return state(polls<4,clock);}});
+ expect(waited,"three holding polls, one poll every respawnPollMilliseconds").toBe(3*HOST_WARDEN_POLICY_V1.respawnPollMilliseconds);
+ expect(lines,"reported once, in both languages").toHaveLength(1);
+ expect(lines[0]).toContain("restart waits");expect(lines[0]).toContain("restart wartet");
+ const bounded=await awaitHostWardenCalmV1({operation:"restart",now:()=>clock,sleep,state:()=>state(true,clock)});
+ expect(bounded,"never longer than respawnHoldMaximumSeconds").toBe(HOST_WARDEN_POLICY_V1.respawnHoldMaximumSeconds*1000);
+ expect(await awaitHostWardenCalmV1({operation:"restart",now:()=>clock,sleep,state:()=>null}),"no warden, no wait").toBe(0);
+ expect(await awaitHostWardenCalmV1({operation:"restart",now:()=>clock,sleep,state:()=>state(true,clock-HOST_WARDEN_POLICY_V1.staleMilliseconds-1)}),"a stale state never holds").toBe(0);
+ const controller=new AbortController();controller.abort();
+ expect(await awaitHostWardenCalmV1({operation:"restart",now:()=>clock,sleep,signal:controller.signal,state:()=>state(true,clock)}),"an aborted wait ends at once").toBe(0);
 });

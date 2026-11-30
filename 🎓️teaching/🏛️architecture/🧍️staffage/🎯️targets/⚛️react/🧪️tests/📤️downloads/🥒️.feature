@@ -3,7 +3,7 @@ Feature: Browser exports are genuine, labelled honestly and cancellable
     Given the reference walker in the pose stand at 1:100
     When it is exported as SVG, PDF and DXF
     Then the SVG has a metadata element naming the asset, the PDF starts with %PDF-1.7 and has one page, and the DXF starts with comment lines and an AC1015 header
-    And the file names read asset_pose_view_1-100 with the format extension
+    And the file names read asset_pose_viewpoint_view_style_1-100 with the format extension
   Scenario: The all-views sheet
     When the PDF is exported with the all-views sheet
     Then it has seven pages that pdf.js reopens

@@ -28,7 +28,7 @@ function layoutOf(id: string): Layout {
   const asset = catalog.find((candidate) => candidate.id === id)!;
   const selector = { kind: "scale", scale: { denominator: DENOMINATOR } } as const;
   const state = evaluate(asset, { kind: "pose", pose: asset.presentation.defaultPose }, selector);
-  const o = defaultDepictionOptions("dark-line", "en", DENOMINATOR, "elevation");
+  const o = defaultDepictionOptions("realistic", "dark-line", "en", DENOMINATOR, "elevation");
   const svg = writeSvg(depict(state, { ...o, representation: selector, annotations: { ...o.annotations, legend: false } }));
   const document = new JSDOM(svg, { contentType: "image/svg+xml" }).window.document;
   const numbers = (element: string): number[] => document.getElementById(element)!.getAttribute("d")!.match(/-?\d+(?:\.\d+)?/gu)!.map(Number);

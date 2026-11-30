@@ -5,7 +5,7 @@ pub(crate) mod context {
     use semio_plugin::WindowMeasure;
     use crate::op::WriterMutation;
     use crate::WriterSnapshot;
-    use crate::editor::writer::{WriterCommand, WriterPlayApp, create_writer_app};
+    use crate::editor::writer::{WriterCommand, WriterPlayApp, create_writer_app, WRITER_PLAY_WINDOW_KIND};
     use semio_plugin::artifact_app_laws::{close_registered_fixture_app, meta, new_app_with_registry_and_members as framework_new_app_with_registry_and_members, settle_registered_typed_operation};
     use semio_plugin::{InvocationResult, PluginApp, VcsArtifactApp, ViewModel, ViewWindowInstance};
     
@@ -99,7 +99,7 @@ pub(crate) mod context {
     
     pub async fn dispatch(app: &mut WriterApp, command: WriterCommand) -> InvocationResult {
         let mut meta = meta("local");
-        meta.view_state = Some(main_window_view());
+        meta.view_state = Some(main_window_view().into());
         let mut result = semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &command, &meta, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("dispatch");
         result.requested_effects.extend(drain_typed_operations(app).await);
         for effect in &result.requested_effects {
@@ -115,7 +115,7 @@ pub(crate) mod context {
     /// committed through its reserved job, then published — all three steps or the projection never moves.
     pub async fn history_verb(app: &mut WriterApp, action: &str) -> InvocationResult {
         let admitted = semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, action, None, &meta("local"), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.unwrap_or_else(|fault| panic!("history verb {action} admission: {fault:?}"));
-        let settled = semio_plugin::app::settle_framework_reserved_admission(&mut app.0, admitted).await.unwrap_or_else(|fault| panic!("history verb {action} reserved-job commit: {fault:?}"));
+        let settled = semio_plugin::app::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx()).await.unwrap_or_else(|fault| panic!("history verb {action} reserved-job commit: {fault:?}"));
         drain_typed_operations(app).await;
         settled
     }
@@ -145,7 +145,7 @@ pub(crate) mod context {
     /// EDITING).
     pub async fn type_delivery(app: &mut WriterApp, action: &str, mut args: Vec<(String, semio_framework_value::DslValue)>, now_ms: u64) -> InvocationResult {
         let mut meta = meta("local");
-        meta.view_state = Some(main_window_view());
+        meta.view_state = Some(main_window_view().into());
         args.push((semio_plugin::TYPING_BUFFER_ARG.into(), semio_framework_value::DslValue::String(WRITER_TYPING_BUFFER.into())));
         app.set_tool_clock_ms(Some(now_ms));
         let result = semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, action, Some(semio_framework_value::DslValue::Object(args)), &meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.unwrap_or_else(|fault| panic!("typing delivery {action}: {fault:?}"));
@@ -180,10 +180,11 @@ use crate::editor::writer::commands::{commit_rename, engagement_input, engagemen
 use crate::editor::writer::modes::edit;
 use crate::editor::writer::editor_vocabulary::writer_io;
 use crate::editor::writer::{WriterCommand, WriterPlayApp, create_writer_app};
-use crate::editor::writer::WriterArtifactPreparationFactory;
+use crate::editor::writer::{WriterArtifactPreparationFactory, writer_command_admitted, writer_command_emit, MAX_WRITER_COMMAND_RAW_BYTES, MAX_WRITER_COMMAND_TEXT_BYTES, MAX_WRITER_COMMAND_URI_BYTES, MAX_WRITER_EXAMPLE_ID_BYTES, WRITER_ARTIFACT_STORE_MAXIMUM_BYTES, WRITER_COMMAND_PAYLOAD_SCHEMA, WRITER_COMMAND_TOOL_IDS, WRITER_PLAY_BODY_ARTIFACT, WRITER_PLAY_BODY_CATALOGUE, WRITER_PLAY_BODY_INSPECTION, WRITER_PLAY_BODY_MAIN, WRITER_PLAY_WINDOW_KIND};
 use crate::editor::writer::editor_vocabulary::{reset_document_effect, WriterChapterPayload};
 use crate::editor_unit_tests::context::{new_app_with_registry, WriterApp};
 use semio_plugin::PluginApp;
+use semio_plugin::ArtifactEditor;
 
 async fn context_menu_items(app: &mut WriterApp, surface: Option<semio_plugin::ContextMenuSurfaceTarget>) -> Value {
     let request = ContextMenuRequest { menu: semio_plugin::UiMenuRef { id: "writer.play".into(), args: None }, surface, window_instance_id: None, point: None };
@@ -694,7 +695,7 @@ async fn demo_example_load_settles_through_the_host_document_archive_door() {
     for _ in 0..100_000 {
         app.0.maintenance_step(app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.maintenance).unwrap();
         app.0.advance_typed_operation_publication(&mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.unwrap();
-        if let Some(page) = app.take_typed_operation_result_page(instance) {
+        if let Some(page) = artifact_app_laws::take_fixture_result_page(&mut app.0, instance, semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1 << 16, maximum_copy_bytes: 1 << 20, maximum_capacity_bytes: 1 << 24, maximum_release_bytes: 1 << 24, maximum_depth: 4096 }).expect("result page") {
             assert!(app.acknowledge_typed_operation_result(page.token).unwrap());
         }
         if let Some(semio_plugin::kernel::Effect::LoadDocument { pack, spr }) = app.take_typed_operation_effect() {
@@ -708,20 +709,8 @@ async fn demo_example_load_settles_through_the_host_document_archive_door() {
         std::thread::yield_now();
     }
     let (parent_pack, parent_spr) = loaded.expect("the demo example publishes a document load");
-    PluginApp::begin_document_archive_load(&mut app.0, 91, protocol::DocumentArchivePack { parent_pack, parent_spr, members: Vec::new() }).expect("archive admission");
-    let mut status = None;
-    for _ in 0..1_000_000 {
-        let polled = PluginApp::poll_document_archive_load(&mut app.0, 91, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("archive status");
-        if matches!(polled.state, protocol::DocumentArchiveLoadState::Ready | protocol::DocumentArchiveLoadState::Cancelled | protocol::DocumentArchiveLoadState::Fault) {
-            status = Some(polled);
-            break;
-        }
-        let _ = PluginApp::maintenance_step(&mut app.0, app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.maintenance).expect("archive maintenance step");
-        std::thread::yield_now();
-    }
-    let status = status.expect("archive load reaches a terminal state");
-    assert_eq!(status.state, protocol::DocumentArchiveLoadState::Ready, "{}", String::from_utf8_lossy(&status.fault));
-    PluginApp::acknowledge_document_archive_load(&mut app.0, 91).expect("archive acknowledgement");
+    artifact_app_laws::admit_document_archive_load(&mut app.0, 91, protocol::DocumentArchivePack { parent_pack, parent_spr, members: Vec::new() }, app.1.cx()).expect("archive admission");
+    artifact_app_laws::settle_document_archive_load(&mut app.0, 91, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("archive load settles");
     let snapshot = app.snapshot().expect("loaded snapshot");
     for (slot, child_id) in [("document", snapshot.document.child_id.clone())] {
         assert!(app.child_store(slot, &child_id).await.is_some(), "the genesis-derived {slot} member is live after the load");

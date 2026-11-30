@@ -4,7 +4,7 @@ import {expect,test} from "bun:test";
 import {mkdtempSync,rmSync,utimesSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
-import {deathCauseV1,findCrashReportV1,ownedDeathNoteV1,windowsDeathStatusV1} from "../🟦️.ts";
+import {deathCauseV1,findCrashReportV1,ownedDeathNoteV1,recordStopRequestV1,stopRequestSenderV1,windowsDeathStatusV1} from "../🟦️.ts";
 import {runOwnedCommand} from "../../🟦️.ts";
 
 const report=(pid:number,type="EXC_BREAKPOINT")=>`{"app_name":"bun"}\n{"pid" : ${pid},"exception" : {"type":"${type}","signal":"SIGKILL"},"termination":{"namespace":"FOUNDATION","code":1}}`;
@@ -71,5 +71,19 @@ test("a Windows minidump of exactly that pid is the crash report there",async()=
   writeFileSync(join(directory,"bun.exe.4242.dmp"),"MDMP");writeFileSync(join(directory,"bun.exe.4243.dmp"),"MDMP");writeFileSync(join(directory,"bun.exe.4242.txt"),"x");
   expect((await findCrashReportV1(4242,{directory,waitMilliseconds:0,platform:"win32"}))?.path).toBe(join(directory,"bun.exe.4242.dmp"));
   expect(await findCrashReportV1(4244,{directory,waitMilliseconds:0,platform:"win32"})).toBeUndefined();
+ }finally{rmSync(directory,{recursive:true,force:true});}
+});
+
+test("a death that follows a noted stop request names who asked, in both languages, and outside the window or without a note keeps the unattributed wording",()=>{
+ const directory=mkdtempSync(join(tmpdir(),"stop-requests-")),now=1_000_000_000_000;
+ try{
+  expect(stopRequestSenderV1(directory,now)).toBeUndefined();
+  recordStopRequestV1("repo service host stop",directory,now-20_000);
+  const sender=stopRequestSenderV1(directory,now);
+  expect(sender).toContain("repo service host stop");expect(sender).toContain("pid "+process.pid);expect(sender).toContain("20 s earlier");
+  const [en,de]=ownedDeathNoteV1({label:"repository:command",pid:10464,signal:"SIGTERM",status:null,stderrTail:"x",sender:sender!}).split("\n");
+  expect(en).toContain("by repo service host stop");expect(en).not.toContain("nobody here stopped it");expect(de).toContain("beendet von repo service host stop");
+  expect(stopRequestSenderV1(directory,now+10*60_000)).toBeUndefined();
+  expect(ownedDeathNoteV1({label:"x",pid:1,signal:"SIGTERM",status:null,stderrTail:"x"})).toContain("nobody here stopped it");
  }finally{rmSync(directory,{recursive:true,force:true});}
 });

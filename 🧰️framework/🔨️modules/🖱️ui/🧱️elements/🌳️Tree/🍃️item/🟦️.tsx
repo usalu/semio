@@ -73,6 +73,7 @@ export const TreeItem: React.FC<TreeItemProps> = ({
   layoutKind = "default",
   activatable = false,
   isHidden = false,
+  disabled = false,
   contextMenu,
   headerControl,
   isDragging = false,
@@ -210,6 +211,7 @@ export const TreeItem: React.FC<TreeItemProps> = ({
         {...windowRowAria}
         aria-level={level}
         aria-selected={isSelected}
+        aria-disabled={disabled ? "true" : undefined}
         aria-expanded={isExpandable ? open : undefined}
         data-selected={isSelected ? "true" : undefined}
         data-highlighted={isHighlighted ? "true" : undefined}
@@ -276,7 +278,7 @@ export const TreeItem: React.FC<TreeItemProps> = ({
                 type={LeafLabel === "button" ? "button" : undefined}
                 data-slot="tree-label"
                 title={controlHint}
-                className={cn(treeItemLabelSlotClassName, "truncate font-medium transition-colors", isExpandable ? "cursor-foldable" : "cursor-selectable", "select-text", leafActionClassName)}
+                className={cn(treeItemLabelSlotClassName, "flex-auto truncate font-medium transition-colors", isExpandable ? "cursor-foldable" : "cursor-selectable", "select-text", leafActionClassName)}
                 style={treePresentationLabelStyle}
               >
                 {resolvedLabel as React.ReactNode}
@@ -351,6 +353,7 @@ export const TreeItem: React.FC<TreeItemProps> = ({
               {...windowRowAria}
               aria-level={level}
               aria-selected={isSelected}
+              aria-disabled={disabled ? "true" : undefined}
               aria-expanded={open}
               data-selected={isSelected ? "true" : undefined}
               data-highlighted={isHighlighted ? "true" : undefined}
@@ -495,6 +498,7 @@ export const TreeItem: React.FC<TreeItemProps> = ({
         {...windowRowAria}
         aria-level={level}
         aria-selected={isSelected}
+        aria-disabled={disabled ? "true" : undefined}
         data-selected={isSelected ? "true" : undefined}
         data-highlighted={isHighlighted ? "true" : undefined}
         id={id}
@@ -518,7 +522,7 @@ export const TreeItem: React.FC<TreeItemProps> = ({
           <div className={cn(treeHeaderRowClassName, treeInspectorInnerRowClassName)}>
             <div className={treeHeaderMainClassName}>
               {renderTreeRowIcon(icon, "file-text", rowEmphasized)}
-              <LeafLabel type={LeafLabel === "button" ? "button" : undefined} data-slot="tree-label" aria-describedby={descriptionId} className={cn(treeItemLabelSlotClassName, draggable && effectiveDragInitiation === "surface" ? "cursor-grab" : "cursor-selectable", treeLabelSelectClass, leafActionClassName)} style={treePresentationLabelStyle}>
+              <LeafLabel type={LeafLabel === "button" ? "button" : undefined} data-slot="tree-label" aria-describedby={descriptionId} className={cn(treeItemLabelSlotClassName, "flex-auto", draggable && effectiveDragInitiation === "surface" ? "cursor-grab" : "cursor-selectable", treeLabelSelectClass, leafActionClassName)} style={treePresentationLabelStyle}>
                 {resolvedLabel as React.ReactNode}
               </LeafLabel>
               {description ? (

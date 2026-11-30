@@ -1,4 +1,4 @@
-"""🐍️ Independent Python oracle (standard library only) of elastic reservations in host admission, on a snapshot of the live gate: a grant that retains its reservation is charged its whole reservation while it warms up (60 s and three heartbeats), then converges within 120 s to its observed peak plus a margin (the largest of a floor, three standard deviations of its own measurements and 15 % of the slack its class estimate still holds above the peak), never under what it holds, never over its reservation; the charge of a settled retained grant stays the smaller of this and the older settle rule. The headroom is what the host has above its floor beside those charges and within the share it leaves for grants; a single request is admitted when its size fits it. `python3 🐍️.py` prints, per case, the charge of every grant, the unrealized memory, the headroom and the verdict of the probe request. It shares no code with the TypeScript implementation."""
+"""🐍️ Independent Python oracle (standard library only) of elastic reservations in host admission, on a snapshot of the live gate: a grant that retains its reservation is charged its whole reservation while it warms up (60 s and three heartbeats), then converges within the authored window to what it holds plus a margin read off its measured curve (the largest of a floor, a factor times its steepest rise and a share of what its class still adds), never under what it holds, never over its reservation; a graph plan keeps its peak rule; the charge of a settled retained grant stays the smaller of this and the older settle rule. The headroom is what the host has above its floor beside those charges and within the share it leaves for grants; a single request is admitted when its size fits it. `python3 🐍️.py` prints, per case, the charge of every grant, the unrealized memory, the headroom and the verdict of the probe request. It shares no code with the TypeScript implementation."""
 import json
 import math
 import os
@@ -13,15 +13,14 @@ ELASTIC = MEMORY["elastic"]
 def elastic(row, age_ms):
     if "peakMegabytes" not in row or row.get("observations", 0) < ELASTIC["minimumObservations"] or age_ms < ELASTIC["warmupMilliseconds"]:
         return None
-    reserved = row["reservedMegabytes"]
-    plan = row["operation"] == "graph-plan"
-    if plan:
-        peak = max(row["observedMegabytes"], math.ceil(row["peakMegabytes"] * ELASTIC["planPeakKeepBasisPoints"] / 10000))
+    reserved, held = row["reservedMegabytes"], row["observedMegabytes"]
+    if row["operation"] == "graph-plan":
+        kept = max(held, math.ceil(row["peakMegabytes"] * ELASTIC["planPeakKeepBasisPoints"] / 10000))
+        margin = max(ELASTIC["marginMinimumMegabytes"], math.ceil(max(0, reserved - kept) * ELASTIC["classKeepBasisPoints"] / 10000))
     else:
-        peak = max(row["peakMegabytes"], row["observedMegabytes"])
-    slack = max(0, reserved - peak)
-    margin = max(ELASTIC["marginMinimumMegabytes"], 0 if plan else row["deviationMegabytes"] * ELASTIC["deviationFactor"], math.ceil(slack * ELASTIC["classKeepBasisPoints"] / 10000))
-    target = min(reserved, peak + margin)
+        kept = held
+        margin = max(ELASTIC["marginMinimumMegabytes"], ELASTIC["riseFactor"] * row.get("riseMegabytes", 0), math.ceil(max(0, row.get("curveMegabytes", 0) - held) * ELASTIC["curveKeepBasisPoints"] / 10000))
+    target = min(reserved, kept + margin)
     elapsed = min(age_ms - ELASTIC["warmupMilliseconds"], ELASTIC["convergeMilliseconds"])
     return reserved - (reserved - target) * elapsed // ELASTIC["convergeMilliseconds"]
 

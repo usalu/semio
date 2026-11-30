@@ -420,6 +420,10 @@ impl Ui {
 
     pub fn advance_window_clock(&mut self, window_id: &str, seconds: f64) -> Option<UiWindowClockStep> {
         let surface = self.windows.token(window_id)?;
+        let reveal_owed = self.windows.get_token_mut(surface).filter(|window| window.closing.is_none()).is_some_and(|window| window.document_reconcile.reveal.advance(seconds));
+        if reveal_owed {
+            self.refresh_document_reconcile(window_id);
+        }
         let window = self.windows.get_token_mut(surface).filter(|window| window.closing.is_none())?;
         window.draw.set_clock_seconds(seconds as f32);
         let presented = window.presented_ready;
@@ -447,7 +451,8 @@ impl Ui {
             mark_window_paint_dirty(window);
         }
         let caret = step.caret.and_then(|step| presented_caret(surface, if presented { &window.presented_tree } else { &window.tree }, step));
-        Some(UiWindowClockStep { surface, tooltip: step.tooltip, caret, interaction_changed: step.changed, next_deadline: step.next_deadline })
+        let next_deadline = earliest_deadline(step.next_deadline, window.document_reconcile.reveal.next_deadline());
+        Some(UiWindowClockStep { surface, tooltip: step.tooltip, caret, interaction_changed: step.changed, next_deadline })
     }
 
     /// ⏰ Reads one live window's earliest armed deadline after pointer or key dispatch.
@@ -455,7 +460,7 @@ impl Ui {
         let surface = self.windows.token(window_id)?;
         let window = self.windows.get_token(surface).filter(|window| window.closing.is_none())?;
         let router = if window.presented_ready { &window.presented_router } else { &window.router };
-        Some((surface, router.next_clock_deadline()))
+        Some((surface, earliest_deadline(router.next_clock_deadline(), window.document_reconcile.reveal.next_deadline())))
     }
 
     /// ⏭️ Earliest finite clock deadline owned by an exact accepted surface roster.
@@ -540,3 +545,11 @@ impl Ui {
 
 //#endregion 🔖️Ui
 // #endregion engine
+
+/// ⏰️ The earlier of two optional clock deadlines.
+fn earliest_deadline(first: Option<f64>, second: Option<f64>) -> Option<f64> {
+    match (first, second) {
+        (Some(first), Some(second)) => Some(first.min(second)),
+        (first, second) => first.or(second),
+    }
+}

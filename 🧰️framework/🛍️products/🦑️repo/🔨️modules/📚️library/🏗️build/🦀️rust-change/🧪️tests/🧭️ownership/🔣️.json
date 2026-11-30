@@ -1,0 +1,30 @@
+{
+ "version": 1,
+ "files": {
+  "Cargo.toml": "[workspace]\nmembers=[\"🧰️framework/lib\"]\nresolver=\"2\"\n",
+  "🧰️framework/lib/Cargo.toml": "[package]\nname=\"lib\"\nversion=\"0.1.0\"\nedition=\"2021\"\n",
+  "🧰️framework/lib/src/lib.rs": "pub fn one()->u32{1}\n",
+  "🌎️hub/Cargo.toml": "[workspace]\nmembers=[\"api\"]\nresolver=\"2\"\n",
+  "🌎️hub/api/Cargo.toml": "[package]\nname=\"hubapi\"\nversion=\"0.1.0\"\nedition=\"2021\"\n[dependencies]\nshared={path=\"../../🧰️framework/lib\",package=\"lib\"}\n",
+  "🌎️hub/api/src/lib.rs": "#[path=\"../../probe/🦀️.rs\"]\nmod probe;\npub fn four()->u32{shared::one()+3}\n",
+  "✏️s/🔌️plugins/p/🗿️artifacts/a/Cargo.toml": "[workspace]\nmembers=[\"📦️packages/🦀️rust\",\"🏅️s/📦️packages/🦀️rust\"]\nresolver=\"2\"\n",
+  "✏️s/🔌️plugins/p/🗿️artifacts/a/📦️packages/🦀️rust/Cargo.toml": "[package]\nworkspace=\"../..\"\nname=\"p-a\"\nversion=\"0.1.0\"\nedition=\"2021\"\n[lib]\npath=\"../../🦀️.rs\"\n[dependencies]\np-a-schema={path=\"../../🏅️s/📦️packages/🦀️rust\"}\nlib={path=\"../../../../../../../🧰️framework/lib\"}\n",
+  "✏️s/🔌️plugins/p/🗿️artifacts/a/🦀️.rs": "pub fn two()->u32{p_a_schema::three()+lib::one()}\n",
+  "✏️s/🔌️plugins/p/🗿️artifacts/a/🏅️s/📦️packages/🦀️rust/Cargo.toml": "[package]\nworkspace=\"../../..\"\nname=\"p-a-schema\"\nversion=\"0.1.0\"\nedition=\"2021\"\n[lib]\npath=\"../../🦀️.rs\"\n[dependencies]\nshared={path=\"../../../../../../../../🧰️framework/lib\",package=\"lib\"}\n",
+  "✏️s/🔌️plugins/p/🗿️artifacts/a/🏅️s/🦀️.rs": "pub fn three()->u32{shared::one()+2}\n",
+  "🌎️hub/probe/🦀️.rs": "pub fn five()->u32{5}\n"
+ },
+ "owners": {
+  "🧰️framework/lib/src/lib.rs": "lib",
+  "🌎️hub/api/src/lib.rs": "hubapi",
+  "✏️s/🔌️plugins/p/🗿️artifacts/a/🦀️.rs": "p-a",
+  "✏️s/🔌️plugins/p/🗿️artifacts/a/🏅️s/🦀️.rs": "p-a-schema",
+  "✏️s/🔌️plugins/p/🗿️artifacts/a/🏅️s/📦️packages/🦀️rust/Cargo.toml": "p-a-schema",
+  "🧰️framework/lib/tests/t.rs": "lib",
+  "🌎️hub/probe/🦀️.rs": "hubapi"
+ },
+ "edit": {
+  "✏️s/🔌️plugins/p/🗿️artifacts/a/🏅️s/🦀️.rs": "pub fn three()->u64{shared::one() as u64+2}\n"
+ },
+ "jobs": 2
+}

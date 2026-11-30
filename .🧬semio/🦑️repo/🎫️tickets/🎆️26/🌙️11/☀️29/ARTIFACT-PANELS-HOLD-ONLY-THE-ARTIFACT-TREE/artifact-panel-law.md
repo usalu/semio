@@ -25,3 +25,11 @@ Differences:
 
 ## Unverified
 Nothing built or run yet for the Rust side (see report).
+
+## Arg setter law (static TypeScript)
+- `🧩️plugin-consistency/🧷️arg-setters`: `policyArgSetterBreaches(repoRoot)`, kind `app-plugin/arg-setter-declaration`, priority high, wired in `🧭️breaches`.
+- AppBuilder setters: `.action_args(id, vec![..])` (needs a declared action, searches only `actions`) and `.command_args(id, vec![..])` (needs a declared command); an undeclared id silently drops the args.
+- Scope: the `✏️editor` folder (else the file). Declarations: `.mutation/.view_action/.shell_action`, `ActionDefinition::*`/literal, `.app_command/.mutation_command/.view_command/.shell_command`, `CommandDefinition::*`/literal.
+- Breach: id declared nowhere, or only as the other kind. Constants resolve in scope, else by unique repo-wide name. Unresolvable setter ids are skipped and counted; a scope with an opaque declaration (`.command(helper())`, unresolved constant) reports only wrong-kind breaches. Context-menu `Menu::action_args(id, DslValue)` is ignored (only `vec!` args count).
+- Corpus: `🧷️setters/🔣️.json` (6 cases, bun test 15 pass with the other new laws). No Python oracle.
+- Real run over `✏️s/🔌️plugins`: 0 breaches, 48 skipped.

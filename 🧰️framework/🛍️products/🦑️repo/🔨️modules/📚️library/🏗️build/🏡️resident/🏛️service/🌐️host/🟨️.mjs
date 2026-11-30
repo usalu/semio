@@ -7,6 +7,8 @@ import {createServer,connect} from "node:net";
 import {chmodSync,existsSync,lstatSync,mkdirSync,readFileSync,readdirSync,renameSync,rmSync,statSync,utimesSync,writeFileSync} from "node:fs";
 import {createHash,randomBytes} from "node:crypto";
 import {join} from "node:path";
+import {totalmem} from "node:os";
+import {idleBudgetMegabytesV1} from "../../../🧠️memory/🪫️retention/🟨️.mjs";
 import {createFrameDecoderV1,encodeFrameV1} from "../../📨️protocol/🟨️.mjs";
 import {HOST_POLICY_V1,renderBothV1,renderTextV1,SUPPORTED_LANGUAGES_V1,validatorV1} from "../../📨️protocol/🎚️policy/🟨️.mjs";
 import {authorizeCapabilityV1,createRootKeyV1,verifyCapabilityV1} from "../../📨️protocol/🔑️capability/🟨️.mjs";
@@ -19,6 +21,7 @@ import {planRetentionV1} from "./🧹️retention/🟨️.mjs";
 import {boundedCacheStatsV1} from "../../../🧊️bounded/🟨️.mjs";
 import {describeHostReasonV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts";
 import {createHostReloadV1} from "../../🔄️reload/🟨️.mjs";
+import {claimHostWardenSubjectV1,releaseHostWardenClaimV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts";
 import {READY_SLICE_REPORT_POLICY_V1} from "../../../🧠️memory/📋️slice-report/🏷️owner/🟦️.ts";
 /** 🏃 Whether a build or test run of this machine still holds a live capacity grant (its row is touched by the run's heartbeat): the service hosts the cache endpoint of that run, so a silent run, a long test suite that prints nothing, is not idle time, and the service must outlive it. */
 async function runInFlightV1(){
@@ -135,6 +138,16 @@ export function renderLeaseWaitV1(wait,seconds,languages=SUPPORTED_LANGUAGES_V1)
 }
 
 /** 🌐 Creates the service; call `start()`, then wait for `closed`. `access` (`{root,platform,home}`, default the working directory and the running system) names the checkout whose refusal by macOS is the missing file access consent: after answering such a request the service closes itself with the reason `access-denied` instead of staying alive without the consent. `ports.planner` is `{identify?,load,plan,contentDigest?,bind?}` (`contentDigest` and `bind` together let workspaces with equal captured inputs share one job, `bind` answering each client's own pin, manifest and revision) (see `createGraphPlannerPortV1`); `ports.admission` defaults to the fair governor. */
+/** 🛟️ The standing grant of the graph service: every plan depends on the service, so the warden must never end it for lacking a capacity grant or for the memory it holds. `tick` claims it (infrastructure, never suspended, cancelled only at severe danger after every other cancellable subject) for each of `pids` with the larger of `minimumMegabytes` and `peakBasisPoints` of the largest resident set seen (`resident` reads it in megabytes), and `release` removes the claims; a claim is refreshed within the freshness window of the warden.
+ * @see ../../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🟦️.ts */
+export function standingServiceClaimV1({pids,resident=()=>process.memoryUsage().rss/1048576,policy=HOST_POLICY_V1.serviceStandingGrant,claim=claimHostWardenSubjectV1,release=releaseHostWardenClaimV1}){
+ let peak=0;const owned=[...new Set(pids)].filter(pid=>Number.isSafeInteger(pid)&&pid>1);
+ return Object.freeze({
+  tick(){peak=Math.max(peak,Number(resident())||0);const grantMegabytes=Math.max(policy.minimumMegabytes,Math.ceil(peak*policy.peakBasisPoints/10000));for(const pid of owned)try{claim(pid,{grantMegabytes,stopped:false,owner:"graph-service",infrastructure:true});}catch{}return grantMegabytes;},
+  release(){for(const pid of owned)try{release(pid);}catch{}},
+ });
+}
+
 export function createHostServiceV1(options){
  const{runtime,ports,implementation,log=()=>{},now=()=>Date.now(),requireCapability=true,onExit=()=>{},environment=process.env}=options;
  const policy=Object.freeze({...HOST_POLICY_V1,...(options.policy??{}),reload:Object.freeze({...HOST_POLICY_V1.reload,...(options.policy?.reload??{})})});
@@ -145,7 +158,7 @@ export function createHostServiceV1(options){
  const pool=createIndexPoolV1({maximumBytes:policy.maximumIndexBytes,maximumEntries:policy.maximumWorkspaces,now,onEvict:key=>{for(const memoKey of[...memo.keys()])if(memoKey.startsWith(key))memo.delete(memoKey);}});
  const memo=new Map(),workspaces=new Map(),connections=new Set(),spills=join(runtime.directory,"plans-"+runtime.tag);
  const counters={plans:0,hits:0,refused:0,evictedWorkspaces:0,jobs:0,coalesced:0,abandoned:0},jobs=new Map(),planned={budgetRefusals:0,load:undefined,computed:0,milliseconds:0,lastMilliseconds:0,captureFiles:0,captureProbes:0,unstaged:0};
- let server,rootKey,keeper,closeResolve,closing=false,lastActivity=now(),idleTimer,residentTimer,cacheTimer,sweepTimer,reloadTimer,supersededSince,lastProgressAt=0;
+ let standing,standingTimer,server,rootKey,keeper,closeResolve,closing=false,lastActivity=now(),idleTimer,residentTimer,cacheTimer,sweepTimer,reloadTimer,supersededSince,lastProgressAt=0;
  const closed=new Promise(resolve=>{closeResolve=resolve;});
  const touch=()=>{lastActivity=now();};
 
@@ -448,10 +461,11 @@ export function createHostServiceV1(options){
   if(keeper!==undefined&&!closing){const kept=keeper.tick();if(kept==="restored")log("key-restored",runtime.key);if(listening&&!existsSync(runtime.descriptor))writeDescriptor();}
   for(const workspace of[...workspaces.values()])if(workspace.active===0&&at-workspace.lastUsedAt>policy.workspaceIdleMilliseconds)closeWorkspace(workspace.id);
   const rss=(ports.resident?.rss??(()=>process.memoryUsage().rss))(),governed=(ports.workers?.active?.()??0)>0||governor.inFlight>0||[...workspaces.values()].some(workspace=>workspace.active>0)||[...connections].some(connection=>connection.requests.size>0);
-  if(!governed&&rss>policy.maximumResidentBytes){
+  const idleLimit=Math.min(policy.maximumResidentBytes,idleBudgetMegabytesV1((ports.hostMegabytes??(()=>totalmem()/1048576))())*1048576);
+  if(!governed&&rss>idleLimit){
    for(const id of[...workspaces.keys()])closeWorkspace(id);
    pool.clear();memo.clear();globalThis.Bun?.gc?.(true);
-   if((ports.resident?.rss??(()=>process.memoryUsage().rss))()>policy.maximumResidentBytes*1.25)void drainAndExit("memory");
+   if((ports.resident?.rss??(()=>process.memoryUsage().rss))()>idleLimit*1.25)void drainAndExit("memory");
   }
   const busy=ports.workers?.active?.()??0;
   if(busy!==lastBusy&&listening){lastBusy=busy;writeDescriptor(closing);}
@@ -481,7 +495,7 @@ export function createHostServiceV1(options){
  async function drainAndExit(reason){
   if(closing)return;
   closing=true;log("shutdown",reason);
-  clearInterval(idleTimer);clearInterval(residentTimer);clearInterval(cacheTimer);clearInterval(sweepTimer);clearInterval(reloadTimer);cacheStop.abort(new Error("shutdown"));
+  clearInterval(standingTimer);standing?.release();clearInterval(idleTimer);clearInterval(residentTimer);clearInterval(cacheTimer);clearInterval(sweepTimer);clearInterval(reloadTimer);cacheStop.abort(new Error("shutdown"));
   if(listening)writeDescriptor(true);
   for(const connection of connections)void send(connection,{t:"notice",kind:"draining",message:text(connection,"shutdown",{})});
   server?.close();
@@ -506,6 +520,7 @@ export function createHostServiceV1(options){
    else{rootKey=createRootKeyV1();try{writeFileSync(runtime.key,rootKey,{flag:"wx",mode:0o600});}catch{rootKey=readFileSync(runtime.key);}}
    keeper=keepRootKeyV1({path:runtime.key,key:rootKey,touch:[runtime.descriptor],refreshMilliseconds:policy.keyRefreshMilliseconds,now});
    await listen();writeDescriptor();
+   standing=ports.standingClaim===false?undefined:standingServiceClaimV1({pids:[process.pid,process.ppid],...ports.standingClaim??{}});standing?.tick();standingTimer=setInterval(()=>standing?.tick(),Math.max(50,policy.serviceStandingGrant.refreshMilliseconds));standingTimer.unref?.();
    sweepPlans();sweepTimer=setInterval(sweepPlans,Math.max(50,policy.planSweepMilliseconds));sweepTimer.unref?.();
    idleTimer=setInterval(()=>{if(connections.size===0&&governor.inFlight===0&&now()-lastActivity>idleLimit)void (ports.runInFlight??runInFlightV1)().then(running=>{if(running)lastActivity=now();else if(connections.size===0&&governor.inFlight===0)void drainAndExit("idle");});},Math.max(250,Math.min(idleLimit/4,30000)));idleTimer.unref?.();
    residentTimer=setInterval(sweep,Math.max(50,policy.residentCheckMilliseconds));residentTimer.unref?.();

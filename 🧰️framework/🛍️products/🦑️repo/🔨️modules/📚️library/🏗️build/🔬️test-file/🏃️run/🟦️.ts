@@ -1,4 +1,5 @@
 import {readFileSync} from "node:fs";
+import {homedir} from "node:os";
 import {dirname,relative,resolve,sep} from "node:path";
 import policy from "../🔣️.json" with {type:"json"};
 import {createScriptProcessEnvelope,withScriptProcessEnvelope,withScriptInvocationSignalV1,advanceScriptInvocation} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
@@ -12,12 +13,14 @@ import {genuineBirthLaunchersV1} from "../../../🧪️testing/🌱️genuine-bi
 import {createBuildBootstrapCapabilitiesV1} from "../../📥️caller/📤️child/🟦️.ts";
 import {workspaceTestPythonEnvironmentV1} from "../../🗂️suites/🐍️python/🟦️.ts";
 import {ensureTestFileNeedsV1,type TestFileNeedsPortsV1} from "../🧰️needs/🟦️.ts";
-import {readTestFileTablesV1,testFileNeedV1,testFileUnmetTextV1,testFileBunCountsV1,testFileOracleArgumentsV1,testFileEnvelopeArgumentsV1,testFileNarrowedSuiteV1,testFileResultV1,testFileTailV1,type TestFilePolicyV1,type TestFileResultV1,type TestFileRouteV1,type TestFileRowV1} from "../🟦️.ts";
+import {readTestFileTablesV1,testFileNeedV1,testFileUnmetTextV1,testFileBunCountsV1,testFileRanNothingV1,testFileOracleArgumentsV1,testFileEnvelopeArgumentsV1,testFileNarrowedSuiteV1,testFileResultV1,testFileTailV1,type TestFilePolicyV1,type TestFileResultV1,type TestFileRouteV1,type TestFileRowV1} from "../🟦️.ts";
 import {refuseTestFileV1,testFileTextV1,type TestFileLanguageV1} from "../📖️texts/🟦️.ts";
+import {testFileCargoCountsV1} from "../🧭️runner/🟦️.ts";
 import type {TestFileRemoteOutcomeV1,TestFileRemoteV1} from "../🌐️remote/🟦️.ts";
+import type {TestFileCapacityV1} from "../🛂️capacity/🟦️.ts";
 
-/** 🎛️ What a run touches besides the checkout: the clock, the notices, the policy, the suite tables and the host warden ensure (a test run bypasses the capacity gate, so each route makes sure the warden runs); tests replace them. */
-export type TestFileRunPortsV1=Readonly<{now?:()=>number;notice?:(line:string)=>void;policy?:TestFilePolicyV1;tables?:ReadonlyMap<string,ProcessTestTableV1>;ensureWarden?:()=>void;remote?:TestFileRemoteV1;needs?:TestFileNeedsPortsV1}>;
+/** 🎛️ What a run touches besides the checkout: the clock, the notices, the policy, the suite tables and the host warden ensure (a local run holds a capacity grant of the `capacity` port for its whole child tree, so the warden never meets a tree without one, and each route makes sure the warden runs); tests replace them. */
+export type TestFileRunPortsV1=Readonly<{now?:()=>number;notice?:(line:string)=>void;policy?:TestFilePolicyV1;tables?:ReadonlyMap<string,ProcessTestTableV1>;ensureWarden?:()=>void;capacity?:TestFileCapacityV1;remote?:TestFileRemoteV1;needs?:TestFileNeedsPortsV1}>;
 
 const ensureWardenV1=():void=>{void import("../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts").then(module=>module.ensureHostWardenV1()).catch(()=>undefined);};
 
@@ -75,6 +78,14 @@ async function runOracleV1(invocation:Parameters<typeof runProcessTestSuiteV1>[0
  const path=resolve(checkout,file),args=testFileOracleArgumentsV1(checkout,file,readFileSync(path,"utf8"),rules);
  const {runRepositoryCommand}=await import("../../../🏃️process/🎛️owned-execution/🟦️.ts"),{repoTestArtifactEnvironment}=await import("../../../🏃️process/🌿️environment/🧪️test-output/🟦️.ts");
  await runRepositoryCommand(invocation,interpreter,[path,...args],dirname(path),rules.oracle.route,{version:1,maximumElapsedMilliseconds:budgetMs,output:{maximumBytes:134217728,maximumLines:65536}},{stdout:"stderr",env:{...repoTestArtifactEnvironment(checkout,rules.oracle.route,environment),...rules.oracle.environment}});
+}
+
+/** 🚂️ Runs the native selection of a Rust or Go test file as a child of the admitted Script envelope: a Rust file through the repository's own `repo cargo` ingress gate, a Go file through `go test` of its package; the exit code is the verdict. */
+async function runSelectionV1(invocation:Parameters<typeof runProcessTestSuiteV1>[0]["invocation"],checkout:string,route:TestFileRouteV1,environment:NodeJS.ProcessEnv,budgetMs:number):Promise<void>{
+ const selection=route.selection!,program=selection.program==="go"?"go":(await import("../../🌐️remote-execution/🛰️sidecar/🚦️ready/🟦️.ts")).readyRepoBinaryV1(homedir(),environment);
+ if(program===undefined)throw refuseTestFileV1("failed","run.repo-missing",{file:route.file});
+ const {runRepositoryCommand}=await import("../../../🏃️process/🎛️owned-execution/🟦️.ts"),{repoTestArtifactEnvironment}=await import("../../../🏃️process/🌿️environment/🧪️test-output/🟦️.ts");
+ await runRepositoryCommand(invocation,program,[...selection.arguments],selection.program==="go"?resolve(checkout,selection.directory):checkout,"test-file-"+route.runner,{version:1,maximumElapsedMilliseconds:budgetMs,output:{maximumBytes:134217728,maximumLines:65536}},{stdout:"stderr",env:repoTestArtifactEnvironment(checkout,"test-file-"+route.runner,environment)});
 }
 
 function messageV1(error:unknown,language:TestFileLanguageV1,limit:number):string{
@@ -148,7 +159,7 @@ export async function runTestFileRoutesV1(root:string,routes:readonly TestFileRo
    }
    (ports.ensureWarden??ensureWardenV1)();
    const owner=route.table===null?undefined:rules.tables.find(row=>row.id===route.table),declared=owner===undefined?undefined:tables.get(owner.id)?.suites.find(suite=>suite.id===route.suite),tableRoot=owner===undefined?resolve(root,route.file,".."):resolve(root,owner.root),module=posix(relative(tableRoot,resolve(root,route.file)));
-   const unowned=route.mode==="oracle"?rules.oracle:route.mode==="vitest"?rules.vitest:rules.plain,row:ProcessTestSuiteV1=declared===undefined?{id:unowned.id,budgetMs:unowned.budgetMs,typecheck:"none",files:[module]}:testFileNarrowedSuiteV1(declared,module);
+   const unowned=route.mode==="oracle"?rules.oracle:route.mode==="vitest"?rules.vitest:route.mode==="cargo"||route.mode==="go"?{...rules.plain,id:route.suite,budgetMs:rules.native.budgetMs}:rules.plain,row:ProcessTestSuiteV1=declared===undefined?{id:unowned.id,budgetMs:unowned.budgetMs,typecheck:"none",files:[module]}:testFileNarrowedSuiteV1(declared,module);
    const table:ProcessTestTableV1={version:1,suites:[row],codeSuites:[],helpers:[]},checkout=processTestCheckoutV1(tableRoot,root),environment={...base,SEMIO_WORKSPACE_ROOT:checkout};
    issueRepositoryScriptProvidersV1(environment);
    const project=owner?.project??rules.plain.project,envelope=route.mode==="vitest"?Object.freeze(["run",testFileVitestProjectNameV1(root,route,rules)+":test"]):testFileEnvelopeArgumentsV1(project,row.id),launchers=owner?.launchers?genuineBirthLaunchersV1(resolve(root,rules.launcherScript),checkout):undefined;
@@ -158,6 +169,8 @@ export async function runTestFileRoutesV1(root:string,routes:readonly TestFileRo
    const begun=now(),tee=teeOutputV1(options.json,rules.limits.tailCharacters);teeing=true;
    let failure:unknown,failed=false,cancelled:AbortSignal|undefined,expired:Error|undefined;
    try{
+    await (ports.capacity??(<T>(_suite:string,_environment:NodeJS.ProcessEnv,body:(grant:{environment:Readonly<Record<string,string>>;megabytes:number})=>Promise<T>)=>body({environment:{},megabytes:0})))(row.id,environment,async grant=>{
+    Object.assign(environment,grant.environment);
     const capabilities=await createBuildBootstrapCapabilitiesV1(checkout,envelope,environment);
     await withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"test-file",maximumElapsedMilliseconds:orchestratorBudgetMs()},capabilities,Date.now()),original=>{
     const guard=new AbortController(),timer=setTimeout(()=>{expired=Error(testFileTextV1(options.language,"run.deadline",{file:route.file,seconds:Math.ceil((funded.milliseconds+rules.elapsedSlackMs)/1000)}));guard.abort(expired);},funded.milliseconds+rules.elapsedSlackMs);
@@ -165,6 +178,7 @@ export async function runTestFileRoutesV1(root:string,routes:readonly TestFileRo
      cancelled=invocation.control.signal;
      await advanceScriptInvocation(invocation,"test-file:"+route.file,"running");
      if(route.mode==="oracle"){await runOracleV1(invocation,checkout,route.file,environment,funded.milliseconds,rules);return;}
+     if(route.mode==="cargo"||route.mode==="go"){await runSelectionV1(invocation,checkout,route,testFileChildEnvironmentV1(environment,rules),funded.milliseconds);return;}
      if(route.mode==="vitest"){await runVitestFileV1(invocation,checkout,route,testFileChildEnvironmentV1(environment,rules));return;}
      let environmentForRun:NodeJS.ProcessEnv=environment;
      if(route.python)try{environmentForRun=await workspaceTestPythonEnvironmentV1(checkout,environment,invocation.control.signal);}catch(error){if(route.mode==="suite"||invocation.control.signal.aborted)throw error;notice(testFileTextV1(options.language,"run.python-unavailable",{reason:messageV1(error,options.language,rules.limits.errorCharacters)}));}
@@ -174,9 +188,11 @@ export async function runTestFileRoutesV1(root:string,routes:readonly TestFileRo
      else await withProcessTestOutputV1(checkout,owner?.route??rules.plain.route,output=>runProcessTestSuiteV1({invocation,root:tableRoot,checkout,table,suite:row.id,owner:owner?.owner??rules.plain.owner,output,environment:environmentForRun,...(launchers?{launchers}:{})}),row.scratch);
     }).finally(()=>{clearTimeout(timer);});
     });
+    });
    }catch(error){if(cancelled?.aborted&&!(cancelled.reason instanceof Error&&(cancelled.reason===expired||/deadline exhausted/u.test(cancelled.reason.message))))throw error;failed=true;failure=error;}
    finally{tee.stop();teeing=false;}
-   const output=tee.text().replace(/^\[script\] \{.*\}\n/gmu,""),counts=testFileBunCountsV1(output);
+   const output=tee.text().replace(/^\[script\] \{.*\}\n/gmu,""),counts=route.mode==="cargo"?testFileCargoCountsV1(output):testFileBunCountsV1(output);
+   if(!failed&&counts!==undefined&&counts.pass+counts.fail===0&&testFileRanNothingV1(route.mode,counts,(()=>{try{return readFileSync(resolve(checkout,route.file),"utf8");}catch{return "";}})())){failed=true;failure=Error(testFileTextV1(options.language,"run.no-tests",{file:route.file}));}
    rows.push(failed?{...identity,status:"failed",seconds:seconds(begun),...(counts??{}),error:messageV1(failure,options.language,rules.limits.errorCharacters),tail:testFileTailV1(output,rules.limits.tailCharacters)}:{...identity,status:"passed",seconds:seconds(begun),...(counts??{})});
    if(failed&&options.bail)stopped=true;
   }

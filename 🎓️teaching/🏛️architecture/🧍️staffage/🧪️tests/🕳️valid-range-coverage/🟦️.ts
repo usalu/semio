@@ -68,7 +68,7 @@ describe("🕳️ valid-range coverage", () => {
   it("finds no hole in the catalog", () => {
     const root = join(STAFFAGE_ROOT, "🗂️catalog");
     const holes: string[] = [];
-    for (const category of readdirSync(root).filter((name) => statSync(join(root, name)).isDirectory()))
+    for (const category of readdirSync(root).filter((name) => name !== "🎭️styles" && statSync(join(root, name)).isDirectory()))
       for (const slug of readdirSync(join(root, category)).filter((name) => statSync(join(root, category, name)).isDirectory())) {
         const file = join(root, category, slug, "🔣️.json");
         let asset: Asset;

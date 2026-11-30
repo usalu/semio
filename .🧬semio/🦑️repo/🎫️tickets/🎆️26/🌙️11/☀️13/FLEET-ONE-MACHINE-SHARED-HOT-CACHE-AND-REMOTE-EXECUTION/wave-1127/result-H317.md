@@ -1,0 +1,19 @@
+ready to land: /private/tmp/claude-501/-Users-ueli--claude-spares-spare-fuDDx3/098f233d-9be4-4a1a-b4a8-48924f807f61/scratchpad/H317/stage-chain (gate check pending (train)). LAND ALONE between batches (it changes `repo land batch`, which both trains use; do not put it in a batch with other stages, do not start a batch while it lands; its own files are only 🚉️land/*, no other stage touches them).
+
+# H317: chain-aware `repo land batch` and faster isolation
+Files (6): 🚉️land/🧺️batch/🟦️.ts, 🧭️flow/🟦️.ts, 🟦️.ts (landBaseProblemsV1 gets optional `held`), 📖️texts/🔣️.json, 🧬️schema/🔣️.json (doc of `after`), 🧪️tests/🟦️.ts; new: 🧪️tests/🐍️chain-compose.py (oracle), 🧪️tests/🔣️chain-compose.json (fixture). Bases match live (checked by sha256 at staging).
+
+## (a) Chain-aware bases
+- The batch is composed in `after` order (stable topological order of the listed order; a stage listed before a stage it needs now lands after it; a cycle is left out as `order`, with the ids of the cycle).
+- A stage's bases are compared with live overlaid with the outputs of its predecessors (transitive `after`): `held` map path -> hash the newest predecessor leaves (null = deleted). True conflicts only: base is neither that output, nor (other paths) live; or a path written by an earlier stage it does not need (`overlap`, now checked before `stale`). `--rebase` never rebases a path held by a predecessor.
+- The gate run judges one cumulative union with the chain composed per path (first base .. last output, created-then-deleted drops out).
+- Under the lock the late base check is also chain-aware (live overlaid with the ready predecessors), and each stage is checked once more against real live just before its apply (a moved file rolls the batch back instead of overwriting).
+## (b) Faster isolation
+- A red run that names files of stages (failing gate lines: path tokens matched to the staged paths, newest writer owns a shared path) leaves exactly those stages (plus dependents) out and judges the rest once: 2 runs instead of 1 + log2(n) per culprit. Result detail names gate ids and files (`batch.detail.named`, en/de). If the lines name nothing, or all stages, the halving runs as before, now starting from the longest prefix already known green (no re-probing of known-green prefixes after each culprit); budget exhaustion keeps the largest green prefix and lands it.
+- Bilingual messages (en/de) for the new text, the cycle text and the schema doc.
+
+## Proof
+- Typecheck of the stage (4 touched .ts + 20 importers): PASSED on worker g1-m12 (final stage bytes).
+- Tests (64 in 🚉️land/🧪️tests/🟦️.ts incl. 7 new/updated): all 64 passed in one process on the coordinator on a proof overlay (live + stage, SP/H317/ov, load 22, nice 10); the same file, final stage bytes, PASSED on worker g1-m11 (64 tests, 165 s) through the fleet gate port (T/🧰️scripts/H317/fgate.sh).
+- New tests: chain oracle (8 fixture cases: 3-stage chain, chain+independent stage, reversed listing, true conflict + followers, overlap of unrelated stages, skip-middle overlap, create-then-delete chain, cycle) equal to an independent Python composition oracle AND the hand-written expectation; cumulative-run content test; stale-under-lock chain test; `landChainOrderV1` unit test; `landBlameV1` unit test; end-to-end blamed isolation (6 stages, 2 bad: runs 6=false, 4=true); planner differential vs the Python one-by-one oracle on 200 seeded cases with names (<= 2 runs) and without (log2 bound per culprit). Two existing tests changed deliberately: "names a stage listed after it" now lands in order, and the two red-isolation tests expect 2 runs instead of 3.
+- Never ran: `repo land check`/the whole gate on the stage, a real train batch with it, the real gate output truncation (gate rows keep only the first 20 lines of a failing gate, so a huge typecheck output may name only a part; the rest then falls back to halving).

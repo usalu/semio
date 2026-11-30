@@ -1452,7 +1452,7 @@
           "profile": "table-exact-v1"
         },
         "gamma_t": {
-          "value": 1.0,
+          "value": 1.3,
           "unit": "1",
           "profile": "table-exact-v1"
         },
@@ -1462,7 +1462,7 @@
           "profile": "numerical-v1"
         },
         "r_c_d": {
-          "value": 1866666.6666666667,
+          "value": 1435897.435897436,
           "unit": "N",
           "profile": "numerical-v1"
         },
@@ -1472,7 +1472,7 @@
           "profile": "numerical-v1"
         },
         "compression": {
-          "value": 0.5357142857142857,
+          "value": 0.6964285714285714,
           "unit": "1",
           "profile": "numerical-v1"
         }

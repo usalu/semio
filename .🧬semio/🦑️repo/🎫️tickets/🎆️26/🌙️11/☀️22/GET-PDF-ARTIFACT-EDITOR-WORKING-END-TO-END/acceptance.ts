@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
-import { assessCoverage, auditInventory, type Feature } from "./acceptance-coverage.mjs";
+import { assessCoverage, auditInventory, verbRoster, type Feature } from "./acceptance-coverage.mjs";
 import { CONNECTED_AGENT_TEXT, CONNECTED_FILE, CONNECTED_TEXT, connectedPdfVerdicts } from "./connected-pdf-evidence.mjs";
 import { resolveManifestActionSets, type ManifestWithActionSets } from "../../../../../../../🧰️framework/🔨️modules/🛂️manifest/🧺️action-sets/🟦️.ts";
 
@@ -23,7 +23,6 @@ await mkdir(outputRoot, { recursive: true });
 const generated = await mkdtemp(join(outputRoot, "a-"));
 const fixtures = join(generated, "f");
 const hostState = join(root, ".cache/b/p/m", `pdf-${basename(generated)}`);
-const osDevScript = join(root, "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/📦️packages/🟦️typescript/📜️script.ts");
 const browserModules = join(root, ".cache/b/p/m/browser/prototype/modules/📘️stdio-pdf");
 const pdfCargo = ["repo", "cargo", "--store=shared", "--configuration=prototype", "--", "test", "--manifest-path", join(root, "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/Cargo.toml")];
 const committed = join(root, "🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/📘️pdf/🧩️component/🔣️.json");
@@ -37,7 +36,7 @@ const suites = [
   { id: "annotations", source: "sweep-annotations.ts", steps: [] },
   { id: "views", source: "sweep-views-history.ts", steps: [...localized("view", "undo-rail", "undo-keys", "fail", "obj", "det", "deti", "pal", "rev", "tedit-new", "tedit-overwrite", "tedit-back", "history-filter", "history-withdraw", "history-replay", "hedit"), "history-opened", "ckpt", "ckpt-de", "shell", "webgpu", "cancel", "cancel-de"] },
 ];
-const rust = ["inferences", "io-export", "page-editor-tests", "page-editor-authoring-tests", "editor-kit", "editor-document", "image-route", "save-cause", "native-save"];
+const rust = ["inferences", "io-export", "page-editor-tests", "page-editor-authoring-tests", "pdf17-editor-test-harness", "pdf17-natural-route-tests", "pdf17-media-in-tests", "pdf17-save-route-tests", "pdf17-registered-edit-tests", "editor-kit", "editor-document", "image-route", "save-cause", "native-save", "native-save-original-tests"];
 type Check = { stage: string; name: string; command: string[]; exit: number; seconds: number; log: string };
 type Verdict = { step: string; pass: boolean; suite: string; evidence?: unknown };
 type Verb = { id: string };
@@ -67,8 +66,7 @@ async function inventoryAt(path: string) {
   const { apps } = resolveManifestActionSets(manifest);
   const app = apps.find(candidate => candidate.id === "s.stdio.pdf@1.7/*#editor");
   if (!app) throw new Error(`PDF 1.7 editor descriptor is missing from ${path}`);
-  const verbs = [...(app.actions ?? []), ...(app.commands ?? []), ...app.windowKinds.flatMap(window => window.actions ?? []), ...(app.modes ?? []).flatMap(mode => mode.commands ?? [])];
-  return [...new Set(verbs.map(verb => verb.id))].sort();
+  return verbRoster(app);
 }
 
 const inventory = auditInventory(await inventoryAt(committed), manifest.features);
@@ -121,7 +119,7 @@ try {
       ["registered-page-draft", "registered_pdf_draft_publishes_once_refuses_stale_and_undoes_redoes", "revision-guarded page draft applies, undoes, redoes and refuses stale input"],
       ["registered-png-import", "registered_pdf_png_picker_publishes_an_atomic_revision_guarded_image_edit", "PNG import publishes the RGB samples and soft mask atomically and rejects stale or reused picker input"],
     ] as const) {
-      const exit = await run("gates", gate, [...pdfCargo, "-p", "semio-s-artifact-stdio-pdf-pdf-snapshot-value-tests", "--lib", test]);
+      const exit = await run("gates", gate, [...pdfCargo, "-p", "semio-s-artifact-stdio-pdf-pdf17-registered-edit-tests", "--lib", test]);
       const output = await readFile(join(generated, `${gate}.log`), "utf8");
       verdicts.push({ suite: "native", step, pass: exit === 0 && output.split("\n").some(line => line.includes(test) && /\.\.\. ok\s*$/u.test(line)) });
     }
@@ -129,7 +127,7 @@ try {
     await mkdir(anchorPdfs);
     for (const crate of rust) {
       const anchorTest = crate === "page-editor-tests";
-      const exit = await run("gates", `cargo-${crate}`, [...pdfCargo, "-p", `semio-s-artifact-stdio-pdf-${crate}`, ...(crate === "native-save" ? ["--lib"] : [])],
+      const exit = await run("gates", `cargo-${crate}`, [...pdfCargo, "-p", `semio-s-artifact-stdio-pdf-${crate}`, ...(crate.startsWith("native-save") ? ["--lib"] : [])],
         anchorTest ? { SEMIO_PDF_CLIPBOARD_ANCHOR_DIR: anchorPdfs } : {});
       if (anchorTest) {
         const output = await readFile(join(generated, `cargo-${crate}.log`), "utf8");
@@ -146,7 +144,7 @@ try {
     if (Boolean(wasm) !== Boolean(described)) throw new Error("Native component staging requires both the Wasm directory and the native descriptor directory");
     const build = wasm && described
       ? [process.execPath, join(here, "stage-pdf-component.ts"), wasm, join(generated, "transpile"), described]
-      : ["repo", osDevScript, "plugin", "stdio-pdf-1-7"];
+      : ["repo", "run", "@semio-tech/framework-os-dev:plugin", "--", "stdio-pdf-1-7"];
     const stagedProof = process.env.PDF_ACCEPTANCE_STAGED_PROOF;
     if (stagedProof) {
       if (wasm || described) throw new Error("Choose a verified staged product or component build inputs");

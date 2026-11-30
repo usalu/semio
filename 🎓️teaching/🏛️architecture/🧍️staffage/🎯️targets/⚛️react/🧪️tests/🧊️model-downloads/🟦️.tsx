@@ -18,7 +18,7 @@ import { sampleFigure, walker } from "../🧰️support/🧰️.ts";
 
 afterEach(cleanup);
 
-const request = { view: "light-solid", viewpoint: "elevation", scale: { denominator: 100 }, language: "en" } as const;
+const request = { view: "light-solid", style: "realistic", viewpoint: "elevation", scale: { denominator: 100 }, language: "en" } as const;
 const stand = { kind: "pose", pose: "stand" } as const;
 const walk = { kind: "clip", clip: "walk", timeS: 0 } as const;
 const done = (result: ExportResult): Extract<ExportResult, { status: "done" }> => {
@@ -132,7 +132,7 @@ describe("📶️ progress and cancellation", () => {
     const capabilities = await exportCapabilities();
     for (const format of ["glb", "fbx", "model", "model-zip"] as const) expect(capabilities[format].available).toBe(true);
     const svg = done(await exportFigure(sampleFigure, stand, { ...request, viewpoint: "axonometric" }, "svg"));
-    expect(svg.filename).toBe("sample-figure_stand_axonometric_light-solid_1-100.svg");
+    expect(svg.filename).toBe("sample-figure_stand_axonometric_light-solid_realistic_1-100.svg");
     expect(new TextDecoder().decode(svg.bytes)).toContain("axonometric");
   });
 });

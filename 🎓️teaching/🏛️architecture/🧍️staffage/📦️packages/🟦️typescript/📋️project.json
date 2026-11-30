@@ -44,7 +44,7 @@
       "outputs": ["{projectRoot}/📤️dist/🧊️models"],
       "options": {
         "cwd": "🎓️teaching/🏛️architecture/🧍️staffage/📦️packages/🟦️typescript",
-        "command": "repo ./📜️script.ts export-models --lang en",
+        "command": "repo ./📜️script.ts export-models --lang en --style realistic",
         "forwardAllArgs": true
       },
       "metadata": {

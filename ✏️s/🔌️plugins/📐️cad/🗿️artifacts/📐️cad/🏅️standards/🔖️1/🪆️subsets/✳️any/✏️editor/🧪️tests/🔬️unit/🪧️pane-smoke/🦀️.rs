@@ -12,7 +12,7 @@ async fn koordinator_pane_loads_applies_undoes_and_closes() {
         let language = semio_plugin::artifact_app_laws::PaneSmokeLanguage { body_key: document::CAD_PLAY_BODY_ARTIFACT, catalog: vec![labels.pane_shape.as_str().into(), labels.nodes.as_str().into()], view };
         let command = CadCommand::AddNode(add_node::AddNode { kind: "solid".into() });
         let example = CadCommand::SetActiveExample(set_active_example::SetActiveExample { example_id: semio_s_artifact_cad_cad_examples::ID.into() });
-        let (loaded, applied) = semio_plugin::artifact_app_laws::assert_pane_smoke_by_example(&mut app.0, &language, example, command, |app| app.snapshot().expect("snapshot"), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
+        let (loaded, applied) = assert_pane_smoke_by_example(&mut app.0, &language, example, command, &|app| app.snapshot().expect("snapshot"), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
         assert_eq!(applied.nodes.len(), loaded.nodes.len() + 1);
     }
 }
@@ -26,7 +26,8 @@ async fn koordinator_plain_contributions_reach_the_host_lane() {
         ("page".to_owned(), semio_framework_value::DslValue::Number(0_u64.into())),
         ("pageCount".to_owned(), semio_framework_value::DslValue::Number(1_u64.into())),
     ]);
-    let result = semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, "setContributions", Some(args), &meta("local"), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::artifact_app_laws::fixture_mounted_policy().close).await;
+    let address = semio_framework::manifest::CommandAddress { owner: semio_framework::manifest::CommandOwnerAddress::App { plugin_id: "cad".into(), app_id: "s.cad.cad@1/*#editor".into() }, command_id: "setContributions".into() };
+    let result = dispatch_fixture_command(&mut app.0, &address, Some(args), None, &meta("local"), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::artifact_app_laws::fixture_mounted_policy().close).await;
     close(&mut app);
     assert!(result.is_ok(), "plain host contribution must not require a press tag: {result:?}");
 }

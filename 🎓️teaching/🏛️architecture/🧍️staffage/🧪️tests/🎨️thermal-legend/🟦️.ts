@@ -15,7 +15,7 @@ const human = catalogAsset("walking-commuter");
 const car = catalogAsset("city-car");
 const cold = environments.presets.find((p) => p.id === "winter-overcast")!.environment as Environment;
 const items = (s: DrawingScene): DrawingItem[] => s.layers.flatMap((l) => l.items);
-const options = (denominator: number, quantity: DepictionOptions["thermalQuantity"], range: DepictionOptions["range"] = { mode: "shared" }): DepictionOptions => ({ ...defaultDepictionOptions("thermal", "en", denominator), profile: UNCHECKED_PROFILE, thermalQuantity: quantity, range, environment: cold });
+const options = (denominator: number, quantity: DepictionOptions["thermalQuantity"], range: DepictionOptions["range"] = { mode: "shared" }): DepictionOptions => ({ ...defaultDepictionOptions("realistic", "thermal", "en", denominator), profile: UNCHECKED_PROFILE, thermalQuantity: quantity, range, environment: cold });
 const scene = (asset = human, denominator = 100, quantity: DepictionOptions["thermalQuantity"] = "surface-temperature", range?: DepictionOptions["range"], pose = "standing") => {
   const state = evaluate(asset, { kind: "pose", pose }, { kind: "scale", scale: { denominator } });
   const field = solveThermal(state, cold);

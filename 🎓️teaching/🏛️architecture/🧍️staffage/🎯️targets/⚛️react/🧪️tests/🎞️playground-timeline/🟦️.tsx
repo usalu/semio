@@ -100,8 +100,8 @@ describe("🧊️ the 3D scene of the placements", () => {
   let stand: ModelDocument;
   const timelineS = 3;
   const build = async (): Promise<ModelDocument> => {
-    walk ??= await prepareModel(sampleFigure, { view: "light-solid", scale: 100, language: "en", query: { kind: "clip", clip: "walk", timeS: 0 }, scales: [100] });
-    stand ??= await prepareModel(sampleFigure, { view: "light-solid", scale: 100, language: "en", query: { kind: "pose", pose: "stand" }, scales: [100] });
+    walk ??= await prepareModel(sampleFigure, { view: "light-solid", style: "realistic", scale: 100, language: "en", query: { kind: "clip", clip: "walk", timeS: 0 }, scales: [100] });
+    stand ??= await prepareModel(sampleFigure, { view: "light-solid", style: "realistic", scale: 100, language: "en", query: { kind: "pose", pose: "stand" }, scales: [100] });
     return composePlayground(
       [
         { id: "a", document: walk, xM: 2, zM: 1, yawDeg: 0, animation: "walk", pose: null, window: { startS: 0, endS: timelineS, speed: 1, offsetS: 0, loop: true, holdS: null, clipS: 1 }, plantNode: sampleFigure.rig.root },
@@ -150,7 +150,7 @@ describe("🧊️ the 3D scene of the placements", () => {
   });
 
   it("follows the window of the placement: held before its start, paused when held", async () => {
-    walk ??= await prepareModel(sampleFigure, { view: "light-solid", scale: 100, language: "en", query: { kind: "clip", clip: "walk", timeS: 0 }, scales: [100] });
+    walk ??= await prepareModel(sampleFigure, { view: "light-solid", style: "realistic", scale: 100, language: "en", query: { kind: "clip", clip: "walk", timeS: 0 }, scales: [100] });
     const part = (window: Window) => ({ id: "a", document: walk, xM: 0, zM: 0, yawDeg: 0, animation: "walk", pose: null, window, plantNode: sampleFigure.rig.root });
     const delayed = composePlayground([part({ startS: 1.5, endS: timelineS, speed: 1, offsetS: 0, loop: true, holdS: null, clipS: 1 })], { id: "d", timelineS, floor: null });
     const at = (document: ModelDocument, timeS: number) => poseModel(document, { animation: TIMELINE_ANIMATION, timeS }).world["p0-torso"]!;

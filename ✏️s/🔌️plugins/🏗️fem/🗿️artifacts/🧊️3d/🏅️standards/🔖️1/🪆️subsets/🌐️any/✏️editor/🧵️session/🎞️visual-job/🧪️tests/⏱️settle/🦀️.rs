@@ -94,7 +94,6 @@ fn house() -> Doc {
 fn the_house_example_solves_within_a_turn_and_memory_budget() {
     let measured = measure(&house(), |_, turns| turns > HOUSE_SOLVE_TURNS_MAXIMUM);
     assert!(measured.failure.is_none() && measured.terminal, "the house did not settle within {HOUSE_SOLVE_TURNS_MAXIMUM} turns: {measured:?}", measured = (measured.terminal, measured.solve_turns, &measured.failure));
-    eprintln!("[DEBUG] house solve turns {} close turns {} peak heap {}", measured.solve_turns, measured.close_turns, measured.peak_heap);
     assert!(measured.solve_turns <= HOUSE_SOLVE_TURNS_MAXIMUM, "{} solve turns", measured.solve_turns);
     assert!(measured.close_turns <= HOUSE_CLOSE_TURNS_MAXIMUM, "{} close turns", measured.close_turns);
     assert!(measured.peak_heap <= HOUSE_PEAK_HEAP_BYTES_MAXIMUM, "{} peak heap bytes", measured.peak_heap);
@@ -161,8 +160,7 @@ fn solved_house_system() -> (Csr, Vec<f64>, Vec<f64>, (usize, bool), isize) {
 /// Setting `FEM_DUMP_HOUSE_SYSTEM` to a path writes the system (CSR and `b = K x + r`) as JSON for `house-scipy-vector.py` to regenerate the vector.
 #[test]
 fn the_house_free_system_displacements_match_scipy_spsolve() {
-    let (matrix, displacement, residual, (iterations, converged), peak) = solved_house_system();
-    eprintln!("[DEBUG] house order {} entries {} iterations {iterations} converged {converged} peak heap {peak}", matrix.n, matrix.entries_len());
+    let (matrix, displacement, residual, _, _) = solved_house_system();
     let (indptr, indices, values): (Vec<u32>, Vec<u32>, Vec<f64>) = (matrix.indptr.iter().copied().collect(), matrix.indices.iter().copied().collect(), matrix.vals.iter().copied().collect());
     let rhs: Vec<f64> = (0..matrix.n).map(|row| (indptr[row] as usize..indptr[row + 1] as usize).map(|entry| values[entry] * displacement[indices[entry] as usize]).sum::<f64>() + residual[row]).collect();
     if let Ok(path) = std::env::var("FEM_DUMP_HOUSE_SYSTEM") {

@@ -97,9 +97,9 @@ export function journalGraphSeamsV1({root,journal,store,ports,digest,membership,
   const base=manifest.built?.base;
   return typeof base==="number"?store.get(cursorKey(base))??memory.get(cursorKey(base)):undefined;
  };
- const epoch=async(previous,notice,signal)=>{
+ const epoch=async(previous,notice,signal,closure)=>{
   notify(notice);stats.verified++;
-  const cursor=await journal.cursor(signal),fingerprint=await install(),result=await membership(previous,signal);
+  const cursor=await journal.cursor(signal),fingerprint=await install(),result=await membership(previous,signal,closure);
   const owed=carryOfChanges(result.changes??[]);
   pending={digest:result.digest,cursor,index:undefined,excluded:()=>false,generation:previous?.manifest?.generation,owed,stale:new Set(),overflow:owed.exact.size>maximumCarry,entry:undefined,install:fingerprint,installed:false};
   return result;
@@ -119,26 +119,26 @@ export function journalGraphSeamsV1({root,journal,store,ports,digest,membership,
   return level;
  };
  const doubtfulRow=(row,held)=>doubtLevel(row,held)!==0;
- const observe=async(previous,signal)=>{
+ const observe=async(previous,signal,closure)=>{
    if(!previous?.frontier){
     const cursor=await journal.cursor(signal),result=await membership(previous,signal);
     pending={digest:result.digest,cursor,index:undefined,excluded:()=>false,generation:undefined,owed:undefined,stale:undefined,overflow:true,entry:undefined,install:undefined,installed:false};
     return result;
    }
    const generation=previous.manifest.generation,entry=lookup(previous.manifest);
-   if(!entry)return epoch(previous,{reason:"unrecorded",generation},signal);
+   if(!entry)return epoch(previous,{reason:"unrecorded",generation},signal,closure);
    const answer=await journal.since({instance:entry.instance,seq:entry.seq},signal);
-   if(!answer.complete)return epoch(previous,{...answer,generation},signal);
+   if(!answer.complete)return epoch(previous,{...answer,generation},signal,closure);
    let set=unionDirty(dirtySetFromRowsV1(answer.rows,answer.cursor),entry.carry);
    if(journal.watches==="governed"){
-    const result=await membership(previous,signal),fingerprint=await install();
+    const result=await membership(previous,signal,closure),fingerprint=await install();
     set=unionDirty(dirtySetFromRowsV1([...answer.rows,...(result.changes??[]).map(change=>[change.kind==="added"?"a":change.kind==="removed"?"r":"m",change.directory?1:0,change.path])],answer.cursor),entry.carry);
     stats.advanced++;if(entry.carry)stats.resumed++;
     pending={digest:result.digest,cursor:answer.cursor,index:dirtyIndexV1(set),excluded:journal.excluded(),governed:true,generation,owed:undefined,stale:undefined,overflow:true,entry,install:fingerprint,installed:fingerprint!==undefined&&entry.install===fingerprint};
     return{...result,dirty:{...derivedDirtySetV1(set),directories:set.complete?[...set.subtrees].filter(path=>path!==""):[],excluded:journal.excluded()}};
    }
    const advanced=await advanceFrontierByDirtySetV1({frontier:previous.frontier,set,...ports,signal,now:now()});
-   if(!advanced)return epoch(previous,{reason:"outside",generation},signal);
+   if(!advanced)return epoch(previous,{reason:"outside",generation},signal,closure);
    stats.advanced++;stats.checked+=advanced.checked;if(entry.carry)stats.resumed++;
    const fingerprint=await install();
    pending={digest:previous.manifest.membership,cursor:answer.cursor,index:dirtyIndexV1(set),excluded:journal.excluded(),generation,owed:undefined,stale:undefined,overflow:true,entry,install:fingerprint,installed:fingerprint!==undefined&&entry.install===fingerprint};
@@ -168,8 +168,8 @@ export function journalGraphSeamsV1({root,journal,store,ports,digest,membership,
     return true;
    }catch{return false;}
   },
-  async membership(previous,signal){
-   const live=await observe(previous,signal);
+  async membership(previous,signal,closure){
+   const live=await observe(previous,signal,closure);
    observed={live,cursor:pending?.cursor,install:pending?.install,pending};
    return live;
   },

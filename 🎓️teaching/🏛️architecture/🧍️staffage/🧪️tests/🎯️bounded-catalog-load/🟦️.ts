@@ -36,7 +36,7 @@ describe("🎯️ the catalog is read asset by asset", () => {
 
   it("prepares the drawing of an export command from its asset alone", () =>
     withCatalog(async (root) => {
-      const options = { ...parseArguments(["--asset", "tealight", "--pose", "lit", "--view", "light-solid", "--scale", "50", "--format", "svg", "--viewpoint", "elevation", "--out", "unused", "--lang", "en"]), catalog: root };
+      const options = { ...parseArguments(["--style", "realistic", "--asset", "tealight", "--pose", "lit", "--view", "light-solid", "--scale", "50", "--format", "svg", "--viewpoint", "elevation", "--out", "unused", "--lang", "en"]), catalog: root };
       const { asset } = await drawingOf(options);
       expect(asset.id).toBe("tealight");
     }));

@@ -117,8 +117,8 @@ describe("📏️ span in the address", () => {
 
   it("passes the span to the depiction options exactly as the cast exporter writes it", () => {
     const range = viewerFromParams(new URLSearchParams("span=25")).range;
-    const options = depictionOptions({ view: "thermal", viewpoint: "elevation", scale: { denominator: 50 }, language: "en", range });
+    const options = depictionOptions({ view: "thermal", style: "realistic", viewpoint: "elevation", scale: { denominator: 50 }, language: "en", range });
     expect(options.range).toEqual({ mode: "span", spanK: 25 });
-    expect(depictionOptions({ view: "thermal", viewpoint: "elevation", scale: { denominator: 50 }, language: "en" }).range).not.toEqual(options.range);
+    expect(depictionOptions({ view: "thermal", style: "realistic", viewpoint: "elevation", scale: { denominator: 50 }, language: "en" }).range).not.toEqual(options.range);
   });
 });

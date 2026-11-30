@@ -36,10 +36,11 @@ fn overlay(wall: &MasonryWall, pose: &WallPose, out: &mut Out) {
 /// 🎬️ Adds the fire overlay of every wall with a fire class and the `fire` track that scrubs the class R.
 pub(crate) fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
     let mut any = false;
+    let overlaid = overlaid(input.document);
     for wall in input.document.walls.iter().filter(|w| w.fire_rei_min > 0 && w.thickness_m > 1e-6) {
         if let Some(pose) = layout.pose(&wall.id) {
             any = true;
-            if out.wants(&wall.id) {
+            if overlaid.contains(wall.id.as_str()) && out.wants(&wall.id) {
                 overlay(wall, pose, out);
             }
         }

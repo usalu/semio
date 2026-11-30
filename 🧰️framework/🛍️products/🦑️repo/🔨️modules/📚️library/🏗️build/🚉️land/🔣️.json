@@ -35,7 +35,8 @@
     "manifestFiles": ["Cargo.toml", "Cargo.lock", "package.json", "bun.lock", "📋️project.json"],
     "mirrors": {".cache": 3},
     "heavyMembers": ["node_modules", "🔌️plugins"],
-    "links": ["node_modules", ".cache", "✏️s", ".🧬semio", ".cargo"],
+    "links": ["node_modules", ".cache", "✏️s", ".🧬semio"],
+    "inputs": [".cargo", ".devcontainer", "🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/📦️packages/🐍️python/🧱️native/🔣️.json", "🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/📦️packages/🐍️python/🧱️native/🟦️.ts"],
     "cacheDirectory": "land",
     "variable": "SEMIO_LAND_CACHE",
     "removal": {"attempts": 8, "retryMilliseconds": 2000, "retryCodes": ["EBUSY", "ENOTEMPTY", "EPERM", "EACCES"]}
@@ -54,7 +55,8 @@
         "🧰️framework/🔨️modules/🏃️process/🧪️testing/🗂️suites/🖥️platforms/🧪️tests/🟦️.ts"
       ]
     },
-    "maximumTests": 12,
+    "maximumTests": 24,
+    "affected": true,
     "testBudgetMs": 600000,
     "offloadEnvironment": {"SEMIO_TEST_FILE_OFFLOAD": "never"},
     "workspaceBound": ["Exact Original workspace required", "exact managed workspace Source binding required", "Bounded physical current reset intent required", "Exact bounded recovery ancestry required", "must be a real directory, not a symbolic link", "Physical same-volume recovery capsule required"],

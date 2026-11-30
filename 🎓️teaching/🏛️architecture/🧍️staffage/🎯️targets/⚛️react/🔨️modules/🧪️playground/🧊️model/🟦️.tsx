@@ -12,7 +12,7 @@
  */
 import { useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 import { authoredScales, modeOf, sceneIdOf } from "@teaching/staffage";
-import type { Asset, Language, View } from "@teaching/staffage";
+import type { Asset, Language, StyleId, Styling, View } from "@teaching/staffage";
 import { ModelViewer, type ViewerStatus } from "../../../../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🖥️viewer/🟦️.ts";
 import type { StaffageClock } from "../../⏱️clock/🧱️core/🟦️.ts";
 import { translator, type Key } from "../../🌐️i18n/🟦️.ts";
@@ -53,6 +53,10 @@ export type ModelPlaygroundProps = {
   readonly assets: ReadonlyMap<string, Asset>;
   readonly scale: number;
   readonly view: View;
+  /** 🎭️ The style of the models: every placement whose asset has a loaded rendition in `stylings` is made in it, the others are realistic. */
+  readonly style: StyleId;
+  /** 🧩️ The registry entry and loaded rendition of `style` for each placed asset that is offered in it at `scale`. */
+  readonly stylings?: ReadonlyMap<string, Styling>;
   readonly camera: CameraPresetName;
   readonly surface: string;
   readonly language: Language;
@@ -83,7 +87,7 @@ const WEIGHTS = { prepare: 0.8, compose: 0.05 } as const;
 
 /** 🧊️ The 3D playground. */
 export function ModelPlayground(props: ModelPlaygroundProps): ReactElement {
-  const { placements, assets, scale, view, camera, surface, language, clock, timelineS, settleMs = 200 } = props;
+  const { placements, assets, scale, view, style, stylings, camera, surface, language, clock, timelineS, settleMs = 200 } = props;
   const t = useMemo(() => translator(language), [language]);
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const viewer = useRef<ModelViewer | null>(null);
@@ -102,7 +106,8 @@ export function ModelPlayground(props: ModelPlaygroundProps): ReactElement {
     return asset !== undefined && authoredScales(asset.volumes).includes(scale);
   }), [placements, assets, scale]);
   const skipped = useMemo(() => placements.filter((placement) => !drawn.includes(placement) && assets.has(placement.asset)), [placements, drawn, assets]);
-  const key = JSON.stringify([scale, timelineS, drawn.map((placement) => [placement.id, serialOf(assets.get(placement.asset)!), placement.xM, placement.zM, placement.yawDeg, placement.pick, placement.offsetS, placement.startS, placement.durationS, placement.speed, placement.loop, placement.holdS])]);
+  const stylingOf = (placement: Placement): Styling | undefined => (style === "realistic" ? undefined : stylings?.get(placement.asset));
+  const key = JSON.stringify([scale, timelineS, drawn.map((placement) => [placement.id, serialOf(assets.get(placement.asset)!), stylingOf(placement) === undefined ? "realistic" : style, placement.xM, placement.zM, placement.yawDeg, placement.pick, placement.offsetS, placement.startS, placement.durationS, placement.speed, placement.loop, placement.holdS])]);
   useEffect(() => {
     const element = canvas.current;
     if (element === null) return;
@@ -218,9 +223,10 @@ export function ModelPlayground(props: ModelPlaygroundProps): ReactElement {
           const parts: Part[] = [];
           for (const [index, placement] of drawn.entries()) {
             const asset = assets.get(placement.asset)!;
+            const styling = stylingOf(placement);
             const chosen = playable(asset, placement.pick);
             const query = restQuery(asset, chosen);
-            const document = await prepareModel(asset, { view, scale, language, query, scales: [scale] }, {
+            const document = await prepareModel(asset, { view, style: styling === undefined ? "realistic" : style, ...(styling === undefined ? {} : { styling }), scale, language, query, scales: [scale] }, {
               signal: controller.signal,
               progress: (fraction, phase) => setStage({ phase: "preparing", fraction: ((index + fraction) / drawn.length) * WEIGHTS.prepare, message: t(`model.phase.${phase}` as Key) }),
             });

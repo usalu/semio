@@ -1,5 +1,67 @@
 {
   "version": 1,
+  "home": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🔣️.json",
+  "runners": [
+    {"id": "bun-test", "extensions": [".ts", ".tsx", ".mts", ".js", ".mjs"], "environments": ["node"], "imports": ["\\{[^}]*\\b(test|it|describe)\\b[^}]*\\}\\s*from\\s*[\"']bun:test[\"']", "\\{[^}]*\\b(test|it|describe)\\b[^}]*\\}\\s*from\\s*[\"'][^\"']*/🧪️test/🟦️\\.ts[\"']", "import\\s*\\*\\s*as\\s+\\w+\\s*from\\s*[\"']bun:test[\"']"], "markers": ["bun:test", "🧪️test/🟦️.ts"]},
+    {"id": "vitest", "extensions": [".ts", ".tsx", ".mts", ".js", ".mjs"], "environments": ["node", "dom", "browser"], "imports": ["\\{[^}]*\\b(test|it|describe)\\b[^}]*\\}\\s*from\\s*[\"']vitest[\"']"], "markers": ["vitest"]},
+    {"id": "cargo-test", "extensions": [".rs"], "environments": ["native"], "imports": [], "needs": {"managed": ["rust"]}},
+    {"id": "go-test", "extensions": [".go"], "environments": ["native"], "imports": [], "needs": {"managed": ["go"]}},
+    {"id": "python", "extensions": [".py"], "environments": ["native"], "imports": []}
+  ],
+  "rules": [
+    {"id": "suite-table", "runner": "bun-test", "environment": "node", "extensions": [".ts", ".tsx", ".mts", ".js", ".mjs"], "imports": ["bun-test", "none"], "owners": ["table"]},
+    {"id": "bun-test", "runner": "bun-test", "environment": "node", "extensions": [".ts", ".tsx", ".mts", ".js", ".mjs"], "imports": ["bun-test"], "owners": ["config", "nobody"], "outside": [".🧬semio/🦑️repo/🎫️tickets"]},
+    {"id": "vitest-config", "runner": "vitest", "environment": "config", "extensions": [".ts", ".tsx", ".mts", ".js", ".mjs"], "imports": ["vitest"], "owners": ["config"], "outside": [".🧬semio/🦑️repo/🎫️tickets"]},
+    {"id": "vitest-unowned-browser", "runner": "vitest", "environment": "browser", "extensions": [".ts", ".tsx", ".mts", ".js", ".mjs"], "imports": ["vitest"], "owners": ["nobody"], "sources": ["browser"], "outside": [".🧬semio/🦑️repo/🎫️tickets"]},
+    {"id": "vitest-unowned-dom", "runner": "vitest", "environment": "dom", "extensions": [".ts", ".tsx", ".mts", ".js", ".mjs"], "imports": ["vitest"], "owners": ["nobody"], "sources": ["dom"], "outside": [".🧬semio/🦑️repo/🎫️tickets"]},
+    {"id": "vitest-unowned-node", "runner": "vitest", "environment": "node", "extensions": [".ts", ".tsx", ".mts", ".js", ".mjs"], "imports": ["vitest"], "owners": ["nobody"], "sources": ["plain"], "outside": [".🧬semio/🦑️repo/🎫️tickets"]},
+    {"id": "tickets", "runner": "bun-test", "environment": "node", "extensions": [".ts", ".tsx", ".mts", ".js", ".mjs"], "under": [".🧬semio/🦑️repo/🎫️tickets"]},
+    {"id": "cargo-test", "runner": "cargo-test", "environment": "native", "extensions": [".rs"]},
+    {"id": "go-test", "runner": "go-test", "environment": "native", "extensions": [".go"]}
+  ],
+  "exceptions": [
+    {"file": "✏️s/🔌️plugins/🏗️fem/🧪️tests/🧱️field-intent/🟦️.ts", "environment": "dom"},
+    {"file": "✏️s/🧑‍💻dev/🧩️puzzle/🧪️tests/🔺️diff-parsers/🟦️.ts", "environment": "dom"},
+    {"file": "🎓️teaching/🏛️architecture/📚️course/🧪️tests/🧪️deploy/🌐️sealed-publication-and-bundle/🟦️.ts", "environment": "dom"},
+    {"file": "🧰️framework/🔨️modules/🖱️ui/⌨️tui/🧪️tests/🖱️pointer-routing/🟦️.ts", "environment": "dom"},
+    {"file": "🧰️framework/🔨️modules/🖱️ui/🧪️tests/📤️prepared-readback/🟦️.ts", "environment": "node"},
+    {"file": "🧰️framework/🛍️products/🐾️pets/🧪️tests/🖌️pet-depiction/🔶️draws-one-svg-per/🟦️.tsx", "environment": "node"},
+    {"file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/⌨️mod-platform-and-override-reach/🟦️.ts", "environment": "node"},
+    {"file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/♿️native-accessibility/🟦️.ts", "environment": "dom"},
+    {"file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/♿️wgpu-accessibility-interaction/🟢️keeps-canvas-keyboard-delivery/🟦️.tsx", "environment": "node"},
+    {"file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🌳️wgpu-document-reconcile/🟦️.ts", "environment": "dom"},
+    {"file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🎭️actor-window-actions/🟦️.ts", "environment": "dom"},
+    {"file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/💾️natural-scope/🟦️.tsx", "environment": "dom"},
+    {"file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/📂️opened-program/🟦️.ts", "environment": "dom"},
+    {"file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/📖️procedural-descriptors/🟦️.ts", "environment": "dom"},
+    {"file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/📥️wgpu-intake-budget/🟦️.ts", "environment": "node"},
+    {"file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/📨️browser-frame-transport/⏱️retained-clock-deadlines/🟦️.ts", "environment": "node"},
+    {"file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🔎️renderer-twins/🟦️.ts", "environment": "node"},
+    {"file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🔒️shell-option-locks/🎓️introduction-and-os-commands/🟦️.ts", "environment": "node"},
+    {"file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🔗️hub-projection/🟦️.ts", "environment": "dom"},
+    {"file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🔬️window-host-context/🟦️.ts", "environment": "dom"},
+    {"file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🗃️catalog-acknowledgment/🟦️.ts", "environment": "dom"},
+    {"file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🗄️wgpu-host-storage-door/🟦️.ts", "environment": "node"},
+    {"file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🗣️dialog-origin/🟦️.ts", "environment": "node"},
+    {"file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🛡️runtime-admission/🟦️.ts", "environment": "dom"},
+    {"file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🛣️workflow-flow-routing/🌳️panel-body-and-tree-hosting/🟦️.ts", "environment": "dom"},
+    {"file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🛣️workflow-flow-routing/🔗️catalogue-row-and-intent-channel/🟦️.ts", "environment": "dom"},
+    {"file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📊️Table/🧪️tests/✏️editable-text/🟦️.tsx", "environment": "node"},
+    {"file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔗️AgentBridge/🧪️tests/🚏️artifact-routes/🟦️.ts", "environment": "dom"},
+    {"file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/🧪️tests/⭕️svg-mask/🟦️.ts", "environment": "node"},
+    {"file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🧪️tests/🔬️schema/🟦️.ts", "environment": "dom"},
+    {"file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🪶️sqlite/🧪️tests/🔬️schema/🟦️.ts", "environment": "dom"},
+    {"file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🖥️server/🎛️coordinator/🧪️tests/🔬️schema/🟦️.ts", "environment": "dom"},
+    {"file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🖥️server/🎛️coordinator/🧪️tests/🔬️server-persistence/🟦️.ts", "environment": "dom"}
+  ],
+  "sources": {
+    "browser": ["@vitest-environment\\s+browser", "from\\s*[\"'](?:@vitest/browser[a-z/-]*|playwright[a-z/-]*)[\"']"],
+    "dom": ["@vitest-environment\\s+(?:jsdom|happy-dom)", "from\\s*[\"'](?:@testing-library/[a-z-]+|jsdom|happy-dom|react-dom(?:/[a-z-]+)?)[\"']", "GlobalRegistrator"],
+    "globals": "(?<![\\w$.])(?:HTML[A-Za-z]*Element|SVG[A-Za-z]*Element|localStorage|sessionStorage|getComputedStyle|DOMParser|MutationObserver|ResizeObserver|IntersectionObserver|matchMedia|requestAnimationFrame|cancelAnimationFrame|MouseEvent|KeyboardEvent|PointerEvent|DocumentFragment)\\b|(?<![\\w$.])(?:document\\.(?:createElement|createElementNS|createTextNode|createEvent|querySelector|querySelectorAll|getElementById|getElementsBy\\w+|body|head|documentElement|activeElement|addEventListener|removeEventListener|title|cookie|hidden)|window\\.(?:addEventListener|removeEventListener|innerWidth|innerHeight|devicePixelRatio|location|navigator|dispatchEvent|scrollTo|open|history)|navigator\\.|globalThis\\.(?:window|document))",
+    "guard": "typeof\\s+(?:document|window|navigator|Element|localStorage|sessionStorage|HTML[A-Za-z]*Element|SVG[A-Za-z]*Element|DOMParser|MutationObserver|ResizeObserver|IntersectionObserver|matchMedia|requestAnimationFrame|cancelAnimationFrame|getComputedStyle)\\b"
+  },
+  "discovery": {"roots": [".storybook", "♻️mit-bestand", "✏️s", "🌎️hub", "🎓️teaching", "🏢️semio-tech", "🧪️tests", "🧰️framework"], "skip": ["node_modules", "target", "dist", ".cache", "🗑️generated", "bazel-out", ".nx", ".git", "generated"]},
+  "native": {"budgetMs": 900000, "go": {"manifest": "go.mod"}, "cargo": {"manifest": "Cargo.toml", "manifestLocations": [".", "📦️packages/🦀️rust"], "arguments": ["cargo", "--store=shared", "--configuration=prototype", "--"]}},
   "tables": [
     {
       "id": "build",
@@ -91,7 +153,7 @@
     "SEMIO_REMOTE_CACHE_TOKEN",
     "SEMIO_TEST_ARTIFACT_DIR"
   ],
-  "childScrub": ["SEMIO_MACHINE_STATE_DIRECTORY"],
+  "childScrub": ["SEMIO_MACHINE_STATE_DIRECTORY", "SEMIO_TEST_FILE_RESULT"],
   "environment": {
     "BUN_RUNTIME_TRANSPILER_CACHE_PATH": "0"
   },
@@ -103,6 +165,7 @@
     "id": "python",
     "owner": "test-file",
     "route": "test-file-oracle",
+    "runner": "python",
     "budgetMs": 900000,
     "extensions": [".py"],
     "command": "check",
@@ -111,6 +174,19 @@
       "PYTHONIOENCODING": "utf-8",
       "PYTHONUTF8": "1"
     }
+  },
+  "affected": {
+    "scanRoots": ["🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library", "🧰️framework/🔨️modules/🏃️process"],
+    "skipDirectories": ["node_modules", "dist", "target", ".cache", "🤖️generated", "🗑️generated"],
+    "sourceExtensions": [".ts", ".tsx", ".mts", ".cts", ".mjs", ".cjs", ".js", ".json"],
+    "testDirectory": "🧪️tests",
+    "fixtureDirectory": "🧫️fixtures",
+    "entryName": "🟦️.ts",
+    "indexFile": "affected-imports.json",
+    "vitestImportPatterns": ["\\{[^}]*\\b(test|it|describe)\\b[^}]*\\}\\s*from\\s*[\"']vitest[\"']"],
+    "maximumDepth": 4,
+    "wideImporters": 40,
+    "maximumTests": 64
   },
   "limits": {
     "tailCharacters": 8000,

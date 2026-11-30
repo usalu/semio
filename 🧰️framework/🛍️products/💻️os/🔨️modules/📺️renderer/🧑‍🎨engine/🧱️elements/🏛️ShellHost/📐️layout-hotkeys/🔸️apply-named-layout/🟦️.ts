@@ -107,7 +107,8 @@ export function useApplyNamedLayoutState({ canGoForward, goForward, uiKeybinding
   const switchToSessionRole = useCallback(
     async (role: AppRole): Promise<void> => {
       const current = sessionRef.current;
-      if (!current) return;
+      const refuse = (): void => showTransientNoticeRef.current(replayRefusalNoticeTextV1("role-switch-unavailable", uiLocaleRef.current), "warning", replayRefusalCodeV1("role-switch-unavailable"));
+      if (!current) return refuse();
       const panel = focusedSpawnedId === null ? null : parsePanelState(current.viewState);
       const spawned = panel?.spawnedApps.find((entry) => entry.id === panel.activeSpawnedId);
       const pluginId = spawned?.pluginId ?? current.pluginId;
@@ -115,9 +116,9 @@ export function useApplyNamedLayoutState({ canGoForward, goForward, uiKeybinding
       const appId = spawned?.appId ?? current.app.id;
       const apps = loadedPluginsRef.current.find((entry) => entry.handle.pluginId === pluginId)?.manifest.apps ?? [];
       const app = apps.find((candidate) => candidate.id === appId);
-      if (app === undefined) return;
+      if (app === undefined) return refuse();
       const target = roleSwitchTargetV1(apps, app.dialect, app.role, role);
-      if (!target) return;
+      if (!target) return refuse();
       const owner = [...openDocumentSessionsRef.current.values()].find((entry) => entry.session.pluginId === pluginId && entry.session.instanceId === instanceId && entry.session.app.id === appId);
       if (spawned !== undefined && owner === undefined) return;
       const scope = owner?.scope;

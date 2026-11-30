@@ -50,6 +50,7 @@
      "workerDiskLowBytes": 25769803776,
      "workerDiskCriticalBytes": 8589934592,
      "workerDiskStaleSeconds": 1800,
+     "workerOfflineAlertSeconds": 900,
      "workerSwapWarnBasisPoints": 2500,
      "wardenOverheadBasisPoints": 500
     },
@@ -312,6 +313,7 @@
       "workerDiskLowBytes",
       "workerDiskStaleSeconds",
       "workerMemoryStaleSeconds",
+      "workerOfflineAlertSeconds",
       "workerSwapWarnBasisPoints"
      ],
      "properties": {
@@ -328,6 +330,10 @@
        "minimum": 0
       },
       "workerMemoryStaleSeconds": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "workerOfflineAlertSeconds": {
        "type": "integer",
        "minimum": 0
       },
@@ -747,6 +753,14 @@
      "en": "Image {id} is {percent}% full",
      "de": "Image {id} ist zu {percent} % voll"
     },
+    "finding.cas-near-cap": {
+     "en": "The host content store holds {used} GiB of its {cap} GiB cap in force, {free} GiB free against a {reserve} GiB reserve; largest holder {holder} with {holderSize} GiB",
+     "de": "Der Host-Inhaltsspeicher hält {used} GiB seiner wirksamen Grenze von {cap} GiB, {free} GiB frei bei {reserve} GiB Reserve; größter Halter {holder} mit {holderSize} GiB"
+    },
+    "finding.cas-over-cap": {
+     "en": "The host content store is at or over its limits: {used} GiB of its {cap} GiB cap in force, {free} GiB free against a {reserve} GiB reserve; largest holder {holder} with {holderSize} GiB",
+     "de": "Der Host-Inhaltsspeicher liegt an oder über seinen Grenzen: {used} GiB von {cap} GiB wirksamer Grenze, {free} GiB frei bei {reserve} GiB Reserve; größter Halter {holder} mit {holderSize} GiB"
+    },
     "finding.sealed-blocked": {
      "en": "The implementation snapshot {entry} is blocked: {first}",
      "de": "Das Implementierungs-Image {entry} ist blockiert: {first}"
@@ -858,8 +872,8 @@
      "de": "Worker: {ready} bereit, {working} arbeiten, {idle} untätig, {silent} still, {offline} offline, {absent} ohne Eintrag"
     },
     "workers.row": {
-     "en": "  {origin} {platform}: {state}, stage {stage} ({index}/{count}), attempt {attempts}, record {record}, machine {machine}; memory {memory}{tree}{mapping}{recent}{host}{disk}{refusal}",
-     "de": "  {origin} {platform}: {state}, Stufe {stage} ({index}/{count}), Versuch {attempts}, Eintrag {record}, Maschine {machine}; Speicher {memory}{tree}{mapping}{recent}{host}{disk}{refusal}"
+     "en": "  {origin} {platform}: {state}, stage {stage} ({index}/{count}), attempt {attempts}, record {record}, machine {machine}; memory {memory}{tree}{mapping}{recent}{host}{disk}{collect}{refusal}",
+     "de": "  {origin} {platform}: {state}, Stufe {stage} ({index}/{count}), Versuch {attempts}, Eintrag {record}, Maschine {machine}; Speicher {memory}{tree}{mapping}{recent}{host}{disk}{collect}{refusal}"
     },
     "workers.recent": {
      "en": ", last {hours} h in this stage: {parts} ({duration} run)",
@@ -944,9 +958,21 @@
      "en": "idle",
      "de": "untätig"
     },
-    "finding.worker-offline": {
-     "en": "worker {origin} showed no sign of life for {age}; its record still says {recorded} in stage {stage} and is stale",
-     "de": "Worker {origin} zeigte {age} lang kein Lebenszeichen; sein Eintrag sagt noch {recorded} in Stufe {stage} und ist veraltet"
+    "finding.worker-offline-consent": {
+     "en": "worker {origin} showed no sign of life for {age} (last record: {recorded}, stage {stage}); its replica cannot read the worktree: the operating system consent is missing or was denied. Action: log in on the machine and click Allow for the Documents folder, then run `repo preflight` there",
+     "de": "Worker {origin} zeigte {age} lang kein Lebenszeichen (letzter Eintrag: {recorded}, Stufe {stage}); seine Replika kann den Arbeitsbaum nicht lesen: die Einwilligung des Betriebssystems fehlt oder wurde verweigert. Maßnahme: an der Maschine anmelden und für den Ordner Dokumente Erlauben klicken, dann dort `repo preflight` ausführen"
+    },
+    "finding.worker-offline-memory": {
+     "en": "worker {origin} showed no sign of life for {age} (last record: {recorded}, stage {stage}); its warden last reported memory level danger or a hold, so the machine was starved or restarted. Action: close other applications on the machine and log in again so that its services start",
+     "de": "Worker {origin} zeigte {age} lang kein Lebenszeichen (letzter Eintrag: {recorded}, Stufe {stage}); sein Wächter meldete zuletzt die Speicherstufe Gefahr oder einen Halt, die Maschine war also ausgehungert oder wurde neu gestartet. Maßnahme: andere Anwendungen auf der Maschine schließen und neu anmelden, damit ihre Dienste starten"
+    },
+    "finding.worker-offline-down": {
+     "en": "worker {origin} showed no sign of life for {age} (last record: {recorded}, stage {stage}); nothing it published explains it: the machine is off, asleep, logged out or restarted. Action: check power, network and the login session of the machine; its services start at login",
+     "de": "Worker {origin} zeigte {age} lang kein Lebenszeichen (letzter Eintrag: {recorded}, Stufe {stage}); nichts, was er veröffentlichte, erklärt es: die Maschine ist aus, schläft, ist abgemeldet oder wurde neu gestartet. Maßnahme: Strom, Netz und Anmeldesitzung der Maschine prüfen; ihre Dienste starten bei der Anmeldung"
+    },
+    "finding.workers-missing": {
+     "en": "the fleet expects {expected} workers but only {present} are present; missing: {missing}",
+     "de": "die Flotte erwartet {expected} Worker, aber nur {present} sind da; es fehlen: {missing}"
     },
     "finding.worker-silent": {
      "en": "worker {origin} lives but its readiness beat is stale: no readiness record for {age} although it is {recorded} in stage {stage}",
@@ -1059,6 +1085,13 @@
     "summary.machine": {"en": "  {origin}: worker {worker}, pressure {pressure}{headroom}{why}{code}", "de": "  {origin}: Worker {worker}, Druck {pressure}{headroom}{why}{code}"},
     "summary.worker": {"en": "  {origin}: {state}, stage {stage} ({index}/{count}), attempt {attempts}, record {record}{detail}", "de": "  {origin}: {state}, Stufe {stage} ({index}/{count}), Versuch {attempts}, Eintrag {record}{detail}"},
     "summary.tree": {"en": "tree {verdict}", "de": "Baum {verdict}"},
+    "summary.collect": {"en": "last collection {age} ago freed {freed}", "de": "letzte Bereinigung vor {age} gab {freed} frei"},
+    "workers.collect.done": {"en": ", collected {age} ago: freed {freed}{dry}", "de": ", bereinigt vor {age}: {freed} freigegeben{dry}"},
+    "workers.collect.refused": {"en": ", collection {age} ago refused", "de": ", Bereinigung vor {age} abgelehnt"},
+    "workers.collect.cancelled": {"en": ", collection {age} ago cancelled, freed {freed}", "de": ", Bereinigung vor {age} abgebrochen, {freed} freigegeben"},
+    "workers.collect.running": {"en": ", collection started {age} ago, still running", "de": ", Bereinigung vor {age} gestartet, läuft noch"},
+    "workers.collect.picked-up": {"en": ", collection picked up {age} ago", "de": ", Bereinigung vor {age} übernommen"},
+    "workers.collect.dry": {"en": " (dry run: would free)", "de": " (Probelauf: würde freigeben)"},
     "summary.disk": {"en": "disk {free} free", "de": "Platte {free} frei"},
     "workers.disk": {"en": ", disk {free} of {total} free, images {images}, ticket output {tickets}", "de": ", Platte {free} von {total} frei, Images {images}, Ticket-Ausgabe {tickets}"},
     "workers.disk.stale": {"en": ", disk reading {age} old, not judged", "de": ", Plattenmessung {age} alt, nicht beurteilt"},
@@ -4411,6 +4444,8 @@
           ]
          },
          "diskFreeBytes": {"type": "integer", "minimum": 0},
+         "collectAgeSeconds": {"type": "integer", "minimum": 0},
+         "collectFreedBytes": {"type": "integer", "minimum": 0},
          "availableMegabytes": {
           "anyOf": [
            {
@@ -5128,10 +5163,25 @@
     "heartbeatAgeSeconds": {"type": ["integer", "null"], "minimum": 0},
     "refusal": {"anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["code", "en", "de"], "properties": {"code": {"type": "string"}, "en": {"type": "string"}, "de": {"type": "string"}}}]},
     "disk": {"description": "What the machine published as `partitions.json` about its volume: free and total bytes, the bytes its cache images hold, the bytes of local ticket output, the largest partition and the age of the reading; absent when nothing readable was published.", "anyOf": [{"type": "null"}, {"$ref": "#/definitions/WorkerDisk"}]},
+    "collect": {"description": "The last answer of the machine to `repo fleet collect` as its `collect-last.json` states it: the request id, the age of the answer, its state, the bytes it freed (or, in a dry run, would free); absent when the machine never answered a request.", "anyOf": [{"type": "null"}, {"$ref": "#/definitions/WorkerCollect"}]},
+    "access": {"description": "Why the replica of the machine cannot read its worktree, from the `access.json` record it publishes while it waits: `waiting-for-consent` (the operating system consent prompt has no answer) or `denied`; absent or null when it can read it.", "anyOf": [{"type": "null"}, {"enum": ["waiting-for-consent", "denied"]}]},
     "hostName": {"description": "The state of the operating system host name of the machine as its published address set says: `ok`, `duplicate` (another origin carries the same label, named in `others`), `named-as` (the machine carries the semantic name of another origin, named in `others`) or `unknown` (no published set or no usable label). Never an identity; the way out is `repo fleet hostname apply` on that machine.", "anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["state", "label", "others"], "properties": {"state": {"enum": ["ok", "duplicate", "named-as", "unknown"]}, "label": {"type": ["string", "null"]}, "others": {"type": "array", "items": {"type": "string"}}}}]},
     "tree": {"anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["reference", "files", "onlyThere", "onlyHere", "stale", "verdict"], "properties": {"reference": {"type": "string"}, "files": {"type": "integer", "minimum": 0}, "onlyThere": {"type": "integer", "minimum": 0}, "onlyHere": {"type": "integer", "minimum": 0}, "stale": {"type": "boolean"}, "verdict": {"enum": ["ok", "off", "retired", "missing", "stale", "lagging", "diverged"]}}}]},
     "recent": {"anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["hours", "ok", "failed", "stalled", "timedOut", "seconds"], "properties": {"hours": {"type": "integer", "minimum": 1}, "ok": {"type": "integer", "minimum": 0}, "failed": {"type": "integer", "minimum": 0}, "stalled": {"type": "integer", "minimum": 0}, "timedOut": {"type": "integer", "minimum": 0}, "seconds": {"type": "integer", "minimum": 0}}}]},
     "mapping": {"anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["taken", "waiting", "step", "longestWaitedSeconds", "holderKind", "holderPid", "holderCommand", "holderSeconds", "queued", "sharedGrants", "sharedWaitedSeconds", "sharedLongestSeconds", "exclusiveHeldSeconds", "ageSeconds"], "properties": {"taken": {"type": ["integer", "null"], "minimum": 0}, "waiting": {"type": "integer", "minimum": 0}, "step": {"enum": ["slot", "grant", null]}, "longestWaitedSeconds": {"type": "integer", "minimum": 0}, "holderKind": {"enum": ["shared", "exclusive", null]}, "holderPid": {"type": ["integer", "null"]}, "holderCommand": {"type": ["string", "null"]}, "holderSeconds": {"type": ["integer", "null"], "minimum": 0}, "queued": {"type": ["integer", "null"], "minimum": 0}, "sharedGrants": {"type": "integer", "minimum": 0}, "sharedWaitedSeconds": {"type": "integer", "minimum": 0}, "sharedLongestSeconds": {"type": "integer", "minimum": 0}, "exclusiveHeldSeconds": {"type": "integer", "minimum": 0}, "ageSeconds": {"type": "integer", "minimum": 0}}}]}
+   }
+  },
+  "WorkerCollect": {
+   "description": "The last answer of one worker to `repo fleet collect`: the request id, its age in seconds, the final state, the bytes freed (or that a dry run would free) and whether it was a dry run.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["id", "ageSeconds", "state", "bytes", "dryRun"],
+   "properties": {
+    "id": {"type": "string", "pattern": "^[a-z0-9]{12}$"},
+    "ageSeconds": {"type": "integer", "minimum": 0},
+    "state": {"enum": ["picked-up", "running", "done", "refused", "cancelled"]},
+    "bytes": {"type": "integer", "minimum": 0},
+    "dryRun": {"type": "boolean"}
    }
   },
   "WorkerDisk": {
@@ -5204,6 +5254,8 @@
     "refusal": {"anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["code", "en", "de"], "properties": {"code": {"type": "string"}, "en": {"type": "string"}, "de": {"type": "string"}}}]},
     "memory": {"anyOf": [{"type": "null"}, {"$ref": "#/definitions/WorkerMemory"}]},
     "disk": {"description": "What the machine published as `partitions.json` about its volume: free and total bytes, the bytes its cache images hold, the bytes of local ticket output, the largest partition and the age of the reading; absent when nothing readable was published.", "anyOf": [{"type": "null"}, {"$ref": "#/definitions/WorkerDisk"}]},
+    "collect": {"description": "The last answer of the machine to `repo fleet collect` as its `collect-last.json` states it: the request id, the age of the answer, its state, the bytes it freed (or, in a dry run, would free); absent when the machine never answered a request.", "anyOf": [{"type": "null"}, {"$ref": "#/definitions/WorkerCollect"}]},
+    "access": {"description": "Why the replica of the machine cannot read its worktree, from the `access.json` record it publishes while it waits: `waiting-for-consent` (the operating system consent prompt has no answer) or `denied`; absent or null when it can read it.", "anyOf": [{"type": "null"}, {"enum": ["waiting-for-consent", "denied"]}]},
     "hostName": {"description": "The state of the operating system host name of the machine as its published address set says: `ok`, `duplicate` (another origin carries the same label, named in `others`), `named-as` (the machine carries the semantic name of another origin, named in `others`) or `unknown` (no published set or no usable label). Never an identity; the way out is `repo fleet hostname apply` on that machine.", "anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["state", "label", "others"], "properties": {"state": {"enum": ["ok", "duplicate", "named-as", "unknown"]}, "label": {"type": ["string", "null"]}, "others": {"type": "array", "items": {"type": "string"}}}}]},
     "tree": {"anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["reference", "files", "onlyThere", "onlyHere", "stale", "verdict"], "properties": {"reference": {"type": "string"}, "files": {"type": "integer", "minimum": 0}, "onlyThere": {"type": "integer", "minimum": 0}, "onlyHere": {"type": "integer", "minimum": 0}, "stale": {"type": "boolean"}, "verdict": {"enum": ["ok", "off", "retired", "missing", "stale", "lagging", "diverged"]}}}]},
     "recent": {"anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["hours", "ok", "failed", "stalled", "timedOut", "seconds"], "properties": {"hours": {"type": "integer", "minimum": 1}, "ok": {"type": "integer", "minimum": 0}, "failed": {"type": "integer", "minimum": 0}, "stalled": {"type": "integer", "minimum": 0}, "timedOut": {"type": "integer", "minimum": 0}, "seconds": {"type": "integer", "minimum": 0}}}]},
@@ -5275,7 +5327,8 @@
     "lowWatermarkBytes": {"type": "integer", "minimum": 0},
     "incrementBytes": {"type": "integer", "minimum": 0},
     "leases": {"type": "object", "additionalProperties": false, "required": ["leased", "expired", "leasedBytes", "expiredBytes"], "properties": {"leased": {"type": "integer", "minimum": 0}, "expired": {"type": "integer", "minimum": 0}, "leasedBytes": {"type": ["integer", "null"], "minimum": 0}, "expiredBytes": {"type": ["integer", "null"], "minimum": 0}}},
-    "lastCollection": {"anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["atMs", "bytes"], "properties": {"atMs": {"type": "integer", "minimum": 1}, "bytes": {"type": "integer", "minimum": 0}}}]}
+    "lastCollection": {"anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["atMs", "bytes"], "properties": {"atMs": {"type": "integer", "minimum": 1}, "bytes": {"type": "integer", "minimum": 0}}}]},
+    "holder": {"type": "object", "additionalProperties": false, "required": ["kind", "label", "bytes"], "properties": {"kind": {"type": "string"}, "label": {"type": "string"}, "bytes": {"type": "integer", "minimum": 0}}}
    }
   },
   "CasSection": {
@@ -5293,7 +5346,8 @@
     "lowWatermarkBytes": {"type": "integer", "minimum": 0},
     "incrementBytes": {"type": "integer", "minimum": 0},
     "leases": {"type": "object", "additionalProperties": false, "required": ["leased", "expired", "leasedBytes", "expiredBytes"], "properties": {"leased": {"type": "integer", "minimum": 0}, "expired": {"type": "integer", "minimum": 0}, "leasedBytes": {"type": ["integer", "null"], "minimum": 0}, "expiredBytes": {"type": ["integer", "null"], "minimum": 0}}},
-    "lastCollection": {"anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["atMs", "ageSeconds", "bytes"], "properties": {"atMs": {"type": "integer", "minimum": 1}, "ageSeconds": {"type": "integer", "minimum": 0}, "bytes": {"type": "integer", "minimum": 0}}}]}
+    "lastCollection": {"anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["atMs", "ageSeconds", "bytes"], "properties": {"atMs": {"type": "integer", "minimum": 1}, "ageSeconds": {"type": "integer", "minimum": 0}, "bytes": {"type": "integer", "minimum": 0}}}]},
+    "holder": {"type": "object", "additionalProperties": false, "required": ["kind", "label", "bytes"], "properties": {"kind": {"type": "string"}, "label": {"type": "string"}, "bytes": {"type": "integer", "minimum": 0}}}
    }
   },
   "RetentionFact": {

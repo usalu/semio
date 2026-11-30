@@ -1,0 +1,208 @@
+{
+ "version": 1,
+ "cases": [
+  {
+   "id": "no-claims",
+   "direction": "published",
+   "ownOrigin": "m1",
+   "claims": [],
+   "paths": [
+    "a.ts"
+   ],
+   "notices": []
+  },
+  {
+   "id": "published-path-claimed-on-another-machine",
+   "direction": "published",
+   "ownOrigin": "m1",
+   "claims": [
+    {
+     "origin": "m2",
+     "agent": "H2",
+     "path": "src/a.ts"
+    }
+   ],
+   "paths": [
+    "src/a.ts",
+    "src/b.ts"
+   ],
+   "notices": [
+    {
+     "path": "src/a.ts",
+     "holder": "H2",
+     "heldPath": "src/a.ts",
+     "origin": "m2"
+    }
+   ]
+  },
+  {
+   "id": "published-path-claimed-on-this-machine-is-no-warning",
+   "direction": "published",
+   "ownOrigin": "m1",
+   "claims": [
+    {
+     "origin": "m1",
+     "agent": "H1",
+     "path": "src/a.ts"
+    }
+   ],
+   "paths": [
+    "src/a.ts"
+   ],
+   "notices": []
+  },
+  {
+   "id": "applied-path-claimed-on-this-machine",
+   "direction": "applied",
+   "ownOrigin": "m1",
+   "claims": [
+    {
+     "origin": "m1",
+     "agent": "H1",
+     "path": "src/"
+    }
+   ],
+   "paths": [
+    "src/x/y.ts",
+    "lib/z.ts"
+   ],
+   "notices": [
+    {
+     "path": "src/x/y.ts",
+     "holder": "H1",
+     "heldPath": "src/",
+     "origin": "m1"
+    }
+   ]
+  },
+  {
+   "id": "applied-path-claimed-on-another-machine-is-no-warning",
+   "direction": "applied",
+   "ownOrigin": "m1",
+   "claims": [
+    {
+     "origin": "m2",
+     "agent": "H2",
+     "path": "src/a.ts"
+    }
+   ],
+   "paths": [
+    "src/a.ts"
+   ],
+   "notices": []
+  },
+  {
+   "id": "a-folder-claim-covers-the-files-below-it",
+   "direction": "published",
+   "ownOrigin": "m1",
+   "claims": [
+    {
+     "origin": "m3",
+     "agent": "H3",
+     "path": "pkg/"
+    }
+   ],
+   "paths": [
+    "pkg/a.ts",
+    "pkg/deep/b.ts",
+    "pkgs/c.ts"
+   ],
+   "notices": [
+    {
+     "path": "pkg/a.ts",
+     "holder": "H3",
+     "heldPath": "pkg/",
+     "origin": "m3"
+    },
+    {
+     "path": "pkg/deep/b.ts",
+     "holder": "H3",
+     "heldPath": "pkg/",
+     "origin": "m3"
+    }
+   ]
+  },
+  {
+   "id": "a-published-folder-path-meets-a-file-claim-inside",
+   "direction": "published",
+   "ownOrigin": "m1",
+   "claims": [
+    {
+     "origin": "m2",
+     "agent": "H2",
+     "path": "pkg/a.ts"
+    }
+   ],
+   "paths": [
+    "pkg/"
+   ],
+   "notices": [
+    {
+     "path": "pkg/",
+     "holder": "H2",
+     "heldPath": "pkg/a.ts",
+     "origin": "m2"
+    }
+   ]
+  },
+  {
+   "id": "the-notices-are-capped-and-counted",
+   "direction": "published",
+   "ownOrigin": "m1",
+   "claims": [
+    {
+     "origin": "m2",
+     "agent": "H2",
+     "path": "d/"
+    }
+   ],
+   "paths": [
+    "d/1",
+    "d/2",
+    "d/3",
+    "d/4"
+   ],
+   "notices": [
+    {
+     "path": "d/1",
+     "holder": "H2",
+     "heldPath": "d/",
+     "origin": "m2"
+    },
+    {
+     "path": "d/2",
+     "holder": "H2",
+     "heldPath": "d/",
+     "origin": "m2"
+    }
+   ],
+   "maximum": 2,
+   "more": 2
+  },
+  {
+   "id": "paths-the-claims-refuse-are-skipped",
+   "direction": "published",
+   "ownOrigin": "m1",
+   "claims": [
+    {
+     "origin": "m2",
+     "agent": "H2",
+     "path": "a.ts"
+    }
+   ],
+   "paths": [
+    "../a.ts",
+    "/abs/a.ts",
+    "a.ts"
+   ],
+   "notices": [
+    {
+     "path": "a.ts",
+     "holder": "H2",
+     "heldPath": "a.ts",
+     "origin": "m2"
+    }
+   ]
+  }
+ ]
+}

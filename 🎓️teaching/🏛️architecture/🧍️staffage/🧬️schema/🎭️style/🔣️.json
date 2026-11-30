@@ -1,0 +1,377 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio.staffage-style",
+  "title": "Staffage style",
+  "description": "The depiction styles of the staffage archive. A style document is one entry of the style registry (`🗂️catalog/🎭️styles/<style>/🔣️.json`); a rendition document is the handcrafted re-drawing of one asset in one style on the rig of that asset (`🗂️catalog/<category>/<asset>/🎭️styles/<style>/🔣️.json`). Realistic is the asset itself (rendition `asset`); every other style is a rendition file. Shapes, pens, hatches, texts and slugs are the definitions of `semio.staffage/v2`, referenced by id.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/StyleDocument"
+    },
+    {
+      "$ref": "#/$defs/RenditionDocument"
+    }
+  ],
+  "$defs": {
+    "StyleId": {
+      "description": "A depiction style (the enum of `semio.staffage/v2`).",
+      "$ref": "semio.staffage/v2#/$defs/StyleId"
+    },
+    "Color": {
+      "description": "An sRGB colour as lower-case hexadecimal.",
+      "type": "string",
+      "pattern": "^#[0-9a-f]{6}$"
+    },
+    "ModeColor": {
+      "description": "A colour per graphic mode: light is drawn on paper, dark on the dark ground.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["light", "dark"],
+      "properties": {
+        "light": { "$ref": "#/$defs/Color" },
+        "dark": { "$ref": "#/$defs/Color" }
+      }
+    },
+    "Swatch": {
+      "description": "One colour of the closed palette of a style, with its light and dark variant.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title", "light", "dark", "treated"],
+      "properties": {
+        "title": { "$ref": "semio.staffage/v2#/$defs/Text" },
+        "light": { "$ref": "#/$defs/Color" },
+        "dark": { "$ref": "#/$defs/Color" },
+        "treated": { "description": "Whether the fill treatment of the style (wash, tone, bands, halftone) applies to shapes of this swatch; false paints them flat in the swatch colour. Stated explicitly for every swatch.", "type": "boolean" },
+        "emissive": { "description": "Whether the solids of this swatch glow in the 3D model: the emissive colour of their material is the swatch colour of the graphic mode (futuristic accents). Absent means they do not glow.", "type": "boolean" }
+      }
+    },
+    "Envelope": {
+      "description": "How far the styled drawing may leave the realistic one: the largest relative deviation of every edge of the bounding box of one view (default pose), relative to the realistic extent of that view, so a styled figure still reads correctly at its scale.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tolerance"],
+      "properties": {
+        "tolerance": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 }
+      }
+    },
+    "PaintFill": {
+      "description": "How a swatch is painted; every treatment is plain geometry (paths), no filter and no gradient primitive, so SVG, PDF, frames, canvas and DXF render the same.",
+      "oneOf": [
+        {
+          "description": "One fill in the swatch colour.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind"],
+          "properties": { "kind": { "const": "flat" } }
+        },
+        {
+          "description": "Translucent washes: `layers` copies of the fill, each shifted by a seeded jitter of at most `offsetMm` (and `relativeJitter` of the minor extent of the shape), over an opaque paper knock-out so parts behind do not show through, with a pooled edge stroke darkened by `edgeDarken` (0..1).",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "layers", "opacity", "offsetMm", "edgeDarken"],
+          "properties": {
+            "kind": { "const": "wash" },
+            "layers": { "type": "integer", "minimum": 1, "maximum": 8 },
+            "opacity": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+            "offsetMm": { "type": "number", "minimum": 0 },
+            "relativeJitter": { "description": "The jitter never exceeds this fraction of the minor extent of the shape (default 0.04), so small shapes keep crisp edges.", "type": "number", "minimum": 0, "maximum": 0.5 },
+            "edgeDarken": { "type": "number", "minimum": 0, "maximum": 1 }
+          }
+        },
+        {
+          "description": "Screentone: a white base and a black dot grid clipped to the shape, the dot radius from the luminance of the swatch.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "dotMm", "spacingMm", "angleDeg"],
+          "properties": {
+            "kind": { "const": "tone" },
+            "dotMm": { "type": "number", "exclusiveMinimum": 0 },
+            "spacingMm": { "type": "number", "exclusiveMinimum": 0 },
+            "angleDeg": { "type": "number" }
+          }
+        },
+        {
+          "description": "Stepped bands from the swatch to its darker or lighter variant, across the light direction.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "steps", "direction"],
+          "properties": {
+            "kind": { "const": "bands" },
+            "steps": { "type": "integer", "minimum": 2, "maximum": 16 },
+            "direction": { "enum": ["darker", "lighter"] }
+          }
+        },
+        {
+          "description": "Flat spot colour shifted by `misregisterMm` from the key line plus halftone dots in the darker ink on the shadow side.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "spacingMm", "angleDeg", "misregisterMm"],
+          "properties": {
+            "kind": { "const": "halftone" },
+            "spacingMm": { "type": "number", "exclusiveMinimum": 0 },
+            "angleDeg": { "type": "number" },
+            "misregisterMm": { "type": "number", "minimum": 0 }
+          }
+        }
+      ]
+    },
+    "PaintOutline": {
+      "description": "The outline of the body and detail pens: `factor` scales the pen of the preset, `texture` is uniform, pencil (broken, two thin passes), brush (round, thick, single) or glow (three stacked strokes, wide and faint to thin and bright).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["factor", "cap", "join", "texture"],
+      "properties": {
+        "factor": { "type": "number", "exclusiveMinimum": 0 },
+        "cap": { "enum": ["butt", "round", "square"] },
+        "join": { "enum": ["miter", "round", "bevel"] },
+        "texture": { "enum": ["uniform", "pencil", "brush", "glow"] },
+        "lineRoles": {
+          "description": "The shape roles drawn in the line views (a sparse underdrawing); absent means every role. A role left out is not drawn there at all: no paper fill, no outline, no occlusion of the lines behind it.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "semio.staffage/v2#/$defs/ShapeRole" }
+        },
+        "roles": {
+          "description": "The shape roles that get the outline in the solid views; absent means every role. A role left out has no key line there (a colour shape without outline).",
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "semio.staffage/v2#/$defs/ShapeRole" }
+        }
+      }
+    },
+    "PaintLight": {
+      "description": "The light direction of the style, the azimuth in degrees counter-clockwise from the paper's right; the shadow lies on the opposite side.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["azimuthDeg"],
+      "properties": {
+        "azimuthDeg": { "type": "number" }
+      }
+    },
+    "StylePaint": {
+      "description": "How a style paints its shapes: fill treatment, outline and light. Seeds derive from asset id, style, shape id and viewpoint, so every render is bit-identical.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fill", "outline", "light"],
+      "properties": {
+        "fill": { "$ref": "#/$defs/PaintFill" },
+        "outline": { "$ref": "#/$defs/PaintOutline" },
+        "light": { "$ref": "#/$defs/PaintLight" }
+      }
+    },
+    "StyleLook": {
+      "description": "How a style looks in 3D, the counterpart of `paint` and made of material fields only (glTF and FBX core: base colour, metallic, roughness, emissive, unlit, feature edges), so GLB, FBX, the stage and the axonometric drawing agree. No texture and no shader of our own.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["shading", "roughness", "metallic"],
+      "properties": {
+        "shading": { "description": "`lit` materials react to light (rough PBR), `unlit` ones are flat colour.", "enum": ["lit", "unlit"] },
+        "roughness": { "description": "The default roughness of a swatch material, 0 (mirror) to 1 (matt).", "type": "number", "minimum": 0, "maximum": 1 },
+        "metallic": { "description": "The default metallic factor of a swatch material, 0 (dielectric) to 1 (metal).", "type": "number", "minimum": 0, "maximum": 1 },
+        "outline": {
+          "description": "Ink feature edges at the ink colour of the style, drawn in the solid views too (the line views always draw them). Absent: the solid views have no outline.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["widthMm"],
+          "properties": {
+            "widthMm": { "description": "The width of the edge in paper millimetres of the axonometric drawing; GLB and FBX carry the edge as a line without width.", "type": "number", "exclusiveMinimum": 0 }
+          }
+        }
+      }
+    },
+    "AssetStyle": {
+      "description": "The registry entry of the realistic style: the asset itself. Its pens, hatches and shapes are the representations of the asset, so the entry carries none of them.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "summary", "rendition"],
+      "properties": {
+        "id": { "const": "realistic" },
+        "title": { "$ref": "semio.staffage/v2#/$defs/Text" },
+        "summary": { "$ref": "semio.staffage/v2#/$defs/Text" },
+        "rendition": { "const": "asset" }
+      }
+    },
+    "FileStyle": {
+      "description": "The registry entry of a style whose assets are rendition files: the pens and hatches every rendition of the style shares, its closed palette, ink, paper and paint.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "summary", "rendition", "envelope", "pens", "hatches", "swatches", "ink", "paper", "paint", "look"],
+      "properties": {
+        "id": { "enum": ["goofy", "aquarell", "manga", "futuristic", "retro"] },
+        "title": { "$ref": "semio.staffage/v2#/$defs/Text" },
+        "summary": { "$ref": "semio.staffage/v2#/$defs/Text" },
+        "rendition": { "const": "file" },
+        "envelope": { "$ref": "#/$defs/Envelope" },
+        "pens": {
+          "description": "The pens per preset denominator, paper millimetres; a style is drawn at the denominators it has pens for.",
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "properties": {
+            "50": { "$ref": "semio.staffage/v2#/$defs/PenSet" },
+            "100": { "$ref": "semio.staffage/v2#/$defs/PenSet" },
+            "200": { "$ref": "semio.staffage/v2#/$defs/PenSet" },
+            "500": { "$ref": "semio.staffage/v2#/$defs/PenSet" }
+          }
+        },
+        "hatches": {
+          "type": "array",
+          "items": { "$ref": "semio.staffage/v2#/$defs/Hatch" }
+        },
+        "swatches": {
+          "description": "The closed palette: swatch slug to colour; no shape of the style uses a colour outside it.",
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": { "$ref": "semio.staffage/v2#/$defs/Slug" },
+          "additionalProperties": { "$ref": "#/$defs/Swatch" }
+        },
+        "ink": { "$ref": "#/$defs/ModeColor" },
+        "paper": { "$ref": "#/$defs/ModeColor" },
+        "paint": { "$ref": "#/$defs/StylePaint" },
+        "look": { "$ref": "#/$defs/StyleLook" }
+      }
+    },
+    "Style": {
+      "description": "One entry of the style registry.",
+      "oneOf": [
+        { "$ref": "#/$defs/AssetStyle" },
+        { "$ref": "#/$defs/FileStyle" }
+      ]
+    },
+    "StyleDocument": {
+      "description": "A style file: `🗂️catalog/🎭️styles/<style>/🔣️.json`.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["$schema", "version", "style"],
+      "properties": {
+        "$schema": { "type": "string" },
+        "version": { "const": "semio.staffage-style/v1" },
+        "style": { "$ref": "#/$defs/Style" }
+      }
+    },
+    "RenditionShape": {
+      "description": "A shape of a rendition: the shape of the asset with its swatch (required). `tone` stays the luminance of the line views and of the contrast checks; `hatch` names a hatch of the style registry; `region`, `regions` and `material` are optional.",
+      "allOf": [
+        { "$ref": "semio.staffage/v2#/$defs/Shape" },
+        { "type": "object", "required": ["swatch"], "properties": { "swatch": { "$ref": "semio.staffage/v2#/$defs/Slug" } } }
+      ]
+    },
+    "RenditionDecisions": {
+      "description": "The authored design decisions of one representation of a rendition.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["essence", "proportions", "simplified", "omitted"],
+      "properties": {
+        "essence": { "$ref": "semio.staffage/v2#/$defs/Text" },
+        "proportions": { "$ref": "semio.staffage/v2#/$defs/Text" },
+        "simplified": { "$ref": "semio.staffage/v2#/$defs/Text" },
+        "omitted": { "$ref": "semio.staffage/v2#/$defs/Text" }
+      }
+    },
+    "RenditionRepresentation": {
+      "description": "The re-drawing of an asset for one preset denominator. The style is offered for a denominator only inside `validRange`; outside it the style is unavailable, never substituted.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "denominator", "validRange", "geometry", "decisions"],
+      "properties": {
+        "status": { "const": "authored" },
+        "denominator": { "$ref": "semio.staffage/v2#/$defs/ScaleDenominator" },
+        "validRange": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["minDenominator", "maxDenominator"],
+          "properties": {
+            "minDenominator": { "type": "number", "exclusiveMinimum": 0 },
+            "maxDenominator": { "type": "number", "exclusiveMinimum": 0 }
+          }
+        },
+        "geometry": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["elevation", "front", "plan"],
+          "properties": {
+            "elevation": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/RenditionShape" } },
+            "front": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/RenditionShape" } },
+            "plan": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/RenditionShape" } }
+          }
+        },
+        "decisions": { "$ref": "#/$defs/RenditionDecisions" }
+      }
+    },
+    "StyleVolumeSolid": {
+      "description": "A solid of the styled body: exactly a `VolumeSolid` of `semio.staffage/v2` (every kind, frame, weights, transform, repeat, role, tone and `material`, an id of the asset's materials) with its swatch (required), the palette colour of the style that paints it. Every kernel validator of body solids applies.",
+      "allOf": [
+        { "$ref": "semio.staffage/v2#/$defs/VolumeSolid" },
+        { "type": "object", "required": ["swatch"], "properties": { "swatch": { "$ref": "semio.staffage/v2#/$defs/Slug" } } }
+      ]
+    },
+    "StyleVolume": {
+      "description": "The handcrafted 3D body of a rendition at one preset scale: the same figure as the 2D drawing of that scale, drawn on the rig of the asset, so every pose and clip animates it. Thermal and structural scenes are measured and always come from the realistic asset, so there is neither `thermal` nor `structure` here.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "denominator", "body", "decisions"],
+      "properties": {
+        "status": { "const": "authored" },
+        "denominator": { "$ref": "semio.staffage/v2#/$defs/ScaleDenominator" },
+        "body": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/StyleVolumeSolid" } },
+        "decisions": { "$ref": "#/$defs/RenditionDecisions" }
+      }
+    },
+    "RenditionProvenance": {
+      "description": "Who drew the rendition and how.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["author", "method", "created", "notes"],
+      "properties": {
+        "author": { "type": "string", "minLength": 1 },
+        "method": { "const": "handcrafted" },
+        "created": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "notes": { "$ref": "semio.staffage/v2#/$defs/Text" }
+      }
+    },
+    "Rendition": {
+      "description": "A complete handcrafted re-drawing of one asset in one style on the rig of the asset (same bone ids, poses and clips; no rig of its own). `representations` holds a subset of the preset denominators 50, 100, 200 and 500.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["asset", "style", "provenance", "representations", "volumes"],
+      "properties": {
+        "asset": { "$ref": "semio.staffage/v2#/$defs/Slug" },
+        "style": { "enum": ["goofy", "aquarell", "manga", "futuristic", "retro"] },
+        "provenance": { "$ref": "#/$defs/RenditionProvenance" },
+        "representations": {
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "properties": {
+            "50": { "$ref": "#/$defs/RenditionRepresentation" },
+            "100": { "$ref": "#/$defs/RenditionRepresentation" },
+            "200": { "$ref": "#/$defs/RenditionRepresentation" },
+            "500": { "$ref": "#/$defs/RenditionRepresentation" }
+          }
+        },
+        "volumes": {
+          "description": "The 3D bodies of the rendition, keyed exactly like `representations` (validator `style-volumes-mismatch`).",
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "properties": {
+            "50": { "$ref": "#/$defs/StyleVolume" },
+            "100": { "$ref": "#/$defs/StyleVolume" },
+            "200": { "$ref": "#/$defs/StyleVolume" },
+            "500": { "$ref": "#/$defs/StyleVolume" }
+          }
+        }
+      }
+    },
+    "RenditionDocument": {
+      "description": "A rendition file: `🗂️catalog/<category>/<asset>/🎭️styles/<style>/🔣️.json`.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["$schema", "version", "rendition"],
+      "properties": {
+        "$schema": { "type": "string" },
+        "version": { "const": "semio.staffage-style/v1" },
+        "rendition": { "$ref": "#/$defs/Rendition" }
+      }
+    }
+  }
+}

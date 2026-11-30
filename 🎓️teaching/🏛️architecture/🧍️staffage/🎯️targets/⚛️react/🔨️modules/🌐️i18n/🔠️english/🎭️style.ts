@@ -1,0 +1,23 @@
+/** 🎭️ English texts of the style dimension: the style select of the viewer, its reasons, the style chips and filter. @see ../🔡️german/🎭️style.ts — German, key for key */
+export const STYLE_EN = {
+  "style.label": "Style",
+  "style.realistic": "Realistic",
+  "style.goofy": "Goofy",
+  "style.aquarell": "Aquarell",
+  "style.manga": "Manga",
+  "style.futuristic": "Futuristic",
+  "style.retro": "Retro",
+  "style.help": "How the drawing and the 3D model are made. Every style is a handcrafted re-drawing of the same asset on the same rig.",
+  "style.summary": "{name}: {summary}",
+  "style.loading": "Loading the {name} rendition",
+  "style.loadingProgress": "Loading renditions",
+  "style.failed": "The {name} rendition could not be read. Check the connection and try again.",
+  "style.reason.analytic": "Measured views (thermal, forces, moments) always show the realistic model; choose a drawing representation to pick a style.",
+  "style.reason.none": "No {name} rendition of this asset has been drawn yet.",
+  "style.reason.range": "The {name} rendition is drawn for 1:{min} to 1:{max}, not for 1:{scale}.",
+  "style.reason.volume": "The {name} 3D model and axonometric drawing are handcrafted for {scales}, not for 1:{scale}.",
+  "style.reason.unknown": "The {name} style is not part of the catalog.",
+  "style.chips": "Styles",
+  "style.chipTitle": "Drawn in the style {name}",
+  "filters.styles": "Styles",
+} as const;

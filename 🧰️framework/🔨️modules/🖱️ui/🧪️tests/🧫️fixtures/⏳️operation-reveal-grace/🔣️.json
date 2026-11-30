@@ -1,0 +1,232 @@
+{
+  "note": "The shell-neutral timeline of a held-back operation progress group, read by the React interpreter law (`📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🧪️tests/🧪️unknown-component-placeholder`) and the wgpu reconcile law (`🖱️ui/🧪️tests/⏳️operation-reveal-grace`). Each step names the clock (`at`, ms since the first step), an optional preference change applied first (`delay`, ms), whether the operation is still in the document (`present`) and whether its progress group is painted (`visible`); `wakeAt` is the instant a wgpu host must be woken, null for none (React owns a timer instead). `keys` pins which record keys are operation progress groups.",
+  "groupKey": "framework.operation.0000000000000001",
+  "keys": [
+    {
+      "id": "an operation group",
+      "key": "framework.operation.0000000000000001",
+      "graced": true
+    },
+    {
+      "id": "lower case hex digits",
+      "key": "framework.operation.00000000000000ff",
+      "graced": true
+    },
+    {
+      "id": "upper case hex digits",
+      "key": "framework.operation.00000000000000FF",
+      "graced": false
+    },
+    {
+      "id": "fifteen digits",
+      "key": "framework.operation.000000000000001",
+      "graced": false
+    },
+    {
+      "id": "seventeen digits",
+      "key": "framework.operation.00000000000000001",
+      "graced": false
+    },
+    {
+      "id": "a child of the group",
+      "key": "framework.operation.0000000000000001.cancel",
+      "graced": false
+    },
+    {
+      "id": "the operations container",
+      "key": "framework.operations",
+      "graced": false
+    },
+    {
+      "id": "any other record",
+      "key": "window:sourcing-pool.body",
+      "graced": false
+    }
+  ],
+  "cases": [
+    {
+      "id": "an operation that ends inside the delay never paints",
+      "delay": 400,
+      "steps": [
+        {
+          "at": 0,
+          "present": true,
+          "visible": false,
+          "wakeAt": 400
+        },
+        {
+          "at": 399,
+          "present": true,
+          "visible": false,
+          "wakeAt": 400
+        },
+        {
+          "at": 399,
+          "present": false,
+          "visible": false,
+          "wakeAt": null
+        },
+        {
+          "at": 1000,
+          "present": false,
+          "visible": false,
+          "wakeAt": null
+        }
+      ]
+    },
+    {
+      "id": "a slow operation paints at the deadline and leaves with its operation",
+      "delay": 400,
+      "steps": [
+        {
+          "at": 0,
+          "present": true,
+          "visible": false,
+          "wakeAt": 400
+        },
+        {
+          "at": 399,
+          "present": true,
+          "visible": false,
+          "wakeAt": 400
+        },
+        {
+          "at": 400,
+          "present": true,
+          "visible": true,
+          "wakeAt": null
+        },
+        {
+          "at": 1000,
+          "present": true,
+          "visible": true,
+          "wakeAt": null
+        },
+        {
+          "at": 1200,
+          "present": false,
+          "visible": false,
+          "wakeAt": null
+        }
+      ]
+    },
+    {
+      "id": "a zero delay paints at once",
+      "delay": 0,
+      "steps": [
+        {
+          "at": 0,
+          "present": true,
+          "visible": true,
+          "wakeAt": null
+        }
+      ]
+    },
+    {
+      "id": "a shortened delay re-times from the change",
+      "delay": 400,
+      "steps": [
+        {
+          "at": 0,
+          "present": true,
+          "visible": false,
+          "wakeAt": 400
+        },
+        {
+          "at": 100,
+          "delay": 200,
+          "present": true,
+          "visible": false,
+          "wakeAt": 300
+        },
+        {
+          "at": 299,
+          "present": true,
+          "visible": false,
+          "wakeAt": 300
+        },
+        {
+          "at": 300,
+          "present": true,
+          "visible": true,
+          "wakeAt": null
+        }
+      ]
+    },
+    {
+      "id": "a lengthened delay re-times from the change",
+      "delay": 200,
+      "steps": [
+        {
+          "at": 0,
+          "present": true,
+          "visible": false,
+          "wakeAt": 200
+        },
+        {
+          "at": 100,
+          "delay": 400,
+          "present": true,
+          "visible": false,
+          "wakeAt": 500
+        },
+        {
+          "at": 499,
+          "present": true,
+          "visible": false,
+          "wakeAt": 500
+        },
+        {
+          "at": 500,
+          "present": true,
+          "visible": true,
+          "wakeAt": null
+        }
+      ]
+    },
+    {
+      "id": "a delay set to zero reveals a waiting operation at once",
+      "delay": 400,
+      "steps": [
+        {
+          "at": 0,
+          "present": true,
+          "visible": false,
+          "wakeAt": 400
+        },
+        {
+          "at": 100,
+          "delay": 0,
+          "present": true,
+          "visible": true,
+          "wakeAt": null
+        }
+      ]
+    },
+    {
+      "id": "a revealed operation stays painted when the delay is raised",
+      "delay": 100,
+      "steps": [
+        {
+          "at": 0,
+          "present": true,
+          "visible": false,
+          "wakeAt": 100
+        },
+        {
+          "at": 100,
+          "present": true,
+          "visible": true,
+          "wakeAt": null
+        },
+        {
+          "at": 150,
+          "delay": 2000,
+          "present": true,
+          "visible": true,
+          "wakeAt": null
+        }
+      ]
+    }
+  ]
+}

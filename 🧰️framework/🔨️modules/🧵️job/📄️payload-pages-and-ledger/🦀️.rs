@@ -17,14 +17,6 @@ pub const JOB_PAYLOAD_PROCESS_BYTES: usize = 64 * 1024 * 1024;
 /// reads its own share through `JobPayloadOperationLedger::process_share_bytes`.
 pub static JOB_PAYLOAD_PROCESS_OWNED_BYTES: AtomicUsize = AtomicUsize::new(0);
 
-thread_local!{static SHARED_LEDGER_HANDOFF_BYTES:std::cell::Cell<usize>=const{std::cell::Cell::new(0)};}
-
-/// 🤝️ Records that a closing holder of a shared operation ledger was not its last holder, so the `bytes` of the ledger allocation are released later by that last holder under its own receipt.
-pub fn note_shared_ledger_handoff(bytes:usize){SHARED_LEDGER_HANDOFF_BYTES.with(|total|total.set(total.get().saturating_add(bytes)))}
-
-/// 🤝️ The running total, on this thread, of ledger bytes whose release was handed to a later last holder; a caller that closes before its co-holders reads the delta around its own close to reconcile its release receipts.
-pub fn shared_ledger_handoff_bytes()->usize{SHARED_LEDGER_HANDOFF_BYTES.with(std::cell::Cell::get)}
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(usize)]
 pub enum JobPayloadStream {

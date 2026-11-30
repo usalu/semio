@@ -31,7 +31,7 @@ afterEach(() => { cleanup(); observers.length = 0; vi.restoreAllMocks(); vi.unst
 
 describe("⏱️ frame budget", () => {
   it("draws an elevation without projecting unused views and preserves its SVG", () => {
-    const request = { view: "dark-line", viewpoint: "elevation", scale: { denominator: 100 }, language: "en" } as const;
+    const request = { view: "dark-line", style: "realistic", viewpoint: "elevation", scale: { denominator: 100 }, language: "en" } as const;
     const options = pipeline.depictionOptions(request);
     const query = { kind: "clip", clip: walker.presentation.defaultClip, timeS: 1 / 12 } as const;
     const expected = pipeline.inlineSvg(depict(evaluate(walker, query, options.representation), options));
@@ -82,7 +82,7 @@ describe("⏱️ frame budget", () => {
     const count = commits;
     act(() => clock.step(4));
     const expected = pipeline.figureFrame(walker, { kind: "clip", clip: walker.presentation.defaultClip, timeS: 4 / clock.state.fps }, {
-      view: "dark-line", viewpoint: "elevation", scale: { denominator: 100 }, language: "en", transparent: true,
+      view: "dark-line", style: "realistic", viewpoint: "elevation", scale: { denominator: 100 }, language: "en", transparent: true,
       annotations: { dimensions: false, scaleBar: false, legend: false, labels: false, ground: true },
     });
     const reference = document.createElement("template");
@@ -101,7 +101,7 @@ describe("⏱️ frame budget", () => {
       onerror: null as ((event: ErrorEvent) => void) | null,
     };
     const queue = new DrawingQueue(port, vi.fn());
-    const options = pipeline.depictionOptions({ view: "dark-line", viewpoint: "elevation", scale: { denominator: 100 }, language: "en" });
+    const options = pipeline.depictionOptions({ view: "dark-line", style: "realistic", viewpoint: "elevation", scale: { denominator: 100 }, language: "en" });
     const painted: [string, number][] = [];
     const fail = vi.fn();
     const first = queue.retain(walker, options, false, (_, query) => { painted.push(["a", query.timeS ?? 0]); }, fail);

@@ -1,0 +1,88 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "description": "EN: `repo claim` lets an agent declare which files it is about to edit and see who else edits what; the claims are the events of the file-claims library, this schema holds the command's subcommands, its limits and its bilingual texts. DE: `repo claim` lässt einen Agenten erklären, welche Dateien er gleich bearbeitet, und zeigt, wer sonst was bearbeitet; die Ansprüche sind die Ereignisse der file-claims-Bibliothek, dieses Schema enthält die Unterbefehle des Befehls, seine Grenzen und seine zweisprachigen Texte.",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "version": 1,
+        "subcommands": ["add", "release", "list", "who"],
+        "valued": ["agent", "note"],
+        "plain": ["json", "fixed"],
+        "ticketRoot": "🎫️tickets/",
+        "ticketEnvironment": "SEMIO_TICKET_DIR",
+        "agentMaximumLength": 40,
+        "fallbackAgent": "agent",
+        "land": { "laneEnvironment": "SEMIO_LAND_LANE" }
+      }
+    },
+    "Messages": {
+      "const": {
+        "version": 1,
+        "id": "claim-command",
+        "languages": ["en", "de"],
+        "messages": {
+          "usage": {
+            "en": "Expected: repo claim add <path>... [--agent=<name>] [--note=<text>] [--json] | release <path>... [--fixed] [--agent=<name>] [--json] | list [--json] | who <path>... [--agent=<name>] [--json]",
+            "de": "Erwartet: repo claim add <Pfad>... [--agent=<Name>] [--note=<Text>] [--json] | release <Pfad>... [--fixed] [--agent=<Name>] [--json] | list [--json] | who <Pfad>... [--agent=<Name>] [--json]"
+          },
+          "option.unknown": { "en": "Unknown option for claim: {option}", "de": "Unbekannte Option für claim: {option}" },
+          "option.value": { "en": "Option {option} needs a value", "de": "Option {option} braucht einen Wert" },
+          "paths.required": { "en": "Name at least one path (a folder with a trailing slash claims everything below it)", "de": "Mindestens einen Pfad nennen (ein Ordner mit abschließendem Schrägstrich beansprucht alles darunter)" },
+          "path.outside": { "en": "{path} lies outside the checkout", "de": "{path} liegt außerhalb des Checkouts" },
+          "released": { "en": "{agent} released {path}", "de": "{agent} hat {path} freigegeben" },
+          "release.none": { "en": "{agent} holds no claim on {path}", "de": "{agent} hält keinen Anspruch auf {path}" },
+          "who.nobody": { "en": "nobody edits {path}", "de": "niemand bearbeitet {path}" },
+          "list.empty": { "en": "no live claims", "de": "keine aktiven Ansprüche" },
+          "list.row": { "en": "{path}  {agent}  {minutes} min{ticket}{note}", "de": "{path}  {agent}  {minutes} Min.{ticket}{note}" },
+          "land.held": { "en": "warning: {text}", "de": "Warnung: {text}" },
+          "land.unreadable": { "en": "warning: the file claims could not be read, so no claim was checked", "de": "Warnung: die Dateiansprüche ließen sich nicht lesen, daher wurde kein Anspruch geprüft" }
+        }
+      }
+    },
+    "Step": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["at", "agent", "argv", "exit", "claims"],
+      "properties": {
+        "at": { "type": "integer", "minimum": 0 },
+        "agent": { "type": "string" },
+        "argv": { "type": "array", "items": { "type": "string" } },
+        "exit": { "type": "integer" },
+        "claims": {
+          "type": "array",
+          "items": { "type": "object", "additionalProperties": false, "required": ["path", "agent"], "properties": { "path": { "type": "string" }, "agent": { "type": "string" } } }
+        }
+      }
+    },
+    "Land": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "lane", "paths", "claims", "now", "held"],
+      "properties": {
+        "id": { "type": "string" },
+        "lane": { "type": "string" },
+        "paths": { "type": "array", "items": { "type": "string" } },
+        "claims": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["agent", "path", "atMs"], "properties": { "agent": { "type": "string" }, "path": { "type": "string" }, "atMs": { "type": "integer" } } } },
+        "now": { "type": "integer" },
+        "held": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["path", "holder", "heldPath"], "properties": { "path": { "type": "string" }, "holder": { "type": "string" }, "heldPath": { "type": "string" } } } }
+      }
+    },
+    "Agent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["input", "agent"],
+      "properties": { "input": { "type": "string" }, "agent": { "type": "string" } }
+    },
+    "Fixture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "scenarios", "land", "agents"],
+      "properties": {
+        "version": { "const": 1 },
+        "scenarios": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["id", "steps"], "properties": { "id": { "type": "string" }, "steps": { "type": "array", "items": { "$ref": "#/definitions/Step" } } } } },
+        "land": { "type": "array", "items": { "$ref": "#/definitions/Land" } },
+        "agents": { "type": "array", "items": { "$ref": "#/definitions/Agent" } }
+      }
+    }
+  }
+}

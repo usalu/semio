@@ -5,6 +5,7 @@
   "customDrivers": {},
   "locale": "de",
   "terminology": null,
+  "operationRevealDelay": null,
   "themeId": null,
   "customThemes": {},
   "keybindingOverrides": {},

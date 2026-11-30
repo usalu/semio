@@ -214,7 +214,8 @@ async fn deleting_a_middle_row_inverts_at_its_original_index() {
     for id in ["node-a", "node-b", "node-c"] {
         base.nodes.push(semio_s_artifact_cad_cad_model::snapshot::CadNode { id: id.into(), label: id.into(), kind: "group".into() });
     }
-    let target = sample_model_child("middle-drawing").target;
+    let mut target = sample_model_child("middle-drawing").target;
+    target.dialect.subset = "drawing".into();
     for id in ["drawing-a", "drawing-b", "drawing-c"] {
         base.drawings.push(semio_s_artifact_cad_cad_model::snapshot::cad_drawing_child(id, &target).expect("drawing child"));
     }

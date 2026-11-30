@@ -1,0 +1,10 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "title": "Environment pins of the graph: the newest published environment and the facts observed under it",
+ "description": "A pin is the environment (its parts: owner table, packages, modules, workspaces, lock, taxonomy, which digest to `env`) a verifier read derived owners under, plus the facts it observed: per owner the digest of its observation rows. Readers serve published owner records under the newest pin whose `base` (the sealed generation the read started from) is not older than the sealed head, so records derived under an older environment are never served when the environment moved for their closure: their components no longer hold. Facts do not depend on the environment, so a pin carries the facts of the pin before it and overrides the owners the read observed. Pins are immutable files `<root>/<seq, seqDigits digits>-<env[0:envDigits]>.json`, written once; the newest is the highest seq. Deutsch: Ein Pin ist die Umgebung, unter der ein Prüfer-Lauf Owner abgeleitet hat, samt den beobachteten Fakten je Owner. Leser bedienen veröffentlichte Einträge unter dem neuesten Pin, dessen Basis nicht älter als der versiegelte Stand ist; Einträge einer älteren Umgebung werden nie bedient, wenn sich die Umgebung für ihre Hülle bewegt hat.",
+ "definitions": {
+  "Policy": {"const": {"version": 1, "maximumBytes": 33554432, "candidates": 4, "seqDigits": 16, "envDigits": 12}},
+  "Hex": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+  "Pin": {"type": "object", "additionalProperties": false, "required": ["version", "kind", "identity", "env", "base", "parts", "facts", "seq", "at", "by"], "properties": {"version": {"const": 1}, "kind": {"const": "pin"}, "identity": {"$ref": "#/definitions/Hex"}, "env": {"$ref": "#/definitions/Hex"}, "base": {"type": "integer", "minimum": -1}, "parts": {"type": "object"}, "facts": {"type": "object", "additionalProperties": {"$ref": "#/definitions/Hex"}}, "seq": {"type": "integer", "minimum": 0}, "at": {"type": "integer", "minimum": 0}, "by": {"type": "string", "minLength": 1, "maxLength": 200}}}
+ }
+}

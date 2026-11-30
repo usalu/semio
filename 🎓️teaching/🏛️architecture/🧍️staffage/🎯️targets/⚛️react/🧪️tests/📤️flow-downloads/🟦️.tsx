@@ -10,7 +10,7 @@ import { POSE_PLAY_S } from "../../🔨️modules/📤️downloads/🟦️.ts";
 import { depictionOptions } from "../../🔨️modules/🧮️pipeline/🟦️.ts";
 import { walker } from "../🧰️support/🧰️.ts";
 
-const thermal = { view: "thermal", viewpoint: "elevation", scale: { denominator: 100 }, language: "en", flow: FLOW_LAYERS } as const;
+const thermal = { view: "thermal", style: "realistic", viewpoint: "elevation", scale: { denominator: 100 }, language: "en", flow: FLOW_LAYERS } as const;
 const stand = { kind: "pose", pose: "stand" } as const;
 const text = (bytes: Uint8Array): string => new TextDecoder().decode(bytes);
 const ids = (markup: string, prefix: string): string[] => [...markup.matchAll(/\bid="([^"]+)"/gu)].map((match) => match[1]!).filter((id) => id.startsWith(prefix));
@@ -38,7 +38,7 @@ describe("📤️ downloads with air flow", { timeout: 600_000 }, () => {
     expect(ids(streams, "flow-stream-").length).toBe(ids(all, "flow-stream-").length);
     expect(ids(streams, "flow-").every((id) => KINDS.streams.some((prefix) => id.startsWith(prefix)))).toBe(true);
     expect(ids(await svgOf({ ...thermal, flow: [] }), "flow-")).toEqual([]);
-    expect(ids(await svgOf({ view: thermal.view, viewpoint: thermal.viewpoint, scale: thermal.scale, language: thermal.language }), "flow-")).toEqual([]);
+    expect(ids(await svgOf({ view: thermal.view, style: thermal.style, viewpoint: thermal.viewpoint, scale: thermal.scale, language: thermal.language }), "flow-")).toEqual([]);
     expect(ids(await svgOf({ ...thermal, view: "dark-line" }), "flow-")).toEqual([]);
   });
 

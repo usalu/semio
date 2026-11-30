@@ -1,0 +1,61 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio:repo/build/fleet-run",
+  "title": "Fleet by default: which commands run on an idle fleet worker, when they stay here and how the result says where they ran",
+  "definitions": {
+    "Policy": {
+      "description": "The closed policy: the offload mode variable (the same one the test files read; `disabled` is also what every worker sets, so a command a worker runs never goes on), the bounded wait for an idle worker, the identity delta (files modified within `recentSeconds` travel with their own digest as base and after, so the worker proves its replica holds exactly the caller's copy) and the per-command rules.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "mode", "wait", "identity", "gate", "commands"],
+      "properties": {
+        "version": {"const": 1},
+        "mode": {"type": "object", "additionalProperties": false, "required": ["variable", "disabled"], "properties": {"variable": {"type": "string", "pattern": "^[A-Z][A-Z0-9_]+$"}, "disabled": {"type": "string", "minLength": 1}}},
+        "wait": {"type": "object", "additionalProperties": false, "required": ["seconds", "pollSeconds"], "properties": {"seconds": {"type": "integer", "minimum": 0, "maximum": 3600}, "pollSeconds": {"type": "integer", "minimum": 1, "maximum": 600}}},
+        "identity": {"type": "object", "additionalProperties": false, "required": ["recentSeconds", "maximumEntries"], "properties": {"recentSeconds": {"type": "integer", "minimum": 0}, "maximumEntries": {"type": "integer", "minimum": 1, "maximum": 512}}},
+        "gate": {"description": "The most paths one gate carries (the limit of the checkout-test request): a type check of more files runs here.", "type": "object", "additionalProperties": false, "required": ["maximumPaths"], "properties": {"maximumPaths": {"type": "integer", "minimum": 1, "maximum": 512}}},
+        "commands": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["typecheck"],
+          "properties": {
+            "typecheck": {"type": "object", "additionalProperties": false, "required": ["localOptions"], "properties": {"localOptions": {"description": "Options the worker run cannot carry (it runs `typecheck -- <paths>`): a call that sets one runs here.", "type": "array", "items": {"type": "string", "pattern": "^--[a-z-]+$"}, "uniqueItems": true}}}
+          }
+        }
+      }
+    },
+    "Request": {
+      "description": "What the decision reads: the command, the options that are set, the words after the separator (cargo), the explicit `--local` and the value of the offload mode variable.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["command", "flags", "words", "local"],
+      "properties": {
+        "command": {"enum": ["typecheck"]},
+        "flags": {"type": "array", "items": {"type": "string"}},
+        "words": {"type": "array", "items": {"type": "string"}},
+        "local": {"type": "boolean"},
+        "mode": {"type": "string"}
+      }
+    },
+    "Decision": {
+      "description": "Where the call goes and why. `auto`: an idle worker is asked; every other reason keeps the call here.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["where", "reason", "detail"],
+      "properties": {"where": {"enum": ["fleet", "local"]}, "reason": {"enum": ["auto", "forced", "disabled", "options"]}, "detail": {"type": "string"}}
+    },
+    "Ran": {
+      "description": "Where the call ran, in every result: on a worker (its name and the seconds), or here with the reason (the decision above, or what the fleet answered: no-idle-machine, queue-timeout, no-endpoint, unreadable-result, fault, ...).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["where", "reason", "detail"],
+      "properties": {"where": {"enum": ["fleet", "local"]}, "worker": {"type": "string"}, "seconds": {"type": "number", "minimum": 0}, "reason": {"type": "string"}, "detail": {"type": "string"}}
+    },
+    "Cases": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "cases"],
+      "properties": {"version": {"const": 1}, "cases": {"type": "array", "minItems": 1, "items": {"type": "object", "additionalProperties": false, "required": ["id", "request", "decision"], "properties": {"id": {"type": "string"}, "request": {"$ref": "#/definitions/Request"}, "decision": {"$ref": "#/definitions/Decision"}}}}}
+    }
+  }
+}

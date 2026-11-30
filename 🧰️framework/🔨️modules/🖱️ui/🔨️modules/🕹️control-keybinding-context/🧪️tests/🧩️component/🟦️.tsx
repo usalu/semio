@@ -7,6 +7,7 @@
 // #region 🔌️Adapters
 import { fireEvent, render } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import altChordCases from "../🧫️fixtures/⌨️alt-chord-macos/🔣️.json";
 import { parseOwnedHotkeyChords, keyboardEventMatchesOwnedHotkey, normalizeHotkeyKey, useHotkeys, type ControlKeybindingOptions } from "../../🟦️.tsx";
 // #endregion 🔌️Adapters
 
@@ -24,6 +25,12 @@ function HotkeyHarness({ callback, keys, options }: HotkeyHarnessProps) {
 }
 
 describe("owned hotkeys", () => {
+  it.each(altChordCases.cases)("matches Alt chords on the physical key: $id", (row) => {
+    const chord = parseOwnedHotkeyChords(row.chord, true)[0]!;
+    const { alt, meta, ...rest } = row.event as { key: string; code: string; alt?: boolean; meta?: boolean };
+    expect(keyboardEventMatchesOwnedHotkey(new KeyboardEvent("keydown", { ...rest, altKey: alt ?? false, metaKey: meta ?? false }), chord)).toBe(row.matches);
+  });
+
   it("normalizes mod to Meta on Apple platforms and Control elsewhere", () => {
     const appleChord = parseOwnedHotkeyChords("mod+shift+p", true)[0]!;
     const otherChord = parseOwnedHotkeyChords("mod+shift+p", false)[0]!;

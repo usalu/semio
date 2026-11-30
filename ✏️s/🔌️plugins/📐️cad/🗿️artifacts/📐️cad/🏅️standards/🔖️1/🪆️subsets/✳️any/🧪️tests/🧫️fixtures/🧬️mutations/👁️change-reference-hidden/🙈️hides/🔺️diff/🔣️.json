@@ -16,7 +16,15 @@
         {
           "id": "ref-1",
           "patch": {
-            "hidden": true
+            "hidden": true,
+            "sourceUrl": null,
+            "mediaKind": null,
+            "origin": null,
+            "orientation": null,
+            "scale": null,
+            "widthWorld": null,
+            "locked": null,
+            "opacity": null
           }
         }
       ]

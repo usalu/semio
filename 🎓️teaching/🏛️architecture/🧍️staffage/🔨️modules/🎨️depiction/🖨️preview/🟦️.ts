@@ -1,7 +1,7 @@
 /** 🖨️ Preview CLI v2 for content authors (Node-only): renders one asset pose or clip time at an authored scale in any of the seven representations to SVG and PNG, a contact sheet of all poses × representations,
  * or a print-size proof at 1:1 paper millimetres with a 10 mm calibration bar.
  *
- * `repo tools exec bun -- <this file> --asset <id> [--catalog <root> | --file <asset json>] [--scale 100] [--pose id | --clip id --time s | --symbol id] [--view v] (--viewpoint elevation|front|plan|axonometric [--camera isometric|dimetric|<azimuth>,<elevation>] | --views[ elevation,front,plan,axonometric] --projection first|third) [--sheet] [--print-size] [--profile id] [--language en|de] [--dpi 300] [--no-png] [--flow all|none|streams,tracers,moisture,fog,pathlines] [--flow-develop <seconds>] --out <dir>`
+ * `repo tools exec bun -- <this file> --asset <id> --style <realistic|goofy|aquarell|manga|futuristic|retro> [--catalog <root> | --file <asset json>] [--scale 100] [--pose id | --clip id --time s | --symbol id] [--view v] (--viewpoint elevation|front|plan|axonometric [--camera isometric|dimetric|<azimuth>,<elevation>] | --views[ elevation,front,plan,axonometric] --projection first|third) [--sheet] [--print-size] [--profile id] [--language en|de] [--dpi 300] [--no-png] [--flow all|none|streams,tracers,moisture,fog,pathlines] [--flow-develop <seconds>] --out <dir>`
  *
  * `--viewpoint` draws the side elevation (`elevation`), the front elevation (`front`), the plan (top view, `plan`) or the axonometric view of the 3D volume (`axonometric`, `--camera isometric|dimetric|<azimuth>,<elevation>`); `--views --projection first|third` writes one sheet per representation in the D7 arrangement of `📤️export/📑️sheet` (plan above or below the side elevation, front beside it) with the three views (side elevation, front elevation, plan) of the same pose or clip instant at the same scale.
  *
@@ -16,14 +16,15 @@
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { PLANAR_VIEWPOINTS, VIEWPOINTS, type Asset, type AssetDocument, type Language, type Viewpoint } from "../../../🧬️schema/🟦️.ts";
-import { FLOW_LAYERS, VIEWS, type AxonometricSpec, type DepictionOptions, type DrawingScene, type EvaluationQuery, type RepresentationSelector, type View } from "../../🔗️contracts/🟦️.ts";
+import { PLANAR_VIEWPOINTS, STYLE_IDS, VIEWPOINTS, type Asset, type AssetDocument, type Language, type StyleId, type Viewpoint } from "../../../🧬️schema/🟦️.ts";
+import { FLOW_LAYERS, VIEWS, VIEWS_OF, type AxonometricSpec, type DepictionOptions, type DrawingScene, type EvaluationQuery, type RepresentationSelector, type Styling, type View } from "../../🔗️contracts/🟦️.ts";
 import { evaluate } from "../../🧮️evaluation/🟦️.ts";
 import { DEFAULT_PRINT_PROFILE, PRINT_PROFILES, RepresentationError, resolveRepresentation } from "../../🖨️representation/🟦️.ts";
 import { PROJECTIONS, resolveSheet, type Projection } from "../../📤️export/📑️sheet/🟦️.ts";
 import { solveStructure } from "../../🏗️structure/🟦️.ts";
 import { solveThermalAt } from "../../🌡️thermal/🟦️.ts";
-import { DEFAULT_CATALOG_ROOT, loadCatalogFromFiles, loadEnvironments } from "../../🗂️catalog/📥️files/🟦️.ts";
+import { DEFAULT_CATALOG_ROOT, loadCatalogFromFiles, loadEnvironments, loadStyles, readRendition } from "../../🗂️catalog/📥️files/🟦️.ts";
+import { StyleError } from "../🎭️style/🚫️error/🟦️.ts";
 import { resolveThermalEnvironment } from "../../🗂️catalog/🟦️.ts";
 import { svgMarkup, writeSvg } from "../../📤️export/🖼️svg/🟦️.ts";
 import { defaultDepictionOptions, depict, developFlow, loadAxonometric } from "../🟦️.ts";
@@ -49,7 +50,7 @@ const FONT = "Helvetica, Arial, sans-serif";
 /** ⏳️ Seconds of history the air of a preview has unless `--flow-develop` names another. */
 const FLOW_DEVELOP_S = 14;
 
-const USAGE = "usage: --asset <id> [--catalog <root> | --file <asset json>] [--scale 100] [--pose id | --clip id --time s | --symbol id] [--view v] (--viewpoint elevation|front|plan|axonometric [--camera isometric|dimetric|<azimuth>,<elevation>] | --views[ elevation,front,plan,axonometric] --projection first|third) [--sheet] [--print-size] [--profile id] [--language en|de] [--dpi 300] [--no-png] [--flow all|none|streams,tracers,moisture,fog,pathlines] [--flow-develop <seconds>] --out <dir>";
+const USAGE = "usage: --asset <id> --style <realistic|goofy|aquarell|manga|futuristic|retro> [--catalog <root> | --file <asset json>] [--scale 100] [--pose id | --clip id --time s | --symbol id] [--view v] (--viewpoint elevation|front|plan|axonometric [--camera isometric|dimetric|<azimuth>,<elevation>] | --views[ elevation,front,plan,axonometric] --projection first|third) [--sheet] [--print-size] [--profile id] [--language en|de] [--dpi 300] [--no-png] [--flow all|none|streams,tracers,moisture,fog,pathlines] [--flow-develop <seconds>] --out <dir>";
 
 type Args = { readonly flags: ReadonlyMap<string, string> };
 
@@ -109,14 +110,22 @@ function sheet(rows: readonly { readonly label: string; readonly scenes: readonl
   return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" version="1.1" width="${width}mm" height="${height}mm" viewBox="0 0 ${width} ${height}"><rect width="${width}" height="${height}" fill="#ffffff"/>${cols}${labels}${cells}</svg>\n`;
 }
 
-async function loadAsset(flags: ReadonlyMap<string, string>): Promise<Asset> {
+async function loadAsset(flags: ReadonlyMap<string, string>, style: StyleId): Promise<{ readonly asset: Asset; readonly styling: Styling | undefined }> {
   const file = flags.get("file");
-  if (file !== undefined) return (JSON.parse(readFileSync(resolve(file), "utf8")) as AssetDocument).asset;
-  const catalog = await loadCatalogFromFiles(flags.get("catalog") ? resolve(flags.get("catalog")!) : DEFAULT_CATALOG_ROOT);
+  if (file !== undefined) {
+    if (style !== "realistic") throw new Error(`--style ${style} reads the rendition of a catalog asset: use --asset and --catalog, not --file\n--style ${style} liest die Wiedergabe eines Katalog-Assets: --asset und --catalog statt --file`);
+    return { asset: (JSON.parse(readFileSync(resolve(file), "utf8")) as AssetDocument).asset, styling: undefined };
+  }
+  const root = flags.get("catalog") ? resolve(flags.get("catalog")!) : DEFAULT_CATALOG_ROOT;
+  const catalog = await loadCatalogFromFiles(root);
   const id = flags.get("asset");
-  const asset = id ? catalog.assets.find((a) => a.id === id) : catalog.assets.length === 1 ? catalog.assets[0] : undefined;
-  if (!asset) throw new Error(`asset not found; available: ${catalog.assets.map((a) => a.id).join(", ")}`);
-  return asset;
+  const loaded = id ? catalog.loaded.find((a) => a.asset.id === id) : catalog.loaded.length === 1 ? catalog.loaded[0] : undefined;
+  if (!loaded) throw new Error(`asset not found; available: ${catalog.assets.map((a) => a.id).join(", ")}`);
+  if (style === "realistic") return { asset: loaded.asset, styling: undefined };
+  const entry = (await loadStyles(root)).find((candidate) => candidate.style.id === style)?.style;
+  const document = await readRendition(loaded.categoryFolder, loaded.folder, style, root);
+  if (entry === undefined || entry.rendition !== "file" || document === null) throw new StyleError("style-unavailable", style, `"${loaded.asset.id}"`);
+  return { asset: loaded.asset, styling: { style: entry, rendition: document.rendition } };
 }
 
 /** ▶️ Runs the preview CLI with the given arguments; returns the written file paths. An unavailable or unsuitable scale writes an explanation card and sets `process.exitCode = 1`. */
@@ -124,7 +133,9 @@ export async function runPreview(argv: readonly string[], rasterizer: Rasterizer
   const { flags } = parse(argv);
   const out = flags.get("out");
   if (!out || (!flags.has("asset") && !flags.has("file"))) throw new Error(USAGE);
-  const asset = await loadAsset(flags);
+  const style = flags.get("style");
+  if (style === undefined || !(STYLE_IDS as readonly string[]).includes(style)) throw new Error(`--style <${STYLE_IDS.join("|")}> is required, got ${style ?? "nothing"}\n--style <${STYLE_IDS.join("|")}> ist erforderlich, erhalten ${style ?? "nichts"}\n${USAGE}`);
+  const { asset, styling } = await loadAsset(flags, style as StyleId);
   if (flags.get("viewpoint") === "axonometric" || flags.has("views")) await loadAxonometric();
   const denominator = Number(flags.get("scale") ?? asset.presentation.defaultScale);
   const language = (flags.get("language") ?? "en") as Language;
@@ -132,7 +143,8 @@ export async function runPreview(argv: readonly string[], rasterizer: Rasterizer
   const dpi = Number(flags.get("dpi") ?? (printSize ? 600 : 300));
   const profile = flags.has("profile") ? PRINT_PROFILES.profiles.find((candidate) => candidate.id === flags.get("profile")) ?? (() => { throw new Error(`unknown profile "${flags.get("profile")}"`); })() : DEFAULT_PRINT_PROFILE;
   const png = !flags.has("no-png");
-  const views = flags.has("view") ? [flags.get("view") as View] : [...VIEWS];
+  const every: readonly View[] = style === "realistic" ? VIEWS : VIEWS_OF.body;
+  const views = flags.has("view") ? [flags.get("view") as View] : [...every];
   const selector: RepresentationSelector = flags.has("symbol") ? { kind: "symbol", symbol: flags.get("symbol")! } : { kind: "scale", scale: { denominator } };
   mkdirSync(out, { recursive: true });
   const written: string[] = [];
@@ -163,27 +175,27 @@ ${USAGE}`);
   const presets = new Map(((await loadEnvironments(flags.get("catalog") ? resolve(flags.get("catalog")!) : DEFAULT_CATALOG_ROOT))?.presets ?? []).map((preset) => [preset.id, preset]));
   const environment = resolveThermalEnvironment(asset, presets);
   const options = (view: View, legend: boolean, at: Viewpoint = viewpoint, airy = true): DepictionOptions => {
-    const o = defaultDepictionOptions(view, language, denominator, at);
+    const o = defaultDepictionOptions(style as StyleId, view, language, denominator, at);
     return { ...o, ...(camera ? { axonometric: camera } : {}), ...(airy && (flowFlag !== undefined || view === "thermal") ? air : {}), profile, representation: selector, ...(environment === undefined ? {} : { environment }), annotations: { ...o.annotations, legend } };
   };
   const scenesFor = (query: EvaluationQuery, which: readonly View[], legend: boolean, airy = true): DrawingScene[] => {
-    const state = evaluate(asset, query, selector);
-    const analysis = { thermal: solveThermalAt(state.asset, query, environment), structure: solveStructure(state) };
+    const state = evaluate(asset, query, selector, styling);
+    const analysis = style === "realistic" ? { thermal: solveThermalAt(state.asset, query, environment), structure: solveStructure(state) } : {};
     return which.map((view) => depict(state, options(view, legend, viewpoint, airy), analysis));
   };
   const viewpointScenes = (query: EvaluationQuery, view: View): DrawingScene[] => {
-    const state = evaluate(asset, query, selector);
-    const analysis = { thermal: solveThermalAt(state.asset, query, environment), structure: solveStructure(state) };
+    const state = evaluate(asset, query, selector, styling);
+    const analysis = style === "realistic" ? { thermal: solveThermalAt(state.asset, query, environment), structure: solveStructure(state) } : {};
     return PLANAR_VIEWPOINTS.map((at) => depict(state, options(view, false, at), analysis));
   };
-  const tag = flags.has("symbol") ? `symbol-${flags.get("symbol")}` : `1-${denominator}`;
+  const tag = `${flags.has("symbol") ? `symbol-${flags.get("symbol")}` : `1-${denominator}`}-${style}`;
   try {
     if (selector.kind === "scale") {
       const resolution = resolveRepresentation(asset, selector.scale, profile);
       if (resolution.kind === "unavailable" || resolution.kind === "unsuitable") throw new RepresentationError(resolution, asset.id);
     }
     if (flags.has("sheet")) {
-      const rows = asset.poses.filter((pose) => !pose.key).map((pose) => ({ label: pose.id, scenes: scenesFor({ kind: "pose", pose: pose.id }, VIEWS, false, false) }));
+      const rows = asset.poses.filter((pose) => !pose.key).map((pose) => ({ label: pose.id, scenes: scenesFor({ kind: "pose", pose: pose.id }, every, false, false) }));
       await emit(`${asset.id}--sheet-${viewpoint}-${tag}`, sheet(rows));
       return written;
     }
@@ -193,7 +205,7 @@ ${USAGE}`);
     if (flags.has("views")) {
       const projection = flags.get("projection") as Projection | undefined;
       if (projection === undefined || !(PROJECTIONS as readonly string[]).includes(projection)) throw new Error(`--views needs --projection ${PROJECTIONS.join("|")}\n${USAGE}`);
-      const drawOptionsOf = (view: View) => { const { view: _view, viewpoint: _viewpoint, scale: _scale, representation: _representation, ...rest } = options(view, true, "elevation"); return rest; };
+      const drawOptionsOf = (view: View) => { const { view: _view, viewpoint: _viewpoint, scale: _scale, representation: _representation, ...rest } = options(view, true, "elevation"); return { ...rest, ...(styling === undefined ? {} : { styling }) }; };
       const source = selector.kind === "symbol" ? ({ kind: "symbol", symbol: selector.symbol, denominator } as const) : ({ kind: "scale", denominator } as const);
       const listed = flags.get("views")!;
       const names = listed === "true" ? [...PLANAR_NAMES] : listed.split(",");

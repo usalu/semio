@@ -74,6 +74,8 @@ impl OriginalConstructionAdmission{
  pub fn reset_step(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{self.validate(cx)?;if self.is_failed()||self.source.is_some()||self.child.is_some()||self.frame.phase()!=semio_framework_value_native_owned::native_decoding::NativeReceivingEffectPhase::Empty{return Err(ValueError::invariant("constructor still owns an unfinished attempt").into())}if !self.complete{return Ok(true)}if construction_metadata(cx,std::mem::size_of::<bool>(),1)?{self.complete=false;return Ok(true)}Ok(false)}
  fn release_authority(&mut self){if let Some(authority)=self.authority.take(){if let Err(authority)=authority.into_producer().map(drop){self.authority=Some(authority)}}}
  pub fn pending_recovery(&mut self)->Option<&mut semio_framework_value_native_owned::native_decoding::NativeReceivingEffect>{self.frame.pending_recovery()}
+ /// 🧵️ True while the constructor's native frame was interrupted before its source settled: the state a resumed construction re-enters through the recovery branch of [`admit_original_construction`].
+ pub fn frame_interrupted(&self)->bool{self.source.is_none()&&!self.complete&&!self.is_failed()&&self.frame.phase()!=semio_framework_value_native_owned::native_decoding::NativeReceivingEffectPhase::Empty}
  /// 🧭️ Whether this admission's in-flight construction belongs to the caller's actual Source.
  pub fn matches(&self,cx:&StepContext<'_>)->bool{self.binding.is_some_and(|binding|binding.matches(cx))}
  /// 🪞️ One owner close turn over the admission's settled control: the step carries exactly the control this turn retired, and completes once the admission is terminal.
@@ -183,13 +185,13 @@ pub fn original_decoder_teardown_quote(decoder:&super::OriginalJobDecodeOwner)->
  let step=RetainedCloneGrant{maximum_items:2,maximum_copy_bytes:state.copy_bytes.max(source),maximum_capacity_bytes:state.capacity_bytes,maximum_release_bytes:state.release_bytes,maximum_depth:state.depth.max(1)};
  super::original_return_refresh_turn_quote()?.beneath(step,1)
 }
-/// 📏️ Quotes the complete same-turn constructor, candidate, capture and Source result plan.
+/// 📏️ Quotes the complete same-turn constructor, candidate, capture and Source result plan. Every construction runs inside its own native frame, so the quote is never shallower than depth 1: a caller demand of depth 0 (a default or empty `RetirementDemand`) is quoted as the frame it needs, never as a quote no ceiling can fit.
 pub fn original_construction_reserve<O>(demand:OriginalConstructionDemand,work:u64)->Result<(OriginalConstructionDemand,u64),ValueError>{
  let source=super::OriginalNativeReceivingOutcome::<()>::placement();let capture=std::mem::size_of::<Option<Result<RetainedCloneProgress,super::OriginalReceivingPrimary>>>();
  let items=demand.items.checked_add(2).and_then(|n|n.checked_add(source.copied_items)).ok_or_else(||ValueError::invariant("construction item quote overflow"))?;
  let copy=demand.copy_bytes.checked_add(std::mem::size_of::<Option<O>>()).and_then(|n|n.checked_add(capture)).and_then(|n|n.checked_add(source.copied_bytes)).ok_or_else(||ValueError::invariant("construction copy quote overflow"))?;
  let work=work.checked_add(4).ok_or_else(||ValueError::invariant("construction work quote overflow"))?;
- Ok((OriginalConstructionDemand{items,copy_bytes:copy,..demand},work))
+ Ok((OriginalConstructionDemand{items,copy_bytes:copy,depth:demand.depth.max(1),..demand},work))
 }
 /// 🪙️ Quotes the smallest single-turn grant one construction of `demand` makes progress under: its same-turn reserve plus the control rows of the receiving scope that runs it (the Source outcome placement and two more). A turn whose grant is below it yields without spending, and a host whose largest grant is below it can never run the construction.
 pub fn original_construction_step_floor<O>(demand:OriginalConstructionDemand)->Result<RetainedCloneGrant,ValueError>{
@@ -219,7 +221,8 @@ pub fn admit_original_construction<O>(context:&mut StepContext<'_>,output:&mut O
  let candidate=std::mem::size_of::<Option<O>>();let capture=RetainedCloneProgress{copied_items:1,copied_bytes:std::mem::size_of_val(&admission.child),..Default::default()};let(complete,total_work)=original_construction_reserve::<O>(demand,work)?;
  let owed=if admission.authority.is_none(){OriginalConstructionDemand{items:complete.items.saturating_add(capture.copied_items),copy_bytes:complete.copy_bytes.saturating_add(capture.copied_bytes),..complete}}else{complete};
  let(ceiling,_)=context.original_turn_ceiling();let ceiling=if ceiling.maximum_depth==0{context.retained_grant()}else{ceiling};
- if work>0&&!owed.fits(ceiling){return Err(ValueError::new(ValueRefusalKind::OwnershipLimit,format!("original construction needs {} items, {} copy bytes, {} capacity bytes, {} release bytes at depth {} beyond what the turn ceiling can ever issue",owed.items,owed.copy_bytes,owed.capacity_bytes,owed.release_bytes,owed.depth)).with_retained_progress(RetainedCloneProgress::default()).into())}
+ if work>0&&(owed.items==0||owed.depth==0){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"original construction quote names no depth, so no grant can ever fund it: a step with nothing to construct must not admit a construction").into())}
+ if work>0&&!owed.fits(ceiling){return Err(ValueError::new(ValueRefusalKind::OwnershipLimit,format!("original construction of {} needs {} items, {} copy bytes, {} capacity bytes, {} release bytes at depth {} beyond what the turn ceiling can ever issue ({} items, {} copy bytes, {} capacity bytes, {} release bytes at depth {})",std::any::type_name::<O>(),owed.items,owed.copy_bytes,owed.capacity_bytes,owed.release_bytes,owed.depth,ceiling.maximum_items,ceiling.maximum_copy_bytes,ceiling.maximum_capacity_bytes,ceiling.maximum_release_bytes,ceiling.maximum_depth)).with_retained_progress(RetainedCloneProgress::default()).into())}
  if work==0||!owed.fits(context.retained_grant())||context.fuel_remaining()<total_work{return Ok(OriginalConstructionStatus::Pending)}
  // The resident authority keeps the capture reservation across retries until
  // this attempt is settled or closed. A new attempt pays for its own capture.

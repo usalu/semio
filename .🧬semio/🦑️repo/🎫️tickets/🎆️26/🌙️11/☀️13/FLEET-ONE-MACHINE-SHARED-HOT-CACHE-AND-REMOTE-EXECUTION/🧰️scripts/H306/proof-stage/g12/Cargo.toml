@@ -1,0 +1,29 @@
+[package]
+workspace = "../../../../../../../.."
+name = "semio-s-artifact-bim-model-kit"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Component crate of semio-s-artifact-bim-model: kit"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "🦀️.rs"
+test = false
+
+[dependencies]
+semio-s-artifact-bim-model-kit-core = { path = "../../🧱️core/📦️packages/🦀️rust" }
+semio-s-artifact-bim-model-utilities = { path = "../../../🪛️utilities/📦️packages/🦀️rust" }
+semio-s-artifact-bim-model-window-plan = { path = "../../../🎭️modes/✏️edit/🪟️windows/🗺️plan/📦️packages/🦀️rust" }
+semio-s-artifact-bim-model-window-world = { path = "../../../🎭️modes/✏️edit/🪟️windows/🧊️world/📦️packages/🦀️rust" }
+semio-s-artifact-bim-model-window-section = { path = "../../../🎭️modes/✏️edit/🪟️windows/📐️section/📦️packages/🦀️rust" }
+semio-s-artifact-bim-model-window-schedule = { path = "../../../🎭️modes/✏️edit/🪟️windows/🧮️schedule/📦️packages/🦀️rust" }
+semio-s-artifact-bim-model-window-sheet = { path = "../../../🎭️modes/✏️edit/🪟️windows/📄️sheet/📦️packages/🦀️rust" }
+
+[features]
+testkit = ["semio-s-artifact-bim-model-kit-core/testkit", "semio-s-artifact-bim-model-utilities/testkit", "semio-s-artifact-bim-model-window-plan/testkit", "semio-s-artifact-bim-model-window-world/testkit", "semio-s-artifact-bim-model-window-section/testkit", "semio-s-artifact-bim-model-window-schedule/testkit", "semio-s-artifact-bim-model-window-sheet/testkit"]

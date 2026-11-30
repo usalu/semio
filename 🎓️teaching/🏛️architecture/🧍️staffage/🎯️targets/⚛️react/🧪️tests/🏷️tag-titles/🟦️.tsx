@@ -16,7 +16,7 @@ import { ArchiveStore, memoryStorage } from "../../🔨️modules/💾️persist
 const tag = (id: string, en: string, de: string): Tag => ({ id, title: { en, de } });
 const walker: Asset = { ...(walkerDocument as unknown as Asset), tags: [tag("hi-vis", "hi-vis", "Warnkleidung"), tag("public-space", "public space", "öffentlicher Raum"), tag("commuter", "commuter", "Pendler")] };
 const catalog = new CatalogStore({ manifest: async () => { throw new Error("unused"); }, category: async () => null });
-const row = { entry: { id: walker.id, category: "humans", title: walker.title, heightM: 1.73, widthM: 0.37, powerW: 0, poses: [], clips: [], representations: { "500": "unavailable", "200": "authored", "100": "authored", "50": "authored" }, symbols: [], analytics: [], exports: ["svg"], distinction: walker.title, completion: "authored" }, status: "ready", asset: walker } as unknown as Row;
+const row = { entry: { id: walker.id, category: "humans", title: walker.title, heightM: 1.73, widthM: 0.37, powerW: 0, poses: [], clips: [], representations: { "500": "unavailable", "200": "authored", "100": "authored", "50": "authored" }, symbols: [], styles: ["realistic"], analytics: [], exports: ["svg"], distinction: walker.title, completion: "authored" }, status: "ready", asset: walker } as unknown as Row;
 
 function wrap(node: ReactElement, language: Language): ReactElement {
   return <ArchiveProvider language={language} t={translator(language)} catalog={catalog} store={new ArchiveStore(memoryStorage(), ["dark-line"])}>{node}</ArchiveProvider>;

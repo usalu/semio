@@ -1,0 +1,757 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "description": "EN: The request and result records of `repo fleet collect`: a signed request names closed classes of collection for one worker; the worker's own role runs its own collectors and answers with a signed result, both in the fleet store below `origins/<origin>/`. DE: Die Anfrage- und Ergebnis-Einträge von `repo fleet collect`: eine signierte Anfrage nennt geschlossene Klassen der Bereinigung für einen Worker; dessen eigene Rolle führt die eigenen Sammler aus und antwortet mit einem signierten Ergebnis, beide im Flottenspeicher unter `origins/<origin>/`.",
+ "definitions": {
+  "Policy": {
+   "const": {
+    "version": 1,
+    "classes": [
+     "unit-cache",
+     "content-store",
+     "ticket-output",
+     "overlays",
+     "leaked-images"
+    ],
+    "requestPrefix": "collect-request-",
+    "resultPrefix": "collect-result-",
+    "lastName": "collect-last.json",
+    "suffix": ".json",
+    "requestLabel": "fleet-collect-request",
+    "resultLabel": "fleet-collect-result",
+    "requestRole": "submit",
+    "resultRole": "worker",
+    "idLength": 12,
+    "expiryMilliseconds": 900000,
+    "maximumExpiryMilliseconds": 3600000,
+    "pollMilliseconds": 15000,
+    "stallMilliseconds": 300000,
+    "waitSeconds": 600,
+    "maximumWaitSeconds": 1800,
+    "waitPollMilliseconds": 2000,
+    "maximumRequestsPerTick": 4,
+    "maximumRecordBytes": 262144,
+    "keepResults": 8,
+    "keepRequestsMilliseconds": 86400000,
+    "transitions": {
+     "none": [
+      "picked-up",
+      "refused"
+     ],
+     "picked-up": [
+      "running",
+      "refused",
+      "cancelled"
+     ],
+     "running": [
+      "running",
+      "done",
+      "cancelled"
+     ],
+     "done": [],
+     "refused": [],
+     "cancelled": []
+    },
+    "maximumListed": 20,
+    "maximumKept": 12,
+    "maximumTargets": 32,
+    "targetBytes": 8589934592,
+    "overlayAgeMilliseconds": 21600000,
+    "leakedImages": {
+     "extensions": [
+      ".sparseimage",
+      ".sparsebundle",
+      ".dmg",
+      ".vhd",
+      ".vhdx",
+      ".img"
+     ],
+     "foreignAgeMilliseconds": 21600000,
+     "creatorGoneAgeMilliseconds": 600000,
+     "creatorSuffix": ".creator.json",
+     "entryBudget": 400000,
+     "maximumDepth": 14,
+     "skipNames": [
+      "node_modules",
+      ".git",
+      ".cache"
+     ],
+     "ticketsDirectory": [
+      ".🧬semio",
+      "🦑️repo",
+      "🎫️tickets"
+     ],
+     "declaredNames": [
+      "fixed.dmg"
+     ],
+     "declaredMarker": "image.json",
+     "scratchRoots": [
+      "{tmp}"
+     ],
+     "cacheDirectory": ".cache",
+     "declaredDirectories": [
+      "b"
+     ]
+    },
+    "maximumKeptItems": 200
+   }
+  },
+  "Messages": {
+   "const": {
+    "version": 1,
+    "id": "fleet-collect",
+    "languages": [
+     "en",
+     "de"
+    ],
+    "messages": {
+     "error.syntax": {
+      "en": "Usage: repo fleet collect [<worker>...|--all] [--what=<class>[,<class>]...] [--dry-run] [--no-wait] [--wait=<seconds>] [--json] | repo fleet collect status <id>",
+      "de": "Aufruf: repo fleet collect [<Worker>...|--all] [--what=<Klasse>[,<Klasse>]...] [--dry-run] [--no-wait] [--wait=<Sekunden>] [--json] | repo fleet collect status <Id>"
+     },
+     "error.target": {
+      "en": "Name at least one worker or pass --all.",
+      "de": "Nenne mindestens einen Worker oder übergib --all."
+     },
+     "error.class": {
+      "en": "{class} is not a class of collection; the closed set is {list}.",
+      "de": "{class} ist keine Klasse der Bereinigung; die geschlossene Menge ist {list}."
+     },
+     "error.wait": {
+      "en": "--wait must be a whole number of seconds from 1 to {maximum}.",
+      "de": "--wait muss eine ganze Zahl von Sekunden von 1 bis {maximum} sein."
+     },
+     "error.store": {
+      "en": "This machine has no fleet store; the request cannot travel.",
+      "de": "Diese Maschine hat keinen Flottenspeicher; die Anfrage kann nicht reisen."
+     },
+     "error.identity": {
+      "en": "This machine has no fleet identity to sign the request with.",
+      "de": "Diese Maschine hat keine Flottenidentität, um die Anfrage zu signieren."
+     },
+     "error.no-workers": {
+      "en": "No worker published a ready record; nothing to ask.",
+      "de": "Kein Worker hat einen Bereitschaftseintrag veröffentlicht; nichts anzufragen."
+     },
+     "error.unknown-worker": {
+      "en": "{target} is not a worker of this fleet store.",
+      "de": "{target} ist kein Worker dieses Flottenspeichers."
+     },
+     "error.unknown-id": {
+      "en": "No request {id} of this machine is known.",
+      "de": "Eine Anfrage {id} dieser Maschine ist nicht bekannt."
+     },
+     "line.requested": {
+      "en": "Asked {target} to collect {classes}{dry} (request {id}, valid for {minutes} min).",
+      "de": "{target} gebeten, {classes} zu bereinigen{dry} (Anfrage {id}, gültig {minutes} Min.)."
+     },
+     "line.dry": {
+      "en": ", dry run",
+      "de": ", Probelauf"
+     },
+     "line.no-wait": {
+      "en": "Request {id} for {target} is written; read it with: repo fleet collect status {id}",
+      "de": "Anfrage {id} für {target} ist geschrieben; lies sie mit: repo fleet collect status {id}"
+     },
+     "line.state": {
+      "en": "{target}: {state}{detail}",
+      "de": "{target}: {state}{detail}"
+     },
+     "line.running": {
+      "en": " ({done}/{total}, now {current})",
+      "de": " ({done}/{total}, jetzt {current})"
+     },
+     "line.class": {
+      "en": "{target}: {class} {outcome}, {bytes}",
+      "de": "{target}: {class} {outcome}, {bytes}"
+     },
+     "line.refusal": {
+      "en": "{target}: refused, {reason}",
+      "de": "{target}: abgelehnt, {reason}"
+     },
+     "line.done": {
+      "en": "{target}: {outcome} in {seconds} s, {bytes} in total",
+      "de": "{target}: {outcome} in {seconds} s, insgesamt {bytes}"
+     },
+     "line.timeout": {
+      "en": "Stopped waiting after {seconds} s; the requests {ids} stay with their workers, read them with: repo fleet collect status <id>",
+      "de": "Das Warten endete nach {seconds} s; die Anfragen {ids} bleiben bei ihren Workern, lies sie mit: repo fleet collect status <Id>"
+     },
+     "line.cancelled": {
+      "en": "Cancelled; withdrew {count} request(s) that no worker had finished.",
+      "de": "Abgebrochen; {count} Anfrage(n) zurückgezogen, die kein Worker beendet hatte."
+     },
+     "line.status": {
+      "en": "{id} for {target}, asked by {requester}: {state}",
+      "de": "{id} für {target}, angefragt von {requester}: {state}"
+     },
+     "line.kept": {
+      "en": "{target}: kept {count} ({reason}), {bytes}",
+      "de": "{target}: behalten {count} ({reason}), {bytes}"
+     },
+     "state.requested": {
+      "en": "requested",
+      "de": "angefragt"
+     },
+     "state.picked-up": {
+      "en": "picked up",
+      "de": "übernommen"
+     },
+     "state.running": {
+      "en": "running",
+      "de": "läuft"
+     },
+     "state.done": {
+      "en": "done",
+      "de": "erledigt"
+     },
+     "state.refused": {
+      "en": "refused",
+      "de": "abgelehnt"
+     },
+     "state.expired": {
+      "en": "expired",
+      "de": "verfallen"
+     },
+     "state.cancelled": {
+      "en": "cancelled",
+      "de": "abgebrochen"
+     },
+     "outcome.done": {
+      "en": "freed",
+      "de": "freigegeben"
+     },
+     "outcome.dry-run": {
+      "en": "would free",
+      "de": "würde freigeben"
+     },
+     "outcome.refused": {
+      "en": "refused",
+      "de": "abgelehnt"
+     },
+     "outcome.failed": {
+      "en": "failed",
+      "de": "fehlgeschlagen"
+     },
+     "outcome.cancelled": {
+      "en": "cancelled",
+      "de": "abgebrochen"
+     },
+     "refusal.unknown-class": {
+      "en": "{class} is not a class this worker collects; the closed set is {list}.",
+      "de": "{class} ist keine Klasse, die dieser Worker bereinigt; die geschlossene Menge ist {list}."
+     },
+     "refusal.bad-signature": {
+      "en": "the signature of {requester} does not verify against the key the fleet store registers for it.",
+      "de": "die Signatur von {requester} stimmt nicht mit dem Schlüssel überein, den der Flottenspeicher dafür registriert."
+     },
+     "refusal.bad-record": {
+      "en": "the request is not a closed request record.",
+      "de": "die Anfrage ist kein geschlossener Anfrage-Eintrag."
+     },
+     "refusal.busy": {
+      "en": "this worker already runs a collection ({detail}); ask again later.",
+      "de": "dieser Worker führt schon eine Bereinigung aus ({detail}); frage später erneut."
+     },
+     "refusal.not-available": {
+      "en": "{class} is not available on {platform}.",
+      "de": "{class} ist auf {platform} nicht verfügbar."
+     },
+     "refusal.failed": {
+      "en": "{class} failed: {message}",
+      "de": "{class} schlug fehl: {message}"
+     },
+     "reason.outside-roots": {
+      "en": "outside the declared roots",
+      "de": "außerhalb der deklarierten Wurzeln"
+     },
+     "reason.declared-cache-image": {
+      "en": "a declared cache image",
+      "de": "ein deklariertes Cache-Image"
+     },
+     "reason.attach-unknown": {
+      "en": "the attach table cannot be read",
+      "de": "die Tabelle der angehängten Images ist nicht lesbar"
+     },
+     "reason.handles-unknown": {
+      "en": "open handles cannot be read",
+      "de": "offene Handles sind nicht lesbar"
+     },
+     "reason.open-handle": {
+      "en": "a process holds it open",
+      "de": "ein Prozess hält es offen"
+     },
+     "reason.creator-alive": {
+      "en": "its creating process is alive",
+      "de": "der erzeugende Prozess lebt"
+     },
+     "reason.young": {
+      "en": "younger than its age limit",
+      "de": "jünger als seine Altersgrenze"
+     },
+     "reason.creator-gone": {
+      "en": "its creating process is gone",
+      "de": "der erzeugende Prozess ist beendet"
+     },
+     "reason.remove-failed": {
+      "en": "it could not be removed",
+      "de": "es konnte nicht entfernt werden"
+     },
+     "reason.foreign-aged": {
+      "en": "unchanged for longer than the age limit",
+      "de": "länger unverändert als die Altersgrenze"
+     },
+     "item.remove": {
+      "en": "Removed {path}: {bytes} ({reason}).",
+      "de": "{path} entfernt: {bytes} ({reason})."
+     },
+     "item.would-remove": {
+      "en": "Would remove {path}: {bytes} ({reason}).",
+      "de": "Würde {path} entfernen: {bytes} ({reason})."
+     },
+     "item.failed": {
+      "en": "Could not remove {path}: {message}",
+      "de": "{path} konnte nicht entfernt werden: {message}"
+     },
+     "item.scan-partial": {
+      "en": "The scan of {root} stopped after {entries} entries; later images wait for the next request.",
+      "de": "Die Suche in {root} endete nach {entries} Einträgen; spätere Images warten auf die nächste Anfrage."
+     },
+     "overlay.kept": {
+      "en": "younger than {hours} h",
+      "de": "jünger als {hours} Std."
+     },
+     "worker.picked": {
+      "en": "Fleet collection {id} from {requester}: {classes}{dry}.",
+      "de": "Flotten-Bereinigung {id} von {requester}: {classes}{dry}."
+     },
+     "worker.finished": {
+      "en": "Fleet collection {id}: {state}, {bytes}.",
+      "de": "Flotten-Bereinigung {id}: {state}, {bytes}."
+     },
+     "reason.attached-creator-gone": {
+      "en": "attached, its creating process is gone and nothing else holds it",
+      "de": "angehängt, der erzeugende Prozess ist beendet und nichts sonst hält es"
+     },
+     "reason.attached-foreign-aged": {
+      "en": "attached, unchanged for longer than the age limit and nothing else holds it",
+      "de": "angehängt, länger unverändert als die Altersgrenze und nichts sonst hält es"
+     },
+     "reason.detach-failed": {
+      "en": "it is attached and could not be detached",
+      "de": "es ist angehängt und ließ sich nicht abhängen"
+     },
+     "reason.open-ticket": {
+      "en": "its ticket is open and the folder is not big and long idle",
+      "de": "das Ticket ist offen und der Ordner ist nicht groß und lange ungenutzt"
+     },
+     "reason.unknown-ticket": {
+      "en": "its ticket has no readable manifest",
+      "de": "das Ticket hat kein lesbares Manifest"
+     },
+     "reason.held": {
+      "en": "a live process works on it",
+      "de": "ein laufender Prozess arbeitet daran"
+     },
+     "reason.holders-unknown": {
+      "en": "the live processes could not be determined",
+      "de": "die laufenden Prozesse ließen sich nicht bestimmen"
+     },
+     "reason.recent": {
+      "en": "something was written there too recently",
+      "de": "dort wurde zu kürzlich geschrieben"
+     },
+     "reason.age": {
+      "en": "idle for at least the idle limit",
+      "de": "mindestens so lange ruhend wie die Ruhegrenze"
+     },
+     "reason.big": {
+      "en": "big and idle for the shorter limit of big folders",
+      "de": "groß und ruhend seit der kürzeren Grenze für große Ordner"
+     },
+     "reason.pressure": {
+      "en": "the volume is short of space and the folder is idle for the pressure limit",
+      "de": "das Volume ist knapp und der Ordner ruht seit der Knappheitsgrenze"
+     },
+     "reason.open-pressure": {
+      "en": "its ticket is open, the folder is big, long idle and held by no process",
+      "de": "das Ticket ist offen, der Ordner ist groß, lange ungenutzt und von keinem Prozess belegt"
+     },
+     "reason.aged": {
+      "en": "older than the overlay age limit",
+      "de": "älter als die Altersgrenze für Overlays"
+     },
+     "reason.absent": {
+      "en": "already gone",
+      "de": "schon verschwunden"
+     },
+     "reason.name": {
+      "en": "its name is not a clean name",
+      "de": "sein Name ist kein Aufräum-Name"
+     },
+     "reason.protected": {
+      "en": "it holds the checkout or the store",
+      "de": "es enthält den Checkout oder den Speicher"
+     },
+     "item.kept": {
+      "en": "Kept {path}: {bytes} ({reason}).",
+      "de": "{path} behalten: {bytes} ({reason})."
+     },
+     "item.kept-more": {
+      "en": "{count} more kept items are not listed; the counts above are complete.",
+      "de": "{count} weitere behaltene Einträge sind nicht aufgelistet; die Zahlen oben sind vollständig."
+     },
+     "item.scan-roots": {
+      "en": "Looked for images in {count} folders: {roots}.",
+      "de": "Nach Images gesucht in {count} Ordnern: {roots}."
+     },
+     "item.detach": {
+      "en": "Detached {path} ({devices}).",
+      "de": "{path} abgehängt ({devices})."
+     }
+    }
+   }
+  },
+  "Id": {
+   "type": "string",
+   "pattern": "^[a-z0-9]{12}$"
+  },
+  "Origin": {
+   "type": "string",
+   "pattern": "^[a-z][a-z0-9-]{0,63}$"
+  },
+  "Refusal": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "code",
+    "en",
+    "de"
+   ],
+   "properties": {
+    "code": {
+     "type": "string",
+     "pattern": "^[a-z][a-z-]{0,39}$"
+    },
+    "en": {
+     "type": "string",
+     "maxLength": 600
+    },
+    "de": {
+     "type": "string",
+     "maxLength": 600
+    }
+   }
+  },
+  "Request": {
+   "description": "EN: One request to one worker: which closed classes of collection it runs, never a command or a path. DE: Eine Anfrage an einen Worker: welche geschlossenen Klassen der Bereinigung er ausführt, nie ein Befehl oder ein Pfad.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "version",
+    "kind",
+    "id",
+    "requester",
+    "target",
+    "classes",
+    "dryRun",
+    "createdAtMs",
+    "expiresAtMs"
+   ],
+   "properties": {
+    "version": {
+     "const": 1
+    },
+    "kind": {
+     "const": "collect-request"
+    },
+    "id": {
+     "$ref": "#/definitions/Id"
+    },
+    "requester": {
+     "$ref": "#/definitions/Origin"
+    },
+    "target": {
+     "$ref": "#/definitions/Origin"
+    },
+    "classes": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 8,
+     "uniqueItems": true,
+     "items": {
+      "type": "string",
+      "pattern": "^[a-z][a-z-]{0,31}$"
+     }
+    },
+    "dryRun": {
+     "type": "boolean"
+    },
+    "createdAtMs": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "expiresAtMs": {
+     "type": "integer",
+     "minimum": 0
+    }
+   }
+  },
+  "Envelope": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "request",
+    "signature"
+   ],
+   "properties": {
+    "request": {
+     "$ref": "#/definitions/Request"
+    },
+    "signature": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 200
+    }
+   }
+  },
+  "ClassRow": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "class",
+    "state",
+    "bytes",
+    "kept",
+    "items"
+   ],
+   "properties": {
+    "class": {
+     "type": "string",
+     "pattern": "^[a-z][a-z-]{0,31}$"
+    },
+    "state": {
+     "enum": [
+      "done",
+      "dry-run",
+      "refused",
+      "failed",
+      "cancelled"
+     ]
+    },
+    "bytes": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "kept": {
+     "type": "array",
+     "maxItems": 12,
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "reason",
+       "count",
+       "bytes"
+      ],
+      "properties": {
+       "reason": {
+        "type": "string",
+        "maxLength": 60
+       },
+       "count": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "bytes": {
+        "type": "integer",
+        "minimum": 0
+       }
+      }
+     }
+    },
+    "items": {
+     "type": "array",
+     "maxItems": 20,
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "path",
+       "bytes",
+       "reason"
+      ],
+      "properties": {
+       "path": {
+        "type": "string",
+        "maxLength": 300
+       },
+       "bytes": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "reason": {
+        "type": "string",
+        "maxLength": 60
+       }
+      }
+     }
+    },
+    "refusal": {
+     "$ref": "#/definitions/Refusal"
+    },
+    "keptItems": {
+     "type": "array",
+     "maxItems": 200,
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "path",
+       "bytes",
+       "reason"
+      ],
+      "properties": {
+       "path": {
+        "type": "string",
+        "maxLength": 300
+       },
+       "bytes": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "reason": {
+        "type": "string",
+        "maxLength": 60
+       }
+      }
+     }
+    }
+   }
+  },
+  "Result": {
+   "description": "EN: What a worker answers: its state, the classes it ran with the bytes each freed, what it kept and why, how long it took, a typed refusal if it did not run. DE: Was ein Worker antwortet: seinen Zustand, die gelaufenen Klassen mit den je freigegebenen Bytes, was er behielt und warum, die Dauer, eine typisierte Ablehnung, wenn er nicht lief.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "version",
+    "kind",
+    "id",
+    "requester",
+    "origin",
+    "state",
+    "dryRun",
+    "startedAtMs",
+    "updatedAtMs",
+    "progress",
+    "classes"
+   ],
+   "properties": {
+    "version": {
+     "const": 1
+    },
+    "kind": {
+     "const": "collect-result"
+    },
+    "id": {
+     "$ref": "#/definitions/Id"
+    },
+    "requester": {
+     "$ref": "#/definitions/Origin"
+    },
+    "origin": {
+     "$ref": "#/definitions/Origin"
+    },
+    "state": {
+     "enum": [
+      "picked-up",
+      "running",
+      "done",
+      "refused",
+      "cancelled"
+     ]
+    },
+    "dryRun": {
+     "type": "boolean"
+    },
+    "startedAtMs": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "updatedAtMs": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "finishedAtMs": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "durationMs": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "bytes": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "progress": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "done",
+      "total",
+      "current"
+     ],
+     "properties": {
+      "done": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "total": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "current": {
+       "anyOf": [
+        {
+         "type": "null"
+        },
+        {
+         "type": "string",
+         "maxLength": 32
+        }
+       ]
+      }
+     }
+    },
+    "classes": {
+     "type": "array",
+     "maxItems": 8,
+     "items": {
+      "$ref": "#/definitions/ClassRow"
+     }
+    },
+    "refusal": {
+     "$ref": "#/definitions/Refusal"
+    }
+   }
+  },
+  "ResultEnvelope": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "result",
+    "signature"
+   ],
+   "properties": {
+    "result": {
+     "$ref": "#/definitions/Result"
+    },
+    "signature": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 200
+    }
+   }
+  }
+ }
+}

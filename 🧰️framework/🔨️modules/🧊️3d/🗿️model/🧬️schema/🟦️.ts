@@ -29,8 +29,10 @@ export type Joint = { readonly type: "fixed" | "revolute" | "prismatic" | "spher
 export type Node = { readonly id: Slug; readonly parent: Slug | null; readonly translation: Vec3; readonly rotation: Vec4; readonly scale: Vec3; readonly joint?: Joint; readonly mesh?: Slug; readonly skin?: Slug; readonly tags?: readonly Slug[] };
 /** ♻️ The k-th copy applies the step k times. */
 export type Repeat = { readonly count: number; readonly translation?: Vec3; readonly rotationAxis?: Vec3; readonly rotationRad?: number; readonly origin?: Vec3 };
+/** 🫧️ The outline shell of a solid: a back-facing copy in `material`, every vertex pushed `offsetM` metres along its vertex normal, wound inward, on the same node or joints (portable glTF and FBX core: a second primitive, culled by the normal back-face rule, in an unlit material). */
+export type Shell = { readonly material: Slug; readonly offsetM: number };
 /** 🧩️ The properties every solid shares. */
-type SolidBase = { readonly id: Slug; readonly node: Slug; readonly material: Slug; readonly tags?: readonly Slug[]; readonly transform?: TransformPatch; readonly repeat?: Repeat; readonly weights?: readonly { readonly node: Slug; readonly weight: number }[] };
+type SolidBase = { readonly id: Slug; readonly node: Slug; readonly material: Slug; readonly shell?: Shell; readonly tags?: readonly Slug[]; readonly transform?: TransformPatch; readonly repeat?: Repeat; readonly weights?: readonly { readonly node: Slug; readonly weight: number }[] };
 /** 📦️ A centred box with optionally rounded edges. */
 export type BoxSolid = SolidBase & { readonly kind: "box"; readonly size: Vec3; readonly cornerRadius?: number };
 /** 🥚️ A centred ellipsoid. */
@@ -53,7 +55,7 @@ export type Solid = BoxSolid | EllipsoidSolid | CapsuleSolid | RevolveSolid | Ex
 /** 🧬️ Provenance range: the solid `id` and the index range `[first, first + count)` of the primitive it produced. */
 export type PrimitiveSolid = { readonly id: Slug; readonly first: number; readonly count: number };
 /** 🔺️ Triangle or line geometry; `joints`/`weights` carry four influences per vertex (skin joint index), `colors` are rgba; `solids` (optional) says which solid produced which contiguous index range, in solid order, covering all indices. */
-export type Primitive = { readonly mode: "triangles" | "lines"; readonly material: Slug; readonly positions: readonly number[]; readonly normals?: readonly number[]; readonly colors?: readonly number[]; readonly joints?: readonly number[]; readonly weights?: readonly number[]; readonly indices: readonly number[]; readonly solids?: readonly PrimitiveSolid[] };
+export type Primitive = { readonly mode: "triangles" | "lines"; readonly material: Slug; readonly positions: readonly number[]; readonly normals?: readonly number[]; readonly colors?: readonly number[]; readonly joints?: readonly number[]; readonly weights?: readonly number[]; readonly indices: readonly number[]; readonly solids?: readonly PrimitiveSolid[]; readonly shell?: boolean };
 /** 🕸️ A set of primitives. */
 export type Mesh = { readonly id: Slug; readonly primitives: readonly Primitive[] };
 /** 🩻️ Joint nodes and their inverse bind matrices. */

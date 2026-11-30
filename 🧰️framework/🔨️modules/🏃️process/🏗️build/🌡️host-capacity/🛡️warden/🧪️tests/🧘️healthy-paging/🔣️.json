@@ -341,7 +341,7 @@
    }
   },
   {
-   "name": "the same thrash for 6 s is not yet sustained: guard, nothing cancelled, a 256 MB unit still passes with 2200 MB available",
+   "name": "the same thrash for 6 s is not yet sustained: guard (by the headroom: 2200 MB available plus the bounded swap room is below its line), nothing cancelled, a 256 MB unit still passes with 2200 MB available",
    "host": {
     "totalMegabytes": 16384,
     "availableMegabytes": 2200,
@@ -391,13 +391,13 @@
    ],
    "expect": {
     "level": "guard",
-    "trigger": "pressure",
+    "trigger": "headroom",
     "cancel": false,
     "admitted": true
    }
   },
   {
-   "name": "the kernel at critical is danger whatever the available memory: every admission is held and the units are paused (cancelled only on a severe shortage)",
+   "name": "the kernel at critical is danger whatever the available memory: every admission is held and the consumers are ended, never only paused",
    "host": {
     "totalMegabytes": 16384,
     "availableMegabytes": 6000,
@@ -443,7 +443,7 @@
    "expect": {
     "level": "danger",
     "trigger": "pressure",
-    "cancel": false,
+    "cancel": true,
     "admitted": false
    }
   },

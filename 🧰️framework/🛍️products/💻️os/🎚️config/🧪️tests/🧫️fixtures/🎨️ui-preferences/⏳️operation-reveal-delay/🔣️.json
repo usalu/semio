@@ -1,0 +1,83 @@
+{
+  "note": "The operation reveal delay preference: the bounds its schema declares (`🧬️schema/🎨️ui-preferences/🔣️.json` properties.operationRevealDelay), how a stored value resolves to the delay the shell applies, and which values the mutation admits. Read by the TypeScript twin law and the Rust leaf law; reduced motion never enters.",
+  "bounds": {
+    "default": 400,
+    "minimum": 0,
+    "maximum": 2000,
+    "step": 50
+  },
+  "resolution": [
+    {
+      "id": "nothing stored selects the schema default",
+      "stored": null,
+      "delay": 400
+    },
+    {
+      "id": "zero reveals at once",
+      "stored": 0,
+      "delay": 0
+    },
+    {
+      "id": "a stored step is kept",
+      "stored": 300,
+      "delay": 300
+    },
+    {
+      "id": "the upper bound is kept",
+      "stored": 2000,
+      "delay": 2000
+    },
+    {
+      "id": "an off-step value snaps to its step",
+      "stored": 120,
+      "delay": 100
+    },
+    {
+      "id": "a value above the range is held at the maximum",
+      "stored": 99999,
+      "delay": 2000
+    },
+    {
+      "id": "a negative value is held at the minimum",
+      "stored": -50,
+      "delay": 0
+    }
+  ],
+  "mutations": [
+    {
+      "id": "unset",
+      "operationRevealDelay": null,
+      "admitted": true
+    },
+    {
+      "id": "zero",
+      "operationRevealDelay": 0,
+      "admitted": true
+    },
+    {
+      "id": "a step",
+      "operationRevealDelay": 300,
+      "admitted": true
+    },
+    {
+      "id": "the maximum",
+      "operationRevealDelay": 2000,
+      "admitted": true
+    },
+    {
+      "id": "above the maximum",
+      "operationRevealDelay": 2050,
+      "admitted": false
+    },
+    {
+      "id": "off the step",
+      "operationRevealDelay": 120,
+      "admitted": false
+    }
+  ],
+  "reducedMotion": {
+    "stored": 300,
+    "prefersReducedMotion": true,
+    "delay": 300
+  }
+}

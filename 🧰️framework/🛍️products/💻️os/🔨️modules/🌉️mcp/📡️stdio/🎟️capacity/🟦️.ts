@@ -1,0 +1,27 @@
+import {BUILD_HOST_CAPACITY_POLICY_V1} from "../../../../../🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🎛️control/🟦️.ts";
+import {hostCapacityDirectoryV1,hostProfileV1,newHostCapacityIdV1,sizeHostRequestV1,withHostCapacityV1,type HostCapacityHandleV1,type HostCapacityOptionsV1} from "../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🟦️.ts";
+
+/** 🎟️ The gate a launcher build is admitted through; a port so tests replace the host. */
+export type McpBuildGateV1=(options:HostCapacityOptionsV1,body:(handle:HostCapacityHandleV1)=>Promise<unknown>)=>Promise<unknown>;
+
+let queue:Promise<unknown>=Promise.resolve();
+
+/** 🎟️ Runs one build of the long-lived MCP launcher under a retained capacity grant of the `command` operation, queued like foreground `repo run` work: the launcher process holds the grant while the build runs and its environment carries it, so the host warden finds every child of the build admitted (and suspends or queues it) instead of cancelling it as unadmitted. Builds of one launcher run one at a time; the wait is cancelled with `signal` and reports through `progress`.
+ * @see ../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🟦️.ts (`unadmittedWardenRootsV1`) */
+export function withMcpBuildCapacityV1<T>(label:string,signal:AbortSignal,progress:(line:string)=>void,body:()=>Promise<T>,ports:Readonly<{gate?:McpBuildGateV1;environment?:NodeJS.ProcessEnv;directory?:string}>={}):Promise<T>{
+ const run=async():Promise<T>=>{
+  signal.throwIfAborted();
+  const environment=ports.environment??process.env,policy=BUILD_HOST_CAPACITY_POLICY_V1,sized=sizeHostRequestV1(policy,{id:newHostCapacityIdV1(),operation:"command",host:hostProfileV1(environment),environment});
+  if(sized===undefined)return body();
+  const request={...sized,retainReservation:true,label:label.slice(0,120)},gate=ports.gate??(withHostCapacityV1 as McpBuildGateV1);
+  const control={signal,remainingMilliseconds:()=>null,publish:()=>undefined,yieldContinuation:()=>new Promise<void>(done=>setImmediate(done))};
+  return await gate({directory:ports.directory??hostCapacityDirectoryV1(environment),policy,request,control,environment,write:progress},async handle=>{
+   const previous=new Map(Object.keys(handle.environment).map(key=>[key,environment[key]] as const));
+   Object.assign(environment,handle.environment);
+   try{return await body();}finally{for(const [key,value] of previous){if(value===undefined)delete environment[key];else environment[key]=value;}}
+  }) as T;
+ };
+ const next=queue.then(run,run);
+ queue=next.catch(()=>undefined);
+ return next;
+}

@@ -384,7 +384,8 @@ fn operation_controls_are_offered_in_the_window_that_started_the_operation() {
 /// 💾️ LAW (2026-11-29): Export Document, Import Document, Save File and Open File are the shell-performed `transfer` commands of the footer Command panel, Save and Open paired with the editor's natural JSON codec, and never window or app actions: the shell performs them only for a declared command address, so an action-shaped declaration reaches the program as "not a sourcing curation command" and downloads nothing.
 #[semio_framework_async_macros::async_test]
 async fn the_document_and_file_transfers_are_footer_transfer_commands_and_no_window_actions() {
-    let definition = create_sourcing_curation_app();
+    let mut definition = create_sourcing_curation_app();
+    semio_plugin::plugin_app_close_prelude::semio_plugin_decl_app::mount_natural_file_commands(&mut definition, <SourcingCurationApp as ArtifactEditor>::natural_file_codec().expect("the curation declares its natural JSON codec"));
     let actions: Vec<&str> = definition.actions.iter().chain(definition.window_kinds.iter().flat_map(|window| window.actions.iter())).map(|action| action.id.as_str()).collect();
     for (id, english, german, codec) in [
         (semio_framework::EXPORT_ARTIFACT_DOCUMENT_ACTION_ID, "Export Document", "Dokument exportieren", false),

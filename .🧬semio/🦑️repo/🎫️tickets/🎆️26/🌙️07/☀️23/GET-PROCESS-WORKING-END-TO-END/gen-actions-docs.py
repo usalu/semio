@@ -4,9 +4,9 @@ J=lambda v: json.dumps(v)
 OPEN="(async()=>{const e=document.querySelector('[role=combobox][aria-label=Example]');const r=e.getBoundingClientRect();return JSON.stringify([r.x+r.width/2,r.y+r.height/2])})()"
 def OPT(n): return "(async()=>{const e=await window.__h.until(()=>[...document.querySelectorAll('[role=option]')].find(e=>e.innerText.trim()===%s),8000,'option %s');const r=e.getBoundingClientRect();return JSON.stringify([r.x+r.width/2,r.y+r.height/2])})()"%(J(n),n)
 LABEL="document.querySelector('[role=combobox][aria-label=Example]').innerText.trim()"
-DOC="window.__doc=async()=>{const h=window.__h;if(!h.find('Add Step…'))await h.actions();const s=h.steps();await h.panel('Artifact');return {steps:s,rows:h.labels(),picker:"+LABEL+"}};"
+DOC="window.__doc=async()=>{const h=window.__h;await h.actions();const s=h.steps();await h.panel('Artifact');return {steps:s,rows:h.labels(),picker:"+LABEL+"}};"
 def doc_until(pred, what, ms=420000): return "(async()=>{try{const d=await window.__doc();return String(!/Loading document/.test(document.body.innerText)&&(%s))}catch(e){return 'false'}})()"%pred
-def settle(pred, what): return "let d;const t0=Date.now();while(Date.now()-t0<400000){try{d=await window.__doc();if(!/Loading document/.test(document.body.innerText)&&(%s))break}catch(e){}await h.wait(1000)}h.ok(d&&(%s),'timeout waiting for %s: '+h.json(d));"%(pred,pred,what)
+def settle(pred, what): return "let d;const t0=Date.now();while(Date.now()-t0<100000){try{d=await window.__doc();if(!/Loading document/.test(document.body.innerText)&&(%s))break}catch(e){}await h.wait(1000)}h.ok(d&&(%s),'timeout waiting for %s: '+h.json(d));"%(pred,pred,what)
 STOCK={"Cylinder":0.2827,"Sphere":0.5236,"Box":1.0}
 step("D0 demo document loaded: Timber Beam stock with 4 steps","await h.actions();await h.stepsNow(s=>s.n===4,150000,'demo steps');"+DOC+"await h.panel('Artifact');await h.until(()=>h.find('Cut Lap Joint'),30000,'rows');const d=await window.__doc();h.ok(d.rows.includes('Timber Beam')&&Math.abs(d.steps.vol-0.174)<1e-3,'demo '+h.json(d));return h.json(d)",timeoutMs=170000,capture=True,minCanvasPixels=200)
 for kind,vol in STOCK.items():

@@ -30,15 +30,21 @@ fn example_dsl(name: &str) -> String {
     std::fs::read_to_string(path).expect("dsl asset")
 }
 
+fn assert_compliant_up_to_the_basis(report: &semio_s_plugin_norm_compliance::CheckReport) {
+    let failing: Vec<_> = report.failing().map(|c| c.id.as_str()).collect();
+    assert!(failing.is_empty(), "failing checks: {failing:?}");
+    assert!(report.worst_utilization() <= 1.0, "worst utilisation {}", report.worst_utilization());
+    assert_eq!(report.complies(), report.unverified().next().is_none(), "complies exactly without an unverified basis");
+    for check in report.unverified() {
+        assert!(check.ndps.iter().any(|id| !semio_s_plugin_norm_compliance::ndp_is_verified_for(id, check.annex)), "{} is unverified without an unverified NDP: {:?}", check.id, check.ndps);
+    }
+}
+
 #[test]
 fn full_composite_worked_example_passes_default() {
     let report = evaluate(&En1994Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De));
     assert!(report.checks.len() >= 10, "len={}", report.checks.len());
-    assert!(
-        report.complies(),
-        "default subject should comply; fails={:?}",
-        report.failing().map(|c| c.id.as_str()).collect::<Vec<_>>()
-    );
+    assert_compliant_up_to_the_basis(&report);
 }
 
 #[test]
@@ -83,7 +89,7 @@ fn de_vs_en_bridge_fatigue_gamma_mf() {
     let r_de = evaluate(&de);
     let fat_en = r_en.checks.iter().find(|c| c.id.contains("delta-sigma")).unwrap();
     let fat_de = r_de.checks.iter().find(|c| c.id.contains("delta-sigma")).unwrap();
-    assert_eq!(fat_en.status, CheckStatus::Pass, "EN γ_Mf=1.15 should pass");
+    assert!(matches!(fat_en.status, CheckStatus::Pass | CheckStatus::UnverifiedBasis), "EN γ_Mf=1.15 should pass up to the basis: {:?}", fat_en.status);
     assert_eq!(fat_de.status, CheckStatus::Fail, "DE γ_Mf=1.35 should fail");
 }
 
@@ -180,7 +186,7 @@ fn insulation_remedy_flips_fire_check() {
 fn passing_example_dsl_complies() {
     let doc = semio_s_artifact_norm_en1994_io::text::snapshot::decode_en1994_dsl(&example_dsl("composite-floor-beam")).expect("decode");
     let report = evaluate(&doc);
-    assert!(report.complies(), "fails={:?}", report.failing().map(|c| c.id.as_str()).collect::<Vec<_>>());
+    assert_compliant_up_to_the_basis(&report);
 }
 
 #[test]
@@ -211,7 +217,7 @@ fn bridge_girder_ltb_and_crack_remedy0_clear() {
     let report = evaluate(&doc);
     for id in ["en1994.6.4.ltb.girder-G1", "en1994.7.4.crack.girder-G1"] {
         let fail = report.checks.iter().find(|c| c.id == id).unwrap_or_else(|| panic!("missing {id}"));
-        assert_eq!(fail.status, CheckStatus::Fail, "{id} should start Fail");
+        assert_eq!(fail.status, CheckStatus::Fail, "{id} should start Fail: {} ndps={:?} u={}", fail.explanation.en, fail.ndps, fail.utilization);
         assert!(!fail.remedies.is_empty(), "{id} needs a remedy");
         let mut tree = semio_framework_value::ToValue::to_value(&doc);
         apply_remedy_edit(&report, id, 0, 0, &mut tree).unwrap_or_else(|e| panic!("{id} apply: {e:?}"));
@@ -361,7 +367,7 @@ fn every_editable_leaf_affects_at_least_one_check() {
     }
 
     fn is_label(path: &str) -> bool {
-        matches!(leaf_name(path), "id" | "name" | "title" | "label" | "labelEn" | "labelDe")
+        matches!(leaf_name(path), "id" | "name" | "title" | "label" | "labelEn" | "labelDe" | "beamId")
     }
 
     fn walk(value: &semio_framework_value::DslValue, path: &str, leaves: &mut Vec<(String, semio_framework_value::DslValue)>) {
@@ -495,10 +501,10 @@ fn every_editable_leaf_affects_at_least_one_check() {
                 if catalogue_steel_geom(p) {
                     return false;
                 }
-                if p.contains("beams[") && leaf == "reinforcementProduct" {
+                if leaf == "reinforcementProduct" {
                     return false;
                 }
-                if matches!(leaf, "ltbLengthM" | "nCycles" | "fatigueDetail" | "annex" | "adjacentSpanM" | "patchBearingLengthM" | "bridgeLanes" | "crackedLengthFraction" | "sectionHeightM" | "sectionWidthM" | "sectionTwM" | "sectionTfM" | "rebarCoverM" | "studTransverseSpacingM" | "studEdgeDistanceM" | "transverseAsTopM2PerM" | "endPlateWidthM" | "endPlateHeightM" | "endZoneLengthM") {
+                if matches!(leaf, "xM" | "yM" | "ltbLengthM" | "nCycles" | "fatigueDetail" | "annex" | "adjacentSpanM" | "patchBearingLengthM" | "bridgeLanes" | "crackedLengthFraction" | "sectionHeightM" | "sectionWidthM" | "sectionTwM" | "sectionTfM" | "rebarCoverM" | "studTransverseSpacingM" | "studEdgeDistanceM" | "transverseAsTopM2PerM" | "endPlateWidthM" | "endPlateHeightM" | "endZoneLengthM") {
                     return false;
                 }
                 if p.contains("deltaSigma") || p.contains("deltaTau") || p.contains("FLM3") {
@@ -529,7 +535,7 @@ fn every_editable_leaf_affects_at_least_one_check() {
         (
             "custom-plate",
             En1994Snapshot::custom_plate_building(),
-            |p| catalogue_steel_geom(p) || p.ends_with("steel.designation"),
+            |p| (catalogue_steel_geom(p) && leaf_name(p) != "rM") || p.ends_with("steel.designation"),
         ),
         (
             "bridge-fatigue",

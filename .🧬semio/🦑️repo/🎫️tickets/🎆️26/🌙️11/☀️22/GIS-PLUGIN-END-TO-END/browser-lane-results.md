@@ -99,3 +99,14 @@ Status: no port answered yet; every checklist item NOT RUN (no server). No sourc
 - 12:13 capacity queue 2 min (1997 MB above floor, 6553 MB requested), then slice read. At 12:47 (1987 s): 573 completed owner checks, 538 owners admitted, 57512 observations. At 13:18 the slice worker was held by the host again and the read restarted ("1110 s", 600 owner checks, 193092 observations): the same restart-under-host-pressure pattern as the ninth attempt, while another cargo lane runs.
 - gis2d and the s shell were not started (one launch at a time).
 - PASS/FAIL: map render, pan/zoom, middle-button pan, layers/LOD/labels, terrain brush, undo/redo, export/re-import, editor/viewer switch, console: NOT RUN. verify-*.mjs: NOT RUN.
+
+### Tenth attempt, update 15:21
+- Launch 1 (12:13 to 14:50, log scratchpad `a10-gis3d.log`) FAILED after 2 h 37 min: "The graph service of this code was replaced ... (follow 1 of 64)", "The code on this machine changed while the graph service started; also waiting for the service of the current code (2 implementations seen)", then "The graph service could not answer (timeout: ... did not answer within 900 s on any of the 2 implementation(s) seen ... Candidates cf208e86f93a, e0e4050e95c9)". Root cause (not fixed): the resident service is replaced whenever other agents edit the repo tool sources in the shared tree during the start, so a plan that needs hours never converges; `repo service host status` afterwards: "No repo graph service is running on this host".
+- Launch 2 (14:50, pid-tracked by `pgrep -f dev-gis3d`, log `a10-gis3d-2.log`): at 15:21 slice read 1598 s, 800 owner checks, 214381 observations, 6083 closed. Left running.
+- All checklist items remain NOT RUN; no e2e-*.png; no source change.
+
+### Tenth attempt, update 19:50 (runs 2 to 4, two infrastructure fixes)
+- Run 2 (14:50 to 16:44) failed again with the 900 s start ceiling while the service was alive in its `source.served` start phase (about 2000 s). Fix: `startCeilingMilliseconds` 900000 -> 3600000 in `🏗️build/🏡️resident/🧬️schema/🔣️.json`.
+- Run 3 failed after 6 min: "Closure reference proof leaf changed" (reference cda1a84b), thrown from `captureClosureProof` inside `retireBuildGraphOptionalGroupsHeadroomV1` when the graph store was written concurrently. Fix: that optional-retirement path now answers `partial: true` for a changed proof leaf/directory instead of crashing the service (`📏️headroom/🧾️closures/🟦️.ts`). Closures tests not yet run.
+- Run 4 (16:57, log scratchpad `a10-gis3d-4.log`): waited about 1.5 h behind an orphaned previous generation (pid 84011/84258, slice worker restarted by the host), then its own slice read: "taken 1199 of 1459" at 19:18, then restarted at 19:48 ("234 s", 205 of 600). Still no 6083. Left running.
+- Checklist: all NOT RUN.

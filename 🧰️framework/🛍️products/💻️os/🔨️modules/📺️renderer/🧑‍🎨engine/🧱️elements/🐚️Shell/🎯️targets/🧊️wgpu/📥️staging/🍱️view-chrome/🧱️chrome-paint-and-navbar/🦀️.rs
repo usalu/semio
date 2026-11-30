@@ -749,7 +749,7 @@ impl<'ctx> ChromeViewCtx<'ctx> {
             return true;
         }
         if !self.docs.window_projection_documents.contains_key(window_id) {
-            if let Err(error) = self.windows.refresh_window_projection_document(window_id, &self.surfaces, &mut self.docs) {
+            if let Err(error) = self.windows.refresh_window_projection_document(window_id, &self.surfaces, &mut self.docs, self.prefs.locale_id == "de") {
                 self.chrome.error = Some(error);
                 return true;
             }

@@ -20,7 +20,6 @@ use protocol::Mutation;
 use semio_plugin::Emit;
 use semio_framework_tool_machine::{GesturePhase, GestureTool, ToolAbortReason, ToolMachineRunner, ToolRefusal, ToolStep, ToolTransaction, ToolTransactionState, ToolYield};
 use std::collections::{BTreeMap, HashMap};
-use std::sync::Arc;
 use pack::snapshot::ArtifactPack;
 
 //#region 🔖️MeshEdit
@@ -274,108 +273,102 @@ impl LowpolyScratch {
 /// 💾️ One window's in-flight paint gesture between dispatches: the paint tool's statechart configuration by stable
 /// ids, the admission's authoring seed and the base revision it opened on, the open transaction's ref and its ONE
 /// provisional leaf — an `apply-paint-stroke` whose dabs grow tick by tick, or the `edit-paint-layer` of a fill.
-#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned)]
+#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::CanonicalJsonTree)]
+#[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase")]
 pub struct LowpolyPaintGesture {
     pub states: Vec<String>,
     pub authoring_seed: String,
     pub base_revision: String,
     pub transaction: protocol::TransactionRef,
-    pub leaf: LowpolyMutation,
+    pub leaf: semio_framework_value::DslValue,
+}
+
+impl LowpolyPaintGesture {
+    /// 🧷️ The gesture's one provisional leaf in value form, the shape the transient keeps it in.
+    pub fn leaf_value(leaf: &LowpolyMutation) -> semio_framework_value::DslValue {
+        semio_framework_value::ToValue::to_value(leaf)
+    }
+
+    /// 🧷️ The provisional leaf decoded back into its mutation; one that no longer decodes refuses the gesture (`Closed`).
+    pub fn leaf(&self) -> Result<LowpolyMutation, ToolRefusal> {
+        semio_framework_value::FromValue::from_value(self.leaf.clone()).map_err(|_| ToolRefusal::Closed)
+    }
 }
 //#endregion 🖌️PaintGesture
 
 //#region 🔖️Transient
-#[derive(Clone, Debug, PartialEq, semio_framework_value::RetireOwned)]
-pub(crate) struct LowpolyTransientState {
-    mesh_workspace: Arc<BTreeMap<String, semio_s_artifact_lowpoly_lowpoly_model::managed_mesh::LowpolyMeshState>>,
-    paint: BTreeMap<String, LowpolyPaintGesture>,
-}
-
-impl Default for LowpolyTransientState {
-    fn default() -> Self {
-        Self { mesh_workspace: Arc::new(semio_s_artifact_lowpoly_lowpoly_model::standards::v1::subsets::any::io::text::snapshot::default_mesh_workspace().into_iter().collect()), paint: BTreeMap::new() }
-    }
-}
-
-struct LowpolyTransientStateRef<'a> {
-    mesh_workspace: &'a BTreeMap<String, semio_s_artifact_lowpoly_lowpoly_model::managed_mesh::LowpolyMeshState>,
-    paint: &'a BTreeMap<String, LowpolyPaintGesture>,
-}
-
-/// 🌉️ Hand-written, not derived: the reference fields would need `ToValue` for reference types, which the codec
-/// deliberately never provides; each field converts through its owned type's impl, in the derive's camelCase shape.
-impl<'a> semio_framework_value::ToValue for LowpolyTransientStateRef<'a> {
-    fn to_value(&self) -> semio_framework_value::DslValue {
-        semio_framework_value::DslValue::Object(vec![("meshWorkspace".to_string(), semio_framework_value::ToValue::to_value(self.mesh_workspace)), ("paint".to_string(), semio_framework_value::ToValue::to_value(self.paint))])
-    }
-}
-
-#[derive(value_derive::FromValue, value_derive::ToValue)]
+/// 🕸️ One object's live half-edge mesh in the transient's mesh root.
+#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::CanonicalJsonTree)]
+#[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase")]
-struct LowpolyTransientStateWire {
-    mesh_workspace: BTreeMap<String, semio_s_artifact_lowpoly_lowpoly_model::managed_mesh::LowpolyMeshState>,
-    #[value(default)]
-    paint: BTreeMap<String, LowpolyPaintGesture>,
+pub struct LowpolyMeshEntry {
+    pub object_id: String,
+    pub state: semio_s_artifact_lowpoly_lowpoly_model::managed_mesh::LowpolyMeshState,
 }
 
-/// 🫧️ Immutable request-owned Lowpoly editing session snapshot: the live mesh bytes behind one shared typed root, and
-/// every window's open paint gesture.
-#[derive(Clone, Debug, PartialEq, semio_framework_value::RetireOwned)]
+/// 🪟️ One window's open paint gesture in the transient, keyed by its owning window id.
+#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::CanonicalJsonTree)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[value(rename_all = "camelCase")]
+pub struct LowpolyWindowPaint {
+    pub window: String,
+    pub gesture: LowpolyPaintGesture,
+}
+
+/// 🫧️ Immutable request-owned Lowpoly editing session snapshot: the live mesh bytes of every object, ordered by object id,
+/// and every window's open paint gesture, ordered by window id.
+#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::SnapshotProjection, semio_framework_value::CanonicalJsonTree)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[value(rename_all = "camelCase", by_value_projection)]
 pub struct LowpolyTransient {
-    state: Arc<LowpolyTransientState>,
+    pub mesh_workspace: Vec<LowpolyMeshEntry>,
+    #[value(default)]
+    pub paint: Vec<LowpolyWindowPaint>,
 }
 
 impl Default for LowpolyTransient {
     fn default() -> Self {
-        Self { state: Arc::new(LowpolyTransientState::default()) }
+        Self::of_workspace(semio_s_artifact_lowpoly_lowpoly_model::standards::v1::subsets::any::io::text::snapshot::default_mesh_workspace(), Vec::new())
     }
 }
 
 impl LowpolyTransient {
+    fn of_workspace(workspace: impl IntoIterator<Item = (String, semio_s_artifact_lowpoly_lowpoly_model::managed_mesh::LowpolyMeshState)>, paint: Vec<LowpolyWindowPaint>) -> Self {
+        let ordered: BTreeMap<String, semio_s_artifact_lowpoly_lowpoly_model::managed_mesh::LowpolyMeshState> = workspace.into_iter().collect();
+        Self { mesh_workspace: ordered.into_iter().map(|(object_id, state)| LowpolyMeshEntry { object_id, state }).collect(), paint }
+    }
+
     #[cfg(test)]
     pub(crate) fn with_test_workspace_bytes(bytes: usize) -> Self {
-        let mut state = LowpolyTransientState::default();
-        let mut padding=semio_s_artifact_lowpoly_lowpoly_model::managed_mesh::LowpolyMeshState::empty();
-        padding.materials.push(semio_s_artifact_lowpoly_lowpoly_model::managed_mesh::LowpolyMeshMaterial{name:"padding".into(),value:semio_framework_value::DslValue::String("x".repeat(bytes))});
-        Arc::make_mut(&mut state.mesh_workspace).insert("test-padding".into(),padding);
-        Self { state: Arc::new(state) }
+        let mut padding = semio_s_artifact_lowpoly_lowpoly_model::managed_mesh::LowpolyMeshState::empty();
+        padding.materials.push(semio_s_artifact_lowpoly_lowpoly_model::managed_mesh::LowpolyMeshMaterial { name: "padding".into(), value: semio_framework_value::DslValue::String("x".repeat(bytes)) });
+        let mut transient = Self::default();
+        transient.mesh_workspace.push(LowpolyMeshEntry { object_id: "test-padding".into(), state: padding });
+        transient.mesh_workspace.sort_by(|left, right| left.object_id.cmp(&right.object_id));
+        transient
     }
 
     /// 🖌️ The paint gesture `window` has in flight.
     pub fn paint(&self, window: &str) -> Option<&LowpolyPaintGesture> {
-        self.state.paint.get(window)
+        self.paint.iter().find(|entry| entry.window == window).map(|entry| &entry.gesture)
     }
 
-    /// 🪟️ This transient with `window`'s paint gesture replaced by `gesture` (`None` clears it); the mesh root is shared.
+    /// 🪟️ This transient with `window`'s paint gesture replaced by `gesture` (`None` clears it).
     pub fn with_paint(&self, window: &str, gesture: Option<LowpolyPaintGesture>) -> Self {
-        let mut paint = self.state.paint.clone();
-        match gesture {
-            Some(gesture) => paint.insert(window.to_string(), gesture),
-            None => paint.remove(window),
-        };
-        Self { state: Arc::new(LowpolyTransientState { mesh_workspace: self.state.mesh_workspace.clone(), paint }) }
+        let mut paint: Vec<LowpolyWindowPaint> = self.paint.iter().filter(|entry| entry.window != window).cloned().collect();
+        paint.extend(gesture.map(|gesture| LowpolyWindowPaint { window: window.to_string(), gesture }));
+        paint.sort_by(|left, right| left.window.cmp(&right.window));
+        Self { mesh_workspace: self.mesh_workspace.clone(), paint }
     }
 
     /// 👁️ `document` with every window's provisional paint leaf applied — the preview every window of this instance
     /// paints, never history; `None` when no gesture is open. A leaf that does not apply is skipped.
     pub fn paint_preview(&self, document: &LowpolySnapshot) -> Option<LowpolySnapshot> {
-        (!self.state.paint.is_empty()).then(|| self.state.paint.values().fold(document.clone(), |state, gesture| protocol::apply_mutation(&state, &gesture.leaf).map_or(state, |(next, _)| next)))
-    }
-}
-
-/// 🔀️ Hand-written, not derived: `state` is an `Arc<LowpolyTransientState>` whose mesh root is itself shared; bridges
-/// through `LowpolyTransientStateRef`/`LowpolyTransientStateWire`.
-impl semio_framework_value::ToValue for LowpolyTransient {
-    fn to_value(&self) -> semio_framework_value::DslValue {
-        semio_framework_value::ToValue::to_value(&LowpolyTransientStateRef { mesh_workspace: &self.state.mesh_workspace, paint: &self.state.paint })
-    }
-}
-
-impl semio_framework_value::FromValue for LowpolyTransient {
-    fn from_value(value: semio_framework_value::DslValue) -> Result<Self, semio_framework_value::ValueError> {
-        let wire: LowpolyTransientStateWire = semio_framework_value::FromValue::from_value(value)?;
-        Ok(Self { state: Arc::new(LowpolyTransientState { mesh_workspace: Arc::new(wire.mesh_workspace), paint: wire.paint }) })
+        (!self.paint.is_empty()).then(|| self.paint.iter().fold(document.clone(), |state, entry| match entry.gesture.leaf() {
+            Ok(leaf) => protocol::apply_mutation(&state, &leaf).map_or(state, |(next, _)| next),
+            Err(_) => state,
+        }))
     }
 }
 
@@ -389,7 +382,31 @@ semio_plugin::transient_root! {
     payload_schema: "🧬️schema/🔣️.json",
     envelope: "lowpoly.transient",
     extension: "lowpoly.transient",
-    whole,
+    retained: true,
+    fields: { mesh_workspace: Vec<LowpolyMeshEntry>, paint: Vec<LowpolyWindowPaint> },
+}
+
+semio_os_kernel::original_pack_value_operation_receiving!(LowpolyTransientMutation);
+
+impl semio_framework_pack_json::ArtifactCanonicalJsonTree for LowpolyTransientMutation {
+    fn canonical_tree_node(&self) -> Result<semio_framework_pack_json::ArtifactCanonicalJsonNode<'_>, semio_framework_value::ValueError> {
+        Ok(semio_framework_pack_json::ArtifactCanonicalJsonNode::Object(2))
+    }
+    fn canonical_tree_child(&self, ordinal: usize) -> Result<&dyn semio_framework_pack_json::ArtifactCanonicalJsonTree, semio_framework_value::ValueError> {
+        static KIND: &str = "snapshot";
+        match (self, ordinal) {
+            (_, 0) => Ok(&KIND),
+            (Self::Snapshot { transient }, 1) => Ok(transient),
+            _ => Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "canonical lowpoly transient mutation ordinal is absent")),
+        }
+    }
+    fn canonical_tree_key(&self, ordinal: usize) -> Result<semio_framework_pack_json::ArtifactCanonicalJsonText<'_>, semio_framework_value::ValueError> {
+        match ordinal {
+            0 => Ok("kind".into()),
+            1 => Ok("transient".into()),
+            _ => Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "canonical lowpoly transient mutation key ordinal is absent")),
+        }
+    }
 }
 
 semio_plugin::window_transient_transfer! { state: LowpolyTransient, mutation: LowpolyTransientMutation }
@@ -399,18 +416,18 @@ impl LowpolyScratch {
     pub fn from_transient(transient: &LowpolyTransient, current_selection: LowpolySelection) -> Self {
         Self {
             texture_cache: PaintTextureLut::default(),
-            mesh_workspace: transient.state.mesh_workspace.iter().map(|(key, value)| (key.clone(), value.clone())).collect(),
+            mesh_workspace: transient.mesh_workspace.iter().map(|entry| (entry.object_id.clone(), entry.state.clone())).collect(),
             current_selection,
             selection_object_id: None,
             selected_object_ids: Vec::new(),
-            paint: transient.state.paint.clone(),
+            paint: transient.paint.iter().map(|entry| (entry.window.clone(), entry.gesture.clone())).collect(),
         }
     }
 
     /// 🫧️ The transient this context republishes: its (possibly updated) mesh cache and the window paint gestures it
     /// rehydrated, untouched.
     pub fn transient_snapshot(&self) -> LowpolyTransient {
-        LowpolyTransient { state: Arc::new(LowpolyTransientState { mesh_workspace: Arc::new(self.mesh_workspace.clone().into_iter().collect()), paint: self.paint.clone() }) }
+        LowpolyTransient::of_workspace(self.mesh_workspace.clone(), self.paint.iter().map(|(window, gesture)| LowpolyWindowPaint { window: window.clone(), gesture: gesture.clone() }).collect())
     }
 }
 //#endregion 🔖️Transient
@@ -574,10 +591,11 @@ impl GestureTool for LowpolyPaintTool {
     }
 
     fn resume(gesture: &LowpolyPaintGesture) -> Result<Self, ToolRefusal> {
-        let context = LowpolyToolContext { stream: Some(gesture.leaf.clone()) };
+        let leaf = gesture.leaf()?;
+        let context = LowpolyToolContext { stream: Some(leaf.clone()) };
         let persisted = machine::PersistedSnapshot { version: 1, fingerprint: <lowpoly_tool::LowpolyTool as machine::Machine>::definition().fingerprint, states: gesture.states.clone(), history: Vec::new(), done: false };
         let snapshot = machine::restore::<lowpoly_tool::LowpolyTool, machine::NoMigrations>(&persisted, context, &[]).map_err(|_| ToolRefusal::Closed)?;
-        let transaction = ToolTransaction::resume(gesture.transaction.clone(), vec![(LOWPOLY_TOOL_STREAM_KEY.to_string(), gesture.leaf.clone())]);
+        let transaction = ToolTransaction::resume(gesture.transaction.clone(), vec![(LOWPOLY_TOOL_STREAM_KEY.to_string(), leaf)]);
         let runner = ToolMachineRunner::resume(Self::tool_id(), protocol::ActorId(gesture.authoring_seed.as_str().into()), LowpolyToolContext::default(), snapshot, Some(transaction), LowpolyToolHost)?;
         Ok(Self { runner, authoring_seed: gesture.authoring_seed.clone(), base_revision: gesture.base_revision.clone() })
     }
@@ -609,7 +627,7 @@ impl GestureTool for LowpolyPaintTool {
         let (snapshot, transaction) = self.runner.into_parts();
         let transaction = transaction.filter(|transaction| transaction.state() == ToolTransactionState::Open)?;
         let leaf = transaction.entries().iter().find(|(key, _)| key == LOWPOLY_TOOL_STREAM_KEY).map(|(_, leaf)| leaf.clone())?;
-        Some(LowpolyPaintGesture { states: machine::persist(&snapshot).states, authoring_seed: self.authoring_seed, base_revision: self.base_revision, transaction: transaction.reference().clone(), leaf })
+        Some(LowpolyPaintGesture { states: machine::persist(&snapshot).states, authoring_seed: self.authoring_seed, base_revision: self.base_revision, transaction: transaction.reference().clone(), leaf: LowpolyPaintGesture::leaf_value(&leaf) })
     }
 }
 

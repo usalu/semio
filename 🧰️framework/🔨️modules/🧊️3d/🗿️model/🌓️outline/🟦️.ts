@@ -5,6 +5,7 @@
  *
  * @see ../🧪️tests/🌓️outline/🟦️.ts — the cases against shapely
  * @see ../🩻️integrity/🟦️.ts — closedness and winding of a mesh as a validator reads them */
+import { atan2 } from "../🧮️math/🎯️portable/🟦️.ts";
 
 /** 🕸️ The connectivity of a triangle mesh with its vertices welded by exact position: `corners` the welded vertex of every triangle corner, `vertex` one original vertex of every welded one, `neighbours` the triangle across the edge from corner k to corner k + 1 (-1 at an open edge, an edge used more than twice, an edge whose two triangles are wound against each other or a triangle with two equal corners) and `closed` whether every edge has such a neighbour. */
 export type MeshTopology = { readonly triangles: number; readonly corners: Uint32Array; readonly vertex: Uint32Array; readonly neighbours: Int32Array; readonly closed: boolean };
@@ -109,7 +110,7 @@ export function projectedOutline(topology: MeshTopology, positions: ArrayLike<nu
   const angleAt = (t: number, k: number): number => {
     const [o, p, q] = [2 * corners[3 * t + k]!, 2 * corners[3 * t + ((k + 1) % 3)]!, 2 * corners[3 * t + ((k + 2) % 3)]!];
     const [ax, ay, bx, by] = [xy[p]! - xy[o]!, xy[p + 1]! - xy[o + 1]!, xy[q]! - xy[o]!, xy[q + 1]! - xy[o + 1]!];
-    return Math.atan2(Math.abs(ax * by - ay * bx), ax * bx + ay * by);
+    return atan2(Math.abs(ax * by - ay * bx), ax * bx + ay * by);
   };
   const fits = (t: number, id: number): boolean => {
     for (let k = 0; k < 3; k++) {

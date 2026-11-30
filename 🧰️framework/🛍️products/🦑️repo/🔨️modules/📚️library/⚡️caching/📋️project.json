@@ -175,12 +175,14 @@
         "test-build-cache-gc",
         "test-build-caller-birth",
         "test-build-cas",
+        "test-build-claims",
         "test-build-command-line",
         "test-build-cpu-profile",
         "test-build-diagnostics",
         "test-build-doctor-preflight",
         "test-build-execution",
         "test-build-feedback-loop",
+        "test-build-fleet-collect",
         "test-build-fleet-status",
         "test-build-generation-claims",
         "test-build-generation-coverage",
@@ -5325,6 +5327,33 @@
         }
       }
     },
+    "test-build-fleet-collect": {
+      "executor": "repo:script",
+      "cache": false,
+      "dependsOn": [],
+      "inputs": [
+        "{workspaceRoot}/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/**/*"
+      ],
+      "outputs": [],
+      "options": {
+        "cwd": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️suites",
+        "command": "repo ./📜️script.ts test build-fleet-collect",
+        "forwardAllArgs": false
+      },
+      "metadata": {
+        "semio": {
+          "execution": {
+            "version": 1,
+            "kind": "source"
+          },
+          "cache": {
+            "version": 1,
+            "class": "live",
+            "reason": "exercises-host-resources"
+          }
+        }
+      }
+    },
     "test-build-fleet-status": {
       "executor": "repo:script",
       "cache": false,
@@ -5390,6 +5419,33 @@
       "options": {
         "cwd": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️suites",
         "command": "repo ./📜️script.ts test build-typescript-compiler",
+        "forwardAllArgs": false
+      },
+      "metadata": {
+        "semio": {
+          "execution": {
+            "version": 1,
+            "kind": "source"
+          },
+          "cache": {
+            "version": 1,
+            "class": "live",
+            "reason": "exercises-host-resources"
+          }
+        }
+      }
+    },
+    "test-build-claims": {
+      "executor": "repo:script",
+      "cache": false,
+      "dependsOn": [],
+      "inputs": [
+        "{workspaceRoot}/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/**/*"
+      ],
+      "outputs": [],
+      "options": {
+        "cwd": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️suites",
+        "command": "repo ./📜️script.ts test build-claims",
         "forwardAllArgs": false
       },
       "metadata": {

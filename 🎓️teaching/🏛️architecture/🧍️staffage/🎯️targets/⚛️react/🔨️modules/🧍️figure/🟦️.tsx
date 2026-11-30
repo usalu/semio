@@ -15,7 +15,7 @@ import { Component, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, KeyboardEvent, PointerEvent, ReactElement, ReactNode } from "react";
 import type { SceneFrame } from "../🧮️pipeline/🟦️.ts";
 import { axonometricCamera } from "@teaching/staffage";
-import type { Asset, DepictionOptions, DisplayRange, DrawingScale, DrawingScene, Environment, EvaluatedState, EvaluationQuery, FlowConditions, FlowField, FlowLayer, FlowMarkDetail, ForceQuantity, ItemValue, Language, RepresentationSelector, StructuralResult, ThermalField, ThermalQuantity, View, Viewpoint } from "@teaching/staffage";
+import type { Asset, DepictionOptions, DisplayRange, DrawingScale, DrawingScene, Environment, EvaluatedState, EvaluationQuery, StyleId, Styling, FlowConditions, FlowField, FlowLayer, FlowMarkDetail, ForceQuantity, ItemValue, Language, RepresentationSelector, StructuralResult, ThermalField, ThermalQuantity, View, Viewpoint } from "@teaching/staffage";
 import type { StaffageClock } from "../⏱️clock/🧱️core/🟦️.ts";
 import { useHeldTime } from "../⏱️clock/🟦️.ts";
 import { useSvgMarkup } from "../🧮️pipeline/🧬️svg/🟦️.ts";
@@ -37,6 +37,10 @@ export type StaffageFigureProps = {
   query?: EvaluationQuery;
   clock?: StaffageClock;
   view: View;
+  /** 🎭️ The style the drawing and the 3D model are made in; the measured views stay realistic inside the same model. */
+  style?: StyleId;
+  /** 🧩️ The registry entry and rendition of `style`, loaded; without it the drawing is realistic. */
+  styling?: Styling;
   scale: DrawingScale;
   viewpoint: ViewpointKey;
   preset?: CameraPresetName;
@@ -174,6 +178,8 @@ function ModelFace(props: StaffageFigureProps): ReactElement {
         query={query}
         clock={clock ?? null}
         view={props.view}
+        style={props.style ?? "realistic"}
+        {...(props.styling === undefined ? {} : { styling: props.styling })}
         scale={props.scale.denominator}
         language={language}
         preset={props.preset ?? DEFAULT_CAMERA}
@@ -205,6 +211,7 @@ function DrawnFigure(props: DrawnProps): ReactElement {
   const timeS = useHeldTime(clock, visible && props.query?.kind !== "pose");
   const request = {
     view: props.view,
+    style: props.style ?? "realistic",
     scale: props.scale,
     language,
     viewpoint: props.viewpoint,
@@ -221,7 +228,7 @@ function DrawnFigure(props: DrawnProps): ReactElement {
   };
   const requestKey = JSON.stringify(request);
   const query = useMemo(() => queryAt(props.query ?? defaultQuery(asset, timeS), timeS), [asset, props.query, timeS]);
-  const frame = useMemo(() => figureFrame(asset, query, request), [asset, query, requestKey]);
+  const frame = useMemo(() => figureFrame(asset, query, props.styling === undefined ? request : { ...request, styling: props.styling }), [asset, query, requestKey, props.styling]);
   const { scene } = frame;
   const flowLayers = props.flow !== undefined && props.flow.length > 0 && flowsIn(asset, props.view) && query.kind !== "transition" ? props.flow : null;
   const flowing = flowLayers !== null;

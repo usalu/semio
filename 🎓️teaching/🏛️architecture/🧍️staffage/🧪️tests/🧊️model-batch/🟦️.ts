@@ -53,19 +53,19 @@ const B = figure("figure-b");
 const unauthored = { ...figure("figure-c"), volumes: Object.fromEntries([50, 100, 200, 500].map((s) => [`${s}`, { status: "unavailable", denominator: s }])) } as unknown as Asset;
 const catalog = catalogOf([A, B, unauthored]);
 const PRODUCER = "f".repeat(64);
-const FBX = (out: string, asset: string, scale: number, view = "light-solid"): string => join(out, asset, fbxName(asset, "walk", scale, view as "light-solid"));
+const FBX = (out: string, asset: string, scale: number, view = "light-solid"): string => join(out, asset, fbxName(asset, "walk", scale, view as "light-solid", "realistic"));
 
 describe("🧊️ the batch export of the 3D models", () => {
   it("writes per asset a GLB per pose with every scale, the model JSON of each, an FBX per clip, authored scale and view, and the ZIP, with a manifest that matches the files", { timeout: 600_000 }, async () => {
     const out = temporary();
-    const { manifest, summary } = await exportModels({ producer: PRODUCER, out, catalog, assets: ["figure-a"], views: VIEWS });
+    const { manifest, summary } = await exportModels({ style: "realistic", producer: PRODUCER, out, catalog, assets: ["figure-a"], views: VIEWS });
     expect(manifest.$schema).toBe(BATCH_SCHEMA);
     expect(manifestOf(out)).toEqual(manifest);
-    const names = plannedNames(A, { views: VIEWS }).map((n) => n.name);
+    const names = plannedNames(A, { style: "realistic", views: VIEWS }).map((n) => n.name);
     expect(readdirSync(join(out, "figure-a")).sort()).toEqual([...names].sort());
-    expect(names).toContain(glbName("figure-a", "stand"));
-    expect(names).toContain(modelName("figure-a", "clip", "walk"));
-    for (const scale of [50, 100, 200, 500]) for (const view of VIEWS) expect(names, `${scale} ${view}`).toContain(fbxName("figure-a", "walk", scale, view));
+    expect(names).toContain(glbName("figure-a", "stand", "realistic"));
+    expect(names).toContain(modelName("figure-a", "clip", "walk", "realistic"));
+    for (const scale of [50, 100, 200, 500]) for (const view of VIEWS) expect(names, `${scale} ${view}`).toContain(fbxName("figure-a", "walk", scale, view, "realistic"));
     expect(manifest.files.map((f) => f.file.slice("figure-a/".length)).sort()).toEqual([...names].sort());
     expect(summary.files).toBe(manifest.files.length);
     expect(summary.unauthored).toEqual([]);
@@ -79,27 +79,27 @@ describe("🧊️ the batch export of the 3D models", () => {
       expect(f.scale === null, f.file).toBe(f.kind !== "fbx");
     }
     expect(JSON.stringify(manifest)).not.toMatch(/\d{4}-\d{2}-\d{2}T/);
-    const members = Object.keys(unzipSync(bytesOf(join(out, "figure-a", zipName("figure-a")))));
+    const members = Object.keys(unzipSync(bytesOf(join(out, "figure-a", zipName("figure-a", "realistic")))));
     expect(members.length).toBe(names.length - 1);
     expect(new Set(members).size).toBe(members.length);
   });
 
   it("writes exactly what the single exports write", { timeout: 600_000 }, async () => {
     const out = temporary();
-    await exportModels({ producer: PRODUCER, out, catalog, assets: ["figure-a"], scales: [100], views: ["thermal"] });
+    await exportModels({ style: "realistic", producer: PRODUCER, out, catalog, assets: ["figure-a"], scales: [100], views: ["thermal"] });
     const same = (path: string, bytes: Uint8Array | string): void => expect(sha(typeof bytes === "string" ? new TextEncoder().encode(bytes) : bytes), path).toBe(sha(bytesOf(path)));
-    same(join(out, "figure-a", glbName("figure-a", "stand")), await writeGlb(A, { pose: "stand" }));
-    same(FBX(out, "figure-a", 100, "thermal"), await writeFbx(A, { clip: "walk", scale: 100, view: "thermal" }));
-    same(join(out, "figure-a", modelName("figure-a", "pose", "stand")), await writeModel(A, { pose: "stand" }));
-    same(join(out, "figure-a", modelName("figure-a", "clip", "walk")), await writeModel(A, { clip: "walk" }));
-    same(join(out, "figure-a", zipName("figure-a")), await writeModelBundle(A, { scales: [100], views: ["thermal"] }));
+    same(join(out, "figure-a", glbName("figure-a", "stand", "realistic")), await writeGlb(A, { style: "realistic", pose: "stand" }));
+    same(FBX(out, "figure-a", 100, "thermal"), await writeFbx(A, { style: "realistic", clip: "walk", scale: 100, view: "thermal" }));
+    same(join(out, "figure-a", modelName("figure-a", "pose", "stand", "realistic")), await writeModel(A, { style: "realistic", pose: "stand" }));
+    same(join(out, "figure-a", modelName("figure-a", "clip", "walk", "realistic")), await writeModel(A, { style: "realistic", clip: "walk" }));
+    same(join(out, "figure-a", zipName("figure-a", "realistic")), await writeModelBundle(A, { style: "realistic", scales: [100], views: ["thermal"] }));
   });
 
   it("never deletes the files of other scales: scale 50 then scale 100 into one directory keeps both, byte for byte, and lists both", { timeout: 600_000 }, async () => {
     const out = temporary();
-    await exportModels({ producer: PRODUCER, out, catalog, assets: ["figure-a"], scales: [50], views: VIEWS });
+    await exportModels({ style: "realistic", producer: PRODUCER, out, catalog, assets: ["figure-a"], scales: [50], views: VIEWS });
     const before = new Map(VIEWS.map((v) => [v, sha(bytesOf(FBX(out, "figure-a", 50, v)))] as const));
-    const second = await exportModels({ producer: PRODUCER, out, catalog, assets: ["figure-a"], scales: [100], views: VIEWS });
+    const second = await exportModels({ style: "realistic", producer: PRODUCER, out, catalog, assets: ["figure-a"], scales: [100], views: VIEWS });
     for (const view of VIEWS) {
       expect(existsSync(FBX(out, "figure-a", 50, view)), `s50 ${view} survives`).toBe(true);
       expect(sha(bytesOf(FBX(out, "figure-a", 50, view))), `s50 ${view} unchanged`).toBe(before.get(view));
@@ -108,7 +108,7 @@ describe("🧊️ the batch export of the 3D models", () => {
     const listed = second.manifest.files.filter((f) => f.kind === "fbx").map((f) => f.scale);
     expect(new Set(listed)).toEqual(new Set([50, 100]));
     expect(second.summary.skipped).toBeGreaterThanOrEqual(2 + 1);
-    const third = await exportModels({ producer: PRODUCER, out, catalog, assets: ["figure-a"], views: VIEWS });
+    const third = await exportModels({ style: "realistic", producer: PRODUCER, out, catalog, assets: ["figure-a"], views: VIEWS });
     expect(new Set(third.manifest.files.filter((f) => f.kind === "fbx").map((f) => f.scale))).toEqual(new Set([50, 100, 200, 500]));
     for (const view of VIEWS) expect(sha(bytesOf(FBX(out, "figure-a", 50, view))), `s50 ${view} after the full run`).toBe(before.get(view));
     expect(third.summary.written).toBe(2 * 2 * 1 + 1);
@@ -117,9 +117,9 @@ describe("🧊️ the batch export of the 3D models", () => {
   it("keeps the files of other scales even when their key is stale: a changed asset rewrites only the selected scales", { timeout: 600_000 }, async () => {
     const out = temporary();
     const changed = catalogOf([{ ...A, summary: { en: "changed", de: "geändert" } } as Asset]);
-    await exportModels({ producer: PRODUCER, out, catalog, assets: ["figure-a"], scales: [50, 100], views: ["light-solid"] });
+    await exportModels({ style: "realistic", producer: PRODUCER, out, catalog, assets: ["figure-a"], scales: [50, 100], views: ["light-solid"] });
     const old50 = sha(bytesOf(FBX(out, "figure-a", 50)));
-    const run = await exportModels({ producer: PRODUCER, out, catalog: changed, assets: ["figure-a"], scales: [100], views: ["light-solid"] });
+    const run = await exportModels({ style: "realistic", producer: PRODUCER, out, catalog: changed, assets: ["figure-a"], scales: [100], views: ["light-solid"] });
     expect(existsSync(FBX(out, "figure-a", 50))).toBe(true);
     expect(sha(bytesOf(FBX(out, "figure-a", 50)))).toBe(old50);
     const files = run.manifest.files;
@@ -130,15 +130,15 @@ describe("🧊️ the batch export of the 3D models", () => {
 
   it("produces identical bytes and an identical manifest in two runs", { timeout: 600_000 }, async () => {
     const [first, second] = [temporary(), temporary()];
-    await exportModels({ producer: PRODUCER, out: first, catalog, assets: ["figure-a"], scales: [200], views: ["forces"] });
-    await exportModels({ producer: PRODUCER, out: second, catalog, assets: ["figure-a"], scales: [200], views: ["forces"] });
+    await exportModels({ style: "realistic", producer: PRODUCER, out: first, catalog, assets: ["figure-a"], scales: [200], views: ["forces"] });
+    await exportModels({ style: "realistic", producer: PRODUCER, out: second, catalog, assets: ["figure-a"], scales: [200], views: ["forces"] });
     expect(readFileSync(join(first, "manifest.json"), "utf8")).toBe(readFileSync(join(second, "manifest.json"), "utf8"));
     for (const f of manifestOf(first).files) expect(sha(bytesOf(join(first, f.file))), f.file).toBe(sha(bytesOf(join(second, f.file))));
   });
 
   it("resumes: files whose key and hash match are kept, a damaged file or ZIP is rewritten, force rewrites all", { timeout: 600_000 }, async () => {
     const out = temporary();
-    const options = { producer: PRODUCER, out, catalog, assets: ["figure-a"], scales: [50], views: ["light-solid"] } as const;
+    const options = { style: "realistic", producer: PRODUCER, out, catalog, assets: ["figure-a"], scales: [50], views: ["light-solid"] } as const;
     const first = await exportModels(options);
     const again = await exportModels(options);
     expect(again.summary.written).toBe(0);
@@ -157,10 +157,10 @@ describe("🧊️ the batch export of the 3D models", () => {
 
   it("resumes only files of the same producing code: the key holds the producer, the asset, the presets and the thermal options, and the digest reacts to a change of any producing file", { timeout: 600_000 }, async () => {
     const out = temporary();
-    const options = { producer: PRODUCER, out, catalog, assets: ["figure-a"], scales: [50], views: ["light-solid"] } as const;
+    const options = { style: "realistic", producer: PRODUCER, out, catalog, assets: ["figure-a"], scales: [50], views: ["light-solid"] } as const;
     const first = await exportModels(options);
     expect(first.manifest.settings.producer).toMatch(/^[0-9a-f]{64}$/u);
-    expect(new Set([keyOf("p", "s", "x", null, null), keyOf("q", "s", "x", null, null), keyOf("p", "t", "x", null, null), keyOf("p", "s", "y", null, null), keyOf("p", "s", "x", "e", null), keyOf("p", "s", "x", null, 5)]).size).toBe(6);
+    expect(new Set([keyOf("p", "s", "x", null, null, "realistic"), keyOf("q", "s", "x", null, null, "realistic"), keyOf("p", "t", "x", null, null, "realistic"), keyOf("p", "s", "y", null, null, "realistic"), keyOf("p", "s", "x", "e", null, "realistic"), keyOf("p", "s", "x", null, 5, "realistic")]).size).toBe(6);
     const older = { ...manifestOf(out), files: manifestOf(out).files.map((f) => ({ ...f, key: "0".repeat(64) })) };
     writeFileSync(join(out, "manifest.json"), `${JSON.stringify(older, null, 1)}\n`);
     const again = await exportModels(options);
@@ -180,38 +180,39 @@ describe("🧊️ the batch export of the 3D models", () => {
 
   it("lists an asset without an authored scale instead of failing, and refuses it when it is named", { timeout: 600_000 }, async () => {
     const out = temporary();
-    const run = await exportModels({ producer: PRODUCER, out, catalog, scales: [50], views: ["light-solid"] });
+    const run = await exportModels({ style: "realistic", producer: PRODUCER, out, catalog, scales: [50], views: ["light-solid"] });
     expect(run.summary.unauthored).toEqual(["figure-c"]);
     expect(run.manifest.assets.map((a) => a.id)).toEqual(["figure-a", "figure-b"]);
     expect(existsSync(join(out, "figure-c"))).toBe(false);
-    await expect(exportModels({ producer: PRODUCER, out, catalog, assets: ["figure-c"] })).rejects.toMatchObject({ code: "model-no-authored-scale" });
+    await expect(exportModels({ style: "realistic", producer: PRODUCER, out, catalog, assets: ["figure-c"] })).rejects.toMatchObject({ code: "model-no-authored-scale" });
   });
 
   it("cancels between and inside files, leaves no temporary file and a manifest of the finished assets, and resumes from them", { timeout: 600_000 }, async () => {
     const out = temporary();
     const controller = new AbortController();
-    const run = exportModels({ producer: PRODUCER, out, catalog, assets: ["figure-a", "figure-b"], scales: [200], views: ["light-solid"] }, { signal: controller.signal, progress: (done) => { if (done > 1000) controller.abort(); } });
+    const run = exportModels({ style: "realistic", producer: PRODUCER, out, catalog, assets: ["figure-a", "figure-b"], scales: [200], views: ["light-solid"] }, { signal: controller.signal, progress: (done) => { if (done > 1000) controller.abort(); } });
     await expect(run).rejects.toThrow();
     for (const id of ["figure-a", "figure-b"]) if (existsSync(join(out, id))) expect(readdirSync(join(out, id)).some((n) => n.endsWith(".tmp")), id).toBe(false);
     const partial = manifestOf(out);
     expect(partial.assets.map((a) => a.id)).toEqual(["figure-a"]);
     expect(partial.files.every((f) => f.asset === "figure-a")).toBe(true);
-    const finished = await exportModels({ producer: PRODUCER, out, catalog, assets: ["figure-a", "figure-b"], scales: [200], views: ["light-solid"] });
+    const finished = await exportModels({ style: "realistic", producer: PRODUCER, out, catalog, assets: ["figure-a", "figure-b"], scales: [200], views: ["light-solid"] });
     expect(finished.summary.skipped).toBeGreaterThan(0);
   });
 
   it("refuses a malformed command line in both languages and names the offending flag", () => {
     expect(() => parseBatchArguments(["--out", "x"])).toThrow(/--lang[\s\S]*--lang/);
+    expect(() => parseBatchArguments(["--lang", "en"])).toThrow(/--style[\s\S]*--style/);
     expect(() => parseBatchArguments(["--lang", "en", "--bogus", "1"])).toThrow(/unknown --bogus[\s\S]*unbekanntes --bogus/);
-    expect(() => parseBatchArguments(["--lang", "en", "--scale", "0"])).toThrow(/must be among[\s\S]*muss unter/);
-    expect(() => parseBatchArguments(["--lang", "en", "--view", "sepia"])).toThrow(/must be among[\s\S]*muss unter/);
-    expect(parseBatchArguments(["--lang", "en", "--scale", "100,50", "--view", "thermal,light-solid"])).toMatchObject({ scales: [100, 50], views: ["thermal", "light-solid"] });
-    expect(parseBatchArguments(["--lang", "de", "--asset", "a,b", "--force"])).toMatchObject({ language: "de", assets: ["a", "b"], force: true });
+    expect(() => parseBatchArguments(["--lang", "en", "--style", "realistic", "--scale", "0"])).toThrow(/must be among[\s\S]*muss unter/);
+    expect(() => parseBatchArguments(["--lang", "en", "--style", "realistic", "--view", "sepia"])).toThrow(/must be among[\s\S]*muss unter/);
+    expect(parseBatchArguments(["--lang", "en", "--style", "goofy", "--scale", "100,50", "--view", "thermal,light-solid"])).toMatchObject({ scales: [100, 50], views: ["thermal", "light-solid"] });
+    expect(parseBatchArguments(["--lang", "de", "--style", "realistic", "--asset", "a,b", "--force"])).toMatchObject({ language: "de", style: "realistic", assets: ["a", "b"], force: true });
   });
 
   it("stops the emit loops of the export command when the signal aborts", async () => {
     const out = temporary();
-    const options = parseArguments(["--asset", "tealight", "--clip", "flicker", "--view", "light-solid", "--viewpoint", "elevation", "--scale", "50", "--fps", "2", "--format", "svg", "--out", out, "--lang", "en"]);
+    const options = parseArguments(["--style", "realistic", "--asset", "tealight", "--clip", "flicker", "--view", "light-solid", "--viewpoint", "elevation", "--scale", "50", "--fps", "2", "--format", "svg", "--out", out, "--lang", "en"]);
     const controller = new AbortController();
     await expect(runExport(options, undefined, { signal: controller.signal, progress: (done, total, label) => { if (label.en === "Evaluating frames" && done === total) controller.abort(); } })).rejects.toThrow();
     expect(existsSync(out) ? readdirSync(out) : []).toEqual([]);

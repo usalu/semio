@@ -12,7 +12,7 @@ import {setTimeout as sleep} from "node:timers/promises";
 import {estimateHostRatioV1,readHostCapacityPolicyV1,readHostEstimateStoreV1,type HostSampleV1} from "../../🟦️.ts";
 import {createToolAdmissionV1} from "../../../../🧰️tools/🏃️run/🟦️.ts";
 import {CARGO_GRANT_POLICY_V1,boundCargoRequestV1,capCargoGrantJobsV1,cargoMemoryJobsV1,cargoUnitsFittingV1,cargoGrantEnvironmentV1,cargoGrantJobsV1,cargoGrantLineageV1,cargoHostTripleV1,cargoPinnedToolchainV1,readCargoPinnedToolchainV1}from"../../🦀️cargo-grant/🟦️.ts";
-import {testPythonV1}from"../../../../🧪️testing/🧰️toolchain/🟦️.ts";
+import {requirePinnedTestToolV1}from"../../../../🧪️testing/🧰️toolchain/🟦️.ts";
 import schema from"../../🦀️cargo-grant/🧬️schema/🔣️.json";
 import decision from"../🧫️fixtures/🔣️.json";
 import cases from"./🧫️fixtures/🔣️.json";
@@ -21,7 +21,7 @@ const roots:string[]=[],fresh=()=>{const root=mkdtempSync(join(tmpdir(),"cg-"));
 afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});});
 const policy=readHostCapacityPolicyV1({...decision.policy,wait:{...decision.policy.wait,pollMilliseconds:10,progressMilliseconds:20,heartbeatMilliseconds:20,sampleMaximumAgeMilliseconds:0,lockStaleMilliseconds:2000,staleMilliseconds:60000}});
 const oracle=fileURLToPath(new URL("./🐍️oracle/🐍️.py",import.meta.url));
-const python=(input:unknown):any=>{const result=spawnSync(testPythonV1()??"python3",["-I",oracle],{input:JSON.stringify(input),encoding:"utf8",maxBuffer:1<<26});expect(result.status,result.stderr).toBe(0);return JSON.parse(result.stdout);};
+const python=(input:unknown):any=>{const result=spawnSync(requirePinnedTestToolV1("python"),["-I",oracle],{input:JSON.stringify(input),encoding:"utf8",maxBuffer:1<<26});expect(result.status,result.stderr).toBe(0);return JSON.parse(result.stdout);};
 const triple="aarch64-apple-darwin";
 
 test("the fixtures are valid against the schema",()=>{

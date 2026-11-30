@@ -418,8 +418,15 @@ function Ensure-Rustup {
 
 function Ensure-RustupUnderLock {
     param([IO.FileStream]$Lock, [string]$repoRoot)
-    if (Get-FirstCommandPath @((Join-Path $env:CARGO_HOME "bin\rustup.exe"), "rustup.exe")) { return }
-    $rustup = Get-PinnedAsset -Tool "rustup"
+    $existing = Get-FirstCommandPath @((Join-Path $env:CARGO_HOME "bin\rustup.exe"), "rustup.exe")
+    $rustup = $null
+    try { $rustup = Get-PinnedAsset -Tool "rustup" } catch { if (-not $existing) { throw } }
+    if ($existing) {
+        if ($null -eq $rustup) { return }
+        $found = ""
+        try { $found = ((& $existing --version 2>&1 | Select-Object -First 1) -replace '^rustup (\d+(?:\.\d+)*).*$', '$1') } catch { $found = "" }
+        if ($found -eq $rustup.version) { return }
+    }
     $scratch = New-ScratchDirectory
     try {
         $installer = Join-Path $scratch "rustup-init.exe"

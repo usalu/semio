@@ -16,7 +16,7 @@ import { walker } from "../🧰️support/🧰️.ts";
 const served = import.meta.glob<StaffageServedPayload>("../../../../🗂️catalog/*/toaster/🔣️.json", { query: "?staffage-asset", import: "default" });
 const shipped = async (): Promise<StaffageServedPayload> => Object.values(served)[0]!();
 const inflate = (packed: string): unknown => JSON.parse(inflateSync(Buffer.from(packed, "base64")).toString("utf8"));
-const options = depictionOptions({ view: "dark-line", viewpoint: "elevation", scale: { denominator: 100 }, language: "en" });
+const options = depictionOptions({ view: "dark-line", style: "realistic", viewpoint: "elevation", scale: { denominator: 100 }, language: "en" });
 
 function deferred(asset: Asset): PropertyDescriptor[] {
   const volumes = (asset.volumes ?? {}) as object;

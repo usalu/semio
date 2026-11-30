@@ -91,6 +91,133 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
    * `ActionId::Display`) against the fixture's `.expect.json`. For each reject case: asserts
    * `applyPatch` rejects with the exact named `PatchRejection` AND that the store's state is left
    * reference-identical (not just value-equal) to before, mirroring `📃️UiDocumentStore`'s own guarantee. */
+  describe("operation progress reveal grace", () => {
+    const GROUP_KEY = "framework.operation.0000000000000001";
+    const cancelBinding = { trigger: "activate", action: { scope: "controller", name: "cancelTypedOperation", version: 1 }, args: { operationId: "0000000000000001", generation: "0000000000000001" }, capability: null };
+    const progressSnapshot = (): UiSnapshot =>
+      snapshot(0, [
+        leaf(0, "framework.operations", { type: "container", role: "plain", label: null, description: null, required: null, error: null, defaultOpen: null, dropOverlay: null }, [1]),
+        leaf(1, GROUP_KEY, { type: "container", role: "plain", label: "Restock", description: null, required: null, error: null, defaultOpen: null, dropOverlay: null }, [2, 3]),
+        leaf(2, `${GROUP_KEY}.status`, { type: "text", value: "Working", emphasize: null, dataAttributes: null }),
+        { ...leaf(3, `${GROUP_KEY}.cancel`, { type: "button", label: "Cancel", icon: "" }), bindings: [cancelBinding] } as UiNodeRecord,
+      ]);
+    const mountGroup = async (delay: number | undefined | "unprovided", onIntent: UiInterpreterContext["onIntent"] = () => {}) => {
+      const { render } = await import("@semio-tech/ui-react/test");
+      const { OperationRevealDelayContext } = await import("../../🧷️interpreter-context/🟦️.ts");
+      const { UI_OPERATION_REVEAL_DELAY_V1 } = await import("../../../../../../../🎚️config/🧬️schema/🟦️.ts");
+      const store = new UiDocumentStore("s");
+      store.loadSnapshot(progressSnapshot());
+      const tree = <UiNodeView store={store} id={0} context={{ ...noopContext, store, onIntent }} />;
+      const view = render(delay === "unprovided" ? tree : <OperationRevealDelayContext.Provider value={delay ?? UI_OPERATION_REVEAL_DELAY_V1.default}>{tree}</OperationRevealDelayContext.Provider>);
+      return { view, UI_OPERATION_REVEAL_DELAY_MS: UI_OPERATION_REVEAL_DELAY_V1.default };
+    };
+
+    it("never renders the progress group of an operation that ends inside the grace period", async () => {
+      vi.useFakeTimers();
+      const { cleanup, act } = await import("@semio-tech/ui-react/test");
+      const { view, UI_OPERATION_REVEAL_DELAY_MS } = await mountGroup(undefined);
+      expect(UI_OPERATION_REVEAL_DELAY_MS, "the schema default is the one grace period").toBe(400);
+      expect(view.container.querySelector(`[id$="${GROUP_KEY}"]`)).toBeNull();
+      await act(async () => { vi.advanceTimersByTime(UI_OPERATION_REVEAL_DELAY_MS - 1); });
+      expect(view.container.textContent).not.toMatch(/Working|Cancel/u);
+      view.unmount();
+      await act(async () => { vi.advanceTimersByTime(UI_OPERATION_REVEAL_DELAY_MS * 2); });
+      cleanup();
+      vi.useRealTimers();
+    });
+
+    it("reveals a slow operation's group after the threshold and its Cancel control then works", async () => {
+      vi.useFakeTimers();
+      const { cleanup, act, fireEvent } = await import("@semio-tech/ui-react/test");
+      const intents = vi.fn();
+      const { view, UI_OPERATION_REVEAL_DELAY_MS } = await mountGroup(undefined, intents);
+      expect(view.container.textContent).not.toMatch(/Working|Cancel/u);
+      await act(async () => { vi.advanceTimersByTime(UI_OPERATION_REVEAL_DELAY_MS); });
+      expect(view.container.textContent).toMatch(/Working/u);
+      const cancel = [...view.container.querySelectorAll("button")].find((button) => button.textContent?.includes("Cancel"));
+      expect(cancel, "the Cancel control is rendered once revealed").toBeDefined();
+      fireEvent.click(cancel!);
+      expect(intents).toHaveBeenCalledTimes(1);
+      cleanup();
+      vi.useRealTimers();
+    });
+
+    it("reveals every operation at once while the host provides no grace period", async () => {
+      vi.useFakeTimers();
+      const { cleanup } = await import("@semio-tech/ui-react/test");
+      const { view } = await mountGroup("unprovided");
+      expect(view.container.textContent).toMatch(/Working/u);
+      cleanup();
+      vi.useRealTimers();
+    });
+
+    it("follows the shell-neutral reveal timeline that the wgpu reconcile law reads too", async () => {
+      const { readFileSync } = await import("node:fs");
+      const { dirname, join } = await import("node:path");
+      const { fileURLToPath } = await import("node:url");
+      const { render, cleanup, act } = await import("@semio-tech/ui-react/test");
+      const { OperationRevealDelayContext, OPERATION_PROGRESS_GROUP_KEY } = await import("../../🧷️interpreter-context/🟦️.ts");
+      const timeline = JSON.parse(readFileSync(join(dirname(fileURLToPath(source.url)), "../../../../../../../🔨️modules/🖱️ui/🧪️tests/🧫️fixtures/⏳️operation-reveal-grace/🔣️.json"), "utf8")) as {
+        readonly groupKey: string;
+        readonly keys: readonly { readonly id: string; readonly key: string; readonly graced: boolean }[];
+        readonly cases: readonly { readonly id: string; readonly delay: number; readonly steps: readonly { readonly at: number; readonly delay?: number; readonly present: boolean; readonly visible: boolean }[] }[];
+      };
+      for (const row of timeline.keys) expect(OPERATION_PROGRESS_GROUP_KEY.test(row.key), row.id).toBe(row.graced);
+      const documentOf = (present: boolean): UiSnapshot =>
+        snapshot(0, [
+          leaf(0, "framework.operations", { type: "container", role: "plain", label: null, description: null, required: null, error: null, defaultOpen: null, dropOverlay: null }, present ? [1] : []),
+          ...(present
+            ? [
+                leaf(1, timeline.groupKey, { type: "container", role: "plain", label: "Restock", description: null, required: null, error: null, defaultOpen: null, dropOverlay: null }, [2]),
+                leaf(2, `${timeline.groupKey}.status`, { type: "text", value: "Working", emphasize: null, dataAttributes: null }),
+              ]
+            : []),
+        ]);
+      for (const scenario of timeline.cases) {
+        vi.useFakeTimers();
+        const store = new UiDocumentStore("s");
+        store.loadSnapshot(documentOf(false));
+        const tree = (delay: number) => (
+          <OperationRevealDelayContext.Provider value={delay}>
+            <UiNodeView store={store} id={0} context={{ ...noopContext, store }} />
+          </OperationRevealDelayContext.Provider>
+        );
+        let delay = scenario.delay;
+        const view = render(tree(delay));
+        let clock = 0;
+        for (const step of scenario.steps) {
+          await act(async () => { vi.advanceTimersByTime(step.at - clock); });
+          clock = step.at;
+          if (step.delay !== undefined) {
+            delay = step.delay;
+            view.rerender(tree(delay));
+          }
+          await act(async () => { store.loadSnapshot(documentOf(step.present)); });
+          await act(async () => { vi.advanceTimersByTime(0); });
+          expect(/Working/u.test(view.container.textContent ?? ""), `${scenario.id} @ ${step.at} ms`).toBe(step.visible);
+        }
+        view.unmount();
+        cleanup();
+        vi.useRealTimers();
+      }
+    });
+
+    it("honours a customized grace period and reveals at once when it is zero", async () => {
+      vi.useFakeTimers();
+      const { cleanup, act } = await import("@semio-tech/ui-react/test");
+      const immediate = await mountGroup(0);
+      expect(immediate.view.container.textContent).toMatch(/Working/u);
+      immediate.view.unmount();
+      const custom = await mountGroup(1_000);
+      await act(async () => { vi.advanceTimersByTime(999); });
+      expect(custom.view.container.textContent).not.toMatch(/Working/u);
+      await act(async () => { vi.advanceTimersByTime(1); });
+      expect(custom.view.container.textContent).toMatch(/Working/u);
+      cleanup();
+      vi.useRealTimers();
+    });
+  });
+
   describe("conformance corpus", async () => {
     const { readFileSync } = await import("node:fs");
     const { dirname, join } = await import("node:path");

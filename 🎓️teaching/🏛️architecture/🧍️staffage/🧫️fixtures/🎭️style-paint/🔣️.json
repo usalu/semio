@@ -1,0 +1,151 @@
+{
+  "description": {
+    "en": "Hand-derived vectors of the style paint expansion on one 20 mm square; geometry in paper millimetres, y down.",
+    "de": "Handabgeleitete Vektoren der Stilfarb-Erzeugung auf einem Quadrat von 20 mm; Geometrie in Papiermillimetern, y nach unten."
+  },
+  "square": {
+    "minMm": 5,
+    "maxMm": 25,
+    "weightMm": 0.25
+  },
+  "palette": {
+    "paper": {
+      "light": "#ffffff",
+      "dark": "#14161c"
+    },
+    "ink": {
+      "light": "#000000",
+      "dark": "#f4f1ea"
+    },
+    "swatches": {
+      "red": "#d7263d",
+      "black": "#000000",
+      "white": "#ffffff",
+      "grey": "#c8c8c8"
+    }
+  },
+  "azimuthDeg": 135,
+  "shadow": {
+    "x": 0.7071067811865476,
+    "y": 0.7071067811865475
+  },
+  "variant": {
+    "darker0.4Red": "#811725",
+    "mid": "#ac1f31",
+    "halftoneInk": "#6c131f",
+    "darker0.4White": "#999999",
+    "darker0.4Grey": "#787878",
+    "halftoneInkWhite": "#808080",
+    "halftoneInkGrey": "#646464",
+    "midWhite": "#cccccc",
+    "midGrey": "#a0a0a0"
+  },
+  "greyCoverage": {
+    "swatch": "#c8c8c8",
+    "expected": 0.4226,
+    "tolerance": 0.001,
+    "areaTolerance": 0.12
+  },
+  "paints": {
+    "flat": {
+      "fill": {
+        "kind": "flat"
+      }
+    },
+    "wash": {
+      "fill": {
+        "kind": "wash",
+        "layers": 3,
+        "opacity": 0.4,
+        "offsetMm": 0.3,
+        "edgeDarken": 0.4
+      }
+    },
+    "tone": {
+      "fill": {
+        "kind": "tone",
+        "dotMm": 0.5,
+        "spacingMm": 0.6,
+        "angleDeg": 45
+      }
+    },
+    "bands": {
+      "fill": {
+        "kind": "bands",
+        "steps": 3,
+        "direction": "darker"
+      }
+    },
+    "halftone": {
+      "fill": {
+        "kind": "halftone",
+        "spacingMm": 0.8,
+        "angleDeg": 45,
+        "misregisterMm": 1
+      }
+    }
+  },
+  "outlines": {
+    "uniform": {
+      "factor": 1,
+      "cap": "round",
+      "join": "round",
+      "texture": "uniform"
+    },
+    "brush": {
+      "factor": 2.5,
+      "cap": "round",
+      "join": "round",
+      "texture": "brush"
+    },
+    "pencil": {
+      "factor": 1,
+      "cap": "round",
+      "join": "round",
+      "texture": "pencil"
+    },
+    "glow": {
+      "factor": 1,
+      "cap": "round",
+      "join": "round",
+      "texture": "glow"
+    }
+  },
+  "glow": {
+    "widthFactors": [
+      6,
+      3,
+      1
+    ],
+    "opacities": [
+      0.12,
+      0.3,
+      1
+    ]
+  },
+  "seeds": [
+    "demo|goofy|block|elevation",
+    "demo|manga|block|plan",
+    "x"
+  ],
+  "luminance": {
+    "meanTolerance": 0.06,
+    "sampleMarginMm": 1.5
+  },
+  "outlineRoles": {
+    "roles": [
+      "detail"
+    ],
+    "bodyInSolid": 0,
+    "detailInSolid": 1,
+    "bodyInLine": 1
+  },
+  "knockoutOrder": [
+    "knockout:a1",
+    "knockout:a2",
+    "shape:a1",
+    "knockout:c",
+    "shape:c",
+    "shape:a2"
+  ]
+}

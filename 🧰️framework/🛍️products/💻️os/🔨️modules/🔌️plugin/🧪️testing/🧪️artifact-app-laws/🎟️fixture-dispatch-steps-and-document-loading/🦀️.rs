@@ -427,6 +427,22 @@ where
     settle_document_archive_load(app, LAW_DOCUMENT_LOAD_OPERATION, identity, cx).await
 }
 
+/// 🚪️ Plays the host for a command's published whole-document replacements: every `Effect::LoadDocument` of `effects` (a settled [`TypedOperationFixtureReceipt`]'s) crosses the document archive door through [`load_document`], in publication order, and the other effects are left to the caller. A command never replaces its own document, it only publishes the effect (`📓️api-stepped-document-load.md` §4), so a law that asserts the loaded document must apply the publication itself. Answers how many documents loaded. Each load future lives on the heap (`Box::pin`): an unoptimised caller would otherwise build the whole nested archive-load state machine as one stack temporary inside the law thread's frame.
+pub async fn load_published_documents<A, M>(app: &mut VcsArtifactApp<A, M>, effects: &[semio_framework::kernel::Effect], identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>,cx:&mut semio_framework_job::StepContext<'_>) -> Result<usize,semio_framework_job::OriginalTurnFailure>
+where
+    A: ArtifactApp,
+    M: store::ReferenceSpaceMember + store::MemberFactory + Send + 'static,
+{
+    let mut loaded = 0;
+    for effect in effects {
+        if let semio_framework::kernel::Effect::LoadDocument { pack, spr } = effect {
+            Box::pin(load_document(app, &store::os_store::serialization::ArtifactPackFiles { pack: pack.clone(), spr: spr.clone(), ops: String::new() }, identity, cx)).await?;
+            loaded += 1;
+        }
+    }
+    Ok(loaded)
+}
+
 /// 🤝️ Joins `app` to an existing document: the pair keeps its own identity (no live-store stamp), so peers of one shared document report one `document_identity()`.
 pub async fn join_document<A, M>(app: &mut VcsArtifactApp<A, M>, files: &store::os_store::serialization::ArtifactPackFiles, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>,cx:&mut semio_framework_job::StepContext<'_>) -> Result<(),semio_framework_job::OriginalTurnFailure>
 where
@@ -438,8 +454,21 @@ where
     settle_document_archive_load(app, LAW_DOCUMENT_LOAD_OPERATION, identity, cx).await
 }
 
+/// 📊️ What one whole-document load cost: the polls the host spent and the terminal status's `completed` of `total` records.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct DocumentLoadMeasure {
+    pub polls: usize,
+    pub completed: u64,
+    pub total: u64,
+}
+
 /// 🧾️ Drives and acknowledges a fixture's admitted archive load on the original caller.
 pub async fn settle_document_archive_load<P: PluginApp>(app:&mut P, operation:u64, identity:&mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, cx:&mut semio_framework_job::StepContext<'_>) -> Result<(),semio_framework_job::OriginalTurnFailure> {
+    settle_document_archive_load_measured(app, operation, identity, cx).await.map(|_| ())
+}
+
+/// 📊️ [`settle_document_archive_load`] that answers what the load cost, so a law can hold a load to its record budget.
+pub async fn settle_document_archive_load_measured<P: PluginApp>(app:&mut P, operation:u64, identity:&mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, cx:&mut semio_framework_job::StepContext<'_>) -> Result<DocumentLoadMeasure,semio_framework_job::OriginalTurnFailure> {
     let mut polls = 0usize;
     let fresh = OriginalFixtureCaller::turn_fuel();
     let (fresh_grant, _) = cx.original_turn_ceiling();
@@ -453,7 +482,20 @@ pub async fn settle_document_archive_load<P: PluginApp>(app:&mut P, operation:u6
         }
     };
     PluginApp::acknowledge_document_archive_load(app, operation)?;
-    law_load_outcome(status).map_err(Into::into)
+    let measure = DocumentLoadMeasure { polls, completed: status.completed, total: status.total };
+    law_load_outcome(status)?;
+    Ok(measure)
+}
+
+/// 📊️ [`load_document`] that answers what the load cost.
+pub async fn load_document_measured<A, M>(app: &mut VcsArtifactApp<A, M>, files: &store::os_store::serialization::ArtifactPackFiles, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>,cx:&mut semio_framework_job::StepContext<'_>) -> Result<DocumentLoadMeasure,semio_framework_job::OriginalTurnFailure>
+where
+    A: ArtifactApp,
+    M: store::ReferenceSpaceMember + store::MemberFactory + Send + 'static,
+{
+    let archive = PluginApp::document_load_archive(app, files)?;
+    admit_document_archive_load(app, LAW_DOCUMENT_LOAD_OPERATION, archive, cx)?;
+    settle_document_archive_load_measured(app, LAW_DOCUMENT_LOAD_OPERATION, identity, cx).await
 }
 
 /// 🔄️ Runs one command-less runtime exchange turn over a fresh exchange state, the turn a fixture drives between its own steps.

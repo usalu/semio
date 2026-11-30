@@ -11,11 +11,12 @@ say built
 sh "$T/draw-stage-26.sh" "$RUN" >> "$G/final-$RUN-stage.log" 2>&1 || { say stage failed; exit 1; }
 say staged
 [ -f "$G/final-$RUN-serve.pid" ] && kill "$(cat "$G/final-$RUN-serve.pid")" 2>/dev/null
-nohup sh "$T/serve-draw-native.sh" > "$G/final-$RUN-serve.log" 2>&1 &
+nohup repo capacity run --memory=1500 --cpu=1 --jobs=1 -- sh "$T/serve-draw-native.sh" > "$G/final-$RUN-serve.log" 2>&1 &
 echo $! > "$G/final-$RUN-serve.pid"
 URL=""
 for i in $(seq 1 120); do
-  URL=$(grep -aoE 'http://127\.0\.0\.1:[0-9]+' "$G/final-$RUN-serve.log" | tail -1)
+  URL=$(grep -aohE 'http://127\.0\.0\.1:[0-9]+' "$G/final-$RUN-serve.log" 2>/dev/null | tail -1)
+  [ -z "$URL" ] && [ -s "$G/serve-current-port.txt" ] && URL="http://127.0.0.1:$(tr -dc 0-9 < "$G/serve-current-port.txt")"
   [ -n "$URL" ] && [ "$(curl -s -o /dev/null -w '%{http_code}' --max-time 3 "$URL/")" = 200 ] && break
   URL=""; sleep 5
 done

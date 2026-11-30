@@ -13,7 +13,7 @@ export type SlicePoolOptionsV1=Readonly<{
  reserve?:(request:Readonly<{megabytes:number;minimumMegabytes:number;parentGrant?:string;signal?:AbortSignal;onWait:(facts:unknown)=>void}>)=>unknown;
  observe?:(pid:number)=>unknown;unlearnedMegabytes?:number;hostMegabytes?:number;graceMilliseconds?:number;claimRefreshMilliseconds?:number;reaper?:unknown;
  growth?:unknown;coalesce?:Readonly<{gatherMilliseconds:number;maximumTasks:number}>;planGuard?:unknown;restartPolicy?:unknown;quietPolicy?:unknown;implementationStamps?:unknown;wallNow?:()=>number;cutPolicy?:unknown;recycle?:unknown;
- predecessor?:()=>Readonly<{pid:number;busy:number}>|undefined;predecessorBoundMilliseconds?:number;hostPressure?:()=>unknown;claims?:Readonly<{claim(pid:number,claim:Readonly<{grantMegabytes?:number;stopped:boolean;owner?:string}>):void;release(pid:number):void}>;report?:(line:string)=>void;now?:()=>number;planLimitMegabytes?:number;
+ predecessor?:()=>Readonly<{pid:number;busy:number}>|undefined;predecessorBoundMilliseconds?:number;hostPressure?:()=>unknown;claims?:Readonly<{claim(pid:number,claim:Readonly<{grantMegabytes?:number;stopped:boolean;owner?:string}>):void;release(pid:number):void}>;report?:(line:string)=>void;awaitCalm?:(signal:AbortSignal|undefined,report:(line:string)=>void)=>Promise<number>;now?:()=>number;planLimitMegabytes?:number;
 }>;
 /** 🔢️ Clamps a request priority to 0..9; 5 when it is no such integer. */
 export function slicePriorityV1(priority:unknown):number;

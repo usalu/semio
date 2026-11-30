@@ -23,6 +23,7 @@ fn point(id: String, at: Vec3, pose: &WallPose, force: f64, lc: &str, kind: Load
 }
 
 pub(crate) fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
+    let overlaid = overlaid(input.document);
     for wall in &input.document.walls {
         if !out.wants(&wall.id) {
             continue;
@@ -35,7 +36,9 @@ pub(crate) fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
         for lc in &wall.load_cases {
             concentrated(input, layout, wall, lc, pose, out);
         }
-        lateral(input, wall, pose, out);
+        if overlaid.contains(wall.id.as_str()) {
+            lateral(input, wall, pose, out);
+        }
     }
 }
 

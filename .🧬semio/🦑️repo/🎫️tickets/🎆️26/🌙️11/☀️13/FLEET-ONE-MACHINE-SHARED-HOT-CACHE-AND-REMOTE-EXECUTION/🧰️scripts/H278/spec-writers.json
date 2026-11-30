@@ -1,0 +1,7 @@
+{"aliases":[
+ ["m/📚️library/🧼️workspace-cleanup/🖊️driver-writers","🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/🖊️driver-writers"],
+ ["m/📚️library/🧼️workspace-cleanup/🛡️ticket-output-guard","🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/🛡️ticket-output-guard"],
+ ["m/📚️library/🏗️build/🧭️invocation/🏃️run","🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️invocation/🏃️run"],
+ ["m/📚️library/🏗️build/⚙️operations/🔣️catalog.json","🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⚙️operations/🔣️catalog.json"]],
+ "tests":["🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/🖊️driver-writers/🧪️tests/🟦️.ts"],
+ "patches":[]}

@@ -92,19 +92,21 @@ pub fn prepare_snapshot_read(render: AppRenderOperationContext, snapshot: &Fem3d
         }
         Default::default()
     });
-    if progress != Default::default() { return semio_plugin::MountedSnapshotReadPreparation { ready: false, progress }; }
+    if progress != Default::default() { { thread_local! { static N: std::cell::Cell<u32> = const { std::cell::Cell::new(0) }; } let n = N.with(|n| { n.set(n.get() + 1); n.get() }); if n <= 40 || n % 200 == 0 { eprintln!("[TRACE] read early-progress n={n} items={} bytes={}", progress.copied_items, progress.copied_bytes); } } return semio_plugin::MountedSnapshotReadPreparation { ready: false, progress }; }
     prepare_snapshot_admission(render, snapshot, grant)
 }
 
-/// 🔏️ Re-binds every finished generation whose physics fingerprint equals the render's to the render's revision, so a display-only edit neither spawns a solve nor marks the fields stale.
+/// 🔏️ Re-binds every finished generation (results complete, no cancelled or faulted terminal; a completed job that has not yet reported its `Done` step still counts, since a completed state never cancels itself) whose physics fingerprint equals the render's to the render's revision, so a display-only edit neither spawns a solve nor marks the fields stale.
 fn rebind_display_only(registry: &mut Registry, render: AppRenderOperationContext, snapshot: &Fem3dSnapshot) {
     let mut fingerprint = registry.fingerprint_memo.filter(|(revision, _)| *revision == render.canonical_base_revision).map(|(_, fingerprint)| fingerprint);
     for index in 0..ACTIVE_CAPACITY {
         let Some(current) = registry.current[index].filter(|current| current.app_instance_id == render.app_instance_id && !current.matches(render)) else { continue };
-        let validated = registry.requests.at(index).and_then(|(owner, _, _)| registry.requests.terminal(owner, identity_version(current.identity))).is_some_and(|receipt| receipt.job == current.identity.job && receipt.kind == semio_framework_value_registry::fixed_request_owners::RequestTerminalKind::Validated);
+        let validated = registry.requests.at(index).is_some_and(|(owner, _, _)| registry.requests.terminal(owner, identity_version(current.identity)).is_none_or(|receipt| receipt.job == current.identity.job && receipt.kind == semio_framework_value_registry::fixed_request_owners::RequestTerminalKind::Validated));
+        { thread_local! { static N: std::cell::Cell<u32> = const { std::cell::Cell::new(0) }; } let n = N.with(|n| { n.set(n.get() + 1); n.get() }); if n <= 60 || n % 200 == 0 { let (done, numerical, ready) = registry.shells[current.shell as usize].try_borrow().ok().and_then(|owner| owner.as_ref().map(|state| (state.done, state.numerical_done, state.solver.as_ref().is_some_and(Fem3dSolverView::ready)))).unwrap_or((false, false, false)); let receipt = registry.requests.at(index).and_then(|(owner, _, _)| registry.requests.terminal(owner, identity_version(current.identity))).map(|receipt| (receipt.job == current.identity.job, format!("{:?}", receipt.kind))); eprintln!("[TRACE] rebind n={n} slot={index} validated={validated} receipt={receipt:?} done={done} numerical={numerical} ready={ready} bound_fp={} memo={:?}", current.fingerprint, registry.fingerprint_memo.map(|(_, fingerprint)| fingerprint)); } }
         let finished = validated && registry.shells[current.shell as usize].try_borrow().is_ok_and(|owner| owner.as_ref().is_some_and(|state| state.done && state.numerical_done && state.solver.as_ref().is_some_and(Fem3dSolverView::ready)));
         if !finished { continue }
         let fingerprint = *fingerprint.get_or_insert_with(|| snapshot.physics_fingerprint());
+        eprintln!("[TRACE] rebind fp edited={fingerprint} bound={} equal={}", current.fingerprint, rebinds_generation(finished, current.fingerprint, fingerprint));
         registry.fingerprint_memo = Some((render.canonical_base_revision, fingerprint));
         if !rebinds_generation(finished, current.fingerprint, fingerprint) { continue }
         registry.pending[index] = None;

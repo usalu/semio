@@ -125,10 +125,8 @@ fn fem3d_production_numerical_child_solid_reaction_modal_and_close_are_cursorize
     let maximum_modal_order = 40usize;
     let jacobi_sweep_steps = modal_columns * modal_columns + 1 + modal_columns * (modal_columns - 1) / 2 * (12 * modal_columns + 16) + modal_columns;
     let maximum_turns = 200_000 + 30 * (100 * jacobi_sweep_steps + 32 * maximum_modal_order.pow(2) * modal_columns);
-    let mut turns = 0;
     let mut failure = None;
     for _ in 0..maximum_turns {
-        turns += 1;
         let mut preview_receipt = RetainedCloneProgress::default();
         let before = (child.stage, child.node_cursor, child.scalar_axis, child.reaction_entry);
         let watchdog = Watchdog::start("fem3d.production-numerical-child", operation.operation, operation.generation, InteractiveStage::UserVisibleSimStep);
@@ -150,9 +148,6 @@ fn fem3d_production_numerical_child_solid_reaction_modal_and_close_are_cursorize
         }
         let _ = &mut preview_receipt;
         last_stage = stage;
-        if verdict.is_fault() {
-            eprintln!("numerical before={before:?}, after={after:?}, context {stage}, terminal={terminal}, elapsed_us={elapsed_us:?}, admission={admission:?}");
-        }
         if admission.is_terminal() {
             failure.get_or_insert_with(|| format!("numerical watchdog rejected before={before:?}, after={after:?}, admission={admission:?}"));
         }
@@ -172,7 +167,6 @@ fn fem3d_production_numerical_child_solid_reaction_modal_and_close_are_cursorize
             break;
         }
     }
-    eprintln!("FEM3D numerical terminal={terminal}, ready={ready}, static={has_static}, modal={has_modal}, closed={closed}, close_lane={}, close_started_jobs={}, turns={turns}/{maximum_turns}, progress={progress:?}, recorded overruns={}, longest run={}, worst elapsed_us={}", child.close_lane, child.close_started_jobs, overruns.total_overruns(), overruns.longest_overrun_run(), overruns.worst_elapsed_us());
     assert!(closed && child.terminal_is_empty(), "numerical child close did not reach exact terminal: {failure:?}");
     assert!(failure.is_none(), "[TRACE] {failure:?}");
     assert!(terminal, "[TRACE] numerical stopped at {progress:?}/{last_stage}");

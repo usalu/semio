@@ -9,6 +9,12 @@
 use ui_scene::math::{aabb_intersects_frustum, frustum_planes, transform_aabb, Camera3d, Instance3d, Vec3};
 use semio_s_artifact_procedural_3d_mutations::central_apply::apply_generation3d_mutation;
 
+/// 🪙️ Runs one closure inside one original effect funded by a fresh generous fixture wallet.
+fn cold_effect<R>(run: impl FnOnce(&mut semio_framework_value::RetainedAllocationEffect<'_>) -> R) -> R {
+    let grant = semio_framework_value::RetainedCloneGrant { maximum_items: 1 << 20, maximum_copy_bytes: 1 << 28, maximum_capacity_bytes: 1 << 28, maximum_release_bytes: 1 << 28, maximum_depth: 4_096 };
+    semio_framework_value::AuthoringWallet::new(grant, 1 << 20).run_invoked(grant, 1 << 16, run).expect("the fixture wallet funds its own grant").expect("the fixture work quote is admitted").output
+}
+
 fn preview_payload_from_evaluated_fixture(host_snapshot: &semio_framework_artifact_flow_flow::FlowHostSnapshot, cfg: &Generation3dConfig) -> (String, String) {
     let eval_json = semio_s_artifact_procedural_3d_model::with_host(host_snapshot, |host| host.evaluate().unwrap_or_default()).expect("the evaluation host binds its snapshot");
     let mut session = FlowEvalSession::new().with_geometry_port(crate::flow_operators::geometry_session().port());
@@ -38,7 +44,11 @@ fn geometry_media_export_uses_the_supplied_instance_owner_and_refuses_closed_aut
         owner.with_session_waking(|session| {
             let previous = std::mem::replace(session, FlowEvalSession::new().with_geometry_port(crate::flow_operators::geometry_session().port()));
             crate::flow_operators::retire_flow_eval_session(previous);
-            session.set_eval_json(eval_json.clone());
+            let mut incoming = Some(semio_os_flow::SharedOwner::from_cold(eval_json.clone()));
+            for _ in 0..64 {
+                if cold_effect(|effect| session.set_eval_json(&mut incoming, effect)).expect("the original reset admission is funded").is_some() { break; }
+            }
+            assert!(incoming.is_none(), "the original reset admits the preborn evaluation");
             crate::flow_operators::resolve_preview_geometry(&eval_json, &projection.host_snapshot, &Generation3dConfig::default().lod_mode, session);
         })
     }).expect("the supplied owner retains the prepared evaluation");
@@ -392,27 +402,28 @@ fn preview_payload_emits_no_instance_for_a_pure_data_channel() {
     assert_eq!(meshes_json, "[]", "pure-data channel must not fabricate mesh geometry");
     assert_eq!(instances_json, "[]", "pure-data channel must not fabricate a preview instance");
 }
-/// 🕹️ The three id forms one mark can take, and the transitive reach of each: a node-level
-/// mark covers every channel and every instance below it, a channel-level mark covers only its
-/// own channel, and an instance-level mark covers only itself.
+/// 🕹️ The two target kinds one mark can take, and the reach of each: a node target covers every
+/// channel and every instance below it, a handle target covers only its own directional port, and an
+/// id that names no target kind covers nothing.
 #[test]
-fn preview_marks_resolve_node_channel_and_instance_ids() {
+fn preview_marks_resolve_node_and_handle_targets() {
     use semio_s_artifact_procedural_3d_preview_eval::PreviewChannelAddress;
+    use semio_s_artifact_procedural_3d_model::{graph_port_id, GraphTargetKind};
     let matched = |set: &PreviewInteractionMarks, widget, channel, index| {
-        PreviewChannelAddress::new(widget, channel, index, false).marked(&set.hovered)
+        PreviewChannelAddress::new(widget, channel, index, false).marked(&semio_s_artifact_procedural_3d_preview_eval::PreviewGraphTargets::from_ids(&set.hovered))
     };
 
-    let node = PreviewInteractionMarks { hovered: ["multi".to_string()].into_iter().collect(), ..Default::default() };
+    let node = PreviewInteractionMarks { hovered: vec![GraphTargetKind::Node.target("multi")], ..Default::default() };
     assert!(matched(&node, "multi", "a", 0) && matched(&node, "multi", "b", 3));
     assert!(!matched(&node, "other", "a", 0));
 
-    let channel = PreviewInteractionMarks { hovered: ["multi@b".to_string()].into_iter().collect(), ..Default::default() };
+    let channel = PreviewInteractionMarks { hovered: vec![GraphTargetKind::Handle.target(&graph_port_id("multi", "b", false))], ..Default::default() };
     assert!(matched(&channel, "multi", "b", 0) && matched(&channel, "multi", "b", 7));
     assert!(!matched(&channel, "multi", "a", 0));
+    assert!(!semio_s_artifact_procedural_3d_preview_eval::PreviewChannelAddress::new("multi", "b", 0, true).marked(&semio_s_artifact_procedural_3d_preview_eval::PreviewGraphTargets::from_ids(&channel.hovered)));
 
-    let instance = PreviewInteractionMarks { hovered: ["multi@b#2".to_string()].into_iter().collect(), ..Default::default() };
-    assert!(matched(&instance, "multi", "b", 2));
-    assert!(!matched(&instance, "multi", "b", 1));
+    let bare = PreviewInteractionMarks { hovered: vec!["multi".to_string(), "multi@b#2".to_string()], ..Default::default() };
+    assert!(!matched(&bare, "multi", "b", 2), "an id without a target kind marks nothing");
 }
 
 /// 🕹️ Graph → world: hovering the NODE in the node graph must light up every one of its
@@ -429,7 +440,7 @@ fn preview_payload_marks_every_channel_of_a_hovered_node() {
             "b": { "$schema": "vector", "x": 4.0, "y": 5.0, "z": 6.0 }
         } } })
     .to_string();
-    let marks = PreviewInteractionMarks { graph_hover_source: Some(Some("graph:1".into())), hovered: ["multi".to_string()].into_iter().collect(), selected: ["multi@a".to_string()].into_iter().collect(), ..Default::default() };
+    let marks = PreviewInteractionMarks { graph_hover_source: Some(Some("graph:1".into())), hovered: vec![GraphTargetKind::Node.target("multi")], selected: [GraphTargetKind::Handle.target("multi@a")].into_iter().collect(), ..Default::default() };
     let payload = preview_payload(&PreviewEvaluation::from_json(&eval_json), &fixture, &Generation3dConfig::default(), None, &marks);
     let instances: Vec<Value> = serde_json::from_str(&payload.instances_json).expect("instances json");
     assert_eq!(instances.len(), 3);
@@ -455,7 +466,7 @@ fn preview_payload_marks_only_the_hovered_channel() {
             "b": { "$schema": "vector", "x": 4.0, "y": 5.0, "z": 6.0 }
         } } })
     .to_string();
-    let marks = PreviewInteractionMarks { hovered: ["multi@b".to_string()].into_iter().collect(), selected: Default::default(), ..Default::default() };
+    let marks = PreviewInteractionMarks { hovered: vec![GraphTargetKind::Handle.target("multi@b")], selected: Default::default(), ..Default::default() };
     let payload = preview_payload(&PreviewEvaluation::from_json(&eval_json), &fixture, &Generation3dConfig::default(), None, &marks);
     let selection = semio_s_artifact_procedural_3d_mode_edit::windows::preview::preview_selection_json(&Generation3dConfig::default(), "", &payload);
     let selection: Value = serde_json::from_str(&selection).unwrap();
@@ -467,13 +478,16 @@ fn preview_payload_marks_only_the_hovered_channel() {
 /// and its port, which is what the node-graph window paints.
 #[test]
 fn graph_marks_project_instance_hover_back_onto_its_node_and_port() {
-    let marks = PreviewInteractionMarks { hovered: ["multi@b#0".to_string()].into_iter().collect(), selected: ["multi@a#1".to_string()].into_iter().collect(), ..Default::default() };
-    assert_eq!(marks.hovered_graph_target(), Some(("multi".to_string(), Some("b".to_string()))));
+    use semio_s_artifact_procedural_3d_model::{graph_instance_id, graph_port_id, parse_graph_instance_id};
+    let marks = PreviewInteractionMarks { hovered: vec![GraphTargetKind::Handle.target(&graph_port_id("multi", "b", false))], selected: [GraphTargetKind::Handle.target(&graph_port_id("multi", "a", false))].into_iter().collect(), ..Default::default() };
+    let hover = marks.hovered_graph_target().expect("a hovered handle projects onto the node graph");
+    assert_eq!((hover.node_id.as_deref(), hover.port_id.as_deref()), (Some("multi"), Some("b")));
     assert!(marks.graph_highlight_ids().contains(&"multi".to_string()));
     assert_eq!(marks.graph_selection_ids(), vec!["multi".to_string()]);
-    assert_eq!(PreviewInteractionMarks::widget_of("multi@b#0"), "multi");
-    assert_eq!(PreviewInteractionMarks::port_of("multi@b#0"), Some("b"));
-    assert_eq!(PreviewInteractionMarks::port_of("multi"), None);
+    let instance = graph_instance_id("multi", "b", false, 0);
+    let address = parse_graph_instance_id(&instance).expect("a viewport instance resolves back to its directional port");
+    assert_eq!((address.port.widget, address.port.channel.as_ref(), address.port.input, address.index), ("multi", "b", false, 0));
+    assert!(parse_graph_instance_id("multi").is_none());
 }
 
 /// 🕸️ Every port the node graph paints is also an interaction target parented to its widget —
@@ -489,7 +503,7 @@ fn interaction_topology_ports_match_the_node_graph_port_ids() {
         assert_eq!(ports.iter().collect::<std::collections::BTreeSet<_>>().len(), ports.len(), "every canvas port keeps one graph target");
         for port in ports {
             assert!(port.starts_with(&format!("{node_id}@")), "port {port} must be qualified by its node {node_id}");
-            assert_eq!(PreviewInteractionMarks::widget_of(port), node_id.as_str());
+            assert_eq!(semio_s_artifact_procedural_3d_model::parse_graph_port_id(port).expect("a canvas port id is a canonical handle").widget, node_id.as_str());
         }
     }
     projection.retire_cold();
@@ -535,7 +549,7 @@ fn spatial_variables_use_their_own_preview_channel_in_edit_and_view() {
     }
     let raw = serde_json::to_string(&evaluated).unwrap();
     let eval = PreviewEvaluation::from_json(&raw);
-    let hovered = [case["hover"].as_str().unwrap().to_owned()].into_iter().collect();
+    let hovered = vec![semio_s_artifact_procedural_3d_model::GraphTargetKind::Handle.target(case["hover"].as_str().unwrap())];
     let edit = preview_payload(&eval, &host, &Default::default(), None, &PreviewInteractionMarks { hovered, ..Default::default() });
     let view = semio_s_artifact_procedural_3d_viewer_modes::view::windows::preview::preview_payload(&eval, &host, &Default::default(), None, &Default::default());
     for json in [edit.instances_json, view.instances_json] {

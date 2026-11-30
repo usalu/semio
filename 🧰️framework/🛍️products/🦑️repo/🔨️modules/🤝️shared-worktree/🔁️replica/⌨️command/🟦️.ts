@@ -1,5 +1,6 @@
 import {noticeLanguagesV1} from "../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
 import {readFile,stat} from "node:fs/promises";
+import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {isAbsolute,resolve} from "node:path";
 import {groupV1,peerStorePathV1,platformV1,readTopologyV1} from "../../🗺️topology/🟦️.ts";
@@ -260,6 +261,11 @@ function showReadiness(rows:readonly ReadinessRowV1[],context:ReplicaCommandCont
  }
 }
 
+export const skippedV1=Symbol("scratch-full");
+
+/** 🪫️ Runs one self-check step that needs scratch space and reports `skippedV1` instead of failing when the temporary directory is full (`ENOSPC`): a worker whose disk is full must not refuse every code update because of a check that cannot even create its mirror; the report names the skipped step and the finding `selfcheck.skipped` says so. */
+export const scratchOrSkipV1=async(run:()=>Promise<string|null>):Promise<string|null|typeof skippedV1>=>run().catch((error:NodeJS.ErrnoException)=>error.code==="ENOSPC"?skippedV1:Promise.reject(error));
+
 const viewCap=40;
 
 async function viewDiff(originId:string,storeRoot:string,signal:AbortSignal,say:(key:string,variables?:Variables)=>void):Promise<ReplicaCommandResultV1>{
@@ -420,9 +426,10 @@ async function execute(parsed:ReplicaArgumentsV1,context:ReplicaCommandContextV1
  if(parsed.operation==="bootstrap-archive"||parsed.operation==="bootstrap-settle")return {exitCode:await runBootstrapCommandV1(parsed.operation,parsed.flags.has("--force")?{...values,"--force":"1"}:values,{root:context.root,signal,write:context.write,say,format:formatReplicaBytesV1})};
  if(parsed.operation==="relocate")return relocate(parsed,context,say);
  if(parsed.operation==="self-check"){
-  const root=resolve(import.meta.dirname,"..",".."),checked0=await selfCheckV1(root,signal),state=checked0.ok?await dryOpenReplicaV1(context.root):null,smoke=checked0.ok&&state===null?await smokeBootV1(signal):null,checked=state!==null?{...checked0,ok:false,error:`local state cannot be opened: ${state}`}:smoke!==null?{...checked0,ok:false,error:`the daemon does not boot: ${smoke}`}:checked0,report={...checked,digest:checked.ok?await codeDigestV1(root).catch(()=>null):null};
+  const root=resolve(import.meta.dirname,"..",".."),checked0=await selfCheckV1(root,signal),state=checked0.ok?await scratchOrSkipV1(()=>dryOpenReplicaV1(context.root)):null,smoke=checked0.ok&&(state===null||state===skippedV1)?await scratchOrSkipV1(()=>smokeBootV1(signal)):null,skipped=[state===skippedV1?"dry-open":"",smoke===skippedV1?"smoke-boot":""].filter(name=>name!==""),failure=typeof state==="string"?`local state cannot be opened: ${state}`:typeof smoke==="string"?`the daemon does not boot: ${smoke}`:null,checked=failure===null?checked0:{...checked0,ok:false,error:failure},report={...checked,skipped,digest:checked.ok?await codeDigestV1(root).catch(()=>null):null};
   context.write(JSON.stringify(report));
   if(report.ok)say("selfcheck.ok",{modules:report.modules,schemas:report.schemas,texts:report.texts});else say("selfcheck.failed",{error:report.error??"-"});
+  if(report.ok&&skipped.length>0)say("selfcheck.skipped",{checks:skipped.join(", "),temporary:tmpdir()});
   return {exitCode:report.ok?0:1};
  }
  const resolved=await resolveOptions(parsed,context),{options,storeRoot}=resolved;

@@ -18,7 +18,7 @@ import { sampleFigure } from "../🧰️support/🧰️.ts";
 
 const pose = { kind: "pose", pose: "stand" } as const;
 const clip = { kind: "clip", clip: "walk", timeS: 0 } as const;
-const base = { asset: sampleFigure, query: pose, view: "light-solid", scale: 100, language: "en", preset: "perspective", settleMs: 0 } as const satisfies StageOptions;
+const base = { asset: sampleFigure, query: pose, view: "light-solid", style: "realistic", scale: 100, language: "en", preset: "perspective", settleMs: 0 } as const satisfies StageOptions;
 const hosts: HTMLElement[] = [];
 const stages: ModelStage[] = [];
 

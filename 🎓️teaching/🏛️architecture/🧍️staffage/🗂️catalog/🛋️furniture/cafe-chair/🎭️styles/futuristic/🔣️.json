@@ -1,0 +1,98 @@
+{
+  "$schema": "../../../../../🧬️schema/🎭️style/🔣️.json",
+  "version": "semio.staffage-style/v1",
+  "rendition": {
+    "asset": "cafe-chair",
+    "style": "futuristic",
+    "provenance": { "author": "semio staffage atelier (futuristic)", "method": "handcrafted", "created": "2026-11-29", "notes": {"en":"Drawn by hand for the futuristic style on the rig of the asset (legs, stretcher, seat, back).","de":"Von Hand für den futuristischen Stil auf dem Rig des Assets gezeichnet (Beine, Steg, Sitz, Lehne)."} },
+    "representations": {
+      "50": {
+        "status": "authored",
+        "denominator": 50,
+        "validRange": { "minDenominator": 20, "maxDenominator": 75 },
+        "geometry": {
+          "elevation": [
+            {"id":"leg-rear","bone":"leg-rear","role":"body","z":2,"filled":true,"tone":0.26,"swatch":"hull","penMm":0.1,"kind":"poly","points":[[-0.0017,0.0129],[0.0049,-0.0367],[0.4088,-0.0387],[0.4022,0.0108]],"closed":true},
+            {"id":"leg-front","bone":"leg-front","role":"body","z":2,"filled":true,"tone":0.26,"swatch":"hull","penMm":0.1,"kind":"poly","points":[[0.0016,0.037],[-0.0006,-0.013],[0.3998,-0.0145],[0.4019,0.0355]],"closed":true},
+            {"id":"light-bar","bone":"stretcher","role":"detail","z":2.5,"filled":true,"tone":0.86,"swatch":"cyan","penMm":0.08,"kind":"poly","points":[[0.0848,-0.011],[0.3548,-0.011],[0.3548,0.011],[0.0848,0.011]],"closed":true},
+            {"id":"back-post","bone":"back","role":"body","z":3,"filled":true,"tone":0.14,"swatch":"hull-deep","penMm":0.1,"kind":"poly","points":[[0,0.0141],[-0.0005,-0.0181],[0.4317,-0.0183],[0.4329,0.0119]],"closed":true},
+            {"id":"seat","bone":"seat","role":"body","z":4,"filled":true,"tone":0.42,"swatch":"hull-lift","penMm":0.1,"kind":"poly","points":[[-0.0156,-0.0165],[0.0182,-0.0527],[0.3929,-0.0658],[0.4291,-0.032],[0.4303,0],[-0.0149,0.0035]],"closed":true},
+            {"id":"seat-light","bone":"seat","role":"detail","z":4.2,"filled":true,"tone":0.62,"swatch":"magenta","penMm":0.08,"kind":"poly","points":[[0.0435,-0.0435],[0.3733,-0.0551],[0.3739,-0.0371],[0.0441,-0.0256]],"closed":true},
+            {"id":"back-lower","bone":"back","role":"body","z":5,"filled":true,"tone":0.26,"swatch":"hull","penMm":0.1,"kind":"poly","points":[[0.11,-0.0296],[0.1998,-0.0301],[0.1999,0.0143],[0.11,0.0138]],"closed":true},
+            {"id":"back-upper","bone":"back","role":"body","z":5,"filled":true,"tone":0.26,"swatch":"hull","penMm":0.1,"kind":"poly","points":[[0.2502,-0.0301],[0.4098,-0.0303],[0.4332,-0.0074],[0.433,0.0129],[0.2504,0.0143]],"closed":true}
+          ],
+          "front": [
+            {"id":"leg-rear-0","bone":"leg-rear","role":"body","z":1,"filled":true,"tone":0.26,"swatch":"hull","penMm":0.1,"kind":"poly","points":[[0.172,0],[0.212,0],[0.212,0.42],[0.172,0.42]],"closed":true},
+            {"id":"leg-rear-1","bone":"leg-rear","role":"body","z":1,"filled":true,"tone":0.26,"swatch":"hull","penMm":0.1,"kind":"poly","points":[[-0.172,0.42],[-0.212,0.42],[-0.212,0],[-0.172,0]],"closed":true},
+            {"id":"back-post-0","bone":"back","role":"body","z":1,"filled":true,"tone":0.14,"swatch":"hull-deep","penMm":0.1,"kind":"poly","points":[[0.175,0.44],[0.207,0.44],[0.207,0.862],[0.195,0.874],[0.175,0.874]],"closed":true},
+            {"id":"back-post-1","bone":"back","role":"body","z":1,"filled":true,"tone":0.14,"swatch":"hull-deep","penMm":0.1,"kind":"poly","points":[[-0.175,0.874],[-0.195,0.874],[-0.207,0.862],[-0.207,0.44],[-0.175,0.44]],"closed":true},
+            {"id":"back-lower","bone":"back","role":"body","z":2,"filled":true,"tone":0.26,"swatch":"hull","penMm":0.1,"kind":"poly","points":[[-0.175,0.573],[-0.155,0.553],[0.155,0.553],[0.175,0.573],[0.175,0.626],[0.155,0.646],[-0.155,0.646],[-0.175,0.626]],"closed":true},
+            {"id":"back-upper","bone":"back","role":"body","z":2.5,"filled":true,"tone":0.26,"swatch":"hull","penMm":0.1,"kind":"poly","points":[[-0.175,0.692],[0.175,0.692],[0.175,0.824],[0.125,0.874],[-0.125,0.874],[-0.175,0.824]],"closed":true},
+            {"id":"back-light","bone":"back","role":"detail","z":2.7,"filled":true,"tone":0.86,"swatch":"cyan","penMm":0.08,"kind":"poly","points":[[-0.11,0.8],[0.11,0.8],[0.11,0.818],[-0.11,0.818]],"closed":true},
+            {"id":"back-seam","bone":"back","role":"detail","z":2.6,"filled":false,"tone":0.86,"swatch":"cyan","penMm":0.08,"kind":"poly","points":[[-0.175,0.74],[-0.14,0.74],[-0.11,0.71],[0.11,0.71],[0.14,0.74],[0.175,0.74]],"closed":false},
+            {"id":"leg-front-0","bone":"leg-front","role":"body","z":4,"filled":true,"tone":0.26,"swatch":"hull","penMm":0.1,"kind":"poly","points":[[0.181,0],[0.223,0],[0.205,0.4],[0.163,0.4]],"closed":true},
+            {"id":"leg-front-1","bone":"leg-front","role":"body","z":4,"filled":true,"tone":0.26,"swatch":"hull","penMm":0.1,"kind":"poly","points":[[-0.163,0.4],[-0.205,0.4],[-0.223,0],[-0.181,0]],"closed":true},
+            {"id":"light-bar-0","bone":"stretcher","role":"detail","z":4.5,"filled":true,"tone":0.86,"swatch":"cyan","penMm":0.08,"kind":"poly","points":[[0.182,0.139],[0.21,0.139],[0.21,0.161],[0.182,0.161]],"closed":true},
+            {"id":"light-bar-1","bone":"stretcher","role":"detail","z":4.5,"filled":true,"tone":0.86,"swatch":"cyan","penMm":0.08,"kind":"poly","points":[[-0.182,0.161],[-0.21,0.161],[-0.21,0.139],[-0.182,0.139]],"closed":true},
+            {"id":"seat","bone":"seat","role":"body","z":5,"filled":true,"tone":0.42,"swatch":"hull-lift","penMm":0.1,"kind":"poly","points":[[0.18,0.4],[0.215,0.435],[0.215,0.467],[-0.215,0.467],[-0.215,0.435],[-0.18,0.4]],"closed":true},
+            {"id":"seat-light","bone":"seat","role":"detail","z":5.2,"filled":true,"tone":0.62,"swatch":"magenta","penMm":0.08,"kind":"poly","points":[[-0.15,0.41],[0.15,0.41],[0.15,0.428],[-0.15,0.428]],"closed":true}
+          ],
+          "plan": [
+            {"id":"leg-rear-0","bone":"leg-rear","role":"body","z":1,"filled":true,"tone":0.26,"swatch":"hull","penMm":0.1,"kind":"poly","points":[[-0.013,0.172],[0.037,0.172],[0.037,0.212],[-0.013,0.212]],"closed":true},
+            {"id":"leg-rear-1","bone":"leg-rear","role":"body","z":1,"filled":true,"tone":0.26,"swatch":"hull","penMm":0.1,"kind":"poly","points":[[-0.013,-0.212],[0.037,-0.212],[0.037,-0.172],[-0.013,-0.172]],"closed":true},
+            {"id":"leg-front-0","bone":"leg-front","role":"body","z":1,"filled":true,"tone":0.26,"swatch":"hull","penMm":0.1,"kind":"poly","points":[[0.418,0.181],[0.468,0.181],[0.468,0.223],[0.418,0.223]],"closed":true},
+            {"id":"leg-front-1","bone":"leg-front","role":"body","z":1,"filled":true,"tone":0.26,"swatch":"hull","penMm":0.1,"kind":"poly","points":[[0.418,-0.223],[0.468,-0.223],[0.468,-0.181],[0.418,-0.181]],"closed":true},
+            {"id":"light-bar-0","bone":"stretcher","role":"detail","z":1.5,"filled":true,"tone":0.86,"swatch":"cyan","penMm":0.08,"kind":"poly","points":[[0.105,0.185],[0.375,0.185],[0.375,0.207],[0.105,0.207]],"closed":true},
+            {"id":"light-bar-1","bone":"stretcher","role":"detail","z":1.5,"filled":true,"tone":0.86,"swatch":"cyan","penMm":0.08,"kind":"poly","points":[[0.105,-0.207],[0.375,-0.207],[0.375,-0.185],[0.105,-0.185]],"closed":true},
+            {"id":"seat","bone":"seat","role":"body","z":3,"filled":true,"tone":0.42,"swatch":"hull-lift","penMm":0.1,"kind":"poly","points":[[0.03,-0.185],[0.06,-0.215],[0.425,-0.215],[0.475,-0.165],[0.475,0.165],[0.425,0.215],[0.06,0.215],[0.03,0.185]],"closed":true},
+            {"id":"seat-seam","bone":"seat","role":"detail","z":3.2,"filled":false,"tone":0.86,"swatch":"cyan","penMm":0.08,"kind":"poly","points":[[0.1,-0.11],[0.14,-0.15],[0.36,-0.15],[0.4,-0.11],[0.4,0.11],[0.36,0.15],[0.14,0.15],[0.1,0.11],[0.1,-0.11]],"closed":false},
+            {"id":"seat-light","bone":"seat","role":"detail","z":3.3,"filled":true,"tone":0.62,"swatch":"magenta","penMm":0.08,"kind":"poly","points":[[0.443,-0.14],[0.461,-0.14],[0.461,0.14],[0.443,0.14]],"closed":true},
+            {"id":"back-post-0","bone":"back","role":"body","z":4,"filled":true,"tone":0.14,"swatch":"hull-deep","penMm":0.1,"kind":"poly","points":[[-0.012,0.175],[0.078,0.175],[0.078,0.207],[-0.012,0.207]],"closed":true},
+            {"id":"back-post-1","bone":"back","role":"body","z":4,"filled":true,"tone":0.14,"swatch":"hull-deep","penMm":0.1,"kind":"poly","points":[[-0.012,-0.207],[0.078,-0.207],[0.078,-0.175],[-0.012,-0.175]],"closed":true},
+            {"id":"back-lower","bone":"back","role":"body","z":5,"filled":true,"tone":0.26,"swatch":"hull","penMm":0.1,"kind":"poly","points":[[0.018,-0.175],[0.074,-0.175],[0.074,0.175],[0.018,0.175]],"closed":true},
+            {"id":"back-upper","bone":"back","role":"body","z":6,"filled":true,"tone":0.26,"swatch":"hull","penMm":0.1,"kind":"poly","points":[[-0.013,-0.155],[0.007,-0.175],[0.055,-0.175],[0.055,0.175],[0.007,0.175],[-0.013,0.155]],"closed":true},
+            {"id":"back-light","bone":"back","role":"detail","z":6.2,"filled":true,"tone":0.86,"swatch":"cyan","penMm":0.08,"kind":"poly","points":[[0.012,-0.11],[0.03,-0.11],[0.03,0.11],[0.012,0.11]],"closed":true}
+          ]
+        },
+        "decisions": {
+          "essence": {"en":"A hard-surface chair: four navy strut plates, a chamfered seat slab with a magenta light along its edge, a back shield split into two plates on dark posts with a cyan light slot, and the stretchers replaced by two cyan light bars that hover between the legs without touching them.","de":"Ein Stuhl aus harten Flächen: vier marineblaue Strebenplatten, eine gefaste Sitzplatte mit magentafarbenem Kantenlicht, ein Rückenschild aus zwei Platten auf dunklen Pfosten mit cyanfarbenem Lichtschlitz, und statt der Stege zwei cyanfarbene Lichtbalken, die zwischen den Beinen schweben, ohne sie zu berühren."},
+          "proportions": {"en":"Seat height 0.467 m, total height 0.875 m, depth 0.488 m and width 0.446 m follow the measured chair; tubes of 22 mm became plates of 50 mm (posts 32 mm) so they print as filled plates, corners are 45° chamfers.","de":"Sitzhöhe 0,467 m, Gesamthöhe 0,875 m, Tiefe 0,488 m und Breite 0,446 m folgen dem gemessenen Stuhl; die 22-mm-Rohre wurden zu 50-mm-Platten (Pfosten 32 mm), damit sie als gefüllte Platten drucken, Ecken sind 45°-Fasen."},
+          "simplified": {"en":"Bent tube legs are straight tapered plates, seat pad and apron one slab, the curved back panels two flat plates.","de":"Gebogene Rohrbeine sind gerade, verjüngte Platten, Sitzpolster und Zarge eine Platte, die gewölbten Rückenbretter zwei ebene Platten."},
+          "omitted": {"en":"Wood grain, tube bends, glides.","de":"Holzmaserung, Rohrbögen, Gleiter."}
+        }
+      }
+    },
+    "volumes": {
+      "50": {
+        "status": "authored",
+        "denominator": 50,
+        "body": [
+          {"id":"leg-rear-l","bone":"leg-rear","material":"steel-tube","role":"body","tone":0.26,"swatch":"hull","kind":"extrude","plane":"xy","profile":[[-0.013,0],[0.037,0],[0.0958,0.42],[0.0458,0.42]],"from":0.172,"to":0.212,"transform":{"rotation":[0,0,-0.658171,0.752869]}},
+          {"id":"leg-front-l","bone":"leg-front","material":"steel-tube","role":"body","tone":0.26,"swatch":"hull","kind":"extrude","plane":"yz","profile":[[-0.025,-0.013],[-0.017,-0.021],[0.017,-0.021],[0.025,-0.013],[0.025,0.013],[0.017,0.021],[-0.017,0.021],[-0.025,0.013]],"from":0,"to":0.4192,"transform":{"rotation":[0.000047,0.022069,-0.002113,0.999754],"translation":[0.002,0.0119,0.202]}},
+          {"id":"light-bar-l","bone":"stretcher","material":"polyamide-glide","role":"detail","tone":0.86,"swatch":"cyan","kind":"box","size":[0.27,0.022,0.022],"transform":{"translation":[0.2198,0,0.196]}},
+          {"id":"back-post-l","bone":"back","material":"steel-tube","role":"body","tone":0.14,"swatch":"hull-deep","kind":"extrude","plane":"xy","profile":[[0.046,0.425],[0.078,0.429],[0.018,0.875],[-0.012,0.872]],"from":0.175,"to":0.207,"transform":{"rotation":[0,0,-0.75471,0.656059],"translation":[-0.4323,0.1213,0]}},
+          {"id":"leg-rear-r","bone":"leg-rear","material":"steel-tube","role":"body","tone":0.26,"swatch":"hull","kind":"extrude","plane":"xy","profile":[[-0.013,0],[0.037,0],[0.0958,0.42],[0.0458,0.42]],"from":-0.212,"to":-0.172,"transform":{"rotation":[0,0,-0.658171,0.752869]}},
+          {"id":"leg-front-r","bone":"leg-front","material":"steel-tube","role":"body","tone":0.26,"swatch":"hull","kind":"extrude","plane":"yz","profile":[[-0.025,-0.013],[-0.017,-0.021],[0.017,-0.021],[0.025,-0.013],[0.025,0.013],[0.017,0.021],[-0.017,0.021],[-0.025,0.013]],"from":0,"to":0.4192,"transform":{"rotation":[-0.000047,-0.022069,-0.002113,0.999754],"translation":[0.002,0.0119,-0.202]}},
+          {"id":"light-bar-r","bone":"stretcher","material":"polyamide-glide","role":"detail","tone":0.86,"swatch":"cyan","kind":"box","size":[0.27,0.022,0.022],"transform":{"translation":[0.2198,0,-0.196]}},
+          {"id":"back-post-r","bone":"back","material":"steel-tube","role":"body","tone":0.14,"swatch":"hull-deep","kind":"extrude","plane":"xy","profile":[[0.046,0.425],[0.078,0.429],[0.018,0.875],[-0.012,0.872]],"from":-0.207,"to":-0.175,"transform":{"rotation":[0,0,-0.75471,0.656059],"translation":[-0.4323,0.1213,0]}},
+          {"id":"seat-pan","bone":"seat","material":"beech-timber","role":"body","tone":0.42,"swatch":"hull-lift","kind":"extrude","plane":"zx","profile":[[-0.185,0.03],[-0.215,0.06],[-0.215,0.425],[-0.165,0.475],[0.165,0.475],[0.215,0.425],[0.215,0.06],[0.185,0.03]],"from":0.4,"to":0.435,"taperTo":[0.84,1],"transform":{"rotation":[0,0,-0.017452,0.999848],"translation":[-0.0607,-0.4502,0]}},
+          {"id":"seat-light","bone":"seat","material":"polyamide-glide","role":"detail","tone":0.62,"swatch":"magenta","kind":"extrude","plane":"zx","profile":[[-0.187,0.024],[-0.221,0.058],[-0.221,0.427],[-0.167,0.481],[0.167,0.481],[0.221,0.427],[0.221,0.058],[0.187,0.024]],"from":0.425,"to":0.441,"transform":{"rotation":[0,0,-0.017452,0.999848],"translation":[-0.0607,-0.4502,0]}},
+          {"id":"seat","bone":"seat","material":"beech-timber","role":"body","tone":0.42,"swatch":"hull-lift","kind":"extrude","plane":"zx","profile":[[-0.185,0.03],[-0.215,0.06],[-0.215,0.425],[-0.165,0.475],[0.165,0.475],[0.215,0.425],[0.215,0.06],[0.185,0.03]],"from":0.437,"to":0.461,"transform":{"rotation":[0,0,-0.017452,0.999848],"translation":[-0.0607,-0.4502,0]}},
+          {"id":"seat-seam","bone":"seat","material":"polyamide-glide","role":"detail","tone":0.86,"swatch":"cyan","kind":"extrude","plane":"zx","profile":[[-0.114,0.094],[-0.156,0.136],[-0.156,0.364],[-0.114,0.406],[0.114,0.406],[0.156,0.364],[0.156,0.136],[0.114,0.094]],"from":0.459,"to":0.464,"transform":{"rotation":[0,0,-0.017452,0.999848],"translation":[-0.0607,-0.4502,0]}},
+          {"id":"seat-pad","bone":"seat","material":"beech-timber","role":"body","tone":0.26,"swatch":"hull","kind":"extrude","plane":"zx","profile":[[-0.11,0.1],[-0.15,0.14],[-0.15,0.36],[-0.11,0.4],[0.11,0.4],[0.15,0.36],[0.15,0.14],[0.11,0.1]],"from":0.46,"to":0.467,"transform":{"rotation":[0,0,-0.017452,0.999848],"translation":[-0.0607,-0.4502,0]}},
+          {"id":"back-lower","bone":"back","material":"beech-timber","role":"body","tone":0.26,"swatch":"hull","kind":"extrude","plane":"zx","profile":[[-0.175,0.129],[-0.155,0.109],[0.155,0.109],[0.175,0.129],[0.175,0.183],[0.155,0.203],[-0.155,0.203],[-0.175,0.183]],"from":-0.032,"to":-0.004},
+          {"id":"back-glow","bone":"back","material":"polyamide-glide","role":"detail","tone":0.86,"swatch":"cyan","kind":"extrude","plane":"zx","profile":[[-0.168,0.256],[0.168,0.256],[0.168,0.31],[-0.168,0.31]],"from":-0.024,"to":-0.012},
+          {"id":"back-upper-sill","bone":"back","material":"beech-timber","role":"body","tone":0.26,"swatch":"hull","kind":"extrude","plane":"zx","profile":[[-0.175,0.2494],[0.175,0.2494],[0.175,0.294],[0.142,0.294],[0.112,0.2636],[-0.112,0.2636],[-0.142,0.294],[-0.175,0.294]],"from":-0.032,"to":-0.004},
+          {"id":"back-upper","bone":"back","material":"beech-timber","role":"body","tone":0.26,"swatch":"hull","kind":"extrude","plane":"zx","profile":[[-0.175,0.302],[-0.138,0.302],[-0.108,0.2716],[0.108,0.2716],[0.138,0.302],[0.175,0.302],[0.175,0.383],[0.125,0.433],[-0.125,0.433],[-0.175,0.383]],"from":-0.032,"to":-0.004},
+          {"id":"back-light","bone":"back","material":"polyamide-glide","role":"detail","tone":0.86,"swatch":"cyan","kind":"extrude","plane":"zx","profile":[[-0.11,0.3585],[0.11,0.3585],[0.11,0.3767],[-0.11,0.3767]],"from":-0.036,"to":0}
+        ],
+        "decisions": {
+          "essence": {"en":"A chair of plates: four navy strut legs, a chamfered seat slab that sits on a magenta edge light over a faceted pan, an inset seat pad framed by a cyan seam, dark back posts carrying a split shield whose seam and slot glow cyan, and two cyan light bars that hover where the stretchers were.","de":"Ein Stuhl aus Platten: vier marineblaue Strebenbeine, eine gefaste Sitzplatte auf einem magentafarbenen Kantenlicht über einer facettierten Wanne, ein eingelassenes Sitzpolster mit cyanfarbener Fuge, dunkle Lehnenpfosten mit geteiltem Schild, dessen Fuge und Schlitz cyan leuchten, und zwei cyanfarbene Lichtbalken, die an Stelle der Stege schweben."},
+          "proportions": {"en":"Height 0.875 m, seat 0.445 × 0.43 m at 0.46 m, leg plates 50 × 40 mm and the shield 0.35 m wide as drawn; all corners are 45° chamfers.","de":"Höhe 0,875 m, Sitz 0,445 × 0,43 m auf 0,46 m, Beinplatten 50 × 40 mm und Schild 0,35 m breit wie gezeichnet; alle Ecken sind 45°-Fasen."},
+          "simplified": {"en":"The seat top is level instead of sloped by 2°; the bent back boards are flat plates in the plane of the back; the light bars hover free of the legs as in the drawing.","de":"Die Sitzoberseite ist waagrecht statt um 2° geneigt; die gebogenen Lehnenbretter sind ebene Platten in der Lehnenebene; die Lichtbalken schweben wie in der Zeichnung frei zwischen den Beinen."},
+          "omitted": {"en":"Seat rails, rivets, bolts, glides and post caps.","de":"Sitzzargen, Nieten, Schrauben, Gleiter und Pfostenkappen."}
+        }
+      }
+    }
+  }
+}

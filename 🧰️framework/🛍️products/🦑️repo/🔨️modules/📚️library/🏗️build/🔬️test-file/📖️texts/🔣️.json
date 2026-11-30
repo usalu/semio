@@ -1,11 +1,14 @@
 {
   "version": 1,
   "id": "test-file",
-  "languages": ["en", "de"],
+  "languages": [
+    "en",
+    "de"
+  ],
   "messages": {
     "usage": {
-      "en": "Expected: repo test-file [--json] [--bail] [--dry-run] [--] <path>... (one or more test files)",
-      "de": "Erwartet: repo test-file [--json] [--bail] [--dry-run] [--] <Pfad>... (eine oder mehrere Testdateien)"
+      "en": "Expected: repo test-file [--json] [--bail] [--dry-run] [--affected] [--] <path>... (one or more test files, with --affected the changed files)",
+      "de": "Erwartet: repo test-file [--json] [--bail] [--dry-run] [--affected] [--] <Pfad>... (eine oder mehrere Testdateien, mit --affected die geänderten Dateien)"
     },
     "option.unknown": {
       "en": "Unknown option for test-file: {option}",
@@ -103,6 +106,10 @@
       "en": "The test run was cancelled",
       "de": "Der Testlauf wurde abgebrochen"
     },
+    "run.no-tests": {
+      "en": "{file} declares tests but ran none (0 pass, 0 fail): a suite that runs nothing is not a pass",
+      "de": "{file} deklariert Tests, führte aber keinen aus (0 bestanden, 0 fehlgeschlagen): eine Suite ohne Lauf gilt nicht als bestanden"
+    },
     "run.deadline": {
       "en": "{file} exceeded its deadline of {seconds} s",
       "de": "{file} hat seine Frist von {seconds} s überschritten"
@@ -171,6 +178,38 @@
       "en": "condition {id}",
       "de": "Bedingung {id}"
     },
+    "affected.row.test": {
+      "en": "[affected] {file}: a test file, it selects itself",
+      "de": "[betroffen] {file}: eine Testdatei, sie wählt sich selbst"
+    },
+    "affected.row.member": {
+      "en": "[affected] {file}: a member, its {tests} declared test files selected",
+      "de": "[betroffen] {file}: ein Member, seine {tests} deklarierten Testdateien gewählt"
+    },
+    "affected.row.leaf": {
+      "en": "[affected] {file}: leaf module, {importers} importers in reach, {tests} tests selected",
+      "de": "[betroffen] {file}: Blattmodul, {importers} Importeure in Reichweite, {tests} Tests gewählt"
+    },
+    "affected.row.wide": {
+      "en": "[affected] {file}: widely imported ({importers} importers in reach), the declared suite {suites} selects {tests} tests",
+      "de": "[betroffen] {file}: weit verbreitet ({importers} Importeure in Reichweite), die deklarierte Suite {suites} wählt {tests} Tests"
+    },
+    "affected.row.fallback": {
+      "en": "[affected] {file}: no test in reach, the declared suite {suites} selects {tests} tests",
+      "de": "[betroffen] {file}: kein Test in Reichweite, die deklarierte Suite {suites} wählt {tests} Tests"
+    },
+    "affected.row.unmapped": {
+      "en": "[affected] {file}: no test and no suite table covers it, nothing selected",
+      "de": "[betroffen] {file}: weder ein Test noch eine Suite-Tabelle erfasst sie, nichts gewählt"
+    },
+    "affected.none": {
+      "en": "[affected] No test file is affected by the changed files.",
+      "de": "[betroffen] Keine Testdatei ist von den geänderten Dateien betroffen."
+    },
+    "affected.too-wide": {
+      "en": "The changed files select {count} test files, more than the {maximum} one call may run; name the tests to run with repo test-file <path>... or split the change.",
+      "de": "Die geänderten Dateien wählen {count} Testdateien, mehr als die {maximum}, die ein Aufruf ausführen darf; nenne die auszuführenden Tests mit repo test-file <Pfad>... oder teile die Änderung."
+    },
     "run.not-verified": {
       "en": "[test-file] {file} is not verified: no machine has {missing}",
       "de": "[test-file] {file} ist nicht verifiziert: keine Maschine hat {missing}"
@@ -194,6 +233,58 @@
     "totals.failed": {
       "en": "test-file: FAILED, {passed} passed, {failed} failed, {skipped} SKIPPED (not passed), {notRun} not run, {seconds} s",
       "de": "test-file: FEHLGESCHLAGEN, {passed} bestanden, {failed} fehlgeschlagen, {skipped} ÜBERSPRUNGEN (nicht bestanden), {notRun} nicht ausgeführt, {seconds} s"
+    },
+    "runner.undeclared": {
+      "en": "No rule of {table} gives {file} a runner: it imports {imported} and is owned by {owner}. A test file imports the test API of exactly one runner (bun:test or vitest) and is declared by the one rule its imports, owner and place fit; nothing guesses a runner.",
+      "de": "Keine Regel von {table} gibt {file} einen Runner: die Datei importiert {imported} und gehört {owner}. Eine Testdatei importiert die Test-API genau eines Runners (bun:test oder vitest) und wird von der einen Regel deklariert, die zu Importen, Besitzer und Ort passt; kein Runner wird geraten."
+    },
+    "runner.vitest-unowned": {
+      "en": "{file} is declared as Vitest ({declaration}) but no Vitest config its project declares includes it: add it to the include globs of the project's declared config",
+      "de": "{file} ist als Vitest deklariert ({declaration}), aber keine von seinem Projekt deklarierte Vitest-Konfiguration schließt sie ein: die Datei in die Include-Globs der deklarierten Konfiguration aufnehmen"
+    },
+    "runner.go-module": {
+      "en": "No Go module manifest sits at or above {file}: a Go test file needs a go.mod in its directory or a parent directory",
+      "de": "Kein Go-Modulmanifest liegt bei oder über {file}: eine Go-Testdatei braucht eine go.mod in ihrem Verzeichnis oder einem übergeordneten Verzeichnis"
+    },
+    "runner.cargo-manifest": {
+      "en": "No Cargo manifest around {file} names a crate for it: a Rust test file needs a manifest in a parent directory or in its 📦️packages/🦀️rust",
+      "de": "Kein Cargo-Manifest um {file} nennt eine Crate dafür: eine Rust-Testdatei braucht ein Manifest in einem übergeordneten Verzeichnis oder in ihrem 📦️packages/🦀️rust"
+    },
+    "plan.extra-selection": {
+      "en": ", runs `{command}`",
+      "de": ", führt `{command}` aus"
+    },
+    "run.repo-missing": {
+      "en": "No repo binary found to run {file} through `repo cargo`: install the repository tools first",
+      "de": "Kein repo-Programm gefunden, um {file} über `repo cargo` auszuführen: zuerst die Repository-Werkzeuge einrichten"
+    },
+    "table.header": {
+      "en": "verdict   worker   seconds   file",
+      "de": "Urteil   Worker   Sekunden   Datei"
+    },
+    "table.row": {
+      "en": "{verdict}   {worker}   {seconds} s   {file}",
+      "de": "{verdict}   {worker}   {seconds} s   {file}"
+    },
+    "table.verdict-passed": {
+      "en": "PASSED",
+      "de": "BESTANDEN"
+    },
+    "table.verdict-failed": {
+      "en": "FAILED",
+      "de": "FEHLGESCHLAGEN"
+    },
+    "table.verdict-skipped": {
+      "en": "SKIPPED",
+      "de": "ÜBERSPRUNGEN"
+    },
+    "table.verdict-not-run": {
+      "en": "NOT RUN",
+      "de": "NICHT AUSGEFÜHRT"
+    },
+    "table.local": {
+      "en": "here",
+      "de": "hier"
     }
   }
 }

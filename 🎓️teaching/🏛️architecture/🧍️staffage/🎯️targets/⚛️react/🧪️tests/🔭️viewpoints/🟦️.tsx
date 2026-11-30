@@ -152,14 +152,14 @@ describe("📐️ the three-view layout", () => {
 
   it("draws the real walker with one millimetres-per-metre in all three scenes", () => {
     const k = mmPerMetre({ denominator: 50 });
-    const scenes = PLANAR_VIEWPOINTS.map((viewpoint) => figureFrame(walker, pose, { view: "dark-line", viewpoint, scale: { denominator: 50 }, language: "en" }).scene);
+    const scenes = PLANAR_VIEWPOINTS.map((viewpoint) => figureFrame(walker, pose, { view: "dark-line", style: "realistic", viewpoint, scale: { denominator: 50 }, language: "en" }).scene);
     expect(scenes.map((scene) => scene.metadata.mmPerMetre)).toEqual([k, k, k]);
     expect(scenes.map((scene) => scene.metadata.viewpoint)).toEqual([...PLANAR_VIEWPOINTS]);
   });
 
   it("projects the three viewpoints of one instant from one evaluated state", () => {
     const state = evaluateState(walker, { kind: "clip", clip: "walk", timeS: 0.4 });
-    const scenes = PLANAR_VIEWPOINTS.map((viewpoint) => sceneOf(state, depictionOptions({ view: "dark-line", viewpoint, scale: { denominator: 100 }, language: "en" })));
+    const scenes = PLANAR_VIEWPOINTS.map((viewpoint) => sceneOf(state, depictionOptions({ view: "dark-line", style: "realistic", viewpoint, scale: { denominator: 100 }, language: "en" })));
     expect(new Set(scenes.map((scene) => scene.metadata.timeS)).size).toBe(1);
     expect(new Set(scenes.map((scene) => JSON.stringify(scene.metadata.query))).size).toBe(1);
   });
@@ -252,7 +252,7 @@ describe("🔗️ the address", () => {
     expect(decodeURIComponent(text)).toBe("p=a-one~thermal&p=a-one~thermal~~front&p=a-one~thermal~~plan&scale=50");
     expect(compareFromParams(new URLSearchParams(text))).toEqual(compare);
     expect(addressProblems(new URLSearchParams("p=a-one~thermal~~sideways"), "compare")).toHaveLength(1);
-    const playground = { scale: 50, view: "light-solid" as const, viewpoint: "front" as const, camera: "perspective" as const, background: "dark" as const, lengthM: 30, depthM: 12, timelineS: null, placements: [] };
+    const playground = { scale: 50, view: "light-solid" as const, viewpoint: "front" as const, camera: "perspective" as const, style: "realistic" as const, background: "dark" as const, lengthM: 30, depthM: 12, timelineS: null, placements: [] };
     const params = playgroundToParams(playground);
     expect(params.get("vp")).toBe("front");
     expect(playgroundFromParams(new URLSearchParams(params.toString()))).toEqual(playground);
@@ -341,7 +341,7 @@ describe("🧩️ custom element", () => {
 describe("🗃️ caches and file names", () => {
   it("keys scenes by viewpoint, representation, time and scale, and reuses an identical request", () => {
     const state = evaluateState(walker, { kind: "clip", clip: "walk", timeS: 0.2 });
-    const options = (patch: Partial<{ view: "dark-line" | "thermal"; viewpoint: PlanarViewpoint; denominator: number }>) => depictionOptions({ view: patch.view ?? "dark-line", viewpoint: patch.viewpoint ?? "elevation", scale: { denominator: patch.denominator ?? 100 }, language: "en" });
+    const options = (patch: Partial<{ view: "dark-line" | "thermal"; viewpoint: PlanarViewpoint; denominator: number }>) => depictionOptions({ view: patch.view ?? "dark-line", style: "realistic", viewpoint: patch.viewpoint ?? "elevation", scale: { denominator: patch.denominator ?? 100 }, language: "en" });
     const base = sceneOf(state, options({}));
     expect(sceneOf(state, options({}))).toBe(base);
     expect(sceneOf(state, options({ viewpoint: "plan" }))).not.toBe(base);
@@ -353,7 +353,7 @@ describe("🗃️ caches and file names", () => {
   });
 
   it("puts the viewpoint into every file name so the three outputs never collide", () => {
-    const names = PLANAR_VIEWPOINTS.flatMap((viewpoint) => (["svg", "pdf", "dxf", "png-sequence"] as const).map((format) => exportFilename(walker, pose, { view: "dark-line", viewpoint, scale: { denominator: 100 }, language: "en" }, format)));
+    const names = PLANAR_VIEWPOINTS.flatMap((viewpoint) => (["svg", "pdf", "dxf", "png-sequence"] as const).map((format) => exportFilename(walker, pose, { view: "dark-line", style: "realistic", viewpoint, scale: { denominator: 100 }, language: "en" }, format)));
     expect(new Set(names).size).toBe(names.length);
     for (const viewpoint of PLANAR_VIEWPOINTS) expect(names.filter((name) => name.includes(`_${viewpoint}_`))).toHaveLength(4);
   });
@@ -399,9 +399,9 @@ describe("▨ hatch patterns are the default reading", () => {
   });
 
   it("is on in the pipeline and in the custom element unless no-patterns is set", async () => {
-    expect(depictionOptions({ view: "thermal", viewpoint: "elevation", scale: { denominator: 100 }, language: "en" }).patterns).toBe(true);
+    expect(depictionOptions({ view: "thermal", style: "realistic", viewpoint: "elevation", scale: { denominator: 100 }, language: "en" }).patterns).toBe(true);
     const element = document.createElement("staffage-figure");
-    for (const [key, value] of Object.entries({ asset: "reference-walker", view: "forces", viewpoint: "elevation", scale: "100", lang: "en", pose: "stand" })) element.setAttribute(key, value);
+    for (const [key, value] of Object.entries({ asset: "reference-walker", view: "forces", style: "realistic", viewpoint: "elevation", scale: "100", lang: "en", pose: "stand" })) element.setAttribute(key, value);
     document.body.append(element);
     await flush();
     const hatched = element.shadowRoot!.innerHTML;

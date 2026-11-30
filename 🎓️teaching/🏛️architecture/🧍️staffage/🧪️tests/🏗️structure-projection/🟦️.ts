@@ -260,7 +260,7 @@ describe("member scalars are the same in every view", () => {
       const runs: [string, DrawingScene][] = [];
       for (const view of ["forces", "moments"] as const)
         for (const quantity of view === "forces" ? quantities : ["axial" as const])
-          for (const viewpoint of VIEWPOINTS) runs.push([`${view}:${quantity}:${viewpoint}`, depict(state, { ...defaultDepictionOptions(view, "en", 50, viewpoint, "light"), forceQuantity: quantity }, { structure: result })]);
+          for (const viewpoint of VIEWPOINTS) runs.push([`${view}:${quantity}:${viewpoint}`, depict(state, { ...defaultDepictionOptions("realistic", view, "en", 50, viewpoint, "light"), forceQuantity: quantity }, { structure: result })]);
       const reference = new Map<string, number>();
       for (const [name, scene] of runs) {
         const [view, quantity] = name.split(":") as [string, string];
@@ -293,7 +293,7 @@ describe("one load case, three views", () => {
   };
   const scenes = (state: EvaluatedState, view: "forces" | "moments") => {
     const result = solveStructure(state);
-    return { result, by: Object.fromEntries(VIEWPOINTS.map((viewpoint) => [viewpoint, depict(state, { ...defaultDepictionOptions(view, "en", 50, viewpoint, "light"), diagrams: { axial: true, shear: true, moment: true, freeBody: true } }, { structure: result })])) as Record<Viewpoint, DrawingScene> };
+    return { result, by: Object.fromEntries(VIEWPOINTS.map((viewpoint) => [viewpoint, depict(state, { ...defaultDepictionOptions("realistic", view, "en", 50, viewpoint, "light"), diagrams: { axial: true, shear: true, moment: true, freeBody: true } }, { structure: result })])) as Record<Viewpoint, DrawingScene> };
   };
   const balcony = lateral(evaluate(assetOf("cantilever-balcony"), { kind: "pose", pose: "point-load-tip", timeS: 0 }, select));
 

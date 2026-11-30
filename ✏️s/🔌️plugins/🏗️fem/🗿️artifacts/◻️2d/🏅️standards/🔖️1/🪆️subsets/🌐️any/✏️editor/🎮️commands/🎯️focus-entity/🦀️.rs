@@ -30,13 +30,25 @@ pub fn handle(_payload: &FocusEntity, _doc: &ArtifactView<'_, Fem2dSnapshot>, _c
     Err(Fault::from("fem2d.focus-entity.window-context-required"))
 }
 
+/// 🪟️ The window a focus addresses and its kind: the command's own window, else the pane the user last
+/// touched, else the first Model window, because a panel button carries no window of its own and a
+/// session nobody has touched yet has no focused pane.
+fn addressed_window(view: &semio_plugin::ViewModel) -> Result<(&str, &str), Fault> {
+    let instance = |id: &str| view.window_instances.iter().find(|window| window.id == id);
+    let window = match view.window_id.as_deref() {
+        Some(id) => instance(id).ok_or_else(|| Fault::from("fem2d.focus-entity.window-stale"))?,
+        None => view.focused_window_id.as_deref().and_then(instance)
+            .or_else(|| view.window_instances.iter().find(|window| window.window_kind_id == model_window::WINDOW_KIND_ID))
+            .ok_or_else(|| Fault::from("fem2d.focus-entity.window-required"))?,
+    };
+    Ok((window.id.as_str(), window.window_kind_id.as_str()))
+}
+
 /// 🎯️ Centres the addressed window's camera on the entity — its own point for a node, the midpoint for
 /// a member, the outline centroid for a region, the carrying node for a support or a nodal load — at
-/// the zoom the window already has, written through the one `setCamera` window-config path. A panel
-/// button carries no window of its own, so the pane the user last touched is the one addressed.
+/// the zoom the window already has, written through the one `setCamera` window-config path.
 pub fn handle_window(payload: &FocusEntity, doc: &ArtifactView<'_, Fem2dSnapshot>, cfg: &ConfigView<'_, NoConfig>, view: &semio_plugin::ViewModel) -> Result<Emit<Fem2dMutation, NoConfigMutation>, Fault> {
-    let id = view.window_id.as_deref().or(view.focused_window_id.as_deref()).ok_or_else(|| Fault::from("fem2d.focus-entity.window-required"))?;
-    let kind = view.window_instances.iter().find(|window| window.id == id).map(|window| window.window_kind_id.as_str()).ok_or_else(|| Fault::from("fem2d.focus-entity.window-stale"))?;
+    let (id, kind) = addressed_window(view)?;
     let camera = match kind {
         model_window::WINDOW_KIND_ID => model_window::config::current(cfg).camera,
         results_window::WINDOW_KIND_ID => results_window::config::current(cfg).camera,

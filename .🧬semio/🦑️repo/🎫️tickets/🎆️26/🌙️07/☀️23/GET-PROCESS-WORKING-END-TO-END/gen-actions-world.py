@@ -9,8 +9,8 @@ hover(a,b){return this.src([this.mv(a),this.mv(b,60),this.mv([b[0]+2,b[1]+1],60)
 btn(label){return [...document.querySelectorAll('button')].find(b=>(b.getAttribute('aria-label')||'').trim()===label)},
 bpt(el){el.scrollIntoView({block:'center'});const r=el.getBoundingClientRect();return JSON.stringify([r.x+r.width/2,r.y+r.height/2])},
 async settle(fn,ms,what){const t=Date.now();let v;while(Date.now()-t<ms){try{v=fn()}catch(e){v=null}if(v)return v;await new Promise(r=>setTimeout(r,250))}throw new Error('timeout '+what)},
-stepEls(){return [...document.querySelectorAll('[data-slot=tree-row-content]')].filter(r=>[...r.querySelectorAll('button')].some(b=>/^(enabled|disabled)$/i.test(b.getAttribute('aria-label')||'')||/enable/i.test(b.getAttribute('aria-label')||''))).map(r=>r.querySelector('[data-slot=tree-label]')).filter(Boolean)},
-steps(){return this.stepEls().map(e=>e.innerText.trim().split('\n')[0].trim().replace(/ pending$/,''))}};"""
+stepEls(){return [...document.querySelectorAll('[data-slot=tree-row-content]')].filter(r=>[...r.querySelectorAll('button')].some(b=>{const t=(b.getAttribute('aria-label')||b.innerText||'').trim();return /^(enabled|disabled)$/i.test(t)||/enable/i.test(t)})).map(r=>r.querySelector('[data-slot=tree-label]')).filter(Boolean)},
+steps(){return this.stepEls().map(e=>window.__h.nm(e).replace(/ pending$/,''))}};"""
 
 LOAD="await h.actions();await h.stepsNow(s=>s.n===4,150000,'demo');"
 CANVAS_C="(async()=>JSON.stringify(window.__w.pt(0.5,0.5)))()"

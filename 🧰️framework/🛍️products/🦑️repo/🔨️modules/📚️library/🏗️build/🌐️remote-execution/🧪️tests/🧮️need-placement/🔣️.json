@@ -1,0 +1,911 @@
+{
+ "rules": {
+  "version": 1,
+  "classes": {
+   "typecheck": {
+    "megabytes": 3600,
+    "measuredMegabytes": 3171,
+    "lowerBound": true,
+    "source": "H146 on g1-m10: the runner stopped the library typecheck at 3072 MB, a worker held 3268 MB; the typecheck file-budget row is 3600 MB"
+   },
+   "test-file": {
+    "megabytes": 2304,
+    "measuredMegabytes": 2516,
+    "lowerBound": false,
+    "source": "vitest files held 1418, 2516 and 3187 MB on g1-m03 and g1-m16 at 11/29 14:50 (a run still growing); the listed file budgets run 900 to 4600 MB with a median of 1400; 2304 is the host capacity rebuild minimum"
+   },
+   "cargo": {
+    "megabytes": 6144,
+    "measuredMegabytes": 0,
+    "lowerBound": true,
+    "source": "H304: a Rust gate group runs up to jobsMaximum compile units at the per-unit ceiling of 1536 MB (rust-change policy gate.memory, cap 6144 MB); a group declares jobs x 1536 MB itself and this class is the cap for an undeclared one; no measured peak yet"
+   }
+  },
+  "property": "semio-need-class",
+  "momentaryRefusals": [
+   "memory",
+   "pressure-warn",
+   "pressure-critical",
+   "swap-activity",
+   "swap",
+   "load"
+  ],
+  "dangerSmallMaximumMegabytes": 2304,
+  "warnMaximumMegabytes": 1024,
+  "warnMarginMegabytes": 1024,
+  "swapActiveBasisPointsPerSecond": 10,
+  "wardenHardTriggers": [
+   "available",
+   "headroom",
+   "critical",
+   "pressure",
+   "swap",
+   "swap-activity"
+  ],
+  "yield": {
+   "shareBasisPoints": 5000,
+   "measured": false,
+   "kinds": [
+    "stage",
+    "slice-worker",
+    "pool-child",
+    "local-unit"
+   ]
+  },
+  "declared": {
+   "minimumMegabytes": 512,
+   "maximumMegabytes": 8192,
+   "source": "an action declares its own need (a test file: its row of the file budget table, 900 to 4600 MB, median 1400) between these bounds; outside them, or without one, the class megabytes apply"
+  },
+  "charge": {
+   "startingBasisPoints": 6000,
+   "measured": false,
+   "source": "the scheduler charges a gate it just placed this share of its need until its first heartbeat reports the usage (the median test file holds 1400 of the 2304 MB class, 61 percent), then the part of the need it has not grown into; the worker still judges every action by the memory physically free, so a charge that is too low costs one momentary refusal, never an overcommit"
+  }
+ },
+ "floorMegabytes": 2048,
+ "cores": 8,
+ "concurrency": 2,
+ "cases": [
+  {
+   "name": "g1-m03..m16 11/29 16:38, room 1.0 to 3.7 GB / six files of one land batch, median budgets",
+   "workers": [
+    {
+     "name": "g1-m03",
+     "available": 5777
+    },
+    {
+     "name": "g1-m10",
+     "available": 5381
+    },
+    {
+     "name": "g1-m12",
+     "available": 4204
+    },
+    {
+     "name": "g1-m14",
+     "available": 5548
+    },
+    {
+     "name": "g1-m15",
+     "available": 5578
+    },
+    {
+     "name": "g1-m11",
+     "available": 4578
+    },
+    {
+     "name": "g1-m07",
+     "available": 4627
+    },
+    {
+     "name": "g1-m16",
+     "available": 4585
+    }
+   ],
+   "files": [
+    {
+     "path": "a/one.ts",
+     "declared": 1400
+    },
+    {
+     "path": "a/two.ts",
+     "declared": 900
+    },
+    {
+     "path": "a/three.ts",
+     "declared": 1400
+    },
+    {
+     "path": "a/four.ts",
+     "declared": 1500
+    },
+    {
+     "path": "a/five.ts",
+     "declared": 3187
+    },
+    {
+     "path": "a/six.ts",
+     "declared": 1300
+    }
+   ],
+   "perFile": {
+    "placed": [
+     {
+      "file": "a/one.ts",
+      "worker": "g1-m03",
+      "need": 1400
+     },
+     {
+      "file": "a/two.ts",
+      "worker": "g1-m07",
+      "need": 900
+     },
+     {
+      "file": "a/three.ts",
+      "worker": "g1-m10",
+      "need": 1400
+     },
+     {
+      "file": "a/four.ts",
+      "worker": "g1-m11",
+      "need": 1500
+     },
+     {
+      "file": "a/five.ts",
+      "worker": "g1-m14",
+      "need": 3187
+     },
+     {
+      "file": "a/six.ts",
+      "worker": "g1-m12",
+      "need": 1300
+     }
+    ],
+    "waiting": []
+   },
+   "flat": {
+    "placed": [
+     {
+      "file": "a/one.ts",
+      "worker": "g1-m03",
+      "need": 2304
+     },
+     {
+      "file": "a/two.ts",
+      "worker": "g1-m07",
+      "need": 2304
+     },
+     {
+      "file": "a/three.ts",
+      "worker": "g1-m10",
+      "need": 2304
+     },
+     {
+      "file": "a/four.ts",
+      "worker": "g1-m11",
+      "need": 2304
+     },
+     {
+      "file": "a/five.ts",
+      "worker": "g1-m14",
+      "need": 2304
+     },
+     {
+      "file": "a/six.ts",
+      "worker": "g1-m15",
+      "need": 2304
+     }
+    ],
+    "waiting": []
+   }
+  },
+  {
+   "name": "g1-m03..m16 11/29 16:38, room 1.0 to 3.7 GB / six files, none measured",
+   "workers": [
+    {
+     "name": "g1-m03",
+     "available": 5777
+    },
+    {
+     "name": "g1-m10",
+     "available": 5381
+    },
+    {
+     "name": "g1-m12",
+     "available": 4204
+    },
+    {
+     "name": "g1-m14",
+     "available": 5548
+    },
+    {
+     "name": "g1-m15",
+     "available": 5578
+    },
+    {
+     "name": "g1-m11",
+     "available": 4578
+    },
+    {
+     "name": "g1-m07",
+     "available": 4627
+    },
+    {
+     "name": "g1-m16",
+     "available": 4585
+    }
+   ],
+   "files": [
+    {
+     "path": "b/file0.ts",
+     "declared": null
+    },
+    {
+     "path": "b/file1.ts",
+     "declared": null
+    },
+    {
+     "path": "b/file2.ts",
+     "declared": null
+    },
+    {
+     "path": "b/file3.ts",
+     "declared": null
+    },
+    {
+     "path": "b/file4.ts",
+     "declared": null
+    },
+    {
+     "path": "b/file5.ts",
+     "declared": null
+    }
+   ],
+   "perFile": {
+    "placed": [
+     {
+      "file": "b/file0.ts",
+      "worker": "g1-m03",
+      "need": 2304
+     },
+     {
+      "file": "b/file1.ts",
+      "worker": "g1-m07",
+      "need": 2304
+     },
+     {
+      "file": "b/file2.ts",
+      "worker": "g1-m10",
+      "need": 2304
+     },
+     {
+      "file": "b/file3.ts",
+      "worker": "g1-m11",
+      "need": 2304
+     },
+     {
+      "file": "b/file4.ts",
+      "worker": "g1-m14",
+      "need": 2304
+     },
+     {
+      "file": "b/file5.ts",
+      "worker": "g1-m15",
+      "need": 2304
+     }
+    ],
+    "waiting": []
+   },
+   "flat": {
+    "placed": [
+     {
+      "file": "b/file0.ts",
+      "worker": "g1-m03",
+      "need": 2304
+     },
+     {
+      "file": "b/file1.ts",
+      "worker": "g1-m07",
+      "need": 2304
+     },
+     {
+      "file": "b/file2.ts",
+      "worker": "g1-m10",
+      "need": 2304
+     },
+     {
+      "file": "b/file3.ts",
+      "worker": "g1-m11",
+      "need": 2304
+     },
+     {
+      "file": "b/file4.ts",
+      "worker": "g1-m14",
+      "need": 2304
+     },
+     {
+      "file": "b/file5.ts",
+      "worker": "g1-m15",
+      "need": 2304
+     }
+    ],
+    "waiting": []
+   }
+  },
+  {
+   "name": "g1-m03..m16 11/29 16:38, room 1.0 to 3.7 GB / twelve files overflow the room",
+   "workers": [
+    {
+     "name": "g1-m03",
+     "available": 5777
+    },
+    {
+     "name": "g1-m10",
+     "available": 5381
+    },
+    {
+     "name": "g1-m12",
+     "available": 4204
+    },
+    {
+     "name": "g1-m14",
+     "available": 5548
+    },
+    {
+     "name": "g1-m15",
+     "available": 5578
+    },
+    {
+     "name": "g1-m11",
+     "available": 4578
+    },
+    {
+     "name": "g1-m07",
+     "available": 4627
+    },
+    {
+     "name": "g1-m16",
+     "available": 4585
+    }
+   ],
+   "files": [
+    {
+     "path": "c/file0.ts",
+     "declared": 1400
+    },
+    {
+     "path": "c/file1.ts",
+     "declared": 1500
+    },
+    {
+     "path": "c/file2.ts",
+     "declared": 1600
+    },
+    {
+     "path": "c/file3.ts",
+     "declared": 1700
+    },
+    {
+     "path": "c/file4.ts",
+     "declared": 1400
+    },
+    {
+     "path": "c/file5.ts",
+     "declared": 1500
+    },
+    {
+     "path": "c/file6.ts",
+     "declared": 1600
+    },
+    {
+     "path": "c/file7.ts",
+     "declared": 1700
+    },
+    {
+     "path": "c/file8.ts",
+     "declared": 1400
+    },
+    {
+     "path": "c/file9.ts",
+     "declared": 1500
+    },
+    {
+     "path": "c/file10.ts",
+     "declared": 1600
+    },
+    {
+     "path": "c/file11.ts",
+     "declared": 1700
+    }
+   ],
+   "perFile": {
+    "placed": [
+     {
+      "file": "c/file0.ts",
+      "worker": "g1-m03",
+      "need": 1400
+     },
+     {
+      "file": "c/file1.ts",
+      "worker": "g1-m07",
+      "need": 1500
+     },
+     {
+      "file": "c/file2.ts",
+      "worker": "g1-m10",
+      "need": 1600
+     },
+     {
+      "file": "c/file3.ts",
+      "worker": "g1-m11",
+      "need": 1700
+     },
+     {
+      "file": "c/file4.ts",
+      "worker": "g1-m12",
+      "need": 1400
+     },
+     {
+      "file": "c/file5.ts",
+      "worker": "g1-m14",
+      "need": 1500
+     },
+     {
+      "file": "c/file6.ts",
+      "worker": "g1-m15",
+      "need": 1600
+     },
+     {
+      "file": "c/file7.ts",
+      "worker": "g1-m16",
+      "need": 1700
+     },
+     {
+      "file": "c/file8.ts",
+      "worker": "g1-m03",
+      "need": 1400
+     },
+     {
+      "file": "c/file9.ts",
+      "worker": "g1-m07",
+      "need": 1500
+     },
+     {
+      "file": "c/file10.ts",
+      "worker": "g1-m10",
+      "need": 1600
+     },
+     {
+      "file": "c/file11.ts",
+      "worker": "g1-m14",
+      "need": 1700
+     }
+    ],
+    "waiting": []
+   },
+   "flat": {
+    "placed": [
+     {
+      "file": "c/file0.ts",
+      "worker": "g1-m03",
+      "need": 2304
+     },
+     {
+      "file": "c/file1.ts",
+      "worker": "g1-m07",
+      "need": 2304
+     },
+     {
+      "file": "c/file2.ts",
+      "worker": "g1-m10",
+      "need": 2304
+     },
+     {
+      "file": "c/file3.ts",
+      "worker": "g1-m11",
+      "need": 2304
+     },
+     {
+      "file": "c/file4.ts",
+      "worker": "g1-m14",
+      "need": 2304
+     },
+     {
+      "file": "c/file5.ts",
+      "worker": "g1-m15",
+      "need": 2304
+     },
+     {
+      "file": "c/file6.ts",
+      "worker": "g1-m16",
+      "need": 2304
+     }
+    ],
+    "waiting": [
+     "c/file7.ts",
+     "c/file8.ts",
+     "c/file9.ts",
+     "c/file10.ts",
+     "c/file11.ts"
+    ]
+   }
+  },
+  {
+   "name": "g1-m03..m16 11/29 16:38, room 1.0 to 3.7 GB / a file above the bounds counts as its class",
+   "workers": [
+    {
+     "name": "g1-m03",
+     "available": 5777
+    },
+    {
+     "name": "g1-m10",
+     "available": 5381
+    },
+    {
+     "name": "g1-m12",
+     "available": 4204
+    },
+    {
+     "name": "g1-m14",
+     "available": 5548
+    },
+    {
+     "name": "g1-m15",
+     "available": 5578
+    },
+    {
+     "name": "g1-m11",
+     "available": 4578
+    },
+    {
+     "name": "g1-m07",
+     "available": 4627
+    },
+    {
+     "name": "g1-m16",
+     "available": 4585
+    }
+   ],
+   "files": [
+    {
+     "path": "d/huge.ts",
+     "declared": 9000
+    },
+    {
+     "path": "d/tiny.ts",
+     "declared": 100
+    },
+    {
+     "path": "d/ok.ts",
+     "declared": 1400
+    }
+   ],
+   "perFile": {
+    "placed": [
+     {
+      "file": "d/huge.ts",
+      "worker": "g1-m03",
+      "need": 2304
+     },
+     {
+      "file": "d/tiny.ts",
+      "worker": "g1-m07",
+      "need": 2304
+     },
+     {
+      "file": "d/ok.ts",
+      "worker": "g1-m10",
+      "need": 1400
+     }
+    ],
+    "waiting": []
+   },
+   "flat": {
+    "placed": [
+     {
+      "file": "d/huge.ts",
+      "worker": "g1-m03",
+      "need": 2304
+     },
+     {
+      "file": "d/tiny.ts",
+      "worker": "g1-m07",
+      "need": 2304
+     },
+     {
+      "file": "d/ok.ts",
+      "worker": "g1-m10",
+      "need": 2304
+     }
+    ],
+    "waiting": []
+   }
+  },
+  {
+   "name": "two machines only, room 1.6 and 2.1 GB / six files of one land batch, median budgets",
+   "workers": [
+    {
+     "name": "g1-m12",
+     "available": 3660
+    },
+    {
+     "name": "g1-m11",
+     "available": 4180
+    }
+   ],
+   "files": [
+    {
+     "path": "a/one.ts",
+     "declared": 1400
+    },
+    {
+     "path": "a/two.ts",
+     "declared": 900
+    },
+    {
+     "path": "a/three.ts",
+     "declared": 1400
+    },
+    {
+     "path": "a/four.ts",
+     "declared": 1500
+    },
+    {
+     "path": "a/five.ts",
+     "declared": 3187
+    },
+    {
+     "path": "a/six.ts",
+     "declared": 1300
+    }
+   ],
+   "perFile": {
+    "placed": [
+     {
+      "file": "a/one.ts",
+      "worker": "g1-m11",
+      "need": 1400
+     },
+     {
+      "file": "a/two.ts",
+      "worker": "g1-m12",
+      "need": 900
+     }
+    ],
+    "waiting": [
+     "a/three.ts",
+     "a/four.ts",
+     "a/five.ts",
+     "a/six.ts"
+    ]
+   },
+   "flat": {
+    "placed": [],
+    "waiting": [
+     "a/one.ts",
+     "a/two.ts",
+     "a/three.ts",
+     "a/four.ts",
+     "a/five.ts",
+     "a/six.ts"
+    ]
+   }
+  },
+  {
+   "name": "two machines only, room 1.6 and 2.1 GB / six files, none measured",
+   "workers": [
+    {
+     "name": "g1-m12",
+     "available": 3660
+    },
+    {
+     "name": "g1-m11",
+     "available": 4180
+    }
+   ],
+   "files": [
+    {
+     "path": "b/file0.ts",
+     "declared": null
+    },
+    {
+     "path": "b/file1.ts",
+     "declared": null
+    },
+    {
+     "path": "b/file2.ts",
+     "declared": null
+    },
+    {
+     "path": "b/file3.ts",
+     "declared": null
+    },
+    {
+     "path": "b/file4.ts",
+     "declared": null
+    },
+    {
+     "path": "b/file5.ts",
+     "declared": null
+    }
+   ],
+   "perFile": {
+    "placed": [],
+    "waiting": [
+     "b/file0.ts",
+     "b/file1.ts",
+     "b/file2.ts",
+     "b/file3.ts",
+     "b/file4.ts",
+     "b/file5.ts"
+    ]
+   },
+   "flat": {
+    "placed": [],
+    "waiting": [
+     "b/file0.ts",
+     "b/file1.ts",
+     "b/file2.ts",
+     "b/file3.ts",
+     "b/file4.ts",
+     "b/file5.ts"
+    ]
+   }
+  },
+  {
+   "name": "two machines only, room 1.6 and 2.1 GB / twelve files overflow the room",
+   "workers": [
+    {
+     "name": "g1-m12",
+     "available": 3660
+    },
+    {
+     "name": "g1-m11",
+     "available": 4180
+    }
+   ],
+   "files": [
+    {
+     "path": "c/file0.ts",
+     "declared": 1400
+    },
+    {
+     "path": "c/file1.ts",
+     "declared": 1500
+    },
+    {
+     "path": "c/file2.ts",
+     "declared": 1600
+    },
+    {
+     "path": "c/file3.ts",
+     "declared": 1700
+    },
+    {
+     "path": "c/file4.ts",
+     "declared": 1400
+    },
+    {
+     "path": "c/file5.ts",
+     "declared": 1500
+    },
+    {
+     "path": "c/file6.ts",
+     "declared": 1600
+    },
+    {
+     "path": "c/file7.ts",
+     "declared": 1700
+    },
+    {
+     "path": "c/file8.ts",
+     "declared": 1400
+    },
+    {
+     "path": "c/file9.ts",
+     "declared": 1500
+    },
+    {
+     "path": "c/file10.ts",
+     "declared": 1600
+    },
+    {
+     "path": "c/file11.ts",
+     "declared": 1700
+    }
+   ],
+   "perFile": {
+    "placed": [
+     {
+      "file": "c/file0.ts",
+      "worker": "g1-m11",
+      "need": 1400
+     },
+     {
+      "file": "c/file1.ts",
+      "worker": "g1-m12",
+      "need": 1500
+     }
+    ],
+    "waiting": [
+     "c/file2.ts",
+     "c/file3.ts",
+     "c/file4.ts",
+     "c/file5.ts",
+     "c/file6.ts",
+     "c/file7.ts",
+     "c/file8.ts",
+     "c/file9.ts",
+     "c/file10.ts",
+     "c/file11.ts"
+    ]
+   },
+   "flat": {
+    "placed": [],
+    "waiting": [
+     "c/file0.ts",
+     "c/file1.ts",
+     "c/file2.ts",
+     "c/file3.ts",
+     "c/file4.ts",
+     "c/file5.ts",
+     "c/file6.ts",
+     "c/file7.ts",
+     "c/file8.ts",
+     "c/file9.ts",
+     "c/file10.ts",
+     "c/file11.ts"
+    ]
+   }
+  },
+  {
+   "name": "two machines only, room 1.6 and 2.1 GB / a file above the bounds counts as its class",
+   "workers": [
+    {
+     "name": "g1-m12",
+     "available": 3660
+    },
+    {
+     "name": "g1-m11",
+     "available": 4180
+    }
+   ],
+   "files": [
+    {
+     "path": "d/huge.ts",
+     "declared": 9000
+    },
+    {
+     "path": "d/tiny.ts",
+     "declared": 100
+    },
+    {
+     "path": "d/ok.ts",
+     "declared": 1400
+    }
+   ],
+   "perFile": {
+    "placed": [
+     {
+      "file": "d/ok.ts",
+      "worker": "g1-m11",
+      "need": 1400
+     }
+    ],
+    "waiting": [
+     "d/huge.ts",
+     "d/tiny.ts"
+    ]
+   },
+   "flat": {
+    "placed": [],
+    "waiting": [
+     "d/huge.ts",
+     "d/tiny.ts",
+     "d/ok.ts"
+    ]
+   }
+  }
+ ]
+}

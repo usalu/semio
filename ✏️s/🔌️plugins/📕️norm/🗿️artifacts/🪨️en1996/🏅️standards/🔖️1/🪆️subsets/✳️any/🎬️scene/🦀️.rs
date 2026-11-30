@@ -143,7 +143,11 @@ impl SceneKit for En1996Kit {
     }
 
     fn site_stamps(doc: &KitDoc<'_, En1996Snapshot>) -> BTreeMap<String, String> {
-        bond::detailed_walls(doc.snapshot).into_iter().map(|id| (id.to_owned(), "bond".to_owned())).collect()
+        let (detailed, overlaid) = (bond::detailed_walls(doc.snapshot), kit::overlaid(doc.snapshot));
+        doc.snapshot.walls.iter().filter_map(|wall| {
+            let stamp = [(detailed.contains(wall.id.as_str()), "bond"), (overlaid.contains(wall.id.as_str()), "overlay")].into_iter().filter(|(on, _)| *on).map(|(_, name)| name).collect::<Vec<_>>().join("+");
+            (!stamp.is_empty()).then(|| (wall.id.clone(), stamp))
+        }).collect()
     }
 
     fn layout_stamps(doc: &KitDoc<'_, En1996Snapshot>) -> BTreeMap<String, String> {

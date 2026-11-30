@@ -102,7 +102,7 @@ pub(super) fn writer_context_menu_items(registry: &AppActionRegistry, text: Opti
 //#endregion 🔖️ContextMenu
 
 //#region 🧵️RetainedCommands
-pub(super) const WRITER_COMMAND_TOOL_IDS: &[&str] = &[
+pub const WRITER_COMMAND_TOOL_IDS: &[&str] = &[
     "textEdit",
     "setText",
     "setActiveExample",
@@ -121,21 +121,21 @@ pub(super) const WRITER_COMMAND_TOOL_IDS: &[&str] = &[
     "textSplice",
 ];
 
-const WRITER_COMMAND_PAYLOAD_SCHEMA: &str = "writer.writer.tool-command.v1";
+pub const WRITER_COMMAND_PAYLOAD_SCHEMA: &str = "writer.writer.tool-command.v1";
 
-pub(super) const MAX_WRITER_COMMAND_RAW_BYTES: usize = 4_096;
+pub const MAX_WRITER_COMMAND_RAW_BYTES: usize = 4_096;
 
 const MAX_WRITER_COMMAND_DECODED_ITEMS: usize = 4_096;
 
 pub(super) const MAX_WRITER_COMMAND_WORK_ITEMS: usize = 64;
 
-const MAX_WRITER_COMMAND_TEXT_BYTES: usize = 4_096;
+pub const MAX_WRITER_COMMAND_TEXT_BYTES: usize = 4_096;
 
-const MAX_WRITER_COMMAND_URI_BYTES: usize = 1_024;
+pub const MAX_WRITER_COMMAND_URI_BYTES: usize = 1_024;
 
-const MAX_WRITER_EXAMPLE_ID_BYTES: usize = 64;
+pub const MAX_WRITER_EXAMPLE_ID_BYTES: usize = 64;
 
-fn writer_command_admitted(command: &WriterCommand, snapshot: &WriterSnapshot, window_transient: Option<&WriterMainWindowTransient>) -> bool {
+pub fn writer_command_admitted(command: &WriterCommand, snapshot: &WriterSnapshot, window_transient: Option<&WriterMainWindowTransient>) -> bool {
     if matches!(command, WriterCommand::EngagementInput(payload) if payload.value.len() > MAX_WRITER_COMMAND_TEXT_BYTES) {
         return false;
     }
@@ -173,7 +173,7 @@ fn writer_command_admitted(command: &WriterCommand, snapshot: &WriterSnapshot, w
     true
 }
 
-fn writer_command_emit(
+pub fn writer_command_emit(
     command: &WriterCommand,
     snapshot: &WriterSnapshot,
     view_state: Option<&semio_plugin::ViewModel>,
@@ -428,7 +428,7 @@ impl ArtifactOwnedToolJobFactory for WriterCommandJobFactory {
 //#endregion 🧵️RetainedCommands
 
 //#region 📬️ArtifactStorePreparation
-const WRITER_ARTIFACT_STORE_MAXIMUM_BYTES: usize = 32_768;
+pub const WRITER_ARTIFACT_STORE_MAXIMUM_BYTES: usize = 32_768;
 
 fn writer_snapshot_retained_bytes(snapshot: &WriterSnapshot) -> usize {
     snapshot.schema.len().saturating_add(snapshot.id.len()).saturating_add(snapshot.language_id.len()).saturating_add(snapshot.uri.len()).saturating_add(snapshot.text.len())

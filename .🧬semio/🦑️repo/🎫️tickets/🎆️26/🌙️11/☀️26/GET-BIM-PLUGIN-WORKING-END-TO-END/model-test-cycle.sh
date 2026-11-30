@@ -5,7 +5,7 @@ T="$ROOT/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/GET-
 N="$1"; L="$T/model-test-cycle.log"; START=$(date "+%m-%d %H:%M")
 cd "$ROOT/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model" || exit 2
 if [ "$2" = bless ]; then export BIM_BLESS=1; fi
-SEMIO_LANGUAGE=en repo cargo --store=shared --configuration=prototype -- test --workspace --no-fail-fast -j 4 > "$L" 2>&1
+SEMIO_LANGUAGE=en repo cargo --store=shared --configuration=prototype -- test --workspace --no-fail-fast -j 3 > "$L" 2>&1
 CODE=$?
 {
   echo "# 🧪 Model Workspace Test Cycle $N"

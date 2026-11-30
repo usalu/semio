@@ -3,6 +3,9 @@ import {join} from "node:path";
 import type {HostCapacityPolicyV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts";
 import {hostCapacityDirectoryV1,newHostCapacityIdV1,tryHoldHostCapacityV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts";
 import {readHostWardenStateV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts";
+import {HOST_WARDEN_POLICY_V1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🟦️.ts";
+import {hostFloorMegabytesV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts";
+import {decideRemoteExecutionNeedV1,remoteExecutionNeedInputV1,remoteExecutionNeedMomentaryV1,remoteExecutionNeedRefusalV1,remoteExecutionNeedReportV1,remoteExecutionNeedSmallestV1,remoteExecutionNeedTextV1,type RemoteExecutionNeedClassV1,type RemoteExecutionNeedVerdictV1} from "../🌡️load/🧮️need/🟦️.ts";
 import {remoteExecutionReservedSlotsV1,remoteExecutionPressureGateV1,admitRemoteExecutionActionV1,evaluateRemoteExecutionAdmissionV1,buildRemoteExecutionLoadReportV1,REMOTE_EXECUTION_ADMISSION_POLICY_V1,remoteExecutionActionMegabytesV1,remoteExecutionLoadSaturatedV1,readRemoteExecutionCountersV1,readRemoteExecutionHostViewV1,readRemoteExecutionToolchainV1,remoteExecutionOriginV1,remoteExecutionPlatformIdentityV1,runRemoteExecutionReporterV1,type RemoteExecutionAdmissionV1,type RemoteExecutionHostViewV1,type RemoteExecutionLoadReportV1,type RemoteExecutionReporterEventV1,type RemoteExecutionWorkerStateV1} from "../🌡️load/🟦️.ts";
 import {readReadyStageClaimV1,withReadyStageV1} from "../🌡️load/🪑️stage-claim/🟦️.ts";
 import {remoteExecutionWorkerWhyOfMessageV1,remoteExecutionWorkerWhyV1,type RemoteExecutionWorkerWhyV1} from "../🌡️load/🔎️why/🟦️.ts";
@@ -51,6 +54,10 @@ export async function runRemoteExecutionAgentV1(given:RemoteExecutionAgentOption
  };
  let draining=false,collectedAt=-Infinity;
  const collect=options.collect??(async()=>{await retireRemoteExecutionWorkV1(join(options.directory,"work"),{ownerlessSeconds:readRemoteExecutionPolicyV1().worker.ownerlessWorkSeconds});});
+ const wardenState=()=>{try{return readHostWardenStateV1(capacityDirectory);}catch{return null;}};
+ const needReport=(current:RemoteExecutionHostViewV1,admits:boolean)=>remoteExecutionNeedReportV1({admits,floorMegabytes:hostFloorMegabytesV1(policy,current.host),host:current.host,warden:wardenState(),nowMs:now(),staleMilliseconds:HOST_WARDEN_POLICY_V1.staleMilliseconds});
+ const needVerdict=(current:RemoteExecutionHostViewV1,klass:RemoteExecutionNeedClassV1,held:readonly Readonly<{megabytes:number;usedMegabytes:number}>[],declaredMegabytes?:number):RemoteExecutionNeedVerdictV1=>decideRemoteExecutionNeedV1(remoteExecutionNeedInputV1(klass,needReport(current,true),current.host,held.reduce((sum,row)=>sum+Math.max(0,row.megabytes-row.usedMegabytes),0),declaredMegabytes));
+ const needRefusal=(klass:RemoteExecutionNeedClassV1,verdict:RemoteExecutionNeedVerdictV1):Extract<RemoteExecutionAdmissionV1,{admit:false}>=>{const refused:Extract<RemoteExecutionNeedVerdictV1,{verdict:"refuse"}>=verdict.verdict==="refuse"?verdict:{verdict:"refuse",reason:"memory",facts:verdict.facts};return {admit:false,reason:remoteExecutionNeedRefusalV1(refused.reason),why:`${remoteExecutionNeedTextV1("en",klass,refused)} / ${remoteExecutionNeedTextV1("de",klass,refused)}`};};
  const admit=async(running:number,unit:RemoteExecutionUnitAskV1):Promise<RemoteExecutionAdmissionV1>=>{
   if(draining)return {admit:false,reason:"draining"};
   if(options.ready!==undefined&&!options.ready())return {admit:false,reason:"not-ready"};
@@ -62,7 +69,15 @@ export async function runRemoteExecutionAgentV1(given:RemoteExecutionAgentOption
   }
   diskWhy=space!==undefined&&running>=space.slots?remoteExecutionWorkerWhyV1("disk-full","",{free:((space.freeBytes??0)/2**30).toFixed(1),path:(space.volume==="host"?options.root:options.directory).split(/[\\/]/u).filter(Boolean).slice(-3).join("/"),slots:space.slots,concurrency:options.concurrency,oneAction:(space.oneActionBytes/2**30).toFixed(1)}):undefined;
   if(diskWhy!==undefined)return {admit:false,reason:"disk"};
-  return admitRemoteExecutionActionV1({view:await view(),running,concurrency:options.concurrency,nowMs:now(),megabytes:unit.stage==="task"&&unit.megabytes>0?unit.megabytes:unit.stage==="poll"?REMOTE_EXECUTION_ADMISSION_POLICY_V1.smallestMegabytes:remoteExecutionActionMegabytesV1(policy),held:[],policy});
+  const current=await view();
+ if(unit.stage==="task"&&unit.needClass!==undefined){
+  if(running>=options.concurrency)return {admit:false,reason:"slots"};
+  if(remoteExecutionLoadSaturatedV1(current.host))return {admit:false,reason:"load"};
+  const verdict=needVerdict(current,unit.needClass,unit.held,unit.megabytes>0?unit.megabytes:undefined);
+  return verdict.verdict==="admit"?{admit:true}:needRefusal(unit.needClass,verdict);
+ }
+ const ledger=admitRemoteExecutionActionV1({view:current,running,concurrency:options.concurrency,nowMs:now(),megabytes:unit.stage==="task"&&unit.megabytes>0?unit.megabytes:unit.stage==="poll"?REMOTE_EXECUTION_ADMISSION_POLICY_V1.smallestMegabytes:remoteExecutionActionMegabytesV1(policy),held:[],policy});
+ return ledger.admit||unit.stage!=="poll"||!remoteExecutionNeedMomentaryV1(ledger.reason)||needVerdict(current,remoteExecutionNeedSmallestV1(),unit.held).verdict!=="admit"?ledger:{admit:true};
  };
  const threads=async(ask:RemoteExecutionThreadsAskV1):Promise<number>=>{
   const current=await view(),peak=ask.peakMegabytes>0?ask.peakMegabytes:remoteExecutionActionMegabytesV1(policy);
@@ -71,13 +86,15 @@ export async function runRemoteExecutionAgentV1(given:RemoteExecutionAgentOption
   return remoteExecutionCodegenThreadsV1({cores:current.host.cores,load:current.host.load,others:ask.others,spareMegabytes,peakMegabytes:peak,pressured:gate==="pressure-warn"||gate==="pressure-critical"},readRemoteExecutionPolicyV1().worker.codegen);
  };
  const report=async():Promise<RemoteExecutionLoadReportV1>=>{
-  const built=buildRemoteExecutionLoadReportV1({origin,identity,view:await view(),worker:why!==undefined&&state.state==="absent"?{...state,why}:state,counters:readRemoteExecutionCountersV1(options.root),...options.code===undefined?{}:{code:options.code},nowMs:now(),reservationOwner:process.pid,policy});
+  const current=await view(),admits=!draining&&(options.ready===undefined||options.ready())&&diskWhy===undefined&&!remoteExecutionLoadSaturatedV1(current.host);
+  const built=buildRemoteExecutionLoadReportV1({origin,identity,view:current,worker:why!==undefined&&state.state==="absent"?{...state,why}:state,counters:readRemoteExecutionCountersV1(options.root),...options.code===undefined?{}:{code:options.code},nowMs:now(),reservationOwner:process.pid,policy,need:needReport(current,admits)});
   if(options.ready!==undefined&&!options.ready())return workerEnabled?{...built,headroom:false,worker:{...built.worker,...built.worker.state==="idle"||built.worker.state==="busy"?{state:"refusing" as const}:{},why:remoteExecutionWorkerWhyV1("no-toolchain","the compiler of the offer is gone or has no target")}}:{...built,headroom:false};
   return diskWhy!==undefined&&state.state==="refusing"?{...built,headroom:false,worker:{...built.worker,state:"refusing",why:diskWhy}}:built;
  };
  const controller=new AbortController(),abort=():void=>{controller.abort();};
  const control={signal:controller.signal,remainingMilliseconds:()=>null,publish:()=>undefined,yieldContinuation:async()=>undefined};
  const reserve:RemoteExecutionReserveV1=async(task,run)=>{
+  if(task.needClass!==undefined)return {admit:true as const,finished:run()};
   const megabytes=task.megabytes>0?task.megabytes:remoteExecutionActionMegabytesV1(policy);
   const result=await tryHoldHostCapacityV1({directory:capacityDirectory,policy,control,environment:capacityEnvironment,now,observe:async()=>task.observedMegabytes(),
    request:{id:newHostCapacityIdV1(),operation:"remote-execution",priority:"lent",minimumJobs:1,preferredJobs:1,fixedMegabytes:megabytes,perJobMegabytes:0,cpuPerJob:1,retainReservation:true},

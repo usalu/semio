@@ -205,3 +205,156 @@ fn shipped_extensions_replay_mixed_capabilities_on_one_workpiece() {
     assert!(matches!(scene.steps[1].measure, ProcessMeasure::Drill { radius: stored, .. } if stored == radius));
     assert_volume(&scene, None, &edit["volumeCubicMetres"]);
 }
+
+/// 🧰️ Smallest stock that satisfies every rule of the capability, as `[width, depth, height]` metres.
+fn stock_satisfying_rules(capability: &semio_s_artifact_process_process3d_model::snapshot::Capability) -> [f64; 3] {
+    use semio_s_artifact_process_process3d_model::snapshot::{CapabilityRule, StockQuantity};
+    let limit = |parameter: &str| capability.parameters.iter().find(|candidate| candidate.id == parameter).map_or(0.0, |candidate| candidate.value);
+    let axes = |quantity| match quantity {
+        StockQuantity::Width => vec![0],
+        StockQuantity::Depth => vec![1],
+        StockQuantity::Height => vec![2],
+        StockQuantity::MaxDimension | StockQuantity::MinDimension => vec![0, 1, 2],
+    };
+    let mut dimensions: [f64; 3] = [0.1, 0.1, 0.02];
+    for rule in &capability.rules {
+        if let CapabilityRule::Max { quantity, parameter, margin } = rule {
+            for axis in axes(*quantity) {
+                dimensions[axis] = dimensions[axis].min((limit(parameter) - margin) * 0.9);
+            }
+        }
+    }
+    for rule in &capability.rules {
+        if let CapabilityRule::Min { quantity, parameter, margin } = rule {
+            for axis in axes(*quantity) {
+                dimensions[axis] = dimensions[axis].max(limit(parameter) + margin);
+            }
+        }
+    }
+    dimensions
+}
+
+/// 🔧️ Every capability of every shipped extension machine, applied at the stock's top-surface centre on its own suitable stock, changes the workpiece volume in the direction its recipe declares.
+#[test]
+fn every_shipped_extension_capability_changes_the_workpiece_volume_as_declared() {
+    use semio_s_artifact_process_process3d_inferences::{processed_mesh, processed_volume};
+    use semio_s_artifact_process_process3d_model::snapshot::{process_working_scene_from_snapshot, ProcessWorkingScene};
+
+    let (pack, extensions) = shipped_extension_inputs();
+    let mut app = context::unseeded_app_with_registry();
+    context::install_contributions(&mut app, pack);
+    let stock_id = app.snapshot().expect("document").stock_id.clone();
+    let patch = |app: &mut context::Process3dApp, target: &str, field: &str, value: f64| {
+        let args = DslValue::object([("target".into(), DslValue::String(target.into())), ("field".into(), DslValue::String(field.into())), ("value".into(), DslValue::float(value))]);
+        settled_action(app, "patchInspector", Some(&args));
+    };
+    let mut table = Vec::new();
+    let mut failures = Vec::new();
+    for (catalog_id, machines) in &extensions {
+        for machine in machines {
+            if !app.snapshot().expect("document").workshop.machines.iter().any(|existing| existing.id == machine.id) {
+                let args = DslValue::object([("catalogId".into(), DslValue::String((*catalog_id).into())), ("machineId".into(), DslValue::String(machine.id.clone()))]);
+                settled_action(&mut app, "addWorkshopMachine", Some(&args));
+            }
+            for capability in &machine.capabilities {
+                let name = format!("{catalog_id} | {} | {}", machine.id, capability.id);
+                let stock = stock_satisfying_rules(capability);
+                let current = app.snapshot().expect("document").stock_payload;
+                let WorkingSolid::Box { width, depth, height } = current.solid else { panic!("expected a box stock") };
+                let wanted = [("width", stock[0], width), ("depth", stock[1], depth), ("height", stock[2], height), ("posX", 0.0, current.pose.position[0]), ("posY", 0.0, current.pose.position[1]), ("posZ", 0.0, current.pose.position[2])];
+                for (field, value, _) in wanted.into_iter().filter(|(_, value, existing)| value != existing) {
+                    patch(&mut app, &stock_id, field, value);
+                }
+                let before_steps = app.snapshot().expect("document").step_payloads.len();
+                let args = DslValue::object([("machineId".into(), DslValue::String(machine.id.clone())), ("capabilityId".into(), DslValue::String(capability.id.clone()))]);
+                let added = published_a_document_mutation(&settled_action(&mut app, "addStep", Some(&args)).1);
+                let snapshot = app.snapshot().expect("document after addStep");
+                if !added || snapshot.step_payloads.len() != before_steps + 1 {
+                    failures.push(format!("{name}: step not added (published {added}, steps {} -> {})", before_steps, snapshot.step_payloads.len()));
+                    table.push(format!("| {catalog_id} | {} | {} | step added | FAIL no step | |", machine.id, capability.id));
+                    continue;
+                }
+                patch(&mut app, &snapshot.step_payloads[before_steps].id, "posZ", stock[2] / 2.0);
+                let full = process_working_scene_from_snapshot(&app.snapshot().expect("positioned document"));
+                let scene = ProcessWorkingScene { stock: full.stock.clone(), steps: vec![full.steps[before_steps].clone()] };
+                let (expected, before, after) = match (processed_volume(&scene, Some(0)), processed_volume(&scene, Some(1)), processed_mesh(&scene, None)) {
+                    (Ok(before), Ok(after), Ok(Some(_))) => (if matches!(scene.steps[0].measure, ProcessMeasure::Attach { .. }) { "increase" } else { "decrease" }, before, after),
+                    (before, after, mesh) => {
+                        failures.push(format!("{name}: preview failed: before {before:?}, after {after:?}, mesh {:?}", mesh.map(|mesh| mesh.is_some())));
+                        table.push(format!("| {catalog_id} | {} | {} | preview | FAIL preview {before:?} {after:?} | |", machine.id, capability.id));
+                        continue;
+                    }
+                };
+                let delta = after - before;
+                let correct = if expected == "increase" { delta > before * 1e-9 } else { delta < -before * 1e-9 };
+                if !correct {
+                    failures.push(format!("{name}: expected {expected}, volume {before} -> {after}"));
+                }
+                table.push(format!("| {catalog_id} | {} | {} | {expected} | {} {before:.6e} -> {after:.6e} | |", machine.id, capability.id, if correct { "ok" } else { "FAIL" }));
+            }
+        }
+    }
+    for row in &table {
+        println!("CAPROW{row}");
+    }
+    assert!(failures.is_empty(), "{} capability failures:\n{}", failures.len(), failures.join("\n"));
+}
+
+/// 🧪️ An inspector patch that changes nothing leaves the next patch dispatchable.
+#[test]
+fn a_no_op_inspector_patch_leaves_later_patches_dispatchable() {
+    let mut app = context::unseeded_app_with_registry();
+    let stock = app.snapshot().expect("document").stock_id.clone();
+    let patch = |app: &mut context::Process3dApp, value: f64| {
+        let args = DslValue::object([("target".into(), DslValue::String(stock.clone())), ("field".into(), DslValue::String("width".into())), ("value".into(), DslValue::float(value))]);
+        published_a_document_mutation(&settled_action(app, "patchInspector", Some(&args)).1)
+    };
+    assert!(patch(&mut app, 0.31));
+    assert!(!patch(&mut app, 0.31));
+    assert!(patch(&mut app, 0.32));
+}
+
+/// 📐️ Every capability of every shipped extension machine, built by its recipe at the top-surface centre of a rule-satisfying stock, evaluates through the workpiece replay in the declared volume direction.
+#[test]
+fn every_shipped_extension_capability_recipe_replays_in_the_declared_volume_direction() {
+    use semio_s_artifact_process_process3d_inferences::{measure_for_capability, processed_mesh, processed_volume, validate_capability, validation_context_for_stock};
+    use semio_s_artifact_process_process3d_model::snapshot::{ProcessStep, ProcessWorkingScene, Stock};
+
+    let (_, extensions) = shipped_extension_inputs();
+    let mut table = Vec::new();
+    let mut failures = Vec::new();
+    for (catalog_id, machines) in &extensions {
+        for machine in machines {
+            for capability in &machine.capabilities {
+                let name = format!("{catalog_id} | {} | {}", machine.id, capability.id);
+                let [width, depth, height] = stock_satisfying_rules(capability);
+                let stock = Stock { solid: WorkingSolid::Box { width, depth, height }, ..Stock::default() };
+                let context = validation_context_for_stock(&stock).expect("box stock extent");
+                let refused = validate_capability(capability, &context);
+                if !refused.is_empty() {
+                    failures.push(format!("{name}: the chosen stock violates its own rules: {refused:?}"));
+                    continue;
+                }
+                let measure = measure_for_capability(capability, Some([0.0, 0.0, height / 2.0]));
+                let additive = matches!(measure, ProcessMeasure::Attach { .. });
+                let scene = ProcessWorkingScene { stock, steps: vec![ProcessStep { id: "step".into(), label: "Step".into(), enabled: true, origin: None, measure }] };
+                let (before, after, mesh) = (processed_volume(&scene, Some(0)), processed_volume(&scene, Some(1)), processed_mesh(&scene, None));
+                let (Ok(before), Ok(after), Ok(Some(_))) = (&before, &after, &mesh) else {
+                    failures.push(format!("{name}: preview failed: before {before:?}, after {after:?}, mesh {:?}", mesh.map(|mesh| mesh.is_some())));
+                    table.push(format!("| {catalog_id} | {} | {} | {} | FAIL preview | |", machine.id, capability.id, if additive { "increase" } else { "decrease" }));
+                    continue;
+                };
+                let delta = after - before;
+                let correct = if additive { delta > before * 1e-9 } else { delta < -before * 1e-9 };
+                if !correct {
+                    failures.push(format!("{name}: expected {}, volume {before} -> {after}", if additive { "increase" } else { "decrease" }));
+                }
+                table.push(format!("| {catalog_id} | {} | {} | {} | {} stock {width}x{depth}x{height}, {before:.6e} -> {after:.6e}, delta {delta:.3e} | |", machine.id, capability.id, if additive { "increase" } else { "decrease" }, if correct { "ok" } else { "FAIL" }));
+            }
+        }
+    }
+    for row in &table {
+        println!("CAPROW{row}");
+    }
+    assert!(failures.is_empty(), "{} capability failures:\n{}", failures.len(), failures.join("\n"));
+}

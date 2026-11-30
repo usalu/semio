@@ -1,0 +1,233 @@
+{
+  "$schema": "../../../🧬️schema/🎭️style/🔣️.json",
+  "version": "semio.staffage-style/v1",
+  "style": {
+    "id": "aquarell",
+    "title": {
+      "en": "Aquarell",
+      "de": "Aquarell"
+    },
+    "summary": {
+      "en": "Wet watercolour on cold-press paper: a sparse, broken graphite underdrawing, a pale first wash inside the pencil and a stronger second wash laid loosely on the shadow side, pooled darker edges and bare paper left as the light. Soft, slightly wobbling silhouettes; foliage is a cloud of washes.",
+      "de": "Nasses Aquarell auf kaltgepresstem Papier: sparsame, unterbrochene Graphit-Vorzeichnung, eine helle erste Lavierung innerhalb des Bleistifts und eine kräftigere zweite, locker auf die Schattenseite gesetzt, dunkel zusammengelaufene Ränder und freigelassenes Papier als Licht. Weiche, leicht schwankende Umrisse; Laub ist eine Wolke aus Lavierungen."
+    },
+    "rendition": "file",
+    "envelope": {
+      "tolerance": 0.08
+    },
+    "pens": {
+      "50": {
+        "body": 0.2,
+        "detail": 0.13,
+        "texture": 0.1,
+        "glazing": 0.1,
+        "ground": 0.13
+      }
+    },
+    "hatches": [
+      {
+        "id": "granulation",
+        "title": {
+          "en": "Granulating pigment speckle",
+          "de": "Granulierende Pigmentsprenkel"
+        },
+        "pattern": "stipple",
+        "angleDeg": 0,
+        "spacingMm": 0.7,
+        "penMm": 0.1
+      },
+      {
+        "id": "graphite-shade",
+        "title": {
+          "en": "Graphite shading strokes",
+          "de": "Graphit-Schattenstriche"
+        },
+        "pattern": "lines",
+        "angleDeg": 55,
+        "spacingMm": 0.8,
+        "penMm": 0.1
+      }
+    ],
+    "swatches": {
+      "paper": {
+        "title": {
+          "en": "Bare paper (reserved light)",
+          "de": "Freigelassenes Papier (Licht)"
+        },
+        "light": "#f7f3e8",
+        "dark": "#d6cfbf",
+        "treated": true
+      },
+      "graphite": {
+        "title": {
+          "en": "Graphite",
+          "de": "Graphit"
+        },
+        "light": "#7a756d",
+        "dark": "#aaa498",
+        "treated": true
+      },
+      "shadow-blue": {
+        "title": {
+          "en": "Ultramarine shadow (cast shadows and the coolest glaze)",
+          "de": "Ultramarin-Schatten (Schlagschatten und kühlste Lasur)"
+        },
+        "light": "#b3c0e0",
+        "dark": "#2c3760",
+        "treated": true
+      },
+      "ultramarine": {
+        "title": {
+          "en": "Ultramarine",
+          "de": "Ultramarin"
+        },
+        "light": "#3f5aa6",
+        "dark": "#4a63b0",
+        "treated": true
+      },
+      "ultramarine-pale": {
+        "title": {
+          "en": "Ultramarine, first wash",
+          "de": "Ultramarin, erste Lavierung"
+        },
+        "light": "#b3c0e0",
+        "dark": "#93a5d8",
+        "treated": true
+      },
+      "burnt-sienna": {
+        "title": {
+          "en": "Burnt sienna",
+          "de": "Gebrannte Siena"
+        },
+        "light": "#a5532b",
+        "dark": "#a85a34",
+        "treated": true
+      },
+      "burnt-sienna-pale": {
+        "title": {
+          "en": "Burnt sienna, first wash",
+          "de": "Gebrannte Siena, erste Lavierung"
+        },
+        "light": "#e3b99c",
+        "dark": "#d9a685",
+        "treated": true
+      },
+      "sap-green": {
+        "title": {
+          "en": "Sap green",
+          "de": "Saftgrün"
+        },
+        "light": "#5f8233",
+        "dark": "#5c7d33",
+        "treated": true
+      },
+      "sap-green-pale": {
+        "title": {
+          "en": "Sap green, first wash",
+          "de": "Saftgrün, erste Lavierung"
+        },
+        "light": "#bccf93",
+        "dark": "#a9c07a",
+        "treated": true
+      },
+      "yellow-ochre": {
+        "title": {
+          "en": "Yellow ochre",
+          "de": "Gelber Ocker"
+        },
+        "light": "#c7973a",
+        "dark": "#b98c34",
+        "treated": true
+      },
+      "yellow-ochre-pale": {
+        "title": {
+          "en": "Yellow ochre, first wash",
+          "de": "Gelber Ocker, erste Lavierung"
+        },
+        "light": "#edddaa",
+        "dark": "#e0cc8e",
+        "treated": true
+      },
+      "alizarin": {
+        "title": {
+          "en": "Alizarin crimson",
+          "de": "Alizarin-Karmesin"
+        },
+        "light": "#a8323f",
+        "dark": "#a03744",
+        "treated": true
+      },
+      "alizarin-pale": {
+        "title": {
+          "en": "Alizarin crimson, first wash",
+          "de": "Alizarin-Karmesin, erste Lavierung"
+        },
+        "light": "#e6abad",
+        "dark": "#d99096",
+        "treated": true
+      },
+      "neutral-tint": {
+        "title": {
+          "en": "Neutral tint (ultramarine with burnt sienna)",
+          "de": "Neutraltinte (Ultramarin mit gebrannter Siena)"
+        },
+        "light": "#5d5a66",
+        "dark": "#6a6775",
+        "treated": true
+      },
+      "neutral-tint-pale": {
+        "title": {
+          "en": "Neutral tint, first wash",
+          "de": "Neutraltinte, erste Lavierung"
+        },
+        "light": "#c9c7ce",
+        "dark": "#b5b2bd",
+        "treated": true
+      },
+      "sepia": {
+        "title": {
+          "en": "Sepia (deepest mix)",
+          "de": "Sepia (tiefste Mischung)"
+        },
+        "light": "#3d3431",
+        "dark": "#5a4e49",
+        "treated": true
+      }
+    },
+    "ink": {
+      "light": "#7a756d",
+      "dark": "#aaa498"
+    },
+    "paper": {
+      "light": "#f7f3e8",
+      "dark": "#24211d"
+    },
+    "paint": {
+      "fill": {
+        "kind": "wash",
+        "layers": 4,
+        "opacity": 0.24,
+        "offsetMm": 0.28,
+        "edgeDarken": 0.35
+      },
+      "outline": {
+        "factor": 0.8,
+        "cap": "round",
+        "join": "round",
+        "texture": "pencil",
+        "roles": [
+          "body",
+          "detail"
+        ],
+        "lineRoles": [
+          "body",
+          "detail"
+        ]
+      },
+      "light": {
+        "azimuthDeg": 135
+      }
+    },
+    "look": {"shading": "lit", "roughness": 0.95, "metallic": 0, "outline": {"widthMm": 0.1}}
+  }
+}

@@ -88,7 +88,7 @@ export function resolveKeybindingTargetWindowV1(query: WindowScopeQueryV1): Wind
 }
 
 /** ⌨️ Where an app chord goes: `suppressed` — an editable field owns the key; `command` — the bound id is a declared command of the program, dispatched app-wide through the funnel with no window; `window`/`unowned` — the window-owner rule of {@link resolveKeybindingTargetWindowV1}. Fixture shared with the wgpu twin `route_app_keybinding_v1`: `🏛️ShellHost/🧪️tests/🧫️fixtures/⌨️keybinding-route/🔣️.json`. */
-export type AppKeybindingRouteV1 = { readonly kind: "suppressed" | "command" } | { readonly kind: "window" | "unowned"; readonly target: WindowScopeTargetV1 };
+export type AppKeybindingRouteV1 = { readonly kind: "suppressed" } | { readonly kind: "command" } | { readonly kind: "window" | "unowned"; readonly target: WindowScopeTargetV1 };
 
 /** ⌨️ Routes one matched app chord; `isCommand` is whether {@link resolveProgramCommandAddressV1} resolves the bound id and `editableFocused` whether an editable field holds focus. */
 export function routeAppKeybindingV1(query: WindowScopeQueryV1 & { readonly isCommand: boolean; readonly editableFocused: boolean }): AppKeybindingRouteV1 {

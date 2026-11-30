@@ -1,0 +1,659 @@
+{
+ "version": 1,
+ "paths": [
+  {
+   "input": "src/a.ts",
+   "path": "src/a.ts"
+  },
+  {
+   "input": "./src/a.ts",
+   "path": "src/a.ts"
+  },
+  {
+   "input": "src\\a.ts",
+   "path": "src/a.ts"
+  },
+  {
+   "input": "src//a.ts",
+   "path": "src/a.ts"
+  },
+  {
+   "input": "src/",
+   "path": "src/"
+  },
+  {
+   "input": "/etc/passwd",
+   "path": null
+  },
+  {
+   "input": "C:\\x",
+   "path": null
+  },
+  {
+   "input": "a/../b",
+   "path": null
+  },
+  {
+   "input": "..",
+   "path": null
+  },
+  {
+   "input": "",
+   "path": null
+  },
+  {
+   "input": "a/./b",
+   "path": "a/b"
+  },
+  {
+   "input": "é.txt",
+   "path": "é.txt"
+  },
+  {
+   "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "path": null
+  },
+  {
+   "input": "a\u0000b",
+   "path": null
+  },
+  {
+   "input": "./",
+   "path": null
+  },
+  {
+   "input": ".",
+   "path": null
+  },
+  {
+   "input": "🧰️framework/📁️filesystem/",
+   "path": "🧰️framework/📁️filesystem/"
+  },
+  {
+   "input": "a/b/..",
+   "path": null
+  }
+ ],
+ "agents": [
+  {
+   "agent": "a\n",
+   "valid": false
+  },
+  {
+   "agent": "H273",
+   "valid": true
+  },
+  {
+   "agent": "claude-code.1",
+   "valid": true
+  },
+  {
+   "agent": "agent_1",
+   "valid": true
+  },
+  {
+   "agent": "",
+   "valid": false
+  },
+  {
+   "agent": "-x",
+   "valid": false
+  },
+  {
+   "agent": "a b",
+   "valid": false
+  },
+  {
+   "agent": "a/b",
+   "valid": false
+  },
+  {
+   "agent": "..",
+   "valid": false
+  },
+  {
+   "agent": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "valid": false
+  },
+  {
+   "agent": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "valid": true
+  }
+ ],
+ "outputs": [
+  {
+   "ticket": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/FLEET-ONE-MACHINE-SHARED-HOT-CACHE-AND-REMOTE-EXECUTION",
+   "agent": "H273",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/FLEET-ONE-MACHINE-SHARED-HOT-CACHE-AND-REMOTE-EXECUTION/🗑️generated/H273"
+  },
+  {
+   "ticket": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/FLEET-ONE-MACHINE-SHARED-HOT-CACHE-AND-REMOTE-EXECUTION",
+   "agent": "bad agent",
+   "path": null
+  },
+  {
+   "ticket": "t/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "agent": "H273",
+   "path": null
+  },
+  {
+   "ticket": "t/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "agent": "bad agent",
+   "path": null
+  }
+ ],
+ "scenarios": [
+  {
+   "name": "first claim wins, the second is a conflict",
+   "events": [
+    {
+     "version": 1,
+     "id": "00000001",
+     "kind": "claimed",
+     "agent": "a",
+     "path": "src/a.ts",
+     "atMs": 1000000000000
+    },
+    {
+     "version": 1,
+     "id": "00000002",
+     "kind": "claimed",
+     "agent": "b",
+     "path": "src/a.ts",
+     "atMs": 1000000000001
+    }
+   ],
+   "nowMs": 1000000000010,
+   "claims": [
+    {
+     "path": "src/a.ts",
+     "agent": "a",
+     "sinceMs": 1000000000000,
+     "atMs": 1000000000000
+    }
+   ],
+   "conflicts": [
+    {
+     "path": "src/a.ts",
+     "agent": "b",
+     "atMs": 1000000000001,
+     "heldBy": "a",
+     "heldPath": "src/a.ts"
+    }
+   ],
+   "queries": [
+    {
+     "agent": "b",
+     "path": "src/a.ts",
+     "granted": false,
+     "reason": "held",
+     "holder": "a",
+     "heldPath": "src/a.ts"
+    },
+    {
+     "agent": "a",
+     "path": "src/a.ts",
+     "granted": true,
+     "reason": "refreshed"
+    },
+    {
+     "agent": "c",
+     "path": "src/b.ts",
+     "granted": true,
+     "reason": "granted"
+    }
+   ]
+  },
+  {
+   "name": "a directory claim covers the files below it",
+   "events": [
+    {
+     "version": 1,
+     "id": "00000001",
+     "kind": "claimed",
+     "agent": "a",
+     "path": "src/",
+     "atMs": 1000000000000
+    },
+    {
+     "version": 1,
+     "id": "00000002",
+     "kind": "claimed",
+     "agent": "b",
+     "path": "src/x/y.ts",
+     "atMs": 1000000000005
+    }
+   ],
+   "nowMs": 1000000000010,
+   "claims": [
+    {
+     "path": "src/",
+     "agent": "a",
+     "sinceMs": 1000000000000,
+     "atMs": 1000000000000
+    }
+   ],
+   "conflicts": [
+    {
+     "path": "src/x/y.ts",
+     "agent": "b",
+     "atMs": 1000000000005,
+     "heldBy": "a",
+     "heldPath": "src/"
+    }
+   ],
+   "queries": [
+    {
+     "agent": "b",
+     "path": "src/",
+     "granted": false,
+     "reason": "held",
+     "holder": "a",
+     "heldPath": "src/"
+    },
+    {
+     "agent": "b",
+     "path": "other/z.ts",
+     "granted": true,
+     "reason": "granted"
+    },
+    {
+     "agent": "b",
+     "path": "srcs/z.ts",
+     "granted": true,
+     "reason": "granted"
+    }
+   ]
+  },
+  {
+   "name": "a file claim blocks the directory above it",
+   "events": [
+    {
+     "version": 1,
+     "id": "00000001",
+     "kind": "claimed",
+     "agent": "a",
+     "path": "src/x/y.ts",
+     "atMs": 1000000000000
+    },
+    {
+     "version": 1,
+     "id": "00000002",
+     "kind": "claimed",
+     "agent": "b",
+     "path": "src/",
+     "atMs": 1000000000005
+    }
+   ],
+   "nowMs": 1000000000010,
+   "claims": [
+    {
+     "path": "src/x/y.ts",
+     "agent": "a",
+     "sinceMs": 1000000000000,
+     "atMs": 1000000000000
+    }
+   ],
+   "conflicts": [
+    {
+     "path": "src/",
+     "agent": "b",
+     "atMs": 1000000000005,
+     "heldBy": "a",
+     "heldPath": "src/x/y.ts"
+    }
+   ],
+   "queries": [
+    {
+     "agent": "b",
+     "path": "src/",
+     "granted": false,
+     "reason": "held",
+     "holder": "a",
+     "heldPath": "src/x/y.ts"
+    },
+    {
+     "agent": "a",
+     "path": "src/",
+     "granted": true,
+     "reason": "granted"
+    }
+   ]
+  },
+  {
+   "name": "a release frees the path",
+   "events": [
+    {
+     "version": 1,
+     "id": "00000001",
+     "kind": "claimed",
+     "agent": "a",
+     "path": "f.ts",
+     "atMs": 1000000000000
+    },
+    {
+     "version": 1,
+     "id": "00000002",
+     "kind": "released",
+     "agent": "a",
+     "path": "f.ts",
+     "atMs": 1000000000001
+    },
+    {
+     "version": 1,
+     "id": "00000003",
+     "kind": "claimed",
+     "agent": "b",
+     "path": "f.ts",
+     "atMs": 1000000000002
+    }
+   ],
+   "nowMs": 1000000000010,
+   "claims": [
+    {
+     "path": "f.ts",
+     "agent": "b",
+     "sinceMs": 1000000000002,
+     "atMs": 1000000000002
+    }
+   ],
+   "conflicts": [],
+   "queries": [
+    {
+     "agent": "a",
+     "path": "f.ts",
+     "granted": false,
+     "reason": "held",
+     "holder": "b",
+     "heldPath": "f.ts"
+    },
+    {
+     "agent": "b",
+     "path": "f.ts",
+     "granted": true,
+     "reason": "refreshed"
+    }
+   ]
+  },
+  {
+   "name": "fixed frees the path like a release",
+   "events": [
+    {
+     "version": 1,
+     "id": "00000001",
+     "kind": "claimed",
+     "agent": "a",
+     "path": "f.ts",
+     "atMs": 1000000000000,
+     "ticket": "26/11/29/X",
+     "note": "fix the parser"
+    },
+    {
+     "version": 1,
+     "id": "00000002",
+     "kind": "fixed",
+     "agent": "a",
+     "path": "f.ts",
+     "atMs": 1000000000001
+    }
+   ],
+   "nowMs": 1000000000010,
+   "claims": [],
+   "conflicts": [],
+   "queries": [
+    {
+     "agent": "b",
+     "path": "f.ts",
+     "granted": true,
+     "reason": "granted"
+    }
+   ]
+  },
+  {
+   "name": "a release by a stranger changes nothing",
+   "events": [
+    {
+     "version": 1,
+     "id": "00000001",
+     "kind": "claimed",
+     "agent": "a",
+     "path": "f.ts",
+     "atMs": 1000000000000
+    },
+    {
+     "version": 1,
+     "id": "00000002",
+     "kind": "released",
+     "agent": "b",
+     "path": "f.ts",
+     "atMs": 1000000000001
+    }
+   ],
+   "nowMs": 1000000000010,
+   "claims": [
+    {
+     "path": "f.ts",
+     "agent": "a",
+     "sinceMs": 1000000000000,
+     "atMs": 1000000000000
+    }
+   ],
+   "conflicts": [],
+   "queries": [
+    {
+     "agent": "b",
+     "path": "f.ts",
+     "granted": false,
+     "reason": "held",
+     "holder": "a",
+     "heldPath": "f.ts"
+    }
+   ]
+  },
+  {
+   "name": "a claim is stale after the time to live",
+   "events": [
+    {
+     "version": 1,
+     "id": "00000001",
+     "kind": "claimed",
+     "agent": "a",
+     "path": "f.ts",
+     "atMs": 1000000000000
+    },
+    {
+     "version": 1,
+     "id": "00000002",
+     "kind": "claimed",
+     "agent": "b",
+     "path": "f.ts",
+     "atMs": 1000007200000
+    }
+   ],
+   "nowMs": 1000007200005,
+   "claims": [
+    {
+     "path": "f.ts",
+     "agent": "b",
+     "sinceMs": 1000007200000,
+     "atMs": 1000007200000
+    }
+   ],
+   "conflicts": [],
+   "queries": [
+    {
+     "agent": "a",
+     "path": "f.ts",
+     "granted": false,
+     "reason": "held",
+     "holder": "b",
+     "heldPath": "f.ts"
+    },
+    {
+     "agent": "c",
+     "path": "f.ts",
+     "granted": false,
+     "reason": "held",
+     "holder": "b",
+     "heldPath": "f.ts"
+    }
+   ]
+  },
+  {
+   "name": "a refresh extends the claim and keeps its start",
+   "events": [
+    {
+     "version": 1,
+     "id": "00000001",
+     "kind": "claimed",
+     "agent": "a",
+     "path": "f.ts",
+     "atMs": 1000000000000
+    },
+    {
+     "version": 1,
+     "id": "00000002",
+     "kind": "claimed",
+     "agent": "a",
+     "path": "f.ts",
+     "atMs": 1000005400000
+    },
+    {
+     "version": 1,
+     "id": "00000003",
+     "kind": "claimed",
+     "agent": "b",
+     "path": "f.ts",
+     "atMs": 1000009000000
+    }
+   ],
+   "nowMs": 1000010800000,
+   "claims": [
+    {
+     "path": "f.ts",
+     "agent": "a",
+     "sinceMs": 1000000000000,
+     "atMs": 1000005400000
+    }
+   ],
+   "conflicts": [
+    {
+     "path": "f.ts",
+     "agent": "b",
+     "atMs": 1000009000000,
+     "heldBy": "a",
+     "heldPath": "f.ts"
+    }
+   ],
+   "queries": [
+    {
+     "agent": "b",
+     "path": "f.ts",
+     "granted": false,
+     "reason": "held",
+     "holder": "a",
+     "heldPath": "f.ts"
+    },
+    {
+     "agent": "a",
+     "path": "f.ts",
+     "granted": true,
+     "reason": "refreshed"
+    }
+   ]
+  },
+  {
+   "name": "the id orders events of the same millisecond",
+   "events": [
+    {
+     "version": 1,
+     "id": "00000002",
+     "kind": "claimed",
+     "agent": "a",
+     "path": "f.ts",
+     "atMs": 1000000000000
+    },
+    {
+     "version": 1,
+     "id": "00000001",
+     "kind": "claimed",
+     "agent": "b",
+     "path": "f.ts",
+     "atMs": 1000000000000
+    }
+   ],
+   "nowMs": 1000000000001,
+   "claims": [
+    {
+     "path": "f.ts",
+     "agent": "b",
+     "sinceMs": 1000000000000,
+     "atMs": 1000000000000
+    }
+   ],
+   "conflicts": [
+    {
+     "path": "f.ts",
+     "agent": "a",
+     "atMs": 1000000000000,
+     "heldBy": "b",
+     "heldPath": "f.ts"
+    }
+   ],
+   "queries": [
+    {
+     "agent": "a",
+     "path": "f.ts",
+     "granted": false,
+     "reason": "held",
+     "holder": "b",
+     "heldPath": "f.ts"
+    },
+    {
+     "agent": "b",
+     "path": "f.ts",
+     "granted": true,
+     "reason": "refreshed"
+    }
+   ]
+  },
+  {
+   "name": "nothing is active after the time to live, the fold keeps no stale claim",
+   "events": [
+    {
+     "version": 1,
+     "id": "00000001",
+     "kind": "claimed",
+     "agent": "a",
+     "path": "f.ts",
+     "atMs": 1000000000000
+    },
+    {
+     "version": 1,
+     "id": "00000002",
+     "kind": "claimed",
+     "agent": "b",
+     "path": "g.ts",
+     "atMs": 1000003600000
+    }
+   ],
+   "nowMs": 1000010800000,
+   "claims": [],
+   "conflicts": [],
+   "queries": [
+    {
+     "agent": "c",
+     "path": "f.ts",
+     "granted": true,
+     "reason": "granted"
+    },
+    {
+     "agent": "c",
+     "path": "g.ts",
+     "granted": true,
+     "reason": "granted"
+    }
+   ]
+  }
+ ]
+}

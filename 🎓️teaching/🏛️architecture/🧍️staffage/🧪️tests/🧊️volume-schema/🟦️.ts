@@ -258,8 +258,8 @@ describe("🧊️ volume schema and rules", () => {
   it("depicts the axonometric viewpoint (🧊️axonometric-depiction) and parses it on the command line", () => {
     const pose = sample.poses[0]!.id;
     const state = evaluate(sample, { kind: "pose", pose }, { kind: "scale", scale: { denominator: 100 } });
-    expect(depict(state, defaultDepictionOptions("dark-line", "en", 100, "axonometric")).metadata.viewpoint).toBe("axonometric");
-    expect(parseArguments(["--asset", sample.id, "--pose", pose, "--view", "dark-line", "--scale", "100", "--format", "svg", "--viewpoint", "axonometric", "--lang", "en", "--out", "out"]).viewpoint).toBe("axonometric");
+    expect(depict(state, defaultDepictionOptions("realistic", "dark-line", "en", 100, "axonometric")).metadata.viewpoint).toBe("axonometric");
+    expect(parseArguments(["--style", "realistic", "--asset", sample.id, "--pose", pose, "--view", "dark-line", "--scale", "100", "--format", "svg", "--viewpoint", "axonometric", "--lang", "en", "--out", "out"]).viewpoint).toBe("axonometric");
   });
 
   it("names a coordinate that is not finite", () => {

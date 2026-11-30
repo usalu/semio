@@ -102,3 +102,29 @@ fn arc_root_closes_through_the_factory_ticket(){
     }
     assert!(slot.is_none(),"the final shell release went through the ticket");assert!(weak.upgrade().is_none());
 }
+
+/// 🧮️ A child whose quote depends on the body it is selected under: cold (shallow) at a roomy body, page-wise (deep) without one.
+struct BodyBound{done:bool}
+impl ErasedSnapshotRetirement for BodyBound{
+    fn close_step(&mut self,_:usize,_:&mut RetainedAllocationEffect<'_>)->OriginalRetirementPoll{self.done=true;RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Ok(RetainedCloneStep::Complete(Default::default())),work:0})}
+    fn terminal_is_empty(&self)->bool{self.done}
+    fn next_copy_byte_demand(&self)->Result<usize,ValueError>{Ok(0)}
+    fn next_capacity_byte_demand(&self,_:usize)->Result<usize,ValueError>{Ok(0)}
+    fn next_release_byte_demand(&self)->Result<usize,ValueError>{Ok(0)}
+    fn next_depth_demand(&self)->Result<usize,ValueError>{Ok(4)}
+    fn next_demand(&self,body:usize)->Result<RetirementDemand,ValueError>{Ok(RetirementDemand{depth:if body>=64{2}else{4},..Default::default()})}
+}
+
+#[test]
+fn a_boxed_child_is_stepped_under_the_depth_it_was_quoted_at_for_the_same_body(){
+    let step=|body:usize,depth:usize|{
+        warm();let mut slot:Option<Box<dyn ErasedSnapshotRetirement>>=Some(Box::new(BodyBound{done:false}));
+        let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:body,maximum_capacity_bytes:0,maximum_release_bytes:1<<10,maximum_depth:depth};
+        let outcome=drive_turn(grant,WORK,|effect|semio_framework_value::factory::shared::root::box_close_step(&mut slot,body,effect));
+        (outcome.result.is_ok(),slot)
+    };
+    let owner:Box<dyn ErasedSnapshotRetirement>=Box::new(BodyBound{done:false});
+    let cold=semio_framework_value::factory::shared::root::box_depth_at(&owner,64).unwrap();assert_eq!(cold,3);
+    let (ok,slot)=step(64,cold);assert!(ok,"the step admits the depth its quote at the same body gave");assert!(slot.as_ref().is_some_and(|owner|owner.terminal_is_empty())||slot.is_none());
+    let (refused,_)=step(0,cold);assert!(!refused,"without the body the child is page-wise and needs its deeper grant");
+}

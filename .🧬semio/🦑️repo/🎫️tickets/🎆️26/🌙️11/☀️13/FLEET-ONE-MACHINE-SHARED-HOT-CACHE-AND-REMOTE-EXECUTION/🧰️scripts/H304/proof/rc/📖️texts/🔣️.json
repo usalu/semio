@@ -1,0 +1,126 @@
+{
+  "version": 1,
+  "id": "rust-change",
+  "languages": [
+    "en",
+    "de"
+  ],
+  "messages": {
+    "usage": {
+      "en": "Usage: repo affected --dependents <crate|file> [--direct] [--limit N]   (also: repo fleet broken dependents ...; repo fleet broken held)",
+      "de": "Aufruf: repo affected --dependents <Crate|Datei> [--direct] [--limit N]   (auch: repo fleet broken dependents ...; repo fleet broken held)"
+    },
+    "unknown": {
+      "en": "No crate found for {target}.",
+      "de": "Kein Crate für {target} gefunden."
+    },
+    "dependents.head": {
+      "en": "{crate}: {direct} direct dependents, {total} in total, interface digest {digest}",
+      "de": "{crate}: {direct} direkte Abhängige, {total} insgesamt, Schnittstellen-Digest {digest}"
+    },
+    "dependents.row": {
+      "en": "  {depth} {crate} ({dir})",
+      "de": "  {depth} {crate} ({dir})"
+    },
+    "dependents.more": {
+      "en": "  ... {count} more (raise --limit)",
+      "de": "  ... {count} weitere (--limit erhöhen)"
+    },
+    "dependents.shared": {
+      "en": "{crate} is a shared crate: a raw edit that changes its interface is held until its dependents compile.",
+      "de": "{crate} ist ein gemeinsames Crate: eine rohe Änderung seiner Schnittstelle wird gehalten, bis die Abhängigen übersetzen."
+    },
+    "file.head": {
+      "en": "{file} belongs to {crate}; callers of its public names among the direct dependents:",
+      "de": "{file} gehört zu {crate}; Aufrufer seiner öffentlichen Namen unter den direkten Abhängigen:"
+    },
+    "file.item": {
+      "en": "  {name}: {count} crates {crates}",
+      "de": "  {name}: {count} Crates {crates}"
+    },
+    "file.none": {
+      "en": "  no public items found",
+      "de": "  keine öffentlichen Elemente gefunden"
+    },
+    "scope.line": {
+      "en": "Rust gate: {touched} touched crates, {dependents} dependents under check ({mode})",
+      "de": "Rust-Prüfung: {touched} geänderte Crates, {dependents} Abhängige in der Prüfung ({mode})"
+    },
+    "scope.unverified": {
+      "en": "Rust gate: not verified, {reason} would have to compile and no worker check can cover them in one landing",
+      "de": "Rust-Prüfung: nicht verifiziert, {reason} müssten übersetzen und keine Worker-Prüfung deckt sie in einer Landung ab"
+    },
+    "scope.advice": {
+      "en": "Land the callee and its callers in steps whose blast radius stays under the cap (repo affected --dependents <crate> shows it); the fleet board checks the rest.",
+      "de": "Callee und Aufrufer in Schritten landen, deren Wirkungskreis unter der Grenze bleibt (repo affected --dependents <Crate> zeigt ihn); den Rest prüft die Flottentafel."
+    },
+    "failure.touched": {
+      "en": "  {crate}: {error} ({where}) - the changed crate does not compile",
+      "de": "  {crate}: {error} ({where}) - das geänderte Crate übersetzt nicht"
+    },
+    "failure.dependent": {
+      "en": "  {crate}: {error} ({where}) - a dependent of {via} no longer compiles",
+      "de": "  {crate}: {error} ({where}) - ein Abhängiger von {via} übersetzt nicht mehr"
+    },
+    "failure.preexisting": {
+      "en": "  {crate}: {error} ({where}) - already broken before this change (fleet board), not counted",
+      "de": "  {crate}: {error} ({where}) - schon vor dieser Änderung kaputt (Flottentafel), nicht gezählt"
+    },
+    "failure.more": {
+      "en": "  ... {count} more failing crates",
+      "de": "  ... {count} weitere kaputte Crates"
+    },
+    "blocked.line": {
+      "en": "  {count} crates were not reached because a dependency failed: {crates}",
+      "de": "  {count} Crates wurden nicht erreicht, weil eine Abhängigkeit fehlschlug: {crates}"
+    },
+    "group.start": {
+      "en": "Rust gate: group {id} ({crates} crates, {phase}) started",
+      "de": "Rust-Prüfung: Gruppe {id} ({crates} Crates, {phase}) gestartet"
+    },
+    "group.local": {
+      "en": "Rust gate: group {id} runs here, no worker took it ({reason})",
+      "de": "Rust-Prüfung: Gruppe {id} läuft hier, kein Worker übernahm sie ({reason})"
+    },
+    "group.done": {
+      "en": "Rust gate: group {id} done on {worker} in {seconds} s, {failed} failing crates",
+      "de": "Rust-Prüfung: Gruppe {id} auf {worker} in {seconds} s fertig, {failed} kaputte Crates"
+    },
+    "dependents.skipped": {
+      "en": "Rust gate: a changed crate does not compile, its dependents are not checked",
+      "de": "Rust-Prüfung: ein geändertes Crate übersetzt nicht, seine Abhängigen werden nicht geprüft"
+    },
+    "decision.flow": {
+      "en": "{crate}: published as today (no shared interface change)",
+      "de": "{crate}: wie bisher veröffentlicht (keine Änderung einer gemeinsamen Schnittstelle)"
+    },
+    "decision.publish": {
+      "en": "{crate}: interface changed, dependents compile, published together",
+      "de": "{crate}: Schnittstelle geändert, Abhängige übersetzen, gemeinsam veröffentlicht"
+    },
+    "decision.hold": {
+      "en": "{crate}: interface of a shared crate changed, held on {origin} until its {count} dependents compile",
+      "de": "{crate}: Schnittstelle eines gemeinsamen Crates geändert, auf {origin} gehalten, bis seine {count} Abhängigen übersetzen"
+    },
+    "decision.refuse": {
+      "en": "{crate}: interface changed and dependents do not compile, not published",
+      "de": "{crate}: Schnittstelle geändert und Abhängige übersetzen nicht, nicht veröffentlicht"
+    },
+    "held.head": {
+      "en": "Held and refused changes: {count}",
+      "de": "Gehaltene und abgelehnte Änderungen: {count}"
+    },
+    "held.row": {
+      "en": "  {kind} {crate} by {author} ({lane}) {age} ago: {first}",
+      "de": "  {kind} {crate} von {author} ({lane}) vor {age}: {first}"
+    },
+    "held.none": {
+      "en": "Held and refused changes: none",
+      "de": "Gehaltene und abgelehnte Änderungen: keine"
+    },
+    "held.invalid": {
+      "en": "Held record of {origin} skipped: invalid",
+      "de": "Haltedatensatz von {origin} übersprungen: ungültig"
+    }
+  }
+}

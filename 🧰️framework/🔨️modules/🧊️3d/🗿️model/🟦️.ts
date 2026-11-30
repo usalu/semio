@@ -13,6 +13,7 @@ export { taperFault } from "./🔺️tessellation/🏗️extrude/🟦️.ts";
 export { loftFault, loftFrames } from "./🔺️tessellation/🧵️loft/🟦️.ts";
 export { tessellate, ModelInvalidError } from "./🔺️tessellation/🟦️.ts";
 export { tessellateSolid, restWorldMatrices } from "./🔺️tessellation/🧱️solid/🟦️.ts";
+export { shellOf, smoothedNormals } from "./🔺️tessellation/🟦️.ts";
 export { poseModel, sampleMaterials, type PoseSelector, type PoseResult, type LocalTransform } from "./🦴️mechanism/🟦️.ts";
 export { featureEdges } from "./📏️edges/🟦️.ts";
 export { crossesItself, meshTopology, projectedOutline, type MeshTopology } from "./🌓️outline/🟦️.ts";

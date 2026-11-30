@@ -22,6 +22,8 @@ import {
   causalOrderKeyV1,
   compareCausalV1,
   createGestureSampleLaneV1,
+  registerGestureLaneV1,
+  runAfterGestureLanesV1,
   createInputLedgerV1,
   createRefusalNoticeThrottleV1,
   createVersionedRegisterV1,
@@ -649,3 +651,29 @@ describe("🔐️ identity gate", () => {
   });
 });
 //#endregion 🔐️IdentitySettle
+
+describe("key commands share the gesture lane's order", () => {
+  it("runs a key command only after every press and release the lane already owes, and before what follows it", async () => {
+    const events: string[] = [];
+    const releases: Array<() => void> = [];
+    const lane = createGestureSampleLaneV1<number, void>({ send: item => { events.push(`send:${item.phase}`); return new Promise<void>(resolve => { releases.push(resolve); }); } });
+    registerGestureLaneV1(lane as never);
+    lane.begin(1, 1, undefined);
+    lane.end(1, undefined);
+    lane.begin(2, 2, undefined);
+    const key = runAfterGestureLanesV1(async () => { events.push("key"); });
+    lane.end(2, undefined);
+    for (let turn = 0; turn < 8; turn += 1) {
+      await new Promise(resolve => setTimeout(resolve, 0));
+      releases.shift()?.();
+    }
+    await key;
+    expect(events).toEqual(["send:begin", "send:end", "send:begin", "key", "send:end"]);
+  });
+
+  it("runs a key command at once when no lane is busy", async () => {
+    const order: string[] = [];
+    await runAfterGestureLanesV1(async () => { order.push("key"); });
+    expect(order).toEqual(["key"]);
+  });
+});

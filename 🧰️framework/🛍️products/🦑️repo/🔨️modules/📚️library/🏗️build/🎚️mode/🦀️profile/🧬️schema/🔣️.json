@@ -422,6 +422,7 @@
           "prototype": [
             "semio-hub-bim-component",
             "semio-hub-draw-component",
+            "semio-hub-flow-component",
             "semio-hub-norm-component",
             "semio-hub-norm-energy-component",
             "semio-hub-norm-eurocode-component",

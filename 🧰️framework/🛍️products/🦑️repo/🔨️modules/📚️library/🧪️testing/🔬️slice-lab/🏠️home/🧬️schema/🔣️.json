@@ -30,7 +30,7 @@
           {"id": "go", "path": ".local/go", "kind": "tree", "tools": ["go"]},
           {"id": "uv-bin", "path": ".local/bin/uv", "kind": "file", "tools": ["uv"]},
           {"id": "uvx-bin", "path": ".local/bin/uvx", "kind": "file", "tools": ["uv"]},
-          {"id": "uv", "path": ".local/share/uv", "kind": "tree", "tools": ["uv", "python-main", "python-oracle", "cmake", "ninja"]}
+          {"id": "uv", "path": ".local/share/uv", "kind": "tree", "tools": ["uv", "python", "python-oracle", "cmake", "ninja"]}
         ],
         "links": [
           {"name": "repo", "to": ".local/share/semio/launcher/bin/repo", "tools": []},
@@ -46,7 +46,7 @@
           "go": ["bun", "go"],
           "rust": ["bun", "rustup", "rust", "cargo-nextest", "cargo-llvm-cov"],
           "wasm": ["bun", "rustup", "rust", "wasm-opt", "wasm-pack", "wasm-bindgen", "trunk"],
-          "python": ["bun", "uv", "python-main", "python-oracle"],
+          "python": ["bun", "uv", "python", "python-oracle"],
           "dotnet": ["bun", "dotnet"],
           "cmake": ["bun", "uv", "cmake", "ninja"]
         },
@@ -70,7 +70,7 @@
             {"id": "cargo-nextest", "path": "native/cargo-nextest", "tools": ["cargo-nextest"]},
             {"id": "cargo-llvm-cov", "path": "native/cargo-llvm-cov", "tools": ["cargo-llvm-cov"]},
             {"id": "dotnet", "path": "native/dotnet", "tools": ["dotnet"]},
-            {"id": "python", "path": "python", "tools": ["python-main", "python-oracle"]},
+            {"id": "python", "path": "python", "tools": ["python", "python-oracle"]},
             {"id": "binaryen", "path": "binaryen", "tools": ["wasm-opt"]}
           ]}
         ],

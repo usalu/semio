@@ -30,7 +30,7 @@ import { PanelGhostRoot } from "../👻️PanelGhost/🟦️.tsx";
 import { PANEL_MAX_VIEWPORT_FRACTION, panelFitV1 } from "./📐️panel-fit/🟦️.ts";
 
 export { PANEL_MAX_VIEWPORT_FRACTION, PANEL_MIN_EDITOR_WIDTH_PX, panelFitV1 } from "./📐️panel-fit/🟦️.ts";
-import { PanelTabBar, type PanelTabNode, type PanelTabSelectionOptions, type PanelTreeUnit, findPanelTabNode, progressPanelTabSelection, resolvePanelBranchBodyLeaf, usePanelTabSelection } from "../🧭️PanelTabBar/🟦️.tsx";
+import { PanelTabBar, type PanelTabNode, type PanelTabSelectionOptions, type PanelTreeUnit, findPanelTabNode, progressPanelTabSelection, usePanelTabSelection } from "../🧭️PanelTabBar/🟦️.tsx";
 import { Icon } from "../🔣️Icons/🟦️.tsx";
 import { DragHandle } from "../🧱️DragHandle/🟦️.tsx";
 import { type TreePanelConfig, type TreePanelDefinition, type TreePanelSource } from "./🌲️tree-source/🟦️.ts";
@@ -447,7 +447,7 @@ const Panel: React.FC<PanelProps> = ({
   const isChromeHosted = tabBarHost === "chrome";
   const { resolvedPath, handlePathChange } = usePanelTabSelection({ tabs, visible, onVisibleChange, activeTabPath, onActiveTabPathChange, pathMemory, onPathMemoryChange, drillOnOpen });
   const activeNode = reactHostPort.useMemo(() => findPanelTabNode(tabs, resolvedPath), [tabs, resolvedPath]);
-  const bodyLeaf = activeNode?.kind === "leaf" ? activeNode : activeNode ? resolvePanelBranchBodyLeaf(activeNode, pathMemory ?? {}) : undefined;
+  const bodyLeaf = activeNode?.kind === "leaf" ? activeNode : undefined;
   const activeTabTrees = bodyLeaf?.trees ?? null;
   const firstDraggableAlias = visible && activeNode ? panelTabFirstDraggableElementId(activeNode.id) : null;
   useFirstDraggableElementAlias(panelContentRef, firstDraggableAlias);

@@ -169,6 +169,7 @@ impl DocumentState {
                 "setTerminology",
             ));
         }
+        general.extend(self.operation_reveal_delay_rows(is_de, chrome.chrome_build.preferences.operation_reveal_delay));
         general.push(settings_tree_select_item(
             "framework.settings.mergePolicy",
             shell_chrome_string("settings.mergePolicy", is_de),
@@ -203,6 +204,41 @@ impl DocumentState {
         UiNode::Tree(UiTreeNode { presentation: Default::default(), sections, presence: UiPresence::default(), drop_action: None, menu: None, interaction_domain: None })
     }
 
+    /// ⏳️ The operation reveal delay's two General rows — the number field and its description — whose label, description, range and step are the schema's own (`semio_os_config` reads `🎨️ui-preferences/🔣️.json` and the leaf's `x-semio-ui`), so React and wgpu show one control. The field commits on Enter or blur and names itself for assistive technology.
+    pub fn operation_reveal_delay_rows(&self, is_de: bool, stored: Option<u32>) -> Vec<UiTreeItemNode> {
+        let bounds = operation_reveal_delay_bounds();
+        let label = operation_reveal_delay_label(is_de);
+        vec![
+            UiTreeItemNode {
+                id: "framework.settings.operationRevealDelay".into(),
+                label: Label::data(label),
+                control: Some(UiControlNode::Input(UiInputNode {
+                    id: "framework.settings.operationRevealDelay".into(),
+                    input_kind: "number".into(),
+                    value: resolve_operation_reveal_delay(stored).to_string(),
+                    placeholder: Some(Label::data(bounds.default.to_string())),
+                    accessibility_label: Some(Label::data(label)),
+                    commit: Some("enterOrBlur".into()),
+                    min: Some(f64::from(bounds.minimum)),
+                    max: Some(f64::from(bounds.maximum)),
+                    step: Some(f64::from(bounds.step)),
+                    accept: None,
+                    precision: Some(0),
+                    snaps: Vec::new(),
+                    on_change: ActionDescriptor { controller_id: "framework".into(), action: "setOperationRevealDelay".into(), args: None },
+                    on_submit: None,
+                    on_abort: None,
+                    on_repeat_last: None,
+                    presence: UiPresence::default(),
+                    menu: None,
+                    ..Default::default()
+                })),
+                ..UiTreeItemNode::base(String::new(), Label::data(String::new()))
+            },
+            UiTreeItemNode::base("framework.settings.operationRevealDelay.description", Label::data(operation_reveal_delay_description(is_de))),
+        ]
+    }
+
     /// 🖥️ The `framework.display.windows` leaf's body — the wgpu twin of React's
     /// `buildDisplayWindowsTree` (`📌️ChromePanels/🟦️.tsx`): one section per window KIND the app
     /// declares, whose rows are that kind's plain leaf plus — for a `world-3d` surface — the whole
@@ -228,7 +264,7 @@ impl DocumentState {
         for kind in session.app.window_kinds.iter() {
             let label = kind.label.resolve(terminology, locale).to_string();
             let mut items = if kind.surface_kind == semio_ui_declaration::ui::SurfaceKind::World3d {
-                world_projection_template_rows(&semio_framework::child_element_id(FRAMEWORK_DISPLAY_WINDOWS_TAB_ID, &[kind.id.as_str(), "projection"]), &kind.id, 0, &mut 0)
+                world_projection_template_rows(&semio_framework::child_element_id(FRAMEWORK_DISPLAY_WINDOWS_TAB_ID, &[kind.id.as_str(), "projection"]), &kind.id, is_de, 0, &mut 0)
             } else {
                 Vec::new()
             };

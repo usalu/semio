@@ -1,0 +1,14 @@
+import { createRequire } from "node:module"; import { resolve } from "node:path";
+const { chromium } = createRequire(resolve("✏️s/🔌️plugins/🖍️draw/🧪️tests/🌐️browser/🟦️.mjs"))("playwright");
+const b = await chromium.launch({ headless: true, args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--enable-unsafe-webgpu"] });
+const p = await (await b.newContext({ locale: "en", viewport: { width: 1600, height: 1000 } })).newPage();
+await p.routeWebSocket(a => a.searchParams.has("token"), () => undefined);
+p.on("pageerror", e => console.log("PAGEERROR", String(e).slice(0, 300)));
+p.on("console", m => { if (m.type() === "error") console.log("CONSOLE", m.text().slice(0, 300)); });
+p.on("requestfailed", r => console.log("REQFAIL", r.url().slice(-120), r.failure()?.errorText));
+await p.goto(process.argv[2] + "?plugin=draw", { waitUntil: "domcontentloaded", timeout: 60000 });
+await p.waitForFunction(() => document.documentElement.dataset.semioOsReady || document.documentElement.dataset.semioOsError, undefined, { timeout: 90000 }).catch(e => console.log("no ready", String(e).slice(0, 80)));
+console.log("ready:", await p.evaluate(() => [document.documentElement.dataset.semioOsReady, document.documentElement.dataset.semioOsError]));
+await p.waitForTimeout(10000);
+console.log("canvas count:", await p.locator("canvas").count(), "composite:", await p.locator('[data-ui-node-key="drawing.play.composite"]').count());
+await b.close();

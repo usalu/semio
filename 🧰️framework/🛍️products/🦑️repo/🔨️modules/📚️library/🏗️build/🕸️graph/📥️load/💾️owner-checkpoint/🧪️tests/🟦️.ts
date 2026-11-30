@@ -201,3 +201,24 @@ test("a worker killed mid-discovery loses at most the declared flush interval of
   expect(await resumed.read(suffix(1))).toEqual(result(1,1));
  }finally{Date.now=realNow;}
 }));
+
+test("the flush of an aborted read writes the unflushed owners without live control, and a restart serves them",()=>fixture(async directory=>{
+ const controller=new AbortController(),writer=await openOwnerCheckpointV1(directory,cases.scope,cases.format,port(controller.signal));
+ writer.save(suffix(0),result(0,1));
+ controller.abort(new Error("interrupted"));
+ expect(()=>writer.flush()).toThrow();
+ expect(()=>writer.flush(true)).not.toThrow();
+ const reopened=await openOwnerCheckpointV1(directory,cases.scope,cases.format,port());
+ expect((await reopened.read(suffix(0)))?.facts).toEqual(result(0,1).facts);
+}));
+
+test("a giant owner of tens of thousands of rows is checkpointed and served again, so a restart does not rediscover it in memory-heavy children",()=>fixture(async directory=>{
+ const rows=Array.from({length:60000},(_,at)=>({kind:"exists"as const,path:"/root/"+"deep/".repeat(12)+"file-"+at+".ts",fact:at%2===0})),entry={facts:result(0,1).facts,rows};
+ const writer=await openOwnerCheckpointV1(directory,cases.scope,cases.format,port());
+ writer.save(suffix(0),entry);writer.flush();
+ const files=await readdir(directory);
+ expect(files.length).toBe(1);
+ const reopened=await openOwnerCheckpointV1(directory,cases.scope,cases.format,port()),served=await reopened.read(suffix(0));
+ expect(served?.rows.length).toBe(60000);expect(served?.rows[59999]).toEqual(rows[59999]);
+ expect((await readFile(join(directory,files[0]!))).length).toBeGreaterThan(2*1048576);
+}));

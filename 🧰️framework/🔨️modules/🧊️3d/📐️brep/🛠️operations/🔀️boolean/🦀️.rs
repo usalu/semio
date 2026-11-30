@@ -50,16 +50,15 @@ use semio_framework_3d_brep_construction::transform::{copy_solid, transform_soli
 use semio_framework_3d_brep_vector::matrix::Affine3;
 use semio_framework_3d_brep_representation::contract::{MeshTransfer, PointClassification};
 use semio_framework_3d_brep_queries::bounding_volume::face_aabb;
-use semio_framework_3d_brep_queries::classification::{point_in_face_uv, point_in_face_uv_closure};
 use semio_framework_3d_brep_queries::mass_properties::{closest_point_on_solid, shell_signed_volume, solid_bounding_box, solid_volume, AxisAlignedBox};
 use semio_framework_3d_brep_tessellation::tessellate_solid;
 use semio_framework_3d_brep_validation::BodyValidationJob;
 #[cfg(test)]
 use semio_framework_3d_brep_validation::validate_body;
-use semio_framework_3d_brep_representation::arena::{ArenaId, CoedgeId, Curve2Id, EdgeId, FaceId, LoopId, ShellId, SolidId, VertexId};
+use semio_framework_3d_brep_representation::arena::{ArenaId, CoedgeId, EdgeId, FaceId, LoopId, ShellId, SolidId, VertexId};
 use semio_framework_3d_brep_curve::curve_ops::closest_parameter;
 use semio_framework_3d_brep_curve::Curve2;
-use semio_framework_3d_brep_representation::error::{BooleanError, KernelError, ValidationIssue};
+use semio_framework_3d_brep_representation::error::{BooleanError, KernelError};
 use semio_framework_3d_brep_surface::surface_ops::closest_uv;
 use semio_framework_3d_brep_surface::Surface;
 use semio_framework_3d_brep_tolerance::Tol;
@@ -128,27 +127,22 @@ use fast_paths::{box_fast_path, solid_wholly_inside, trivial_topology_fast_path}
 
 #[path = "🖇️imprint-face-pairs/🦀️.rs"]
 mod imprint_face_pairs;
-use imprint_face_pairs::{Pending, imprint_face_pair, split_crossing_pieces};
+use imprint_face_pairs::{imprint_face_pair, split_crossing_pieces};
+use semio_framework_3d_brep_boolean_arrangement::{self as arrangement, clip_endpoint_snapping, clip_intcurve_to_faces, curve3_extent, intcurve_finite_bracket, issues_scoped_to_new_solids, point_in_face_uv_periodic, unwrap_to, Pending};
 
 #[path = "⏳️resumable-boolean-job/🦀️.rs"]
 mod resumable_boolean_job;
 pub use resumable_boolean_job::{BooleanAdmission, BooleanJob, BooleanPhase, BooleanProgress, BooleanStep, boolean_job};
 
-#[path = "✂️scoping-and-clip-curves/🦀️.rs"]
-mod scoping_and_clip_curves;
-use scoping_and_clip_curves::{clip_intcurve_to_faces, curve3_extent, intcurve_finite_bracket, issues_scoped_to_new_solids, nearest_boundary_curve, nearest_transversal_boundary_curve, outer_boundary_curves, point_in_face_uv_periodic};
-
-#[path = "📌️clip-endpoint-snapping/🦀️.rs"]
-mod clip_endpoint_snapping;
-use clip_endpoint_snapping::{boundary_touch_parameters, pcurve_for_clip, snap_clip_endpoint};
+use clip_endpoint_snapping::{boundary_touch_parameters, pcurve_for_clip};
 
 #[path = "🔗️imprint-vertices-and-edges/🦀️.rs"]
 mod imprint_vertices_and_edges;
-use imprint_vertices_and_edges::{welded_imprint_vertex, boundary_subedge, build_imprint_edge, coincident_boundary_edge, oriented_prange, unify_boundary_edges, unify_closed_boundary_vertices};
+use imprint_vertices_and_edges::{boundary_vertex_at, welded_imprint_vertex, boundary_subedge, build_imprint_edge, coincident_boundary_edge, oriented_prange, unify_boundary_edges, unify_closed_boundary_vertices};
 
 #[path = "🏷️classification-and-coincidence/🦀️.rs"]
 mod classification_and_coincidence;
-use classification_and_coincidence::{classify_face_against_solid, find_coincident_face_pairs, flip_face, keep_coincident_boundary, keep_face, local_point_in_solid, sample_loop_uv, unwrap_to};
+use classification_and_coincidence::{classify_face_against_solid, find_coincident_face_pairs, flip_face, keep_coincident_boundary, keep_face, local_point_in_solid, sample_loop_uv};
 
 #[path = "🧵️stitch-and-cleanup/🦀️.rs"]
 mod stitch_and_cleanup;
@@ -168,8 +162,6 @@ pub use aabb_math_and_stage::BooleanStage;
 
 #[path = "⏱️jobs/🦀️.rs"]
 mod jobs;
-#[path = "🧭️arrangement/🦀️.rs"]
-mod arrangement;
 pub use jobs::{BooleanFoldJob, SectionJob, SplitJob};
 
 // #endregion 🔖️Jobs

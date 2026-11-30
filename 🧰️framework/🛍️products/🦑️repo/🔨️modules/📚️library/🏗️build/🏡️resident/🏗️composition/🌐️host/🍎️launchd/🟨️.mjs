@@ -3,6 +3,7 @@ import {createHash} from "node:crypto";
 import {chmodSync,closeSync,mkdirSync,openSync,readdirSync,rmSync,statSync,writeSync} from "node:fs";
 import {homedir} from "node:os";
 import {join} from "node:path";
+import {recordStopRequestV1} from "../../../../../../../../../🔨️modules/🏃️process/🎛️owned-execution/🪦️death-note/🟦️.ts";
 import {accessDirectoryV1,consentIdentityV1,launcherConsentedV1,launcherDigestV1,launcherStateV1,protectedFolderOfV1,writeAccessReceiptV1} from "../../../🔐️consent/🟨️.mjs";
 
 /** 🏷️ The prefix of every label of a service job. */
@@ -86,11 +87,12 @@ export function startViaLaunchdV1(route,{environment,log,run,write=writePrivate,
    if(boot.status!==0&&!loaded()){try{remove(route.plistPath);}catch{}return{started:false,reason:"bootstrap refused"+said(boot)};}
    created=boot.status===0;
   }
+  const runsOf=text=>Number(/\bruns = (\d+)/u.exec(text)?.[1]??0),before=runsOf(answer(run("launchctl",["print",route.target])).stdout);
   const kick=answer(run("launchctl",["kickstart",route.target]));
   if(kick.status!==0){undo();return{started:false,reason:"kickstart refused"+said(kick)};}
   for(let waited=0;waited<=verifyMilliseconds;waited+=pollMilliseconds){
    const{status,stdout}=answer(run("launchctl",["print",route.target]));
-   if(status===0&&(/\bpid = \d+/u.test(stdout)||/\bruns = [1-9]\d*/u.test(stdout)))return{started:true,reason:"running"};
+   if(status===0&&(/\bpid = \d+/u.test(stdout)||runsOf(stdout)>before))return{started:true,reason:"running"};
    wait(pollMilliseconds);
   }
   undo();return{started:false,reason:"not started within "+verifyMilliseconds+" ms"};
@@ -100,6 +102,7 @@ export function startViaLaunchdV1(route,{environment,log,run,write=writePrivate,
 /** 🛑️ Unloads every service job and removes every property list (`service host stop`); a job that is not loaded is no failure. Answers how many jobs were unloaded. */
 export function stopServiceJobsV1({platform=process.platform,uid=process.getuid?.(),home=homedir(),run,files=directory=>{try{return readdirSync(directory);}catch{return[];}},remove=path=>rmSync(path,{force:true})}){
  if(platform!=="darwin"||uid===undefined)return 0;
+ recordStopRequestV1("repo service host stop");
  const directory=join(home,"Library","Application Support","semio","service-jobs");
  let count=0;
  for(const job of listServiceJobsV1(run))if(answer(run("launchctl",["bootout","gui/"+uid+"/"+job.label])).status===0)count++;

@@ -1,4 +1,4 @@
-/** 🎚️ Contract: a grant is charged what it uses, not what it feared. On the live 16 GB gate (5304 MB available, two explicit-memory commands and a graph plan reserving 10.1 GB while they held 5.2 GB) seven requests of 1.2 to 3.6 GB waited 7 to 22 minutes under "-2558 MB spare". After a warm-up of 60 s and three heartbeats the charge of a retained grant converges within 120 s to its observed peak plus a margin (a floor, three standard deviations of its own measurements, 15 % of the slack its class estimate holds), never under what it holds and never over its reservation; the freed headroom is admittable at once; a grant that grows back is charged in full again at its next heartbeat; the 17:30 counters of 2026-11-27 (swap 95 % used, 705 MB/s out, pressure warn) still block every request whatever the charges are. The charges, the headroom and the verdicts of every case equal those of the independent Python oracle.
+/** 🎚️ Contract: a grant is charged what it uses, not what it feared. On the live 16 GB gate (5304 MB available, two explicit-memory commands and a graph plan reserving 10.1 GB while they held 5.2 GB) seven requests of 1.2 to 3.6 GB waited 7 to 22 minutes under "-2558 MB spare". After a warm-up of 60 s and three heartbeats the charge of a retained grant converges within 60 s to what it holds plus a margin read off its measured curve (a floor, twice its steepest rise, a quarter of what its class still adds; a graph plan keeps its peak rule), never under what it holds and never over its reservation; the freed headroom is admittable at once; a grant that grows back is charged in full again at its next heartbeat; the 17:30 counters of 2026-11-27 (swap 95 % used, 705 MB/s out, pressure warn) still block every request whatever the charges are. The charges, the headroom and the verdicts of every case equal those of the independent Python oracle.
  * @see ./🐍️.py
  * @see ./🔣️.json
  * @see ../../📏️decision/🟦️.ts `elasticHostMegabytesV1` */
@@ -46,25 +46,25 @@ test("the live snapshot: the 7 minute old requests of 1200 and 1900 MB are admit
  expect(decide(rigid,1200).headroomMegabytes).toBeLessThan(0);
 });
 
-test("the charge: whole reservation while warming up, never under the peak or what the grant holds, never over the reservation, nothing for a quiet grant, a holder or a farm child",()=>{
+test("the charge: whole reservation while warming up, never under what the grant holds, never over the reservation, nothing for a quiet grant, a holder or a farm child",()=>{
  const grant=(over:Partial<HostGrantV1>):HostGrantV1=>({id:"g".repeat(8),operation:"command",jobs:1,cpu:1,reservedMegabytes:3600,observedMegabytes:1557,admittedAtMs:now-600000,pid:1,bootAtMs:0,retainReservation:true,peakMegabytes:1600,deviationMegabytes:120,observations:26,...over} as never);
- expect(elasticHostMegabytesV1(policy,grant({}),now)).toBe(1960);
+ expect(elasticHostMegabytesV1(policy,grant({}),now)).toBe(1813);
  expect(elasticHostMegabytesV1(policy,grant({admittedAtMs:now-59000}),now),"warm-up").toBeUndefined();
  expect(elasticHostMegabytesV1(policy,grant({observations:2}),now),"observations").toBeUndefined();
  expect(elasticHostMegabytesV1(policy,grant({peakMegabytes:undefined}),now),"no peak yet").toBeUndefined();
  expect(elasticHostMegabytesV1(policy,grant({admittedAtMs:now-60000}),now),"converging starts at the reservation").toBe(3600);
- expect(elasticHostMegabytesV1(policy,grant({admittedAtMs:now-120000}),now)).toBe(3600-Math.floor((3600-1960)*60000/120000));
+ expect(elasticHostMegabytesV1(policy,grant({admittedAtMs:now-90000}),now)).toBe(3600-Math.floor((3600-1813)*30000/60000));
  expect(elasticHostMegabytesV1(policy,grant({resumedAtMs:now-1000}),now),"a resumed grant warms up again").toBeUndefined();
- expect(elasticHostMegabytesV1(policy,grant({observedMegabytes:3000,peakMegabytes:1600}),now),"holds more than its peak: the margin follows what it holds").toBe(3360);
- expect(elasticHostMegabytesV1(policy,grant({peakMegabytes:1000,observedMegabytes:200,deviationMegabytes:0}),now),"floor margin and class share").toBe(1000+Math.max(256,Math.ceil(2600*0.15)));
+ expect(elasticHostMegabytesV1(policy,grant({observedMegabytes:3000,peakMegabytes:1600}),now),"holds more than its peak: the margin follows what it holds").toBe(3256);
+ expect(elasticHostMegabytesV1(policy,grant({peakMegabytes:1000,observedMegabytes:200,deviationMegabytes:0}),now),"floor margin above what it holds, the past peak is no floor").toBe(200+256);
  expect(elasticHostMegabytesV1(policy,grant({peakMegabytes:5000,observedMegabytes:5000}),now),"above the reservation").toBe(3600);
  for(const over of [{quiet:true},{holder:"h".repeat(8)},{label:"graph-farm"}])expect(elasticHostMegabytesV1(policy,grant(over as never),now)).toBeUndefined();
  expect(elasticHostMegabytesV1(plain,grant({}),now)).toBeUndefined();
 });
 
 test("the policy carries the elastic rule and every field is bounded",()=>{
- expect(buildPolicy.hostCapacity.memory.elastic).toEqual({warmupMilliseconds:60000,convergeMilliseconds:120000,minimumObservations:3,marginMinimumMegabytes:256,deviationFactor:3,classKeepBasisPoints:1500,planPeakKeepBasisPoints:8000});
- expect(()=>readHostCapacityPolicyV1({...buildPolicy.hostCapacity,memory:{...buildPolicy.hostCapacity.memory,elastic:{...buildPolicy.hostCapacity.memory.elastic,deviationFactor:99}}} as never)).toThrow();
+ expect(buildPolicy.hostCapacity.memory.elastic).toEqual({warmupMilliseconds:60000,convergeMilliseconds:60000,minimumObservations:3,marginMinimumMegabytes:256,riseFactor:2,riseWindowMilliseconds:300000,curveKeepBasisPoints:2500,regrowBasisPoints:10000,classKeepBasisPoints:1500,planPeakKeepBasisPoints:8000});
+ expect(()=>readHostCapacityPolicyV1({...buildPolicy.hostCapacity,memory:{...buildPolicy.hostCapacity.memory,elastic:{...buildPolicy.hostCapacity.memory.elastic,riseFactor:99}}} as never)).toThrow();
 });
 
 test("the 17:30 incident counters block every request whatever the charges: swap 95 % used at 705 MB/s with pressure warn",()=>{
@@ -86,14 +86,14 @@ const roots:string[]=[];afterAll(()=>{for(const root of roots)rmSync(root,{recur
 test("the reader merges the sidecar of a grant into its row, and a row without a valid sidecar charges its whole reservation",()=>{
  const directory=mkdtempSync(join(tmpdir(),"hcel-"));roots.push(directory);mkdirSync(join(directory,"grants"),{recursive:true});
  const at=Date.now(),boot=hostBootAtV1(directory,at),row=(id:string)=>({id,operation:"command",jobs:1,cpu:1,reservedMegabytes:3600,admittedAtMs:at-600000,observedMegabytes:1557,pid:process.pid,bootAtMs:boot,retainReservation:true});
- for(const [id,stats] of [["withstats",'{"peakMegabytes":1600,"observations":26,"deviationMegabytes":120}'],["badstats_",'{"peakMegabytes":"x"}'],["nostats__",undefined]] as const){
+ for(const [id,stats] of [["withstats",'{"peakMegabytes":1600,"observations":26,"deviationMegabytes":120,"riseMegabytes":0}'],["badstats_",'{"peakMegabytes":"x"}'],["nostats__",undefined]] as const){
   writeFileSync(join(directory,"grants",`${id}.format`),'{"format":1}');writeFileSync(join(directory,"grants",`${id}.json`),JSON.stringify(row(id)));
   if(stats!==undefined)writeFileSync(join(directory,"grants",`${id}.stats`),stats);
  }
  const rows=readGrants(directory,at,policy,undefined,undefined,false),byId=new Map(rows.map(grant=>[grant.id,grant]));
- expect(byId.get("withstats")).toMatchObject({peakMegabytes:1600,observations:26,deviationMegabytes:120});
+ expect(byId.get("withstats")).toMatchObject({peakMegabytes:1600,observations:26,deviationMegabytes:120,riseMegabytes:0});
  expect(byId.get("badstats_")?.peakMegabytes).toBeUndefined();expect(byId.get("nostats__")?.peakMegabytes).toBeUndefined();
- expect(elasticHostMegabytesV1(policy,byId.get("withstats")!,at)).toBe(1960);
+ expect(elasticHostMegabytesV1(policy,byId.get("withstats")!,at)).toBe(1813);
  expect(elasticHostMegabytesV1(policy,byId.get("badstats_")!,at)).toBeUndefined();
  expect(Object.keys(JSON.parse(require("node:fs").readFileSync(join(directory,"grants","withstats.json"),"utf8")))).not.toContain("peakMegabytes");
 });

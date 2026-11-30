@@ -5,7 +5,8 @@ import { CORE_EN } from "./🧱️core.ts";
 import { DETAIL_EN } from "./📖️detail.ts";
 import { MODEL_EN } from "./🧊️model.ts";
 import { PLAYGROUND_EN } from "./🧪️playground.ts";
+import { STYLE_EN } from "./🎭️style.ts";
 import { VIEWER_EN } from "./🎛️viewer.ts";
 import { VIEWPOINTS_EN } from "./🔭️viewpoints.ts";
 
-export const ENGLISH = { ...CORE_EN, ...COLLECTIONS_EN, ...COMPARE_EN, ...DETAIL_EN, ...MODEL_EN, ...PLAYGROUND_EN, ...VIEWER_EN, ...VIEWPOINTS_EN } as const;
+export const ENGLISH = { ...CORE_EN, ...COLLECTIONS_EN, ...COMPARE_EN, ...DETAIL_EN, ...MODEL_EN, ...PLAYGROUND_EN, ...STYLE_EN, ...VIEWER_EN, ...VIEWPOINTS_EN } as const;

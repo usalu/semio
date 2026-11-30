@@ -220,6 +220,16 @@ impl ToolCancellationLease {
     pub fn publication_is_cancelled(&self)->bool{self.handle.publication_scope.is_cancelled()||self.document_claim.as_ref().is_some_and(|claim|claim.is_cancelled())||self.publication_claim.is_cancelled()||self.token.is_cancelled_now()}
 
 
+    /// 🔒️ True once any of the app, document or operation claims is cancelled or finished, so no publication permit can ever be taken again.
+    pub fn publication_is_closed(&self)->bool{self.publication_is_cancelled()||self.handle.publication_scope.is_finished()||self.document_claim.as_ref().is_some_and(|claim|claim.is_finished())||self.publication_claim.is_finished()}
+    /// 🔎️ Names the live claim that currently refuses a permit, so a wait for it is typed instead of silent.
+    pub fn publication_claim_holder(&self)->&'static str{
+        if self.handle.publication_scope.is_claimed(){"the app publication scope is held by another publication"}
+        else if self.document_claim.as_ref().is_some_and(|claim|claim.is_claimed()){"the document publication claim is held by another operation"}
+        else if self.publication_claim.is_claimed(){"the operation publication claim is held by its own permit"}
+        else{"a publication claim refused its permit for an unclassified state"}
+    }
+
     pub fn cancel_token(&self) -> &semio_framework_job::CancelToken {
         &self.token
     }

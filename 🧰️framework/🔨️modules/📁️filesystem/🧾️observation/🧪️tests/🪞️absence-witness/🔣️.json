@@ -1,0 +1,8 @@
+{
+  "cases": [
+    {"id":"roster-without-name","name":"gone","roster":["a","b"],"absent":true},
+    {"id":"roster-empty","name":"gone","roster":[],"absent":true},
+    {"id":"roster-with-name","name":"present","roster":["present"],"absent":false},
+    {"id":"roster-unreadable","name":"gone","roster":null,"absent":false}
+  ]
+}

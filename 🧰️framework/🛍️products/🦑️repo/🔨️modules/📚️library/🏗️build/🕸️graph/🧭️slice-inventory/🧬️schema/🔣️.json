@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "semio.build.graph.slice-inventory/v1",
+  "description": "EN: Scenarios of the closure-only inventory: a tree, the registry rows, the closure and the declared paths, then steps that edit the tree and name how the read is answered and which members it holds. DE: Szenarien des Inventars nur über den Abschluss: ein Baum, die Registerzeilen, der Abschluss und die deklarierten Pfade, dann Schritte, die den Baum ändern und benennen, wie die Lesung beantwortet wird und welche Mitglieder sie hält.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "walk", "scenarios"],
+  "properties": {
+    "version": {"const": 1},
+    "walk": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["excluded", "basenames", "suffixes"],
+      "properties": {
+        "excluded": {"type": "array", "items": {"type": "string", "minLength": 1}},
+        "basenames": {"type": "array", "items": {"type": "string", "minLength": 1}},
+        "suffixes": {"type": "array", "items": {"type": "string", "minLength": 1}}
+      }
+    },
+    "scenarios": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/scenario"}}
+  },
+  "$defs": {
+    "owner": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "root", "manifest"],
+      "properties": {"name": {"type": "string"}, "root": {"type": "string"}, "manifest": {"type": "string"}}
+    },
+    "names": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+    "scenario": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "feed", "files", "owners", "closure", "declared", "steps"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "feed": {"type": "boolean"},
+        "files": {"type": "object", "additionalProperties": {"type": "string"}},
+        "owners": {"type": "array", "items": {"$ref": "#/$defs/owner"}},
+        "closure": {"$ref": "#/$defs/names"},
+        "declared": {"$ref": "#/$defs/names"},
+        "steps": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/step"}}
+      }
+    },
+    "step": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "edit", "expect"],
+      "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "edit": {"type": "object", "additionalProperties": {"type": ["string", "null"]}},
+        "owners": {"type": "array", "items": {"$ref": "#/$defs/owner"}},
+        "expect": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["mode", "walked", "stamped", "reused"],
+          "properties": {
+            "mode": {"enum": ["closure", "full"]},
+            "reason": {"enum": ["project-set", "manifest"]},
+            "walked": {"$ref": "#/$defs/names"},
+            "stamped": {"$ref": "#/$defs/names"},
+            "reused": {"$ref": "#/$defs/names"},
+            "listed": {"type": "integer", "minimum": 0},
+            "members": {"type": "array", "items": {"type": "string"}}
+          }
+        }
+      }
+    }
+  }
+}

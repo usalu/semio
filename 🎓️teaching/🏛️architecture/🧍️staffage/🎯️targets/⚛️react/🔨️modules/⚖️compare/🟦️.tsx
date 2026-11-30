@@ -10,7 +10,7 @@
  */
 import { useEffect, useMemo, useState, type ReactElement } from "react";
 import { SCALE_PRESETS, PLANAR_VIEWPOINTS, VIEWS, formatNumber, totalPowerW } from "@teaching/staffage";
-import type { Asset, ItemValue, View, PlanarViewpoint } from "@teaching/staffage";
+import type { Asset, ItemValue, StyleId, View, PlanarViewpoint } from "@teaching/staffage";
 import { APP_CONFIG } from "../⚙️config/🟦️.ts";
 import { StaffageClock } from "../⏱️clock/🟦️.ts";
 import { useArchive, useRows } from "../🧭️context/🟦️.tsx";
@@ -24,7 +24,9 @@ import { depictionOptions, evaluateState, sceneExtent, sceneOf, type SceneFrame 
 import { useTextEpoch } from "../🧮️pipeline/🔤️text/⚛️hook/🟦️.tsx";
 import { VIEW_NAMES, valueText } from "../🗣️labels/🟦️.ts";
 import { Transport } from "../⏯️transport/🟦️.tsx";
-import { useAssetLoading } from "../📚️catalog/🟦️.ts";
+import { useAssetLoading, useStyleLoading } from "../📚️catalog/🟦️.ts";
+import { STYLES, drawnStyle, renditionKey, stylingOf, styleName, styleReason, styleUnavailable } from "../🎭️styles/🟦️.ts";
+import { useStyles } from "../🎛️viewer/🟦️.tsx";
 import { COMPARE_LIMITS, addressProblems, compareFromParams, compareToParams, navigate, useAddress, type ComparePane, type CompareState } from "../🗺️routing/🟦️.ts";
 import type { PaneView } from "../🥞️levels/🟦️.tsx";
 import { formatPowerW, namedPoses, type Row } from "../🔎️search/🟦️.ts";
@@ -48,7 +50,9 @@ type PaneProps = {
 
 function ComparePaneCard(props: PaneProps): ReactElement {
   const { pane, index, row, ready, clock, scale, frame, theme, editable, canRemove, onChange, onRemove } = props;
-  const { t, language } = useArchive();
+  const { t, language, catalog } = useArchive();
+  const styles = useStyles(pane.asset, { style: pane.style, view: pane.view, scale });
+  useStyleLoading(catalog, pane.style === "realistic" ? undefined : row?.entry, editable);
   const [inspected, setInspected] = useState<{ readonly value: ItemValue; readonly item: string } | null>(null);
   const asset: Asset | undefined = row?.asset;
   const title = row?.entry.title[language] ?? pane.asset;
@@ -88,7 +92,7 @@ function ComparePaneCard(props: PaneProps): ReactElement {
           <RowPreview row={row!} viewpoint={pane.viewpoint} view={pane.view} scale={scale} {...(previewPose === undefined ? {} : { query: previewPose })} compact />
         ) : (
           <FigureBoundary resetKey={asset} fallback={(message) => <Notice kind="error" compact plain title={title}>{message}</Notice>}>
-            <StaffageFigure asset={asset} {...(query === undefined ? {} : { query })} clock={clock} view={pane.view} viewpoint={pane.viewpoint} scale={{ denominator: scale }} language={language} theme={theme} {...(frame === undefined ? {} : { frame })} fit="contain" {...figure} onInspect={(value, item) => setInspected(value === null ? null : { value, item: item?.region ?? item?.bone ?? "" })} />
+            <StaffageFigure asset={asset} {...(query === undefined ? {} : { query })} clock={clock} view={pane.view} style={styles.drawn} {...(styles.styling === undefined ? {} : { styling: styles.styling })} viewpoint={pane.viewpoint} scale={{ denominator: scale }} language={language} theme={theme} {...(frame === undefined ? {} : { frame })} fit="contain" {...figure} onInspect={(value, item) => setInspected(value === null ? null : { value, item: item?.region ?? item?.bone ?? "" })} />
           </FigureBoundary>
         )}
       </div>
@@ -107,6 +111,7 @@ function ComparePaneCard(props: PaneProps): ReactElement {
         <>
           <Bar><SelectField label={t("compare.asset")} value={pane.asset} onChange={(next) => onChange({ ...pane, asset: next, selection: null })} options={options.map((candidate) => ({ value: candidate.entry.id, label: candidate.entry.title[language] }))} /></Bar>
           <Bar><SelectField label={t("compare.view")} value={pane.view} onChange={(next: View) => onChange({ ...pane, view: next })} options={VIEWS.map((candidate) => ({ value: candidate, label: VIEW_NAMES[candidate][language] }))} /></Bar>
+          <Bar><SelectField label={t("style.label")} value={pane.style} onChange={(next: StyleId) => onChange({ ...pane, style: next })} options={STYLES.map((candidate) => { const why = styles.unavailable(candidate); const name = styleName(t, candidate); return { value: candidate, label: why === null ? name : `${name} — ${styleReason(t, name, scale, why)}`, ...(why === null ? {} : { disabled: true }) }; })} /></Bar>
           <Bar><SelectField label={viewpointWord("viewpoints.label", language)} value={pane.viewpoint} onChange={(next: PlanarViewpoint) => onChange({ ...pane, viewpoint: next })} options={PLANAR_VIEWPOINTS.map((candidate) => ({ value: candidate, label: VIEWPOINT_NAMES[candidate][language] }))} /></Bar>
           <Bar>
             <SelectField
@@ -132,7 +137,9 @@ function ComparePaneCard(props: PaneProps): ReactElement {
 export function ComparePage(props: { readonly view: PaneView }): ReactElement {
   const { view } = props;
   const { t, language, catalog, reducedMotion } = useArchive();
-  const { rows, manifest } = useRows();
+  const { rows, manifest, renditions, styles: registry } = useRows();
+  const paneStyle = (pane: ComparePane): StyleId => drawnStyle({ style: pane.style, view: pane.view, scale, listed: rows.find((row) => row.entry.id === pane.asset)?.entry.styles ?? ["realistic"], ...(renditions[renditionKey(pane.asset, pane.style)] === undefined ? {} : { rendition: renditions[renditionKey(pane.asset, pane.style)]! }) });
+  const stylingOfPane = (pane: ComparePane) => stylingOf(registry, paneStyle(pane), renditions[renditionKey(pane.asset, paneStyle(pane))]);
   const address = useAddress();
   const loading = useAssetLoading(catalog, view.opened || view.revealed, "all");
   const ready = useMemo(() => rows.filter((row) => row.status === "ready"), [rows]);
@@ -179,15 +186,15 @@ export function ComparePage(props: { readonly view: PaneView }): ReactElement {
         const asset = find(pane.asset);
         if (asset === undefined || !resolveViewpoint(asset, pane.viewpoint, scale, language).available) return [];
         const query = paneQuery(asset, pane.selection) ?? { kind: "clip" as const, clip: asset.presentation.defaultClip, timeS: 0 };
-        const state = evaluateState(asset, query);
-        const scene = sceneOf(state, depictionOptions({ view: pane.view, viewpoint: pane.viewpoint, scale: { denominator: scale }, language, theme, transparent: true }));
+        const state = evaluateState(asset, query, undefined, stylingOfPane(pane));
+        const scene = sceneOf(state, depictionOptions({ view: pane.view, style: paneStyle(pane), viewpoint: pane.viewpoint, scale: { denominator: scale }, language, theme, transparent: true }));
         return [flowsIn(asset, pane.view) ? unionFrame(sceneExtent(scene), flowFrameOf(state, pane.viewpoint, scene.metadata.mmPerMetre)) : sceneExtent(scene)];
       });
       return frames.length === 0 ? undefined : frames.reduce(unionFrame);
     } catch {
       return undefined;
     }
-  }, [view.opened, panes, rows, scale, language, theme, faces]);
+  }, [view.opened, panes, rows, renditions, scale, language, theme, faces]);
   const body =
     panes.length < COMPARE_LIMITS.min ? (
       loading.busy ? null : (

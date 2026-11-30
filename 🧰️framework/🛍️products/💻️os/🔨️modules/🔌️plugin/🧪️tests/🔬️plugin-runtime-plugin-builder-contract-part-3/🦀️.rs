@@ -121,4 +121,5 @@ include!("🪦️snapshot-retirement-gesture-and-agent-transaction/🦀️.rs");
 include!("🧷️composed-checkpoint-commit/🦀️.rs");
 include!("🧹️child-root-maintenance-and-rates/🦀️.rs");
 include!("↪️reserved-undo-ui-stamping-and-selection/🦀️.rs");
+include!("../🔬️child-read-capture/🦀️.rs");
     mod mounted_owned_child_laws { include!("../🔬️plugin-runtime-plugin-builder-contract/🪟️mounted-owned-child/🦀️.rs"); }

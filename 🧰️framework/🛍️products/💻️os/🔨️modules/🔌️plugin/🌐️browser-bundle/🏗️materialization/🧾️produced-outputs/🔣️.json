@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "producers": {
+    "catalog": "@semio-tech/s-dev-composition:generate",
+    "native-transpile": "@semio-tech/os-plugin-native-transpile-rs:build",
+    "vendor-shims": "@semio-tech/framework-plugin-web:support",
+    "shard-worker": "@semio-tech/framework-plugin-web:support",
+    "fonts": "semio-os-infinite:fonts"
+  }
+}

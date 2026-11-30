@@ -97,10 +97,11 @@ impl<A:ArtifactApp> MountedTypedCommandFullOperation<A>{
   let plan=owner.plan().unwrap();let error_copy=2*size_of::<Option<PublicationPageWriteFailure>>()+size_of::<MountedTypedCommandFullOperationStage>();
 
   let replacement_ui=semio_framework::kernel::UiDirtyScope::Full;
+  let canonical_cancel=match plan.intent{PublicationPageIntent::Raw{reason:PublicationRawReason::Cancelled,..}=>Some(cancelled_publication_fault("typed-operation cancelled before its next publication unit")),PublicationPageIntent::Raw{reason:PublicationRawReason::AdmissionCancelled,..}=>Some(cancelled_publication_fault("latest-wins command admission cancelled or rejected before worker publication")),_=>None};
   let source=match plan.intent{
    PublicationPageIntent::Ui=>match self.publication.as_ref(){Some(ArtifactToolCompletionValue::Emit(Ok(emit),_))=>PublicationPageSource::Ui(&emit.ui_scope),Some(ArtifactToolCompletionValue::Genesis(None,None))if self.published_artifact=>PublicationPageSource::Ui(&replacement_ui),_=>return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"mounted UI page lost its immutable source").into())},
    PublicationPageIntent::Download=>match self.publication.as_ref(){Some(ArtifactToolCompletionValue::Download(Ok(download),_))=>PublicationPageSource::Download{filename:&download.filename,mime:&download.mime_type,encoding:download.encoding.as_deref(),bytes:u64::try_from(download.chunks.bytes()).map_err(|_|ValueError::literal(semio_framework_value::ValueRefusalKind::OwnershipLimit,"download byte count exceeds result wire u64"))?},_=>return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"mounted download page lost its immutable source").into())},
-   PublicationPageIntent::Raw{reason,..}=>{let bytes:&[u8]=match reason{PublicationRawReason::Empty=>b"",PublicationRawReason::AdmissionCancelled=>b"latest-wins command admission cancelled or rejected before worker publication",PublicationRawReason::Complete=>b"typed-operation-complete",PublicationRawReason::Cancelled=>b"typed-operation cancelled before its next publication unit",PublicationRawReason::Fault=>{if let Some(fault)=self.terminal_fault.as_ref(){fault.as_bytes()}else{match self.publication.as_ref(){Some(ArtifactToolCompletionValue::Emit(Err(fault),_)|ArtifactToolCompletionValue::Download(Err(fault),_))=>fault.bounded.as_bytes(),_=>return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"mounted fault page lost its bounded reason").into())}}}};PublicationPageSource::Raw{reason,bytes}},
+   PublicationPageIntent::Raw{reason,..}=>{let bytes:&[u8]=match reason{PublicationRawReason::Empty=>b"",PublicationRawReason::AdmissionCancelled|PublicationRawReason::Cancelled=>canonical_cancel.as_ref().ok_or_else(||ValueError::invariant("cancelled result page lost its canonical fault"))?.as_bytes(),PublicationRawReason::Complete=>b"typed-operation-complete",PublicationRawReason::Fault=>{if let Some(fault)=self.terminal_fault.as_ref(){fault.as_bytes()}else{match self.publication.as_ref(){Some(ArtifactToolCompletionValue::Emit(Err(fault),_)|ArtifactToolCompletionValue::Download(Err(fault),_))=>fault.bounded.as_bytes(),_=>return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"mounted fault page lost its bounded reason").into())}}}};PublicationPageSource::Raw{reason,bytes}},
    _=>PublicationPageSource::None,
   };
   let grant = cx.retained_grant();
@@ -131,3 +132,10 @@ impl<A:ArtifactApp> MountedTypedCommandFullOperation<A>{
   Ok(true)
  }
 }
+
+/// 🚫️ A cancelled result page is a canonical bounded `interactive-job.cancelled` Fault, never prose: the shell decodes every Fault-lane page as canonical Fault JSON.
+fn cancelled_publication_fault(message:&'static str)->ArtifactBoundedToolFault{ArtifactBoundedToolFault::from_fault(&Fault::new(FaultOrigin::Framework,FaultCode::new("interactive-job.cancelled"),message))}
+
+#[cfg(test)]
+#[path="🧪️tests/🦀️.rs"]
+mod cancelled_page_tests;

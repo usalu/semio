@@ -11,5 +11,5 @@ const hostPolicy=readHostCapacityPolicyV1((buildPolicy as unknown as {hostCapaci
 const ports=defaultHostWardenPortsV1({hostPolicy,observe:argv.includes("--observe"),...directoryAt>=0?{directory:argv[directoryAt+1]!}:{}});
 const home=process.env.HOME??process.env.USERPROFILE??"";
 const within=withinAt>=0?Number(argv[withinAt+1]):undefined,observe=argv.includes("--observe"),directory=directoryAt>=0?argv[directoryAt+1]!:undefined;
-const result=await runHostWardenLoopV1({ports,signal:controller.signal,prefixes:[process.cwd()+"/",...home?[home+"/"]:[]],...handoverAt>=0?{handover:Number(argv[handoverAt+1])}:{},...within===undefined?{}:{within},successor:()=>spawnHostWardenSuccessorV1({observe,...directory===undefined?{}:{directory},...within===undefined?{}:{within}})});
+const result=await runHostWardenLoopV1({ports,hostPolicy,signal:controller.signal,prefixes:[process.cwd()+"/",...home?[home+"/"]:[]],...handoverAt>=0?{handover:Number(argv[handoverAt+1])}:{},...within===undefined?{}:{within},successor:()=>spawnHostWardenSuccessorV1({observe,...directory===undefined?{}:{directory},...within===undefined?{}:{within}})});
 void result;process.exit(0);

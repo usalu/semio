@@ -50,7 +50,7 @@ impl PluginInstanceHandle{
    if let Some(action)=action{
     if last_action!=Some(action){last_action=Some(action);occurrences=0;}
     occurrences=occurrences.saturating_add(1);
-    if occurrences.is_power_of_two(){eprintln!("[DEBUG] cold job={kind} action={} iteration={occurrences} epoch={epoch:?} loan={} execution={} frozen={} header={} returning={} draining={}",action.label(),state.purpose.is_some(),state.execution,state.frozen.is_some(),state.header.is_some(),state.return_ready,state.draining_receipt);}
+    if occurrences.is_power_of_two(){}
    }
    if self.advance_escrow(driver,&state,false)?{semio_framework_async::yield_once().await;continue}
    if state.fault_route{let result=self.drive_actor_failure(driver,out).await;if result.is_ok(){guard.armed=false}return result}

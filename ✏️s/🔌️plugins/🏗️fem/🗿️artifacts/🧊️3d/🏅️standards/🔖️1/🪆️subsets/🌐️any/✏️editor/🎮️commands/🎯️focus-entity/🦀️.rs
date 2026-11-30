@@ -41,11 +41,18 @@ pub fn addressed_camera(cfg: &ConfigView<'_, NoConfig>, view: &semio_plugin::Vie
     }
 }
 
-/// 🪟️ The window a focus addresses and its kind: the command's own window, else the focused pane, because a panel button carries no window of its own.
+/// 🪟️ The window a focus addresses and its kind: the command's own window, else the pane the user last
+/// touched, else the first Model window, because a panel button carries no window of its own and a
+/// session nobody has touched yet has no focused pane.
 fn addressed_window(view: &semio_plugin::ViewModel) -> Result<(&str, &str), Fault> {
-    let id = view.window_id.as_deref().or(view.focused_window_id.as_deref()).ok_or_else(|| Fault::from("fem3d.focus-entity.window-required"))?;
-    let kind = view.window_instances.iter().find(|window| window.id == id).map(|window| window.window_kind_id.as_str()).ok_or_else(|| Fault::from("fem3d.focus-entity.window-stale"))?;
-    Ok((id, kind))
+    let instance = |id: &str| view.window_instances.iter().find(|window| window.id == id);
+    let window = match view.window_id.as_deref() {
+        Some(id) => instance(id).ok_or_else(|| Fault::from("fem3d.focus-entity.window-stale"))?,
+        None => view.focused_window_id.as_deref().and_then(instance)
+            .or_else(|| view.window_instances.iter().find(|window| window.window_kind_id == model::FEM3D_WINDOW_MODEL))
+            .ok_or_else(|| Fault::from("fem3d.focus-entity.window-required"))?,
+    };
+    Ok((window.id.as_str(), window.window_kind_id.as_str()))
 }
 
 /// 🎯️ Re-aims the orbit at the entity — its own point for a node, the midpoint for a member, the

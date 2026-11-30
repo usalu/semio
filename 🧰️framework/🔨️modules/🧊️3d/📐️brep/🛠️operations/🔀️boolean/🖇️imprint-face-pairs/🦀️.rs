@@ -1,22 +1,9 @@
 //! 🖇️ Imprint face pairs: the pending imprint record, the face pair imprint through the surface intersection and the range splitting. See [`super`].
 
 use super::*;
+use semio_framework_3d_brep_boolean_arrangement::{EdgeSplit, Pending};
 
 // #region 🔖️ExactImprintEngine
-/// 🔀 One clipped piece of an intersection curve queued for imprint on one original face: `edge_id` is shared verbatim between the
-/// two originating faces' queues (built once, used twice), so the two resulting halves share topology, not just geometry.
-/// `pcurve_id` over `prange` is this face's own p-curve of that edge, in the edge's own order.
-#[derive(Clone, Copy)]
-pub(super) struct Pending {
-    pub(super) edge_id: EdgeId,
-    pub(super) pcurve_id: Curve2Id,
-    pub(super) prange: (f64, f64),
-    /// ✂️ A marker, not a piece: the imprint runs along this seam edge of the face, so the face must be cut open there instead of merged across it.
-    pub(super) cut_only: bool,
-}
-
-semio_framework_value::artifact_retire_leaf!(Pending);
-
 /// 🔀 One (face-of-A, face-of-B) imprint unit: intersect the two supports, clip every resulting
 /// curve to both trims, and queue the imprint each side owes. The atomic unit of
 /// [`BooleanPhase::Imprint`] — extracted verbatim out of the former `exact_imprint_boolean`'s inner
@@ -40,6 +27,7 @@ pub(super) fn imprint_face_pair(
     let Some(face_b) = body.faces.get(fb).cloned() else { return Ok(()) };
     let Some(sb) = body.surfaces.get(face_b.surface).cloned() else { return Ok(()) };
     let Ok(curves) = intersect_surface_surface(sa, &sb, tol) else { return Ok(()) };
+    let mut splits: Vec<EdgeSplit> = Vec::new();
     for ic in &curves {
         let bracket = intcurve_finite_bracket(body, ic, fa, fb);
         if curve3_extent(&ic.curve3, bracket) <= tol {
@@ -49,6 +37,8 @@ pub(super) fn imprint_face_pair(
         let runs = snap_runs_to_vertices(body, ic, (fa, fb), runs, tol);
         let runs = split_coincident_runs_at_vertices(body, ic, (fa, fb), runs, tol);
         for (t0, t1, full_period, touches) in runs {
+            repoint_pending(pending_a, pending_b, &splits);
+            splits.clear();
             if (t1 - t0).abs() < 1e-9 {
                 continue;
             }
@@ -75,18 +65,40 @@ pub(super) fn imprint_face_pair(
                 }
             }
             if let (Some(existing_a), Some(existing_b)) = (along_a, along_b) {
-                let ea = if full_period { existing_a } else { boundary_subedge(body, fa, endpoints, middle, (tol, weld), rec)? };
-                let eb = if full_period { existing_b } else { boundary_subedge(body, fb, endpoints, middle, (tol, weld), rec)? };
+                let ea = if full_period { existing_a } else { boundary_subedge(body, fa, endpoints, middle, (tol, &mut *weld, &mut splits), rec)? };
+                let eb = if full_period { existing_b } else { boundary_subedge(body, fb, endpoints, middle, (tol, &mut *weld, &mut splits), rec)? };
                 if full_period { unify_closed_boundary_vertices(body, eb, ea, tol, weld)?; }
                 if ea != eb {
                     unify_boundary_edges(body, eb, ea, tol, weld)?;
                 }
                 continue;
             }
+            if full_period && !touches.is_empty() && (along_a.is_some() != along_b.is_some()) {
+                let (owner, other, other_surface, pending) = if along_a.is_some() { (fa, fb, &sb, &mut *pending_b) } else { (fb, fa, sa, &mut *pending_a) };
+                for &mark in &touches {
+                    boundary_vertex_at(body, owner, ic.curve3.eval(mark), (tol, &mut *weld, &mut splits), rec)?;
+                }
+                let linear = tol.max(1e-9);
+                let arcs: Vec<EdgeId> = body
+                    .face_coedges(owner)
+                    .into_iter()
+                    .filter_map(|c| body.coedges.get(c).map(|co| co.edge))
+                    .filter(|&edge| {
+                        body.edges.get(edge).is_some_and(|e| body.curves3.get(e.curve).is_some_and(|curve| [0.25, 0.5, 0.75].into_iter().all(|f| closest_parameter(&ic.curve3, (t0, t1), curve.eval(e.range.0 + (e.range.1 - e.range.0) * f), linear).distance <= linear * 10.0)))
+                    })
+                    .collect();
+                for edge_id in arcs {
+                    let Some(edge) = body.edges.get(edge_id).cloned() else { continue };
+                    let Some(curve) = body.curves3.get(edge.curve).cloned() else { continue };
+                    let (pcurve, prange) = arrangement::fitted_pcurve(other_surface, &curve, edge.range, tol.min(Tol::DEFAULT.value()) * 0.5);
+                    pending.entry(other).or_default().push(Pending { edge_id, pcurve_id: body.curves2.insert(pcurve), prange, cut_only: false });
+                }
+                continue;
+            }
             if along_a.is_some() || along_b.is_some() {
                 let edge_id = match (along_a, along_b) {
-                    (Some(existing), _) => if full_period { existing } else { boundary_subedge(body, fa, endpoints, middle, (tol, weld), rec)? },
-                    (None, Some(existing)) => if full_period { existing } else { boundary_subedge(body, fb, endpoints, middle, (tol, weld), rec)? },
+                    (Some(existing), _) => if full_period { existing } else { boundary_subedge(body, fa, endpoints, middle, (tol, &mut *weld, &mut splits), rec)? },
+                    (None, Some(existing)) => if full_period { existing } else { boundary_subedge(body, fb, endpoints, middle, (tol, &mut *weld, &mut splits), rec)? },
                     (None, None) => unreachable!("one operand runs along the segment"),
                 };
                 let reversed = if full_period {
@@ -118,6 +130,7 @@ pub(super) fn imprint_face_pair(
             }
         }
     }
+    repoint_pending(pending_a, pending_b, &splits);
     Ok(())
 }
 
@@ -157,8 +170,8 @@ fn edge_is_seam_of(body: &Body, face: FaceId, edge: EdgeId) -> bool {
 fn pcurve_on_edge(body: &Body, surface: &Surface, edge: EdgeId, (candidate, (p0, p1)): (Curve2, (f64, f64)), tol: f64) -> (Curve2, (f64, f64)) {
     let (Some(data), edge_tol) = (body.edges.get(edge), tol.min(Tol::DEFAULT.value()) * 0.5) else { return (candidate, (p0, p1)) };
     let Some(curve) = body.curves3.get(data.curve) else { return (candidate, (p0, p1)) };
-    let lands = (0..=8).all(|i| {
-        let fraction = i as f64 / 8.0;
+    let lands = (0..=128).all(|i| {
+        let fraction = i as f64 / 128.0;
         let uv = candidate.eval(p0 + (p1 - p0) * fraction);
         surface.eval(uv.x, uv.y).distance(curve.eval(data.range.0 + (data.range.1 - data.range.0) * fraction)) <= edge_tol
     });
@@ -167,6 +180,17 @@ fn pcurve_on_edge(body: &Body, surface: &Surface, edge: EdgeId, (candidate, (p0,
     } else {
         arrangement::fitted_pcurve(surface, curve, data.range, edge_tol)
     }
+}
+
+/// 🧲 Whether the straight open run `ic[t0, t1]` shares a stretch with a boundary edge of `face`, whole or partial: at least two of its samples sit on one edge. A run that merely crosses the boundary touches it at one sample at most.
+// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+fn run_overlaps_boundary(body: &Body, face: FaceId, ic: &IntCurve, (t0, t1): (f64, f64), tol: f64) -> bool {
+    const SAMPLES: usize = 16;
+    let linear = tol.max(1e-9);
+    let samples: Vec<Pnt3> = (0..=SAMPLES).map(|i| ic.curve3.eval(t0 + (t1 - t0) * i as f64 / SAMPLES as f64)).collect();
+    body.face_coedges(face).into_iter().filter_map(|c| body.coedges.get(c)).filter_map(|c| body.edges.get(c.edge)).any(|edge| {
+        body.curves3.get(edge.curve).is_some_and(|curve| samples.iter().filter(|&&p| closest_parameter(curve, edge.range, p, linear).distance <= linear * 10.0).count() >= 2)
+    })
 }
 
 /// ✂️ Splits every open run that lies along a boundary edge of either face at the boundary vertices it passes through, so each piece spans exactly one boundary edge: a run along a closed circle whose seam vertex sits inside it otherwise has no single edge to reuse and would bind to the complementary arc.
@@ -181,7 +205,7 @@ fn split_coincident_runs_at_vertices(body: &Body, ic: &IntCurve, (fa, fb): (Face
         .collect();
     let mut out = Vec::with_capacity(runs.len());
     for (t0, t1, full_period, touches) in runs {
-        if full_period || (coincident_boundary_edge(body, fa, ic, (t0, t1), tol).is_none() && coincident_boundary_edge(body, fb, ic, (t0, t1), tol).is_none()) {
+        if full_period || !(coincident_boundary_edge(body, fa, ic, (t0, t1), tol).is_some() || coincident_boundary_edge(body, fb, ic, (t0, t1), tol).is_some() || (matches!(ic.curve3, semio_framework_3d_brep_curve::Curve3::Line { .. }) && (run_overlaps_boundary(body, fa, ic, (t0, t1), tol) || run_overlaps_boundary(body, fb, ic, (t0, t1), tol)))) {
             out.push((t0, t1, full_period, touches));
             continue;
         }
@@ -285,7 +309,8 @@ pub(super) fn split_crossing_pieces(body: &mut Body, (pending_a, pending_b): (&m
             .map(|(w, v)| (make_edge(body, edge.curve, (w[0], w[1]), v[0], v[1], edge.tol, rec), (w[0] - lo) / (hi - lo), (w[1] - lo) / (hi - lo)))
             .collect();
         for pending in [&mut *pending_a, &mut *pending_b] {
-            for pieces in pending.values_mut() {
+            for (&face, pieces) in pending.iter_mut() {
+                let surface = body.faces.get(face).and_then(|f| body.surfaces.get(f.surface)).cloned();
                 let mut replaced = Vec::with_capacity(pieces.len() + subs.len());
                 for piece in pieces.iter() {
                     if piece.edge_id != edge_id || piece.cut_only {
@@ -293,8 +318,14 @@ pub(super) fn split_crossing_pieces(body: &mut Body, (pending_a, pending_b): (&m
                         continue;
                     }
                     let span = piece.prange.1 - piece.prange.0;
+                    let Some(pcurve) = body.curves2.get(piece.pcurve_id).cloned() else { continue };
                     for &(sub, f0, f1) in &subs {
-                        replaced.push(Pending { edge_id: sub, pcurve_id: piece.pcurve_id, prange: (piece.prange.0 + span * f0, piece.prange.0 + span * f1), cut_only: false });
+                        let candidate = (pcurve.clone(), (piece.prange.0 + span * f0, piece.prange.0 + span * f1));
+                        let (curve, prange) = match &surface {
+                            Some(surface) => pcurve_on_edge(body, surface, sub, candidate, tol),
+                            None => candidate,
+                        };
+                        replaced.push(Pending { edge_id: sub, pcurve_id: body.curves2.insert(curve), prange, cut_only: false });
                     }
                 }
                 *pieces = replaced;
@@ -335,4 +366,30 @@ fn crossings(a: &semio_framework_3d_brep_curve::Curve3, ra: (f64, f64), b: &semi
         }
     }
     out
+}
+
+/// 🧭️ Re-points every imprint piece still queued on an edge a face split has cut in two onto the two halves, p-curve range cut at the same fraction, so a piece queued on a shared boundary edge by another face's pair survives that edge being subdivided.
+// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+pub(super) fn repoint_pending(pending_a: &mut HashMap<FaceId, Vec<Pending>>, pending_b: &mut HashMap<FaceId, Vec<Pending>>, splits: &[EdgeSplit]) {
+    for split in splits {
+        for pending in [&mut *pending_a, &mut *pending_b] {
+            for pieces in pending.values_mut() {
+                if !pieces.iter().any(|piece| piece.edge_id == split.old) {
+                    continue;
+                }
+                let mut replaced = Vec::with_capacity(pieces.len() + 1);
+                for piece in pieces.iter() {
+                    if piece.edge_id != split.old {
+                        replaced.push(*piece);
+                        continue;
+                    }
+                    let (p0, p1) = piece.prange;
+                    let middle = p0 + (p1 - p0) * split.fraction;
+                    replaced.push(Pending { edge_id: split.first, prange: (p0, middle), ..*piece });
+                    replaced.push(Pending { edge_id: split.second, prange: (middle, p1), ..*piece });
+                }
+                *pieces = replaced;
+            }
+        }
+    }
 }

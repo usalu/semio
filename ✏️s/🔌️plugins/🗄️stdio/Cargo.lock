@@ -8121,6 +8121,7 @@ dependencies = [
  "semio-s-artifact-stdio-contract-window-kit",
  "semio-s-artifact-stdio-contract-wire",
  "semio-ui-contract",
+ "semio-ui-contract-values",
  "semio-ui-locale",
  "serde_json",
 ]
